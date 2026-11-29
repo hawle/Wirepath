@@ -61,8 +61,8 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 | --- | --- | --- |
 | Project | schemaVersion, supply (phases, main fuse A), defaults, preferences, ruleSet | Defaults: wall zones, slack, waste, cost weights, upstream drop. Preferences: neutral-at-switch, no-mixing of cross-sections |
 | Snapshot | id, name, parentId, createdAt, plan | Full read-only copy of the plan |
-| Level | name, elevation, height (floor to ceiling), kind (floor or attic), roof (type, pitch, ridge direction, knee wall height) | Roof is visual only: 3D view and headroom shading |
-| Underlay | image, calibration (two points + real length), opacity | Traced plan image |
+| Level | name, elevation, height (floor to ceiling), kind (floor or attic), roof (type, pitch, ridge direction, knee wall height), attic cable plane height | Roof is visual only: 3D view and headroom shading; the cable plane is measured from the Level's floor |
+| Underlay | image, calibration (two points + real length), opacity | Traced plan image; the first calibration point sits at the plan origin (milestone 1 convention, revisit in milestone 2) |
 | Space | polygon, levelId, kind (room, attic), roomType, name, wallZoneMode | Name suggested from room type, numbered when repeated |
 | AtticArea | polygon, kind (trunk, keep-out, avoid) | **Trunk area**, **Keep-out area**, **Avoid area** |
 | WallFace | polyline, levelId | Drawn by the user |

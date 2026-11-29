@@ -192,6 +192,96 @@ export const RuleSet = z.object({
   rules: z.array(Rule),
 });
 
+/* Accepted-result tier: recalculated by the tool, kept as last accepted. `pinned` objects survive recalculation. */
+
+/** Derived IDs (see derived-ids.ts) are plain strings: `<type>:<parts>`. */
+const derivedId = (type: string) => z.string().regex(new RegExp(`^${type}:\\S+$`));
+
+/** A paired Wall: 1 or 2 Wall face IDs. Pinned by default, so thickness and material survive edits to other faces. */
+export const Wall = z.object({
+  id: derivedId("wall"),
+  faceIds: z.union([z.tuple([z.string()]), z.tuple([z.string(), z.string()])]),
+  thicknessMm: mm.positive(),
+  heightMm: mm.positive(),
+  material: z.string(),
+  pinned: z.boolean().default(true),
+});
+
+/** A Room junction box is pinned once proposed; the user may unpin it so the tool proposes again. */
+export const Box = z.object({
+  id: derivedId("box"),
+  type: z.enum(["device", "deep", "room-junction"]),
+  position: Point3,
+  spaceId: z.string(),
+  /** The cross-section a Room junction box serves; absent for other boxes and when mixing is allowed. */
+  crossSectionMm2: z.number().positive().optional(),
+  pinned: z.boolean().default(true),
+});
+
+export const Circuit = z.object({
+  id: idOf("circuit"),
+  /** What the user reads on the board, e.g. "L3". */
+  label: z.string(),
+  groupId: z.string().optional(),
+  breaker: z.object({
+    curve: z.enum(["B", "C"]),
+    ratingA: z.int().positive(),
+    poles: z.union([z.literal(1), z.literal(3)]),
+  }),
+  rcdGroup: z.string().optional(),
+  phase: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
+  deviceIds: z.array(z.string()),
+  /** Devices the user assigned to this Circuit by hand; recalculation keeps them here. */
+  pinnedDeviceIds: z.array(z.string()),
+  starWiring: z.boolean(),
+});
+
+export const SwitchedOutput = z.object({
+  id: idOf("switched-output"),
+  circuitId: z.string(),
+  lightIds: z.array(z.string()),
+  switchIds: z.array(z.string()),
+  mode: z.enum(["travelers", "impulse-relay"]),
+});
+
+export const CableKind = z.enum(["feeder", "hub-link", "chain-hop", "switch-cable", "direct"]);
+
+/** A Proposal unless pinned. Core count is derived from the type, never saved. */
+export const Cable = z.object({
+  id: derivedId("cable"),
+  /** Catalog cable type ID. */
+  type: z.string(),
+  circuitId: z.string(),
+  kind: CableKind,
+  /** Box or Device ID. */
+  from: z.string(),
+  /** Box or Device ID. */
+  to: z.string(),
+  pinned: z.boolean().default(false),
+});
+
+/** Owned by one Cable; its ID follows the Cable's. Segments are listed in route order. */
+export const Route = z.object({
+  id: derivedId("route"),
+  cableId: z.string(),
+  segmentIds: z.array(z.string()),
+  waypointIds: z.array(z.string()),
+  /** Trunk areas (Attic area IDs) the route is held to. */
+  pinnedTrunkIds: z.array(z.string()),
+  pinned: z.boolean().default(false),
+});
+
+export const Segment = z.object({
+  id: derivedId("segment"),
+  routeId: z.string(),
+  kind: z.enum(["trunk", "crossing", "drop", "wall-zone", "device-stub"]),
+  path: z.array(Point3).min(2),
+  /** Attic area ID of the trunk (kind trunk). */
+  trunkId: z.string().optional(),
+  drillPoints: z.array(Point3),
+  pinned: z.boolean().default(false),
+});
+
 /** The Working state: the content of plan.json. Key order here is the serialized key order. */
 export const Plan = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -213,6 +303,13 @@ export const Plan = z.object({
   dismissedCrossings: z.array(DismissedCrossing),
   catalog: Catalog,
   ruleSet: RuleSet,
+  walls: z.array(Wall),
+  boxes: z.array(Box),
+  circuits: z.array(Circuit),
+  switchedOutputs: z.array(SwitchedOutput),
+  cables: z.array(Cable),
+  routes: z.array(Route),
+  segments: z.array(Segment),
   /** ID of the Snapshot the Working state last came from (saved or restored); absent before the first Snapshot. */
   lastSnapshotId: z.string().regex(/^snap-[1-9]\d*$/).optional(),
 });

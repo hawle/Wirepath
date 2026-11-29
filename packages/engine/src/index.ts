@@ -4,3 +4,18 @@ export { PlanVersionError, type Migration, type Migrations } from "./migrate.ts"
 export { PlanInvalidError } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, RuleSet, SCHEMA_VERSION } from "./schema.ts";
 export type { SnapshotInfo } from "./snapshot.ts";
+export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, Segment } from "./schema.ts";
+export { Conductor, Joint, Warning, RouteSummary, Bom, type Derived } from "./derived.ts";
+export {
+  cableId,
+  conductorId,
+  deriveId,
+  deviceBoxId,
+  jointId,
+  roomJunctionBoxId,
+  routeId,
+  segmentId,
+  wallId,
+  type CableEnds,
+} from "./derived-ids.ts";
+export { compareIds } from "./ids.ts";

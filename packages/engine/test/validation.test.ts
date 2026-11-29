@@ -25,7 +25,9 @@ async function folderWith(break_: (plan: any) => void): Promise<Folder> {
     openings: [{ id: "opening-1", wallFaceId: "wall-face-1", kind: "door", offsetMm: 0, widthMm: 900, heightMm: 2100, sillMm: 0 }],
     atticAreas: [{ id: "attic-area-1", levelId: "level-1", kind: "avoid", polygon: square(0, 0, 1000) }],
     devices: [{ id: "device-1", type: "socket", spaceId: "space-1", position: { x: 0, y: 0, z: 0 }, mount: "wall" }],
-    waypoints: [{ id: "waypoint-1", cableId: "cable-1", position: { x: 0, y: 0, z: 0 } }],
+    circuits: [{ id: "circuit-1", label: "D1", breaker: { curve: "B", ratingA: 16, poles: 1 }, deviceIds: [], pinnedDeviceIds: [], starWiring: false }],
+    cables: [{ id: "cable:circuit-1:direct:device-1:device-1:1", type: "nym-j-3x1.5", circuitId: "circuit-1", kind: "direct", from: "device-1", to: "device-1" }],
+    waypoints: [{ id: "waypoint-1", cableId: "cable:circuit-1:direct:device-1:device-1:1", position: { x: 0, y: 0, z: 0 } }],
     dismissedCrossings: [{ id: "crossing-1", atticAreaId: "attic-area-1" }],
   });
   break_(plan);
@@ -61,6 +63,7 @@ describe("validation on open", () => {
       p.openings[0].wallFaceId = "wall-face-9";
       p.devices[0].type = "teleporter";
       p.dismissedCrossings[0].atticAreaId = "attic-area-9";
+      p.waypoints[0].cableId = "cable:nowhere";
     });
     expect(await refusal(folder)).toEqual([
       "spaces[0].levelId: level-9 does not exist",
@@ -70,14 +73,15 @@ describe("validation on open", () => {
       "atticAreas[0].levelId: level-9 does not exist",
       "devices[0].type: teleporter does not exist",
       "dismissedCrossings[0].atticAreaId: attic-area-9 does not exist",
+      "waypoints[0].cableId: cable:nowhere does not exist",
     ]);
   });
 
-  it("does not check Waypoint cables while the plan has no Cables", async () => {
+  it("refuses a Waypoint whose Cable does not exist", async () => {
     const folder = await folderWith((p) => {
-      p.waypoints[0].cableId = "cable-nowhere";
+      p.waypoints[0].cableId = "cable:nowhere";
     });
-    await expect(openProject(folder)).resolves.toBeDefined();
+    expect(await refusal(folder)).toEqual(["waypoints[0].cableId: cable:nowhere does not exist"]);
   });
 
   it("reports every shape error, not just the first, and skips reference checks", async () => {

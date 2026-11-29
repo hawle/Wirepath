@@ -11,7 +11,8 @@ import type { Plan } from "./schema.ts";
 export interface ReferenceRule {
   from: string;
   field: string;
-  to: string;
+  /** One collection, or several when the ID may point into any of them (a Box or a Device). */
+  to: string | string[];
 }
 
 /**
@@ -28,8 +29,26 @@ export const REFERENCE_RULES: readonly ReferenceRule[] = [
   { from: "devices", field: "spaceId", to: "spaces" },
   { from: "devices", field: "type", to: "catalog.deviceTypes" },
   { from: "dismissedCrossings", field: "atticAreaId", to: "atticAreas" },
-  // Cables (accepted-result tier) do not exist in the plan yet; skipped until they do.
   { from: "waypoints", field: "cableId", to: "cables" },
+  // Accepted-result tier. A field may hold one ID or an array of IDs.
+  { from: "walls", field: "faceIds", to: "wallFaces" },
+  { from: "boxes", field: "spaceId", to: "spaces" },
+  { from: "circuits", field: "groupId", to: "circuitGroups" },
+  { from: "circuits", field: "deviceIds", to: "devices" },
+  { from: "circuits", field: "pinnedDeviceIds", to: "devices" },
+  { from: "switchedOutputs", field: "circuitId", to: "circuits" },
+  { from: "switchedOutputs", field: "lightIds", to: "devices" },
+  { from: "switchedOutputs", field: "switchIds", to: "devices" },
+  { from: "cables", field: "type", to: "catalog.cableTypes" },
+  { from: "cables", field: "circuitId", to: "circuits" },
+  { from: "cables", field: "from", to: ["boxes", "devices"] },
+  { from: "cables", field: "to", to: ["boxes", "devices"] },
+  { from: "routes", field: "cableId", to: "cables" },
+  { from: "routes", field: "segmentIds", to: "segments" },
+  { from: "routes", field: "waypointIds", to: "waypoints" },
+  { from: "routes", field: "pinnedTrunkIds", to: "atticAreas" },
+  { from: "segments", field: "routeId", to: "routes" },
+  { from: "segments", field: "trunkId", to: "atticAreas" },
 ];
 
 function collectionAt(plan: unknown, path: string): { id: string }[] | undefined {
@@ -45,13 +64,18 @@ function collectionAt(plan: unknown, path: string): { id: string }[] | undefined
 export function checkReferences(plan: Plan, rules: readonly ReferenceRule[] = REFERENCE_RULES): string[] {
   const errors: string[] = [];
   for (const rule of rules) {
-    const targets = collectionAt(plan, rule.to);
+    const targets = (Array.isArray(rule.to) ? rule.to : [rule.to]).map((path) => collectionAt(plan, path));
     const items = collectionAt(plan, rule.from);
-    if (targets === undefined || items === undefined) continue;
-    const known = new Set(targets.map((t) => t.id));
+    if (targets.some((t) => t === undefined) || items === undefined) continue;
+    const known = new Set(targets.flatMap((t) => t!.map((x) => x.id)));
     items.forEach((item, index) => {
-      const id = (item as unknown as Record<string, string>)[rule.field];
-      if (id !== undefined && !known.has(id)) errors.push(`${rule.from}[${index}].${rule.field}: ${id} does not exist`);
+      const value = (item as unknown as Record<string, string | string[] | undefined>)[rule.field];
+      const ids = Array.isArray(value) ? value : [value];
+      ids.forEach((id, j) => {
+        if (id === undefined || known.has(id)) return;
+        const at = Array.isArray(value) ? `${rule.field}[${j}]` : rule.field;
+        errors.push(`${rule.from}[${index}].${at}: ${id} does not exist`);
+      });
     });
   }
   return errors;

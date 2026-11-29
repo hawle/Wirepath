@@ -52,7 +52,9 @@ async function folderWithEveryInputObject(): Promise<Folder> {
     circuitGroups: [
       { id: "circuit-group-1", name: "Lighting - Kitchen/Dining", kind: "lights", roomTypes: ["kitchen", "dining"], breaker: { curve: "B", ratingA: 10, poles: 1 }, crossSectionMm2: 1.5 },
     ],
-    waypoints: [{ id: "waypoint-1", cableId: "cable-L1-board-box1", position: { x: 3000, y: 3000, z: 2950 } }],
+    circuits: [{ id: "circuit-1", label: "D1", breaker: { curve: "B", ratingA: 16, poles: 1 }, deviceIds: [], pinnedDeviceIds: [], starWiring: false }],
+    cables: [{ id: "cable:circuit-1:direct:device-1:device-2:1", type: "nym-j-3x1.5", circuitId: "circuit-1", kind: "direct", from: "device-1", to: "device-2" }],
+    waypoints: [{ id: "waypoint-1", cableId: "cable:circuit-1:direct:device-1:device-2:1", position: { x: 3000, y: 3000, z: 2950 } }],
     dismissedCrossings: [{ id: "crossing-attic-area-2-1", atticAreaId: "attic-area-2" }],
   });
   await folder.write("plan.json", enc.encode(JSON.stringify(plan)));

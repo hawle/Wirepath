@@ -63,7 +63,7 @@ The solid band where two paired **Wall faces** overlap, whose thickness is the d
 _Avoid_: partition (use only for interior walls in prose), wall segment
 
 **Room divider**:
-A drawn line that separates two rooms where no wall exists, e.g. between an open-plan kitchen and living room.
+A drawn line, straight or with corners, that separates two rooms where no wall exists, e.g. between an open-plan kitchen and living room; it runs from one Wall face or Room divider to another.
 _Avoid_: virtual wall, open edge
 
 **Room type**:
@@ -229,8 +229,13 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - The user draws **Wall faces** only; the tool pairs parallel faces 5–70 cm apart into a **Wall** and measures its thickness
 - A **Wall face** may pair with several faces along its length, one **Wall** per overlapping stretch; where two candidates overlap, the nearest wins
 - A stretch of a **Wall face** with no partner is a **Wall** of unknown thickness: it raises a **Warning** and uses the project default thickness until fixed, unless it lies inside another **Wall** (a corner or T-junction)
-- A room is a closed loop of inner **Wall faces** and **Room dividers**; cables never run in a **Room divider**; a rectangle tool draws such a loop in one step
-- Every room has exactly one **Room type** and a free-text name, suggested from the type and numbered only when the type repeats ("Bedroom 1", "Bedroom 2")
+- A room is the smallest closed loop of inner **Wall faces** and **Room dividers** around a point the user clicks; cables never run in a **Room divider**; a rectangle tool draws such a loop and its room in one step
+- Rooms on one Level never overlap; a room inside another room is a hole in the outer room
+- A room follows its loop when **Wall faces** or **Room dividers** move; when its loop no longer closes it keeps its last outline and raises a **Warning**
+- A **Room divider** drawn across a room splits it: the larger part stays the room, the other part becomes a new room of the same **Room type**
+- Two rooms merge only after the user confirms and picks which one to keep; the other room's devices move to the kept room
+- The gap between the two faces of a **Wall** is never a room; an enclosed region with no room raises no **Warning**
+- Every room has exactly one **Room type** and a free-text name, suggested from the type and numbered only when the type repeats ("Bedroom 1", "Bedroom 2"); a name the user typed is never renamed, and numbers are never reused
 - Circuit grouping uses the **Room type**, never the room name
 - Each **Circuit group** lists a device kind and the **Room types** it covers; it produces one or more **Circuits** (split when a limit is exceeded, rooms kept together)
 - A device on an exterior wall face belongs to an **Outdoor area**, fed through the wall from an indoor box

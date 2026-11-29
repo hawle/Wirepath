@@ -5,10 +5,9 @@ import type { Plan } from "./schema.ts";
  * `field`, the ID of an item of the `to` collection.
  *
  * Both are dot-separated paths into the plan (`devices`, `catalog.deviceTypes`), each ending at
- * an array. A rule whose `to` collection is not in the plan is skipped, so rules can be declared
- * before the collection they point at exists.
+ * an array. A path that names no array is a bug in the rule and throws.
  */
-export interface ReferenceRule {
+interface ReferenceRule {
   from: string;
   field: string;
   /** One collection, or several when the ID may point into any of them (a Box or a Device). */
@@ -20,7 +19,7 @@ export interface ReferenceRule {
  * pointing at another object), add one line here; errors are reported as
  * `<from>[<index>].<field>: <id> does not exist` in this order.
  */
-export const REFERENCE_RULES: readonly ReferenceRule[] = [
+const REFERENCE_RULES: readonly ReferenceRule[] = [
   { from: "spaces", field: "levelId", to: "levels" },
   { from: "wallFaces", field: "levelId", to: "levels" },
   { from: "roomDividers", field: "levelId", to: "levels" },
@@ -51,24 +50,22 @@ export const REFERENCE_RULES: readonly ReferenceRule[] = [
   { from: "segments", field: "trunkId", to: "atticAreas" },
 ];
 
-function collectionAt(plan: unknown, path: string): { id: string }[] | undefined {
+function collectionAt(plan: Plan, path: string): { id: string }[] {
   let node: unknown = plan;
-  for (const key of path.split(".")) {
-    if (typeof node !== "object" || node === null) return undefined;
-    node = (node as Record<string, unknown>)[key];
-  }
-  return Array.isArray(node) ? node : undefined;
+  for (const key of path.split(".")) node = (node as Record<string, unknown> | undefined)?.[key];
+  if (!Array.isArray(node)) throw new Error(`reference rule names no collection: ${path}`);
+  return node;
 }
 
 /** Dangling references of a shape-valid plan, as `<json path>: <id> does not exist`. */
-export function checkReferences(plan: Plan, rules: readonly ReferenceRule[] = REFERENCE_RULES): string[] {
+export function checkReferences(plan: Plan): string[] {
   const errors: string[] = [];
-  for (const rule of rules) {
-    const targets = (Array.isArray(rule.to) ? rule.to : [rule.to]).map((path) => collectionAt(plan, path));
-    const items = collectionAt(plan, rule.from);
-    if (targets.some((t) => t === undefined) || items === undefined) continue;
-    const known = new Set(targets.flatMap((t) => t!.map((x) => x.id)));
-    items.forEach((item, index) => {
+  for (const rule of REFERENCE_RULES) {
+    const targets = (Array.isArray(rule.to) ? rule.to : [rule.to]).flatMap((path) =>
+      collectionAt(plan, path),
+    );
+    const known = new Set(targets.map((t) => t.id));
+    collectionAt(plan, rule.from).forEach((item, index) => {
       const value = (item as unknown as Record<string, string | string[] | undefined>)[rule.field];
       const ids = Array.isArray(value) ? value : [value];
       ids.forEach((id, j) => {

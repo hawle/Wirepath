@@ -1,18 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { createMemoryFolder, createProject, openProject, Plan, PlanInvalidError } from "../src/index.ts";
-
-type Folder = ReturnType<typeof createMemoryFolder>;
-const enc = new TextEncoder();
-const text = async (folder: Folder, path: string) => new TextDecoder().decode((await folder.read(path))!);
-
-const square = (x: number, y: number, size: number) => [
-  { x, y },
-  { x: x + size, y },
-  { x: x + size, y: y + size },
-  { x, y: y + size },
-];
+import { createMemoryFolder, createProject, openProject, Plan, type Folder } from "../src/index.ts";
+import { editJson, enc, planErrors, square, text } from "./helpers.ts";
 
 /** A plan.json holding one of every input-tier object, arrays deliberately out of ID order. */
 async function folderWithEveryInputObject(): Promise<Folder> {
@@ -20,41 +10,151 @@ async function folderWithEveryInputObject(): Promise<Folder> {
   await createProject(folder, { name: "Fixture house" });
   const plan = JSON.parse(await text(folder, "plan.json"));
   Object.assign(plan, {
-    counters: { level: 2, space: 2, "wall-face": 2, "room-divider": 1, opening: 1, "attic-area": 3, device: 2, "circuit-group": 1, waypoint: 1 },
+    counters: {
+      level: 2,
+      space: 2,
+      "wall-face": 2,
+      "room-divider": 1,
+      opening: 1,
+      "attic-area": 3,
+      device: 2,
+      "circuit-group": 1,
+      waypoint: 1,
+    },
     underlay: {
       file: "floorplan.png",
       calibration: { pointA: { x: 100, y: 200 }, pointB: { x: 900, y: 200 }, realLengthMm: 8000 },
       opacity: 0.5,
     },
     levels: [
-      { id: "level-2", name: "Attic", elevationMm: 2700, ceilingHeightMm: 2200, roof: { kind: "gable", pitchDegrees: 30, ridgeAxis: "x", ridgeOffsetMm: 4550 } },
+      {
+        id: "level-2",
+        name: "Attic",
+        elevationMm: 2700,
+        ceilingHeightMm: 2200,
+        roof: { kind: "gable", pitchDegrees: 30, ridgeAxis: "x", ridgeOffsetMm: 4550 },
+      },
       { id: "level-1", name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 },
     ],
     spaces: [
-      { id: "space-2", levelId: "level-1", kind: "room", roomType: "living", name: "Living", polygon: square(5000, 0, 4000), wallZoneMode: "vertical+upper" },
-      { id: "space-1", levelId: "level-1", kind: "room", roomType: "kitchen", name: "Kitchen", polygon: square(0, 0, 4000) },
+      {
+        id: "space-2",
+        levelId: "level-1",
+        kind: "room",
+        roomType: "living",
+        name: "Living",
+        polygon: square(5000, 0, 4000),
+        wallZoneMode: "vertical+upper",
+      },
+      {
+        id: "space-1",
+        levelId: "level-1",
+        kind: "room",
+        roomType: "kitchen",
+        name: "Kitchen",
+        polygon: square(0, 0, 4000),
+      },
     ],
     wallFaces: [
-      { id: "wall-face-2", levelId: "level-1", polyline: [{ x: 120, y: 0 }, { x: 120, y: 4000 }] },
-      { id: "wall-face-1", levelId: "level-1", polyline: [{ x: 0, y: 0 }, { x: 0, y: 4000 }] },
+      {
+        id: "wall-face-2",
+        levelId: "level-1",
+        polyline: [
+          { x: 120, y: 0 },
+          { x: 120, y: 4000 },
+        ],
+      },
+      {
+        id: "wall-face-1",
+        levelId: "level-1",
+        polyline: [
+          { x: 0, y: 0 },
+          { x: 0, y: 4000 },
+        ],
+      },
     ],
-    roomDividers: [{ id: "room-divider-1", levelId: "level-1", polyline: [{ x: 4000, y: 0 }, { x: 4000, y: 4000 }] }],
-    openings: [{ id: "opening-1", wallFaceId: "wall-face-1", kind: "door", offsetMm: 600, widthMm: 900, heightMm: 2100, sillMm: 0 }],
+    roomDividers: [
+      {
+        id: "room-divider-1",
+        levelId: "level-1",
+        polyline: [
+          { x: 4000, y: 0 },
+          { x: 4000, y: 4000 },
+        ],
+      },
+    ],
+    openings: [
+      {
+        id: "opening-1",
+        wallFaceId: "wall-face-1",
+        kind: "door",
+        offsetMm: 600,
+        widthMm: 900,
+        heightMm: 2100,
+        sillMm: 0,
+      },
+    ],
     atticAreas: [
       { id: "attic-area-3", levelId: "level-2", kind: "keep-out", polygon: square(8000, 3000, 800) },
       { id: "attic-area-1", levelId: "level-2", kind: "trunk", polygon: square(0, 0, 1200) },
       { id: "attic-area-2", levelId: "level-2", kind: "avoid", polygon: square(2000, 3700, 700) },
     ],
     devices: [
-      { id: "device-2", type: "socket", spaceId: "space-1", position: { x: 300, y: 900, z: 300 }, mount: "wall", gangs: 2, designLoadW: 400, ipRating: 20 },
-      { id: "device-1", type: "light-ceiling", spaceId: "space-1", position: { x: 2000, y: 2000, z: 2700 }, mount: "ceiling" },
+      {
+        id: "device-2",
+        type: "socket",
+        spaceId: "space-1",
+        position: { x: 300, y: 900, z: 300 },
+        mount: "wall",
+        gangs: 2,
+        designLoadW: 400,
+        ipRating: 20,
+      },
+      {
+        id: "device-1",
+        type: "light-ceiling",
+        spaceId: "space-1",
+        position: { x: 2000, y: 2000, z: 2700 },
+        mount: "ceiling",
+      },
     ],
     circuitGroups: [
-      { id: "circuit-group-1", name: "Lighting - Kitchen/Dining", kind: "lights", roomTypes: ["kitchen", "dining"], breaker: { curve: "B", ratingA: 10, poles: 1 }, crossSectionMm2: 1.5 },
+      {
+        id: "circuit-group-1",
+        name: "Lighting - Kitchen/Dining",
+        kind: "lights",
+        roomTypes: ["kitchen", "dining"],
+        breaker: { curve: "B", ratingA: 10, poles: 1 },
+        crossSectionMm2: 1.5,
+      },
     ],
-    circuits: [{ id: "circuit-1", label: "D1", breaker: { curve: "B", ratingA: 16, poles: 1 }, deviceIds: [], pinnedDeviceIds: [], starWiring: false }],
-    cables: [{ id: "cable:circuit-1:direct:device-1:device-2:1", type: "nym-j-3x1.5", circuitId: "circuit-1", kind: "direct", from: "device-1", to: "device-2" }],
-    waypoints: [{ id: "waypoint-1", cableId: "cable:circuit-1:direct:device-1:device-2:1", position: { x: 3000, y: 3000, z: 2950 } }],
+    circuits: [
+      {
+        id: "circuit-1",
+        label: "D1",
+        breaker: { curve: "B", ratingA: 16, poles: 1 },
+        deviceIds: [],
+        pinnedDeviceIds: [],
+        starWiring: false,
+      },
+    ],
+    cables: [
+      {
+        id: "cable:circuit-1:direct:device-1:device-2:1",
+        type: "nym-j-3x1.5",
+        circuitId: "circuit-1",
+        kind: "direct",
+        from: "device-1",
+        to: "device-2",
+      },
+    ],
+    waypoints: [
+      {
+        id: "waypoint-1",
+        cableId: "cable:circuit-1:direct:device-1:device-2:1",
+        position: { x: 3000, y: 3000, z: 2950 },
+      },
+    ],
     dismissedCrossings: [{ id: "crossing-attic-area-2-1", atticAreaId: "attic-area-2" }],
   });
   await folder.write("plan.json", enc.encode(JSON.stringify(plan)));
@@ -73,26 +173,40 @@ describe("input tier", () => {
     expect(await text(folder, "plan.json")).toBe(saved);
 
     const json = JSON.parse(saved);
-    for (const key of ["levels", "spaces", "wallFaces", "roomDividers", "openings", "atticAreas", "devices", "circuitGroups", "waypoints", "dismissedCrossings"]) {
+    for (const key of [
+      "levels",
+      "spaces",
+      "wallFaces",
+      "roomDividers",
+      "openings",
+      "atticAreas",
+      "devices",
+      "circuitGroups",
+      "waypoints",
+      "dismissedCrossings",
+    ]) {
       expect(json[key].length, key).toBeGreaterThan(0);
     }
     expect(json.underlay.file).toBe("floorplan.png");
-    expect(json.atticAreas.map((a: { id: string }) => a.id)).toEqual(["attic-area-1", "attic-area-2", "attic-area-3"]);
+    expect(json.atticAreas.map((a: { id: string }) => a.id)).toEqual([
+      "attic-area-1",
+      "attic-area-2",
+      "attic-area-3",
+    ]);
     expect(json.devices.map((d: { id: string }) => d.id)).toEqual(["device-1", "device-2"]);
     expect(json.spaces[0].polygon[1]).toEqual({ x: 4000, y: 0 });
   });
 
   it("refuses an input object with an invalid value, naming its JSON path", async () => {
     const folder = await folderWithEveryInputObject();
-    const plan = JSON.parse(await text(folder, "plan.json"));
-    plan.spaces[0].roomType = "dungeon";
-    plan.devices[1].position.x = 1.5;
-    await folder.write("plan.json", enc.encode(JSON.stringify(plan)));
+    await editJson(folder, "plan.json", (plan) => {
+      plan.spaces[0].roomType = "dungeon";
+      plan.devices[1].position.x = 1.5;
+    });
 
-    const error = await openProject(folder).then(() => undefined, (e) => e as PlanInvalidError);
-    expect(error).toBeInstanceOf(PlanInvalidError);
-    expect(error!.errors.some((e) => e.startsWith("spaces[0].roomType:"))).toBe(true);
-    expect(error!.errors.some((e) => e.startsWith("devices[1].position.x:"))).toBe(true);
+    const errors = await planErrors(openProject(folder));
+    expect(errors.some((e) => e.startsWith("spaces[0].roomType:"))).toBe(true);
+    expect(errors.some((e) => e.startsWith("devices[1].position.x:"))).toBe(true);
   });
 });
 
@@ -138,20 +252,32 @@ describe("catalog and rule set", () => {
     const project = await createProject(folder, { name: "House" });
     project.updateCatalog((catalog) => ({
       ...catalog,
-      cableTypes: catalog.cableTypes.map((c) => (c.cores === 3 && c.crossSectionMm2 === 2.5 ? { ...c, outerDiameterMm: 11.2 } : c)),
+      cableTypes: catalog.cableTypes.map((c) =>
+        c.cores === 3 && c.crossSectionMm2 === 2.5 ? { ...c, outerDiameterMm: 11.2 } : c,
+      ),
     }));
     await project.save();
 
     const reopened = await openProject(folder);
-    expect(reopened.plan.catalog.cableTypes.find((c) => c.cores === 3 && c.crossSectionMm2 === 2.5)!.outerDiameterMm).toBe(11.2);
+    expect(
+      reopened.plan.catalog.cableTypes.find((c) => c.cores === 3 && c.crossSectionMm2 === 2.5)!
+        .outerDiameterMm,
+    ).toBe(11.2);
 
     const other = await createProject(createMemoryFolder(), { name: "Other" });
-    expect(other.plan.catalog.cableTypes.find((c) => c.cores === 3 && c.crossSectionMm2 === 2.5)!.outerDiameterMm).not.toBe(11.2);
+    expect(
+      other.plan.catalog.cableTypes.find((c) => c.cores === 3 && c.crossSectionMm2 === 2.5)!.outerDiameterMm,
+    ).not.toBe(11.2);
   });
 
   it("rejects a catalog edit that breaks the schema", async () => {
     const project = await createProject(createMemoryFolder(), { name: "House" });
-    expect(() => project.updateCatalog((c) => ({ ...c, conduitTypes: [{ ...c.conduitTypes[0]!, innerDiameterMm: -1 }] }))).toThrow();
+    expect(() =>
+      project.updateCatalog((c) => ({
+        ...c,
+        conduitTypes: [{ ...c.conduitTypes[0]!, innerDiameterMm: -1 }],
+      })),
+    ).toThrow();
   });
 });
 
@@ -159,9 +285,25 @@ describe("generated JSON Schema", () => {
   it("covers every input-tier type, and is up to date", () => {
     const schema = JSON.parse(readFileSync(new URL("../schema/plan.schema.json", import.meta.url), "utf8"));
     const required: string[] = schema.required;
-    for (const key of ["underlay", "spaces", "wallFaces", "roomDividers", "openings", "atticAreas", "devices", "circuitGroups", "waypoints", "dismissedCrossings", "catalog", "ruleSet"]) {
+    for (const key of [
+      "underlay",
+      "spaces",
+      "wallFaces",
+      "roomDividers",
+      "openings",
+      "atticAreas",
+      "devices",
+      "circuitGroups",
+      "waypoints",
+      "dismissedCrossings",
+      "catalog",
+      "ruleSet",
+    ]) {
       expect(required, key).toContain(key);
     }
-    expect(schema).toEqual({ title: "Wirepath plan.json", ...JSON.parse(JSON.stringify(z.toJSONSchema(Plan))) });
+    expect(schema).toEqual({
+      title: "Wirepath plan.json",
+      ...JSON.parse(JSON.stringify(z.toJSONSchema(Plan))),
+    });
   });
 });

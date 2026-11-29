@@ -1,5 +1,5 @@
 import { SCHEMA_VERSION, type Plan } from "./schema.ts";
-import { PlanInvalidError, parsePlan } from "./serialize.ts";
+import { validatePlan } from "./serialize.ts";
 
 /** A pure step on raw JSON: a plan at schema version N in, the same plan at version N + 1 out. */
 export type Migration = (plan: any) => unknown;
@@ -21,21 +21,28 @@ export class PlanVersionError extends Error {
   readonly fileVersion: number;
   readonly supportedVersion: number;
   constructor(fileVersion: number, supportedVersion: number) {
-    super(`plan is schema version ${fileVersion}, but this Wirepath supports up to version ${supportedVersion}`);
+    super(
+      `plan is schema version ${fileVersion}, but this Wirepath supports up to version ${supportedVersion}`,
+    );
     this.name = "PlanVersionError";
     this.fileVersion = fileVersion;
     this.supportedVersion = supportedVersion;
   }
 }
 
+/** The integer schemaVersion of raw plan JSON, or undefined when missing or malformed (left for validation). */
+function readVersion(json: unknown): number | undefined {
+  const version = (json as { schemaVersion?: unknown } | null)?.schemaVersion;
+  return typeof version === "number" && Number.isInteger(version) ? version : undefined;
+}
+
 /**
  * Run the chain of migrations on raw plan JSON, in memory. Returns the JSON unchanged when it is
  * already current; throws PlanVersionError when it is newer than supported.
- * A missing or non-integer version is left for validation to report.
  */
 export function migrateJson(json: unknown, migrations: Migrations = MIGRATIONS): unknown {
-  const version = (json as { schemaVersion?: unknown } | null)?.schemaVersion;
-  if (typeof version !== "number" || !Number.isInteger(version)) return json;
+  const version = readVersion(json);
+  if (version === undefined) return json;
   if (version > SCHEMA_VERSION) throw new PlanVersionError(version, SCHEMA_VERSION);
   let current = json;
   for (let v = version; v < SCHEMA_VERSION; v++) {
@@ -46,20 +53,12 @@ export function migrateJson(json: unknown, migrations: Migrations = MIGRATIONS):
   return current;
 }
 
-/** Parse plan text of any supported schema version into a current Plan. */
-export function parseAnyPlan(text: string, migrations?: Migrations): { plan: Plan; original: unknown } {
-  let original: unknown;
-  try {
-    original = JSON.parse(text);
-  } catch (e) {
-    throw new PlanInvalidError([`$: not valid JSON (${(e as Error).message})`]);
-  }
-  const plan = parsePlan(JSON.stringify(migrateJson(original, migrations)));
-  return { plan, original };
-}
-
-/** Whether the raw JSON is from an older schema version than the current one. */
-export function isOlder(json: unknown): boolean {
-  const version = (json as { schemaVersion?: unknown } | null)?.schemaVersion;
-  return typeof version === "number" && version < SCHEMA_VERSION;
+/**
+ * Raw plan JSON of any supported schema version to a validated current Plan. `upgraded` is true
+ * when the JSON was from an older version.
+ */
+export function parseAnyPlan(json: unknown, migrations?: Migrations): { plan: Plan; upgraded: boolean } {
+  const version = readVersion(json);
+  const plan = validatePlan(migrateJson(json, migrations));
+  return { plan, upgraded: version !== undefined && version < SCHEMA_VERSION };
 }

@@ -10,8 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
-    "schema": "node scripts/generate-schema.ts",
-    "sample": "node scripts/generate-sample.ts"
+    "generate:schema": "node scripts/generate-schema.ts",
+    "generate:sample": "node scripts/generate-sample.ts"
   },
   "dependencies": {
     "zod": "^4.6.7"

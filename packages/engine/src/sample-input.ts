@@ -1221,6 +1221,7 @@ export const SAMPLE_INPUT: SampleInput = {
   ],
   "circuitGroups": [],
   "waypoints": [],
+  "dismissedCrossings": [],
   "walls": [],
   "boxes": [
     {
@@ -7314,6 +7315,5 @@ export const SAMPLE_INPUT: SampleInput = {
       "drillPoints": [],
       "pinned": false
     }
-  ],
-  "dismissedCrossings": []
+  ]
 };

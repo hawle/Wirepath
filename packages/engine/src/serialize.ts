@@ -1,44 +1,7 @@
+import type { z } from "zod";
 import { compareIds } from "./ids.ts";
 import { checkReferences } from "./references.ts";
 import { Plan } from "./schema.ts";
-
-const byId = <T extends { id: string }>(items: T[]): T[] => [...items].sort((a, b) => compareIds(a.id, b.id));
-
-/**
- * Stable plan.json text: zod emits keys in schema order, arrays are sorted by ID,
- * counters by key, 2-space indent, trailing newline.
- */
-export function serializePlan(plan: Plan): string {
-  const parsed = Plan.parse(plan);
-  const stable: Plan = {
-    ...parsed,
-    counters: Object.fromEntries(Object.entries(parsed.counters).sort(([a], [b]) => (a < b ? -1 : 1))),
-    levels: byId(parsed.levels),
-    spaces: byId(parsed.spaces),
-    wallFaces: byId(parsed.wallFaces),
-    roomDividers: byId(parsed.roomDividers),
-    openings: byId(parsed.openings),
-    atticAreas: byId(parsed.atticAreas),
-    devices: byId(parsed.devices),
-    circuitGroups: byId(parsed.circuitGroups),
-    waypoints: byId(parsed.waypoints),
-    dismissedCrossings: byId(parsed.dismissedCrossings),
-    catalog: {
-      deviceTypes: byId(parsed.catalog.deviceTypes),
-      cableTypes: byId(parsed.catalog.cableTypes),
-      conduitTypes: byId(parsed.catalog.conduitTypes),
-    },
-    ruleSet: { ...parsed.ruleSet, rules: byId(parsed.ruleSet.rules) },
-    walls: byId(parsed.walls),
-    boxes: byId(parsed.boxes),
-    circuits: byId(parsed.circuits),
-    switchedOutputs: byId(parsed.switchedOutputs),
-    cables: byId(parsed.cables),
-    routes: byId(parsed.routes),
-    segments: byId(parsed.segments),
-  };
-  return JSON.stringify(stable, null, 2) + "\n";
-}
 
 export class PlanInvalidError extends Error {
   readonly errors: string[];
@@ -49,26 +12,65 @@ export class PlanInvalidError extends Error {
   }
 }
 
-export function parsePlan(text: string): Plan {
-  let json: unknown;
+/** Zod issues as `<json path>: <message>`, e.g. `devices[12].spaceId: ...`. */
+export function formatIssues(error: z.ZodError): string[] {
+  return error.issues.map((i) => {
+    const path = i.path.reduce<string>(
+      (acc, p) => (typeof p === "number" ? `${acc}[${p}]` : acc ? `${acc}.${String(p)}` : String(p)),
+      "",
+    );
+    return `${path || "$"}: ${i.message}`;
+  });
+}
+
+/** JSON text to a value; a syntax error becomes a PlanInvalidError. */
+export function parseJsonText(text: string): unknown {
   try {
-    json = JSON.parse(text);
+    return JSON.parse(text);
   } catch (e) {
     throw new PlanInvalidError([`$: not valid JSON (${(e as Error).message})`]);
   }
+}
+
+/** Check shape, then references, of a current-version plan; throws PlanInvalidError listing every error. */
+export function validatePlan(json: unknown): Plan {
   const result = Plan.safeParse(json);
-  if (!result.success) {
-    throw new PlanInvalidError(
-      result.error.issues.map((i) => {
-        const path = i.path.reduce<string>(
-          (acc, p) => (typeof p === "number" ? `${acc}[${p}]` : acc ? `${acc}.${String(p)}` : String(p)),
-          "",
-        );
-        return `${path || "$"}: ${i.message}`;
-      }),
-    );
-  }
+  if (!result.success) throw new PlanInvalidError(formatIssues(result.error));
   const dangling = checkReferences(result.data);
   if (dangling.length > 0) throw new PlanInvalidError(dangling);
   return result.data;
+}
+
+export function parsePlan(text: string): Plan {
+  return validatePlan(parseJsonText(text));
+}
+
+const hasId = (x: unknown): x is { id: string } =>
+  typeof x === "object" && x !== null && typeof (x as { id?: unknown }).id === "string";
+
+/** Every array of objects with an `id`, at any depth, sorted by ID; everything else kept in order. */
+function sortCollections(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    const items = value.map(sortCollections);
+    return items.length > 0 && items.every(hasId) ? items.sort((a, b) => compareIds(a.id, b.id)) : items;
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, sortCollections(v)]));
+  }
+  return value;
+}
+
+/** The plan in its stable form: zod key order, collections sorted by ID, counters sorted by key. */
+export function stablePlan(plan: Plan): Plan {
+  const parsed = Plan.parse(plan);
+  const sorted = sortCollections(parsed) as Plan;
+  return {
+    ...sorted,
+    counters: Object.fromEntries(Object.entries(parsed.counters).sort(([a], [b]) => (a < b ? -1 : 1))),
+  };
+}
+
+/** Stable plan.json text: the stable plan, 2-space indent, trailing newline. */
+export function serializePlan(plan: Plan): string {
+  return JSON.stringify(stablePlan(plan), null, 2) + "\n";
 }

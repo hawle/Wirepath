@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { newPlan } from "../src/defaults.ts";
 import { describe, expect, it } from "vitest";
 import {
   PlanVersionError,
@@ -7,18 +8,13 @@ import {
   openProject,
   type Folder,
 } from "../src/index.ts";
+import { clock, enc, text } from "./helpers.ts";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
-const enc = new TextEncoder();
-const dec = new TextDecoder();
-const clock = () => {
-  let n = 0;
-  return () => new Date(Date.UTC(2026, 10, 29, 12, 0, n++));
-};
 
 // Test-only migration: schema v0 called the project name "title" and lacked every later field,
-// so the migration fills those from a fresh project (keeps the fixtures small as the schema grows).
-const fresh = (await createProject(createMemoryFolder(), { name: "" })).plan;
+// so the migration fills those from a new plan (keeps the fixtures small as the schema grows).
+const fresh = newPlan("");
 const migrations = {
   0: (plan: any) => {
     const { title, ...rest } = plan;
@@ -31,7 +27,6 @@ const folderWith = async (files: Record<string, string>): Promise<Folder> => {
   for (const [path, text] of Object.entries(files)) await folder.write(path, enc.encode(text));
   return folder;
 };
-const text = async (folder: Folder, path: string) => dec.decode((await folder.read(path))!);
 const open = (folder: Folder) => openProject(folder, { now: clock(), migrations });
 
 describe("schema migrations", () => {
@@ -49,7 +44,12 @@ describe("schema migrations", () => {
     const project = await open(folder);
     await project.save();
     expect(await project.listSnapshots()).toEqual([
-      { id: "snap-1", name: "Before upgrade to schema v1", parentId: null, createdAt: "2026-11-29T12:00:00.000Z" },
+      {
+        id: "snap-1",
+        name: "Before upgrade to schema v1",
+        parentId: null,
+        createdAt: "2026-11-29T12:00:00.000Z",
+      },
     ]);
     const [path] = (await folder.list("snapshots/")) as [string];
     expect(JSON.parse(await text(folder, path)).plan).toEqual(JSON.parse(fixture("plan-v0.json")));
@@ -113,7 +113,10 @@ describe("schema migrations", () => {
   it("refuses a newer Snapshot when listing", async () => {
     const folder = await folderWith({
       "plan.json": fixture("plan-v0.json"),
-      "snapshots/snap-1-future.json": fixture("snapshot-v0.json").replace('"schemaVersion": 0', '"schemaVersion": 9'),
+      "snapshots/snap-1-future.json": fixture("snapshot-v0.json").replace(
+        '"schemaVersion": 0',
+        '"schemaVersion": 9',
+      ),
     });
     const project = await open(folder);
     await expect(project.listSnapshots()).rejects.toBeInstanceOf(PlanVersionError);

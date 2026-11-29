@@ -1,20 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { createMemoryFolder, createProject, openProject } from "../src/index.ts";
+import { createMemoryFolder, createProject, openProject, type Folder } from "../src/index.ts";
+import { clock, dec } from "./helpers.ts";
 
 const level = { name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 };
-const clock = () => {
-  let n = 0;
-  return () => new Date(Date.UTC(2026, 10, 29, 12, 0, n++));
-};
 const setup = async () => {
   const folder = createMemoryFolder();
   const project = await createProject(folder, { name: "House", now: clock() });
   return { folder, project };
 };
-const snapshotFiles = async (folder: ReturnType<typeof createMemoryFolder>) =>
+const snapshotFiles = async (folder: Folder) =>
   Object.fromEntries(
     await Promise.all(
-      (await folder.list("snapshots/")).map(async (p) => [p, new TextDecoder().decode(await folder.read(p))]),
+      (await folder.list("snapshots/")).map(async (p) => [p, dec.decode(await folder.read(p))]),
     ),
   );
 

@@ -6,6 +6,12 @@
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r build",
-    "schema": "pnpm --filter @wirepath/engine schema"
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "generate:schema": "pnpm --filter @wirepath/engine generate:schema",
+    "generate:sample": "pnpm --filter @wirepath/engine generate:sample"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1"
   }
 }

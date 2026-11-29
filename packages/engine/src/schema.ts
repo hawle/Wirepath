@@ -6,7 +6,7 @@ const mm = z.int();
 export const SCHEMA_VERSION = 1;
 
 /** An ID of a user-created object: `<type>-<n>`. */
-const idOf = (type: string) => z.string().regex(new RegExp(`^${type}-[1-9]\\d*$`));
+export const idOf = (type: string) => z.string().regex(new RegExp(`^${type}-[1-9]\\d*$`));
 
 export const Point = z.object({ x: mm, y: mm });
 export const Point3 = z.object({ x: mm, y: mm, z: mm });
@@ -23,7 +23,7 @@ export const Roof = z.object({
 });
 
 export const Level = z.object({
-  id: z.string().regex(/^level-[1-9]\d*$/),
+  id: idOf("level"),
   name: z.string(),
   elevationMm: mm,
   ceilingHeightMm: mm.positive(),
@@ -54,8 +54,22 @@ export const Preferences = z.object({
 export const Counters = z.record(z.string(), z.int().nonnegative());
 
 export const RoomType = z.enum([
-  "kitchen", "dining", "living", "bedroom", "bathroom", "wc", "hallway", "stairs", "pantry",
-  "office", "utility", "workshop", "garage", "shed", "outdoor", "other",
+  "kitchen",
+  "dining",
+  "living",
+  "bedroom",
+  "bathroom",
+  "wc",
+  "hallway",
+  "stairs",
+  "pantry",
+  "office",
+  "utility",
+  "workshop",
+  "garage",
+  "shed",
+  "outdoor",
+  "other",
 ]);
 
 /** The floor plan image: a separate file in the project folder, referenced by name. */
@@ -119,16 +133,18 @@ export const Device = z.object({
   ending: z.enum(["socket", "hardwired"]).optional(),
 });
 
+export const Breaker = z.object({
+  curve: z.enum(["B", "C"]),
+  ratingA: z.int().positive(),
+  poles: z.union([z.literal(1), z.literal(3)]),
+});
+
 export const CircuitGroup = z.object({
   id: idOf("circuit-group"),
   name: z.string(),
   kind: z.enum(["lights", "sockets"]),
   roomTypes: z.array(RoomType),
-  breaker: z.object({
-    curve: z.enum(["B", "C"]),
-    ratingA: z.int().positive(),
-    poles: z.union([z.literal(1), z.literal(3)]),
-  }),
+  breaker: Breaker,
   crossSectionMm2: z.number().positive(),
 });
 
@@ -225,11 +241,7 @@ export const Circuit = z.object({
   /** What the user reads on the board, e.g. "L3". */
   label: z.string(),
   groupId: z.string().optional(),
-  breaker: z.object({
-    curve: z.enum(["B", "C"]),
-    ratingA: z.int().positive(),
-    poles: z.union([z.literal(1), z.literal(3)]),
-  }),
+  breaker: Breaker,
   rcdGroup: z.string().optional(),
   phase: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   deviceIds: z.array(z.string()),
@@ -313,7 +325,7 @@ export const Plan = z.object({
   routes: z.array(Route),
   segments: z.array(Segment),
   /** ID of the Snapshot the Working state last came from (saved or restored); absent before the first Snapshot. */
-  lastSnapshotId: z.string().regex(/^snap-[1-9]\d*$/).optional(),
+  lastSnapshotId: idOf("snap").optional(),
 });
 
 export type Roof = z.infer<typeof Roof>;
@@ -322,3 +334,4 @@ export type Underlay = z.infer<typeof Underlay>;
 export type Catalog = z.infer<typeof Catalog>;
 export type RuleSet = z.infer<typeof RuleSet>;
 export type Plan = z.infer<typeof Plan>;
+export type CableKind = z.infer<typeof CableKind>;

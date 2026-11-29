@@ -2,7 +2,27 @@
 
 A browser-based home electrical planner. It turns a floorplan and a device layout into a conductor-level wiring plan with real 3D cable routes through walls, ceilings and the attic, a suggested attic trunk layout, and an exact bill of materials.
 
-Status: specification. No code yet.
+Status: milestone 1 (engine core) is done: the data model, the project folder with `plan.json` and Snapshots, schema migrations, validation, and a sample project. There is no UI yet; the 2D editor is milestone 2.
+
+## Repository
+
+- `packages/engine`: pure TypeScript engine (no DOM). Its schema, in zod, is the single source for the types, load-time validation and the generated JSON Schema in `packages/engine/schema/`.
+- `prototypes/`: throwaway milestone 0 prototype (3D route view). To view it, run `python3 -m http.server` in that folder.
+
+## Development
+
+Requires Node 24+ and pnpm 10. If pnpm isn't installed, prefix the commands with `npx -y pnpm@10.18.0`.
+
+```sh
+pnpm install
+pnpm test              # unit tests (vitest)
+pnpm typecheck
+pnpm format            # prettier
+pnpm generate:schema   # regenerate the JSON Schema after schema changes
+pnpm generate:sample   # regenerate the sample project from prototypes/route-model.js
+```
+
+CI runs format, typecheck and tests on every pull request.
 
 ## Docs
 
@@ -12,7 +32,7 @@ Status: specification. No code yet.
 - [docs/reference/](docs/reference/): reference calculations and tables
 - [docs/agents/](docs/agents/): conventions for coding agents (issue tracker, triage labels, domain docs)
 
-Issues live as markdown files under `.scratch/<feature>/`.
+Issues live in [GitHub Issues](https://github.com/hawle/Wirepath/issues).
 
 ## License
 

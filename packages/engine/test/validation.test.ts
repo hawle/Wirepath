@@ -1,16 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createMemoryFolder, createProject, openProject, PlanInvalidError } from "../src/index.ts";
-
-type Folder = ReturnType<typeof createMemoryFolder>;
-const enc = new TextEncoder();
-const dec = new TextDecoder();
-
-const square = (x: number, y: number, s: number) => [
-  { x, y },
-  { x: x + s, y },
-  { x: x + s, y: y + s },
-  { x, y: y + s },
-];
+import { createMemoryFolder, createProject, openProject, type Folder } from "../src/index.ts";
+import { dec, editJson, enc, planErrors, square } from "./helpers.ts";
 
 /** A valid plan.json with one of each referencing object, handed to `break_` to damage. */
 async function folderWith(break_: (plan: any) => void): Promise<Folder> {
@@ -19,15 +9,78 @@ async function folderWith(break_: (plan: any) => void): Promise<Folder> {
   const plan = JSON.parse(dec.decode((await folder.read("plan.json"))!));
   Object.assign(plan, {
     levels: [{ id: "level-1", name: "Ground", elevationMm: 0, ceilingHeightMm: 2700 }],
-    spaces: [{ id: "space-1", levelId: "level-1", kind: "room", roomType: "kitchen", name: "K", polygon: square(0, 0, 4000) }],
-    wallFaces: [{ id: "wall-face-1", levelId: "level-1", polyline: [{ x: 0, y: 0 }, { x: 0, y: 4000 }] }],
-    roomDividers: [{ id: "room-divider-1", levelId: "level-1", polyline: [{ x: 0, y: 0 }, { x: 0, y: 4000 }] }],
-    openings: [{ id: "opening-1", wallFaceId: "wall-face-1", kind: "door", offsetMm: 0, widthMm: 900, heightMm: 2100, sillMm: 0 }],
+    spaces: [
+      {
+        id: "space-1",
+        levelId: "level-1",
+        kind: "room",
+        roomType: "kitchen",
+        name: "K",
+        polygon: square(0, 0, 4000),
+      },
+    ],
+    wallFaces: [
+      {
+        id: "wall-face-1",
+        levelId: "level-1",
+        polyline: [
+          { x: 0, y: 0 },
+          { x: 0, y: 4000 },
+        ],
+      },
+    ],
+    roomDividers: [
+      {
+        id: "room-divider-1",
+        levelId: "level-1",
+        polyline: [
+          { x: 0, y: 0 },
+          { x: 0, y: 4000 },
+        ],
+      },
+    ],
+    openings: [
+      {
+        id: "opening-1",
+        wallFaceId: "wall-face-1",
+        kind: "door",
+        offsetMm: 0,
+        widthMm: 900,
+        heightMm: 2100,
+        sillMm: 0,
+      },
+    ],
     atticAreas: [{ id: "attic-area-1", levelId: "level-1", kind: "avoid", polygon: square(0, 0, 1000) }],
-    devices: [{ id: "device-1", type: "socket", spaceId: "space-1", position: { x: 0, y: 0, z: 0 }, mount: "wall" }],
-    circuits: [{ id: "circuit-1", label: "D1", breaker: { curve: "B", ratingA: 16, poles: 1 }, deviceIds: [], pinnedDeviceIds: [], starWiring: false }],
-    cables: [{ id: "cable:circuit-1:direct:device-1:device-1:1", type: "nym-j-3x1.5", circuitId: "circuit-1", kind: "direct", from: "device-1", to: "device-1" }],
-    waypoints: [{ id: "waypoint-1", cableId: "cable:circuit-1:direct:device-1:device-1:1", position: { x: 0, y: 0, z: 0 } }],
+    devices: [
+      { id: "device-1", type: "socket", spaceId: "space-1", position: { x: 0, y: 0, z: 0 }, mount: "wall" },
+    ],
+    circuits: [
+      {
+        id: "circuit-1",
+        label: "D1",
+        breaker: { curve: "B", ratingA: 16, poles: 1 },
+        deviceIds: [],
+        pinnedDeviceIds: [],
+        starWiring: false,
+      },
+    ],
+    cables: [
+      {
+        id: "cable:circuit-1:direct:device-1:device-1:1",
+        type: "nym-j-3x1.5",
+        circuitId: "circuit-1",
+        kind: "direct",
+        from: "device-1",
+        to: "device-1",
+      },
+    ],
+    waypoints: [
+      {
+        id: "waypoint-1",
+        cableId: "cable:circuit-1:direct:device-1:device-1:1",
+        position: { x: 0, y: 0, z: 0 },
+      },
+    ],
     dismissedCrossings: [{ id: "crossing-1", atticAreaId: "attic-area-1" }],
   });
   break_(plan);
@@ -35,11 +88,7 @@ async function folderWith(break_: (plan: any) => void): Promise<Folder> {
   return folder;
 }
 
-const refusal = async (folder: Folder) => {
-  const error = await openProject(folder).then(() => undefined, (e) => e as PlanInvalidError);
-  expect(error).toBeInstanceOf(PlanInvalidError);
-  return error!.errors;
-};
+const refusal = (folder: Folder) => planErrors(openProject(folder));
 
 describe("validation on open", () => {
   it("opens a plan whose references all resolve", async () => {
@@ -104,11 +153,20 @@ describe("validation on open", () => {
     const project = await createProject(folder, { name: "House" });
     await project.createSnapshot("good");
     const path = (await folder.list("snapshots/"))[0]!;
-    const snap = JSON.parse(dec.decode((await folder.read(path))!));
-    snap.plan.spaces = [{ id: "space-1", levelId: "level-7", kind: "room", roomType: "kitchen", name: "K", polygon: square(0, 0, 4000) }];
-    await folder.write(path, enc.encode(JSON.stringify(snap)));
-    const error = await project.restoreSnapshot("snap-1").then(() => undefined, (e) => e as PlanInvalidError);
-    expect(error).toBeInstanceOf(PlanInvalidError);
-    expect(error!.errors).toEqual(["spaces[0].levelId: level-7 does not exist"]);
+    await editJson(folder, path, (snap) => {
+      snap.plan.spaces = [
+        {
+          id: "space-1",
+          levelId: "level-7",
+          kind: "room",
+          roomType: "kitchen",
+          name: "K",
+          polygon: square(0, 0, 4000),
+        },
+      ];
+    });
+    expect(await planErrors(project.restoreSnapshot("snap-1"))).toEqual([
+      "spaces[0].levelId: level-7 does not exist",
+    ]);
   });
 });

@@ -1,3 +1,5 @@
+import type { CableKind } from "./schema.ts";
+
 /**
  * IDs of recalculated objects, derived from the IDs of what they connect.
  *
@@ -19,9 +21,6 @@ export function deriveId(type: string, ...parts: (string | number)[]): string {
   return [type, ...parts.map(escapePart)].join(":");
 }
 
-/** The kinds of Cable (CONTEXT.md: Feeder, Hub link, Chain hop, Switch cable, Direct connection). */
-export type CableKind = "feeder" | "hub-link" | "chain-hop" | "switch-cable" | "direct";
-
 export interface CableEnds {
   circuitId: string;
   kind: CableKind;
@@ -40,7 +39,8 @@ export const wallId = (faceIds: string[]): string => deriveId("wall", ...[...fac
 export const roomJunctionBoxId = (spaceId: string, crossSectionMm2: number | null): string =>
   deriveId("box", spaceId, "room-junction", crossSectionMm2 ?? "any");
 /** A device box or deep box belongs to one Device. */
-export const deviceBoxId = (deviceId: string, type: "device" | "deep"): string => deriveId("box", deviceId, type);
+export const deviceBoxId = (deviceId: string, type: "device" | "deep"): string =>
+  deriveId("box", deviceId, type);
 
 export const cableId = ({ circuitId, kind, from, to, parallel = 1 }: CableEnds): string =>
   deriveId("cable", circuitId, kind, from, to, parallel);
@@ -62,4 +62,5 @@ export const conductorId = (cable: string, role: string, n = 1): string =>
   `conductor:${bodyOf(cable, "cable")}:${escapePart(role)}:${n}`;
 
 /** The nth (1-based) Joint of a Circuit at a location (a Box ID or a Device ID). */
-export const jointId = (location: string, circuitId: string, n = 1): string => deriveId("joint", location, circuitId, n);
+export const jointId = (location: string, circuitId: string, n = 1): string =>
+  deriveId("joint", location, circuitId, n);

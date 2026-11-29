@@ -241,24 +241,52 @@ function snapAlong(origin, u, t, movingPts, skipIds) {
   }
   return best || { t, kind: null };
 }
-// corner drag: near the line of an attached face the corner slides along it and the other faces shift
-// parallel, so the walls stay straight and square ("rectangle"); past the tolerance it moves freely
+// corner drag: near the line of an attached face the corner slides along it and the room's own stretch of each
+// other attached face shifts parallel (split at the nearest junction, with a step face), so the room stays square
+// and the rest of the house stays put; past the tolerance the corner moves alone
+function localSeg(f, hold) {
+  const pl = plan(), g = faceGeo(f), atA = near(f.a, hold, 0.6), tHold = atA ? 0 : g.L;
+  const pts = pl.faces.filter((o) => o !== f).flatMap((o) => [o.a, o.b]).concat(pl.dividers.flatMap((d) => d.pts));
+  let tJ = null;
+  for (const q of pts) { const [d, , t] = segDist(q, f.a, f.b); const tt = t * g.L; if (d > 0.6 || tt < 0.6 || tt > g.L - 0.6) continue; if (tJ == null || Math.abs(tt - tHold) < Math.abs(tJ - tHold)) tJ = tt; }
+  return { atA, tJ, J: tJ == null ? null : add(f.a, mul(g.u, tJ)) };
+}
+function applyLocalCorner(hold, delta, others, locals) {
+  const pl = plan(), refs = [];
+  others.forEach((b, i) => {
+    const f = b.f, L = locals[i];
+    if (!L.J) { refs.push(...onFaceRefs(f).filter((r) => !near(r.orig, hold, 0.6))); return; }
+    const g = faceGeo(f), mid = mul(add(hold, L.J), 0.5);
+    const rooms = pl.rooms.filter((r) => [1, -1].some((k) => pointInPoly(add(mid, mul(g.n, 3 * k)), r.poly)));
+    // split at J: f keeps a..J, the new face takes J..b; openings and devices past J move over
+    const nf = { id: newId("wf", "wf"), a: [...L.J], b: [...f.b] }; f.b = [...L.J]; pl.faces.push(nf);
+    for (const o of pl.openings) if (o.face === f.id && o.t0 + o.w / 2 > L.tJ) { o.face = nf.id; o.t0 -= L.tJ; }
+    for (const d of pl.devices) if (d.face === f.id && d.off > L.tJ) { d.face = nf.id; d.off -= L.tJ; }
+    if (pl.eaves.includes(f.id)) pl.eaves.push(nf.id);
+    const moving = L.atA ? f : nf, jKey = L.atA ? "b" : "a";
+    refs.push({ o: moving, k: jKey, orig: [...moving[jKey]] });
+    for (const r of rooms) r.poly.forEach((q, k) => { if (!near(q, hold, 0.6) && (near(q, L.J, 0.6) || segDist(q, hold, L.J)[0] < 0.6)) refs.push({ o: r.poly, k, orig: [...q] }); });
+    pl.faces.push({ id: newId("wf", "wf"), a: [...L.J], b: add(L.J, delta) }); // the step back to the rest of the face
+  });
+  refs.push(...refsWhere((q) => near(q, hold, 0.6)));
+  shiftRefs(refs, delta);
+}
 function cornerMove(p, D) {
-  D.all.forEach((r) => { r.o[r.k] = [...r.orig]; });
-  const T = 14 / K;
+  S.plan = JSON.parse(D.base);
+  const pl = plan(), hold = D.hold, T = 14 / K;
+  const att = pl.faces.filter((f) => dist(f.a, f.b) > 1 && (near(f.a, hold, 0.6) || near(f.b, hold, 0.6))).map((f) => ({ f, u: unit(sub(hold, near(f.a, hold, 0.6) ? f.b : f.a)) }));
   let best = null;
-  if (!S.alt) for (const a of D.att) { const q = add(D.hold, mul(a.u, dot(sub(p, D.hold), a.u))), d = dist(q, p); if (d < T && (!best || d < best.d)) best = { d, q, a }; }
+  if (!S.alt) for (const a of att) { const q = add(hold, mul(a.u, dot(sub(p, hold), a.u))), d = dist(q, p); if (d < T && (!best || d < best.d)) best = { d, q, a }; }
   if (best) {
-    const movers = [...D.holdRefs, ...D.att.filter((b) => Math.abs(cross(b.u, best.a.u)) > 0.1).flatMap((b) => b.refs)];
-    const sa = snapAlong(D.hold, best.a.u, dot(sub(p, D.hold), best.a.u), movers.map((x) => x.orig), new Set(D.skip));
-    best.q = add(D.hold, mul(best.a.u, sa.t));
-    const delta = sub(best.q, D.hold);
-    shiftRefs(D.holdRefs, delta);
-    for (const b of D.att) if (Math.abs(cross(b.u, best.a.u)) > 0.1) shiftRefs(b.refs, delta);
-    return { p: best.q, kind: "Rectangle kept" + (sa.kind ? ", " + sa.kind : ""), guides: [[D.hold, add(best.q, mul(best.a.u, 40 / K))], ...(sa.guide ? [[sa.guide.from, best.q]] : [])] };
+    const others = att.filter((b) => Math.abs(cross(b.u, best.a.u)) > 0.1), locals = others.map((b) => localSeg(b.f, hold));
+    const movers = [hold, ...others.flatMap((b, i) => (locals[i].J ? [locals[i].J] : onFaceRefs(b.f).map((r) => r.orig)))];
+    const sa = snapAlong(hold, best.a.u, dot(sub(p, hold), best.a.u), movers, new Set(att.map((a) => a.f.id)));
+    const q = add(hold, mul(best.a.u, sa.t)), delta = sub(q, hold);
+    if (len(delta) > 0.01) applyLocalCorner(hold, delta, others, locals);
+    return { p: q, kind: "Rectangle kept" + (locals.some((l) => l.J) ? ", this room only" : "") + (sa.kind ? ", " + sa.kind : ""), guides: [[hold, add(q, mul(best.a.u, 40 / K))], ...(sa.guide ? [[sa.guide.from, q]] : [])] };
   }
-  const sn = S.alt ? { p, kind: "Snap off (Alt)" } : snap(p, null, { skip: D.skip });
-  shiftRefs(D.holdRefs, sub(sn.p, D.hold));
+  const sn = S.alt ? { p, kind: "Snap off (Alt)" } : snap(p, null, { skip: att.map((a) => a.f.id) });
+  shiftRefs(refsWhere((q) => near(q, hold, 0.6)), sub(sn.p, hold));
   return { ...sn, kind: "Free corner, " + sn.kind.toLowerCase() };
 }
 
@@ -985,9 +1013,7 @@ document.addEventListener("pointerdown", (e) => {
       if (corner) {
         const hold = corner.slice(), att = plan().faces.filter((f) => near(f.a, hold, 0.6) || near(f.b, hold, 0.6));
         S.history.push(JSON.stringify(S.plan)); S.future = [];
-        const A = att.filter((f) => dist(f.a, f.b) > 1).map((f) => { const far = near(f.a, hold, 0.6) ? f.b : f.a; return { u: unit(sub(hold, far)), refs: onFaceRefs(f) }; });
-        const holdRefs = refsWhere((q) => near(q, hold, 0.6));
-        S.drag = { kind: "vertex", hold, holdRefs, att: A, all: [...holdRefs, ...A.flatMap((x) => x.refs)], skip: att.map((f) => f.id), moved: false };
+        S.drag = { kind: "vertex", hold, base: JSON.stringify(S.plan), skip: att.map((f) => f.id), moved: false };
         svg.setPointerCapture(e.pointerId); return;
       }
     } else {

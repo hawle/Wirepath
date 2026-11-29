@@ -70,7 +70,7 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 | WallFace | a, b (one straight segment), levelId | Drawn by the user; a drawn polyline makes one face per segment ([Wall face tracing](https://github.com/hawle/Wirepath/issues/26)) |
 | Wall | faceIds (1 or 2), span along each face, thickness (measured, or project default when unpaired), height, material | Derived: parallel faces 5–70 cm apart, one Wall per overlapping stretch; a face may be in several Walls |
 | RoomDivider | polyline, levelId | No wall, no cables. Both ends lie on a Wall face or another Room divider |
-| Opening | wallFaceId, kind (door or window), offset, width, height, sill | Blocks routes and drill points; references the drawn Wall face, not the recomputed Wall |
+| Opening | wallFaceId, type, kind (door or window), offset, width, height, sill, hinge (left, right, none), swing (toward the face's side or the partner's; only when hinged) | Blocks routes and drill points; references the drawn Wall face, not the recomputed Wall, and cuts through the Wall band onto the partner face. Catalog Opening type supplies width, height, sill, hinge and swing; all overridable. Touching Openings count as one span; a double door or window is two singles ([Openings on Wall faces](https://github.com/hawle/Wirepath/issues/35)) |
 | Device | type, mount (wall, ceiling, exterior wall), wall and exterior-wall: wallFaceId, offset, height above floor; ceiling: x, y; spaceId (derived), gangs, designLoad, continuous, ipRating, dedicated, direct, ending | Catalog type supplies defaults; all overridable. Mount follows from the click; a wall device moves with its face; a ceiling device sits at the Level's ceiling (or the attic cable plane in Attic mode) ([Device placement in 2D](https://github.com/hawle/Wirepath/issues/28)) |
 | Box | type (device, deep, room junction), position, spaceId, crossSection, pinned | Deep box when it holds Wagos |
 | CircuitGroup | name, kind (lights or sockets), roomTypes, breaker, crossSection | Project table; produces one or more circuits |
@@ -90,7 +90,7 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 3. Trace **Wall faces** (inner and outer lines). The tool pairs parallel faces 5–70 cm apart into a **Wall** and measures its thickness (e.g. 60 cm exterior, 12 / 20 / 35 cm partitions). A stretch of face with no partner raises a warning and uses the project default thickness until fixed, unless it lies inside another Wall (corners, T-junctions). The Wall face tool draws single faces or a face with its partner.
 4. Move, delete and add face lines; add a room as a rectangle of 4 inner faces.
 5. Click inside a closed loop of inner faces to make a room; pick its room type, and the name is suggested. Draw **Room dividers** (face to face, any number of corners) for open-plan splits.
-6. Add doors and windows on walls (width, height, sill from catalog defaults).
+6. Add doors and windows with the Opening tool: click a Wall face to place the catalog width, or drag along it to set the width. Width, height, sill, hinge side and swing come from catalog defaults and can be overridden.
 
 Per level: floor-to-ceiling height. Attic (top Level only): roof kind, pitch, knee wall height, and the **Eave faces** clicked on the outer Wall faces; the 2D editor shades **Headroom** (< 0.5 m, 0.5–1.2 m, > 1.2 m) in Attic mode to help draw trunk areas.
 
@@ -303,6 +303,7 @@ For each trunk, crossing or drop segment: length, cables in it (count × type), 
 Generic types only. Per type:
 
 - Devices: allowed mounts, default height above floor (wall mounts), default design load, continuous, IP rating, dedicated, direct, ending, gang count. Shown in 2D with DIN EN 60617-11 installation plan symbols, drawn by Wirepath (`verify`).
+- Openings: kind (door or window), width, height, sill, hinge, swing. Defaults include Door 90 (900×2100, sill 0), Window 120 (1200×1200, sill 900), Patio door (window, 900×2100, sill 0) and Passage (door, hinge none).
 - Cables: cores, cross-section, outer diameter.
 - Conduits: nominal size, inner diameter, kind (rigid or corrugated).
 

@@ -54,6 +54,10 @@ _Avoid_: supply drop, feeder drop
 The cable from the meter to the main board (out of scope for v1).
 _Avoid_: feeder, main feeder
 
+**Opening**:
+A door or window set into a **Wall face**, cutting through the whole **Wall** it lies in; a double door or window is two Openings side by side.
+_Avoid_: hole, gap, aperture
+
 **Wall face**:
 A straight line the user draws along one visible surface of a wall, inner or outer.
 _Avoid_: wall line, edge, contour

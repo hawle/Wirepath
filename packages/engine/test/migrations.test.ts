@@ -16,11 +16,13 @@ const clock = () => {
   return () => new Date(Date.UTC(2026, 10, 29, 12, 0, n++));
 };
 
-// Test-only migration: schema v0 called the project name "title".
+// Test-only migration: schema v0 called the project name "title" and lacked every later field,
+// so the migration fills those from a fresh project (keeps the fixtures small as the schema grows).
+const fresh = (await createProject(createMemoryFolder(), { name: "" })).plan;
 const migrations = {
   0: (plan: any) => {
     const { title, ...rest } = plan;
-    return { ...rest, schemaVersion: 1, name: title };
+    return { ...fresh, ...rest, schemaVersion: 1, name: title };
   },
 };
 

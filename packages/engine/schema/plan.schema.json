@@ -157,6 +157,10 @@
         ],
         "additionalProperties": false
       }
+    },
+    "lastSnapshotId": {
+      "type": "string",
+      "pattern": "^snap-[1-9]\\d*$"
     }
   },
   "required": [

@@ -241,53 +241,31 @@ function snapAlong(origin, u, t, movingPts, skipIds) {
   }
   return best || { t, kind: null };
 }
-// corner drag: near the line of an attached face the corner slides along it and the room's own stretch of each
-// other attached face shifts parallel (split at the nearest junction, with a step face), so the room stays square
-// and the rest of the house stays put; past the tolerance the corner moves alone
-function localSeg(f, hold) {
-  const pl = plan(), g = faceGeo(f), atA = near(f.a, hold, 0.6), tHold = atA ? 0 : g.L;
-  const pts = pl.faces.filter((o) => o !== f).flatMap((o) => [o.a, o.b]).concat(pl.dividers.flatMap((d) => d.pts));
-  let tJ = null;
-  for (const q of pts) { const [d, , t] = segDist(q, f.a, f.b); const tt = t * g.L; if (d > 0.6 || tt < 0.6 || tt > g.L - 0.6) continue; if (tJ == null || Math.abs(tt - tHold) < Math.abs(tJ - tHold)) tJ = tt; }
-  return { atA, tJ, J: tJ == null ? null : add(f.a, mul(g.u, tJ)) };
-}
-function applyLocalCorner(hold, delta, others, locals) {
-  const pl = plan(), moves = []; // [refs, vector]
-  others.forEach((b, i) => {
-    const f = b.f, L = locals[i], g = faceGeo(f), d = mul(g.n, dot(delta, g.n)); // each face only shifts across itself, so it stays parallel
-    if (len(d) < 0.01) return;
-    if (!L.J) { moves.push([onFaceRefs(f).filter((r) => !near(r.orig, hold, 0.6)), d]); return; }
-    const mid = mul(add(hold, L.J), 0.5);
-    const rooms = pl.rooms.filter((r) => [1, -1].some((k) => pointInPoly(add(mid, mul(g.n, 3 * k)), r.poly)));
-    const nf = { id: newId("wf", "wf"), a: [...L.J], b: [...f.b] }; f.b = [...L.J]; pl.faces.push(nf);
-    for (const o of pl.openings) if (o.face === f.id && o.t0 + o.w / 2 > L.tJ) { o.face = nf.id; o.t0 -= L.tJ; }
-    for (const dv of pl.devices) if (dv.face === f.id && dv.off > L.tJ) { dv.face = nf.id; dv.off -= L.tJ; }
-    if (pl.eaves.includes(f.id)) pl.eaves.push(nf.id);
-    const moving = L.atA ? f : nf, jKey = L.atA ? "b" : "a", refs = [{ o: moving, k: jKey, orig: [...moving[jKey]] }];
-    for (const r of rooms) r.poly.forEach((q, k) => { if (!near(q, hold, 0.6) && (near(q, L.J, 0.6) || segDist(q, hold, L.J)[0] < 0.6)) refs.push({ o: r.poly, k, orig: [...q] }); });
-    moves.push([refs, d]);
-    pl.faces.push({ id: newId("wf", "wf"), a: [...L.J], b: add(L.J, d) }); // the step back to the rest of the face
-  });
-  moves.push([refsWhere((q) => near(q, hold, 0.6)), delta]);
-  for (const [refs, d] of moves) shiftRefs(refs, d);
-}
-// corner drag: the corner follows the cursor and every attached face stays parallel to where it was
-// (only the local room's stretch moves); Shift frees the corner so the faces rotate
+// corner drag moves only the corner point. It sticks to the lines of the faces that meet there (sliding along
+// one keeps that face straight), snapping to other lines along the way; pulled past the tolerance it is free
 function cornerMove(p, D) {
   S.plan = JSON.parse(D.base);
-  const pl = plan(), hold = D.hold, T = 12 / K;
+  const pl = plan(), hold = D.hold, enter = 16 / K, leave = 26 / K;
   const att = pl.faces.filter((f) => dist(f.a, f.b) > 1 && (near(f.a, hold, 0.6) || near(f.b, hold, 0.6))).map((f) => ({ f, u: unit(sub(hold, near(f.a, hold, 0.6) ? f.b : f.a)) }));
-  const skip = att.map((a) => a.f.id);
-  let sn = S.alt ? { p, kind: "Snap off (Alt)", guides: [] } : snap(p, null, { skip });
-  if (!S.alt && sn.kind === "Free") { // hold one direction exactly when the drag runs along a wall
-    let best = null; for (const a of att) { const q = add(hold, mul(a.u, dot(sub(p, hold), a.u))), d = dist(q, p); if (d < T && (!best || d < best.d)) best = { d, q, a }; }
-    if (best) sn = { p: best.q, kind: "along " + best.a.f.id, guides: [[hold, add(best.q, mul(best.a.u, 40 / K))]] };
+  const skip = new Set(att.map((a) => a.f.id));
+  let line = null;
+  if (!S.alt) {
+    const cand = att.map((a) => { const q = add(hold, mul(a.u, dot(sub(p, hold), a.u))); return { a, d: dist(q, p) }; }).sort((x, y) => x.d - y.d);
+    const cur = cand.find((c) => c.a.f.id === D.lineId);
+    line = cur && cur.d < leave ? cur : cand[0] && cand[0].d < enter ? cand[0] : null; // easy to catch, harder to leave
   }
-  const delta = sub(sn.p, hold);
-  if (S.shift) { shiftRefs(refsWhere((q) => near(q, hold, 0.6)), delta); return { ...sn, kind: "Free corner (Shift), " + sn.kind.toLowerCase() }; }
-  const others = att, locals = others.map((b) => localSeg(b.f, hold));
-  if (len(delta) > 0.01) applyLocalCorner(hold, delta, others, locals);
-  return { ...sn, kind: "Walls kept parallel" + (locals.some((l) => l.J) ? ", this room only" : "") + (sn.kind && sn.kind !== "Free" ? ", " + sn.kind.toLowerCase() : "") };
+  D.lineId = line?.a.f.id || null;
+  let q, kind, guides = [];
+  if (line) {
+    const sa = snapAlong(hold, line.a.u, dot(sub(p, hold), line.a.u), [hold], skip);
+    q = add(hold, mul(line.a.u, sa.t)); kind = "Along " + line.a.f.id + (sa.kind ? ", " + sa.kind : "");
+    guides = [[sub(hold, mul(line.a.u, 60 / K)), add(q, mul(line.a.u, 60 / K))], ...(sa.guide ? [[sa.guide.from, q]] : [])];
+  } else {
+    const sn = S.alt ? { p, kind: "Snap off (Alt)" } : snap(p, null, { skip: [...skip] });
+    q = sn.p; kind = "Free corner, " + sn.kind.toLowerCase(); guides = sn.guides || [];
+  }
+  shiftRefs(refsWhere((x) => near(x, hold, 0.6)), sub(q, hold));
+  return { p: q, kind, guides };
 }
 
 const inBand = (q) => P.walls.some((w) => pointInPoly(q, w.poly));
@@ -684,7 +662,7 @@ function renderStatus() { const s = $(".status"); if (s) s.innerHTML = statusInn
 function renderPlan() { const svg = $(".plan"); if (!svg) return; K = svg.getScreenCTM()?.a || 1; $("#live").innerHTML = planInner(); renderStatus(); }
 
 const keysFor = {
-  select: [["Click", "select"], ["Drag corner", "resize, walls stay parallel"], ["Shift drag corner", "free corner"], ["Drag middle", "move a face sideways"], ["Alt", "snapping off"], ["Del", "remove"], ["Esc", "clear"]],
+  select: [["Click", "select"], ["Drag corner", "slides along its faces, pull further to free it"], ["Drag middle", "move a face straight across"], ["Alt", "snapping off"], ["Del", "remove"], ["Esc", "clear"]],
   calibrate: [["Drag", "move point A or B"], ["Enter", "confirm the length"]],
   face: [["W", "wall pair / single face"], ["Click", "corner"], ["2 . 4 Enter", "typed length (m)"], ["2 5 Enter", "typed thickness (cm)"], ["Enter", "finish, or keep single"], ["Backspace", "remove a corner"], ["Alt", "snapping off"], ["Esc", "stop"]],
   rect: [["Drag", "corner to corner"], ["Alt", "snapping off"], ["Esc", "cancel"]],

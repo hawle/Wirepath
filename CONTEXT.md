@@ -55,11 +55,11 @@ The cable from the meter to the main board (out of scope for v1).
 _Avoid_: feeder, main feeder
 
 **Wall face**:
-A line the user draws along one visible surface of a wall, inner or outer.
+A straight line the user draws along one visible surface of a wall, inner or outer.
 _Avoid_: wall line, edge, contour
 
 **Wall**:
-The solid band between two paired **Wall faces**, whose thickness is the distance between them.
+The solid band where two paired **Wall faces** overlap, whose thickness is the distance between them.
 _Avoid_: partition (use only for interior walls in prose), wall segment
 
 **Room divider**:
@@ -73,6 +73,30 @@ _Avoid_: room kind, room category, usage
 **Outdoor area**:
 A space of room type `outdoor` drawn along an exterior wall, holding devices mounted on the wall's outside face.
 _Avoid_: exterior, garden zone
+
+**Underlay**:
+A plan image the user traces over, one per level, shown beneath the drawing at adjustable opacity.
+_Avoid_: background, image layer, blueprint
+
+**Calibration**:
+Two points the user clicks on a known edge of an **Underlay**, plus the real length between them, which set the image's scale.
+_Avoid_: scaling, reference line
+
+**Check measurement**:
+A second known edge measured after **Calibration** to verify the scale; more than 2% off raises a **Warning**.
+_Avoid_: verification line, second calibration
+
+**Eave face**:
+An outer **Wall face** of the top Level that the user marks as carrying a roof eave; the other outer faces are gable ends.
+_Avoid_: eave line, gutter edge
+
+**Knee wall height**:
+The clear height of the attic at its **Eave faces**, measured from the attic cable plane.
+_Avoid_: eave height, jamb wall
+
+**Headroom**:
+The clear height between the attic cable plane and the underside of the roof at a point, shown in three bands (< 0.5 m, 0.5–1.2 m, > 1.2 m).
+_Avoid_: clearance, attic height
 
 **Cross-section**:
 The conductor area of a cable in mm² (e.g. 1.5, 2.5).
@@ -203,12 +227,17 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 ## Relationships
 
 - The user draws **Wall faces** only; the tool pairs parallel faces 5–70 cm apart into a **Wall** and measures its thickness
-- A **Wall face** with no partner is a **Wall** of unknown thickness: it raises a **Warning** and uses the project default thickness until fixed
+- A **Wall face** may pair with several faces along its length, one **Wall** per overlapping stretch; where two candidates overlap, the nearest wins
+- A stretch of a **Wall face** with no partner is a **Wall** of unknown thickness: it raises a **Warning** and uses the project default thickness until fixed, unless it lies inside another **Wall** (a corner or T-junction)
 - A room is a closed loop of inner **Wall faces** and **Room dividers**; cables never run in a **Room divider**; a rectangle tool draws such a loop in one step
 - Every room has exactly one **Room type** and a free-text name, suggested from the type and numbered only when the type repeats ("Bedroom 1", "Bedroom 2")
 - Circuit grouping uses the **Room type**, never the room name
 - Each **Circuit group** lists a device kind and the **Room types** it covers; it produces one or more **Circuits** (split when a limit is exceeded, rooms kept together)
 - A device on an exterior wall face belongs to an **Outdoor area**, fed through the wall from an indoor box
+- The plan has a fixed origin; an **Underlay** is placed beneath the plan, and recalibrating or moving it never moves the origin
+- Recalibrating an **Underlay** after tracing either scales the traced plan with the image or keeps the plan and moves the image; replacing the image never scales the plan
+- The attic belongs to the top Level; its roof is gable or flat, with one pitch and one **Knee wall height** for the whole house
+- **Headroom** rises from the **Knee wall height** at the nearest **Eave face** at the roof pitch; a flat roof has the **Knee wall height** everywhere
 
 - A **Circuit** has one **Feeder** (two when the cores overflow; none for a **Direct connection**) and zero or more **Hub links**
 - A **Circuit** may serve devices in more than one room

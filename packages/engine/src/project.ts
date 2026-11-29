@@ -1,5 +1,6 @@
 import type { Folder } from "./folder.ts";
 import { nextId } from "./ids.ts";
+import { defaultCatalog, defaultRuleSet } from "./defaults.ts";
 import {
   SNAPSHOT_COUNTER,
   SNAPSHOT_DIR,
@@ -10,7 +11,7 @@ import {
   snapshotPath,
   type SnapshotInfo,
 } from "./snapshot.ts";
-import { SCHEMA_VERSION, type Level, type Plan } from "./schema.ts";
+import { Catalog, SCHEMA_VERSION, Underlay, type Level, type Plan } from "./schema.ts";
 import { parsePlan, serializePlan } from "./serialize.ts";
 
 const PLAN_PATH = "plan.json";
@@ -25,6 +26,10 @@ export interface Project {
   /** Add a Level; returns its new, never-reused ID. */
   addLevel(level: NewLevel): string;
   removeLevel(id: string): void;
+  /** Store the floor plan image as its own file in the folder and reference it by name. */
+  setUnderlay(image: { name: string; bytes: Uint8Array }, calibration: Underlay["calibration"], opacity?: number): Promise<void>;
+  /** Edit the project's catalog (device, cable and conduit types); the result is validated. */
+  updateCatalog(update: (catalog: Catalog) => Catalog): void;
   /** Write the Working state to plan.json. */
   save(): Promise<void>;
   /** Save the Working state as a new read-only Snapshot; returns its ID. Its parent is the Snapshot the Working state last came from. */
@@ -65,6 +70,14 @@ function makeProject(folder: Folder, plan: Plan, now: () => Date): Project {
       if (!plan.levels.some((l) => l.id === id))
         throw new Error(`level ${id} does not exist`);
       plan = { ...plan, levels: plan.levels.filter((l) => l.id !== id) };
+    },
+    async setUnderlay(image, calibration, opacity = 1) {
+      const underlay = Underlay.parse({ file: image.name, calibration, opacity });
+      await folder.write(underlay.file, image.bytes);
+      plan = { ...plan, underlay };
+    },
+    updateCatalog(update) {
+      plan = { ...plan, catalog: Catalog.parse(update(structuredClone(plan.catalog))) };
     },
     async save() {
       await folder.write(PLAN_PATH, encoder.encode(serializePlan(plan)));
@@ -130,7 +143,19 @@ export async function createProject(
       defaults: { ceilingHeightMm: 2700, wallThicknessMm: 100 },
       preferences: { noMixingCrossSections: true, neutralAtSwitch: true },
       counters: {},
+      underlay: null,
       levels: [],
+      spaces: [],
+      wallFaces: [],
+      roomDividers: [],
+      openings: [],
+      atticAreas: [],
+      devices: [],
+      circuitGroups: [],
+      waypoints: [],
+      dismissedCrossings: [],
+      catalog: defaultCatalog(),
+      ruleSet: defaultRuleSet(),
     },
     init.now ?? (() => new Date()),
   );

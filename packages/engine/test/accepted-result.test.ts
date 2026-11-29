@@ -13,11 +13,9 @@ import {
   routeId,
   segmentId,
   wallId,
+  type Folder,
 } from "../src/index.ts";
-
-type Folder = ReturnType<typeof createMemoryFolder>;
-const text = async (folder: Folder, path: string) => new TextDecoder().decode((await folder.read(path))!);
-const enc = new TextEncoder();
+import { enc, text } from "./helpers.ts";
 
 const box1 = roomJunctionBoxId("space-1", 1.5);
 const box2 = roomJunctionBoxId("space-2", 1.5);

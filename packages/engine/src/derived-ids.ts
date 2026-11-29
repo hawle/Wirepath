@@ -1,3 +1,5 @@
+import type { CableKind } from "./schema.ts";
+
 /**
  * IDs of recalculated objects, derived from the IDs of what they connect.
  *
@@ -18,9 +20,6 @@ export function deriveId(type: string, ...parts: (string | number)[]): string {
   if (parts.length === 0) throw new Error("a derived ID needs at least one part");
   return [type, ...parts.map(escapePart)].join(":");
 }
-
-/** The kinds of Cable (CONTEXT.md: Feeder, Hub link, Chain hop, Switch cable, Direct connection). */
-export type CableKind = "feeder" | "hub-link" | "chain-hop" | "switch-cable" | "direct";
 
 export interface CableEnds {
   circuitId: string;

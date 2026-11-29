@@ -7,8 +7,7 @@ import {
   openProject,
   sampleProjectFiles,
 } from "../src/index.ts";
-
-const dec = new TextDecoder();
+import { dec } from "./helpers.ts";
 
 async function sampleFolder() {
   const folder = createMemoryFolder();

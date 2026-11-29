@@ -1,4 +1,4 @@
-import type { Catalog, RuleSet } from "./schema.ts";
+import { SCHEMA_VERSION, type Catalog, type Plan, type RuleSet } from "./schema.ts";
 
 /**
  * Built-in generic catalog (spec: "Catalog"). Copied into every new project;
@@ -267,3 +267,33 @@ const RULE_SET: RuleSet = {
 
 export const defaultCatalog = (): Catalog => structuredClone(CATALOG);
 export const defaultRuleSet = (): RuleSet => structuredClone(RULE_SET);
+
+/** A new, empty project: default settings, no drawn objects, the catalog and rule set copied in. */
+export const newPlan = (name: string): Plan => ({
+  schemaVersion: SCHEMA_VERSION,
+  name,
+  supply: { phases: 3, voltageV: 230, mainFuseA: 25 },
+  defaults: { ceilingHeightMm: 2700, wallThicknessMm: 100 },
+  preferences: { noMixingCrossSections: true, neutralAtSwitch: true },
+  counters: {},
+  underlay: null,
+  levels: [],
+  spaces: [],
+  wallFaces: [],
+  roomDividers: [],
+  openings: [],
+  atticAreas: [],
+  devices: [],
+  circuitGroups: [],
+  waypoints: [],
+  dismissedCrossings: [],
+  catalog: defaultCatalog(),
+  ruleSet: defaultRuleSet(),
+  walls: [],
+  boxes: [],
+  circuits: [],
+  switchedOutputs: [],
+  cables: [],
+  routes: [],
+  segments: [],
+});

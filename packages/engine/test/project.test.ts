@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryFolder, createProject, openProject } from "../src/index.ts";
-
-const text = async (folder: ReturnType<typeof createMemoryFolder>, path: string) => {
-  const bytes = await folder.read(path);
-  return bytes === undefined ? undefined : new TextDecoder().decode(bytes);
-};
+import { text } from "./helpers.ts";
 
 const groundFloor = {
   name: "Ground floor",

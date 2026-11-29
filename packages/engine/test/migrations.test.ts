@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { newPlan } from "../src/defaults.ts";
 import { describe, expect, it } from "vitest";
 import {
   PlanVersionError,
@@ -7,18 +8,13 @@ import {
   openProject,
   type Folder,
 } from "../src/index.ts";
+import { clock, enc, text } from "./helpers.ts";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
-const enc = new TextEncoder();
-const dec = new TextDecoder();
-const clock = () => {
-  let n = 0;
-  return () => new Date(Date.UTC(2026, 10, 29, 12, 0, n++));
-};
 
 // Test-only migration: schema v0 called the project name "title" and lacked every later field,
-// so the migration fills those from a fresh project (keeps the fixtures small as the schema grows).
-const fresh = (await createProject(createMemoryFolder(), { name: "" })).plan;
+// so the migration fills those from a new plan (keeps the fixtures small as the schema grows).
+const fresh = newPlan("");
 const migrations = {
   0: (plan: any) => {
     const { title, ...rest } = plan;
@@ -31,7 +27,6 @@ const folderWith = async (files: Record<string, string>): Promise<Folder> => {
   for (const [path, text] of Object.entries(files)) await folder.write(path, enc.encode(text));
   return folder;
 };
-const text = async (folder: Folder, path: string) => dec.decode((await folder.read(path))!);
 const open = (folder: Folder) => openProject(folder, { now: clock(), migrations });
 
 describe("schema migrations", () => {

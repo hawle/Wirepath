@@ -1,0 +1,40 @@
+import { expect } from "vitest";
+import { PlanInvalidError, type Folder } from "../src/index.ts";
+
+export const enc = new TextEncoder();
+export const dec = new TextDecoder();
+
+/** A file of the folder as text (the file must exist). */
+export const text = async (folder: Folder, path: string): Promise<string> =>
+  dec.decode((await folder.read(path))!);
+
+/** Read a JSON file, let `edit` change it in place, write it back. */
+export async function editJson(folder: Folder, path: string, edit: (json: any) => void): Promise<void> {
+  const json = JSON.parse(await text(folder, path));
+  edit(json);
+  await folder.write(path, enc.encode(JSON.stringify(json)));
+}
+
+/** A deterministic clock: one second later on every call. */
+export const clock = () => {
+  let n = 0;
+  return () => new Date(Date.UTC(2026, 10, 29, 12, 0, n++));
+};
+
+/** A square polygon in mm. */
+export const square = (x: number, y: number, size: number) => [
+  { x, y },
+  { x: x + size, y },
+  { x: x + size, y: y + size },
+  { x, y: y + size },
+];
+
+/** The errors of the PlanInvalidError that `operation` must reject with. */
+export async function planErrors(operation: Promise<unknown>): Promise<string[]> {
+  const error = await operation.then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  expect(error).toBeInstanceOf(PlanInvalidError);
+  return (error as PlanInvalidError).errors;
+}

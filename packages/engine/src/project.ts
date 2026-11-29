@@ -1,7 +1,7 @@
 import type { Folder } from "./folder.ts";
-import { nextId } from "./ids.ts";
-import { defaultCatalog, defaultRuleSet } from "./defaults.ts";
-import { isOlder, parseAnyPlan, type Migrations } from "./migrate.ts";
+import { compareIds, nextId } from "./ids.ts";
+import { newPlan } from "./defaults.ts";
+import { parseAnyPlan, type Migrations } from "./migrate.ts";
 import {
   SNAPSHOT_COUNTER,
   SNAPSHOT_DIR,
@@ -15,7 +15,7 @@ import {
 } from "./snapshot.ts";
 import { Catalog, SCHEMA_VERSION, Underlay, type Level, type Plan } from "./schema.ts";
 import { sampleProjectFiles } from "./sample.ts";
-import { serializePlan } from "./serialize.ts";
+import { parseJsonText, serializePlan } from "./serialize.ts";
 
 const PLAN_PATH = "plan.json";
 const encoder = new TextEncoder();
@@ -60,48 +60,58 @@ export interface ProjectOptions {
   migrations?: Migrations;
 }
 
-/** An older plan.json as opened; kept until the first save so it can become the upgrade Snapshot. */
-interface PendingUpgrade {
-  original: unknown;
-}
-
 function makeProject(
   folder: Folder,
   plan: Plan,
-  now: () => Date,
-  migrations?: Migrations,
-  pendingUpgrade?: PendingUpgrade,
+  options: ProjectOptions,
+  /** An older plan.json as opened; kept until the first write so it can become the upgrade Snapshot. */
+  pendingUpgrade?: unknown,
 ): Project {
+  const now = options.now ?? (() => new Date());
+
   async function readSnapshot(id: string) {
     const path = (await folder.list(`${SNAPSHOT_DIR}${id}-`))[0];
     const bytes = path === undefined ? undefined : await folder.read(path);
     if (bytes === undefined) throw new Error(`snapshot ${id} does not exist`);
-    return parseSnapshot(decoder.decode(bytes), migrations);
+    return parseSnapshot(decoder.decode(bytes), options.migrations);
   }
 
   /**
-   * The first write after opening an older plan: keep the original, un-migrated plan as a
-   * Snapshot before plan.json is overwritten. Its parent is the old plan's last Snapshot, if any.
+   * Write a new Snapshot file and point the Working state at it (plan.json is not written).
+   * `text` renders the file from its metadata and the plan with the new counters.
    */
-  async function ensureUpgradeSnapshot() {
-    if (pendingUpgrade === undefined) return;
+  async function writeSnapshot(name: string, text: (info: SnapshotInfo, counted: Plan) => string) {
     const counters = { ...plan.counters };
     const id = nextId(counters, SNAPSHOT_COUNTER);
     const info: SnapshotInfo = {
       id,
-      name: `Before upgrade to schema v${SCHEMA_VERSION}`,
+      name,
       parentId: plan.lastSnapshotId ?? null,
       createdAt: now().toISOString(),
     };
-    await folder.write(
-      snapshotPath(info),
-      encoder.encode(serializeRawSnapshot(info, pendingUpgrade.original)),
-    );
-    plan = { ...plan, counters, lastSnapshotId: id };
-    pendingUpgrade = undefined;
+    const counted = { ...plan, counters };
+    await folder.write(snapshotPath(info), encoder.encode(text(info, counted)));
+    plan = { ...counted, lastSnapshotId: id };
+    return id;
   }
 
-  const project: Project = {
+  /**
+   * Every write starts here. The first write after opening an older plan keeps the original,
+   * un-migrated plan as a Snapshot before plan.json is overwritten.
+   */
+  async function beginWrite() {
+    if (pendingUpgrade === undefined) return;
+    const original = pendingUpgrade;
+    pendingUpgrade = undefined;
+    await writeSnapshot(`Before upgrade to schema v${SCHEMA_VERSION}`, (info) =>
+      serializeRawSnapshot(info, original),
+    );
+  }
+
+  const writePlan = () => folder.write(PLAN_PATH, encoder.encode(serializePlan(plan)));
+  const snapshot = (name: string) => writeSnapshot(name, serializeSnapshot);
+
+  return {
     get plan() {
       return plan;
     },
@@ -124,48 +134,40 @@ function makeProject(
       plan = { ...plan, catalog: Catalog.parse(update(structuredClone(plan.catalog))) };
     },
     async save() {
-      await ensureUpgradeSnapshot();
-      await folder.write(PLAN_PATH, encoder.encode(serializePlan(plan)));
+      await beginWrite();
+      await writePlan();
     },
     async createSnapshot(name) {
-      await ensureUpgradeSnapshot();
-      const counters = { ...plan.counters };
-      const id = nextId(counters, SNAPSHOT_COUNTER);
-      const info: SnapshotInfo = {
-        id,
-        name,
-        parentId: plan.lastSnapshotId ?? null,
-        createdAt: now().toISOString(),
-      };
-      const counted = { ...plan, counters };
-      await folder.write(snapshotPath(info), encoder.encode(serializeSnapshot(info, counted)));
-      plan = { ...counted, lastSnapshotId: id };
-      await project.save();
+      await beginWrite();
+      const id = await snapshot(name);
+      await writePlan();
       return id;
     },
     async restoreSnapshot(id) {
-      await ensureUpgradeSnapshot();
-      const target = await readSnapshot(id);
-      const last = plan.lastSnapshotId === undefined ? undefined : await readSnapshot(plan.lastSnapshotId);
+      await beginWrite();
+      const lastId = plan.lastSnapshotId;
+      const [target, last] = await Promise.all([
+        readSnapshot(id),
+        lastId === undefined ? undefined : readSnapshot(lastId),
+      ]);
       if (last === undefined || !sameContent(plan, last.plan)) {
-        await project.createSnapshot(`Before restoring ${target.info.name}`);
+        await snapshot(`Before restoring ${target.info.name}`);
       }
       plan = {
         ...target.plan,
         counters: mergeCounters(plan.counters, target.plan.counters),
         lastSnapshotId: id,
       };
-      await project.save();
+      await writePlan();
     },
     async listSnapshots() {
-      const infos: SnapshotInfo[] = [];
-      for (const path of await folder.list(SNAPSHOT_DIR)) {
-        infos.push(parseSnapshot(decoder.decode(await folder.read(path)), migrations).info);
-      }
-      return infos.sort((a, b) => Number(a.id.slice(5)) - Number(b.id.slice(5)));
+      const paths = await folder.list(SNAPSHOT_DIR);
+      const files = await Promise.all(paths.map((path) => folder.read(path)));
+      return files
+        .map((bytes) => parseSnapshot(decoder.decode(bytes), options.migrations).info)
+        .sort((a, b) => compareIds(a.id, b.id));
     },
   };
-  return project;
 }
 
 /** Create a new, empty project in the folder (writes plan.json). */
@@ -173,39 +175,7 @@ export async function createProject(
   folder: Folder,
   init: { name: string } & ProjectOptions,
 ): Promise<Project> {
-  const project = makeProject(
-    folder,
-    {
-      schemaVersion: SCHEMA_VERSION,
-      name: init.name,
-      supply: { phases: 3, voltageV: 230, mainFuseA: 25 },
-      defaults: { ceilingHeightMm: 2700, wallThicknessMm: 100 },
-      preferences: { noMixingCrossSections: true, neutralAtSwitch: true },
-      counters: {},
-      underlay: null,
-      levels: [],
-      spaces: [],
-      wallFaces: [],
-      roomDividers: [],
-      openings: [],
-      atticAreas: [],
-      devices: [],
-      circuitGroups: [],
-      waypoints: [],
-      dismissedCrossings: [],
-      walls: [],
-      boxes: [],
-      circuits: [],
-      switchedOutputs: [],
-      cables: [],
-      routes: [],
-      segments: [],
-      catalog: defaultCatalog(),
-      ruleSet: defaultRuleSet(),
-    },
-    init.now ?? (() => new Date()),
-    init.migrations,
-  );
+  const project = makeProject(folder, newPlan(init.name), init);
   await project.save();
   return project;
 }
@@ -214,14 +184,9 @@ export async function createProject(
 export async function openProject(folder: Folder, options: ProjectOptions = {}): Promise<Project> {
   const bytes = await folder.read(PLAN_PATH);
   if (bytes === undefined) throw new Error(`${PLAN_PATH} not found in project folder`);
-  const { plan, original } = parseAnyPlan(decoder.decode(bytes), options.migrations);
-  return makeProject(
-    folder,
-    plan,
-    options.now ?? (() => new Date()),
-    options.migrations,
-    isOlder(original) ? { original } : undefined,
-  );
+  const original = parseJsonText(decoder.decode(bytes));
+  const { plan, upgraded } = parseAnyPlan(original, options.migrations);
+  return makeProject(folder, plan, options, upgraded ? original : undefined);
 }
 
 /**

@@ -2,6 +2,8 @@
 // plan image, base64) from prototypes/route-model.js and docs/example-floorplan.png.
 // Run with `pnpm generate:sample`; the outputs are committed so the engine needs no file system at runtime.
 import { readFileSync, writeFileSync } from "node:fs";
+import { newPlan } from "../src/defaults.ts";
+import type { CableKind } from "../src/schema.ts";
 import { cableId, roomJunctionBoxId, routeId, segmentId } from "../src/derived-ids.ts";
 
 const root = new URL("../../../", import.meta.url);
@@ -238,16 +240,16 @@ const cables: any[] = [],
   routes: any[] = [],
   segments: any[] = [];
 // The one Pinned run: the L2 Feeder (board to the hallway's 1.5 mm² box), its Cable, Route and Segments.
-const isPinnedRun = (circuit: string, kind: string) => circuit === "L2" && kind === "feeder";
+const isPinnedRun = (circuit: string, kind: CableKind) => circuit === "L2" && kind === "feeder";
 interface RunSeg {
   kind: string;
   path: P3[];
   trunkId?: string;
   drill?: P3[];
 }
-function addRun(circuit: string, kind: string, type: string, from: string, to: string, segs: RunSeg[]) {
+function addRun(circuit: string, kind: CableKind, type: string, from: string, to: string, segs: RunSeg[]) {
   const circuitId = circuitOf[circuit]!;
-  const cid = cableId({ circuitId, kind: kind as any, from, to });
+  const cid = cableId({ circuitId, kind, from, to });
   const rid = routeId(cid);
   const pinned = isPinnedRun(circuit, kind);
   const seen: Record<string, number> = {};
@@ -345,7 +347,7 @@ function verticals(terminal: string): RunSeg[] {
       ];
 }
 const reversed = (s: RunSeg): RunSeg => ({ ...s, path: [...s.path].reverse() });
-const KIND: Record<string, string> = {
+const KIND: Record<string, CableKind> = {
   Feeder: "feeder",
   "Hub link": "hub-link",
   Light: "chain-hop",
@@ -404,12 +406,10 @@ const counters: Record<string, number> = {
   "switched-output": switchedOutputs.length,
 };
 
+const { catalog: _catalog, ruleSet: _ruleSet, ...empty } = newPlan("Sample house");
 const input = {
-  schemaVersion: 1,
-  name: "Sample house",
-  supply: { phases: 3, voltageV: 230, mainFuseA: 25 },
-  defaults: { ceilingHeightMm: mm(model.CEILING), wallThicknessMm: 100 },
-  preferences: { noMixingCrossSections: true, neutralAtSwitch: true },
+  ...empty,
+  defaults: { ...empty.defaults, ceilingHeightMm: mm(model.CEILING) },
   counters,
   // Calibrated on the interior top edge of the house: pointA is the plan origin (x 0, y 0).
   underlay: {

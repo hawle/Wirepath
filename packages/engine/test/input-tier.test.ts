@@ -1,18 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { createMemoryFolder, createProject, openProject, Plan, PlanInvalidError } from "../src/index.ts";
-
-type Folder = ReturnType<typeof createMemoryFolder>;
-const enc = new TextEncoder();
-const text = async (folder: Folder, path: string) => new TextDecoder().decode((await folder.read(path))!);
-
-const square = (x: number, y: number, size: number) => [
-  { x, y },
-  { x: x + size, y },
-  { x: x + size, y: y + size },
-  { x, y: y + size },
-];
+import { createMemoryFolder, createProject, openProject, Plan, type Folder } from "../src/index.ts";
+import { editJson, enc, planErrors, square, text } from "./helpers.ts";
 
 /** A plan.json holding one of every input-tier object, arrays deliberately out of ID order. */
 async function folderWithEveryInputObject(): Promise<Folder> {
@@ -209,18 +199,14 @@ describe("input tier", () => {
 
   it("refuses an input object with an invalid value, naming its JSON path", async () => {
     const folder = await folderWithEveryInputObject();
-    const plan = JSON.parse(await text(folder, "plan.json"));
-    plan.spaces[0].roomType = "dungeon";
-    plan.devices[1].position.x = 1.5;
-    await folder.write("plan.json", enc.encode(JSON.stringify(plan)));
+    await editJson(folder, "plan.json", (plan) => {
+      plan.spaces[0].roomType = "dungeon";
+      plan.devices[1].position.x = 1.5;
+    });
 
-    const error = await openProject(folder).then(
-      () => undefined,
-      (e) => e as PlanInvalidError,
-    );
-    expect(error).toBeInstanceOf(PlanInvalidError);
-    expect(error!.errors.some((e) => e.startsWith("spaces[0].roomType:"))).toBe(true);
-    expect(error!.errors.some((e) => e.startsWith("devices[1].position.x:"))).toBe(true);
+    const errors = await planErrors(openProject(folder));
+    expect(errors.some((e) => e.startsWith("spaces[0].roomType:"))).toBe(true);
+    expect(errors.some((e) => e.startsWith("devices[1].position.x:"))).toBe(true);
   });
 });
 

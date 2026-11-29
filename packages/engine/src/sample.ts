@@ -1,7 +1,7 @@
 import { defaultCatalog, defaultRuleSet } from "./defaults.ts";
 import { FLOORPLAN_BASE64 } from "./sample-image.ts";
 import { SAMPLE_INPUT } from "./sample-input.ts";
-import { Plan } from "./schema.ts";
+import type { Plan } from "./schema.ts";
 import { serializePlan } from "./serialize.ts";
 
 export interface SampleFile {
@@ -23,11 +23,7 @@ function decodeBase64(base64: string): Uint8Array {
  * Folder to get a project.
  */
 export function sampleProjectFiles(): SampleFile[] {
-  const plan = Plan.parse({
-    ...structuredClone(SAMPLE_INPUT),
-    catalog: defaultCatalog(),
-    ruleSet: defaultRuleSet(),
-  });
+  const plan: Plan = { ...SAMPLE_INPUT, catalog: defaultCatalog(), ruleSet: defaultRuleSet() };
   return [
     { path: "plan.json", content: encoder.encode(serializePlan(plan)) },
     { path: plan.underlay!.file, content: decodeBase64(FLOORPLAN_BASE64) },

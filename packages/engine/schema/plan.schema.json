@@ -249,88 +249,160 @@
     "spaces": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^space-[1-9]\\d*$"
-          },
-          "levelId": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "room",
-              "attic"
-            ]
-          },
-          "roomType": {
-            "type": "string",
-            "enum": [
-              "kitchen",
-              "dining",
-              "living",
-              "bedroom",
-              "bathroom",
-              "wc",
-              "hallway",
-              "stairs",
-              "pantry",
-              "office",
-              "utility",
-              "workshop",
-              "garage",
-              "shed",
-              "outdoor",
-              "other"
-            ]
-          },
-          "name": {
-            "type": "string"
-          },
-          "polygon": {
-            "minItems": 3,
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "x": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "y": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                }
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^space-[1-9]\\d*$"
               },
-              "required": [
-                "x",
-                "y"
-              ],
-              "additionalProperties": false
-            }
+              "levelId": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "room",
+                  "attic"
+                ]
+              },
+              "roomType": {
+                "type": "string",
+                "enum": [
+                  "kitchen",
+                  "dining",
+                  "living",
+                  "bedroom",
+                  "bathroom",
+                  "wc",
+                  "hallway",
+                  "stairs",
+                  "pantry",
+                  "office",
+                  "utility",
+                  "workshop",
+                  "garage",
+                  "shed",
+                  "outdoor",
+                  "other"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "polygon": {
+                "type": "object",
+                "properties": {
+                  "outline": {
+                    "minItems": 3,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "x": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "y": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "x",
+                        "y"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "holes": {
+                    "type": "array",
+                    "items": {
+                      "minItems": 3,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "y": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "outline",
+                  "holes"
+                ],
+                "additionalProperties": false
+              },
+              "wallZoneMode": {
+                "type": "string",
+                "enum": [
+                  "vertical",
+                  "vertical+upper",
+                  "vertical+lower"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "levelId",
+              "kind",
+              "roomType",
+              "name",
+              "polygon"
+            ],
+            "additionalProperties": false
           },
-          "wallZoneMode": {
-            "type": "string",
-            "enum": [
-              "vertical",
-              "vertical+upper",
-              "vertical+lower"
-            ]
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^space-[1-9]\\d*$"
+              },
+              "levelId": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "const": "outdoor"
+              },
+              "roomType": {
+                "type": "string",
+                "const": "outdoor"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "levelId",
+              "kind",
+              "roomType",
+              "name"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "id",
-          "levelId",
-          "kind",
-          "roomType",
-          "name",
-          "polygon"
-        ],
-        "additionalProperties": false
+        ]
       }
     },
     "wallFaces": {
@@ -345,35 +417,52 @@
           "levelId": {
             "type": "string"
           },
-          "polyline": {
-            "minItems": 2,
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "x": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "y": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                }
+          "a": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
               },
-              "required": [
-                "x",
-                "y"
-              ],
-              "additionalProperties": false
-            }
+              "y": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
+          },
+          "b": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "y": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
           "id",
           "levelId",
-          "polyline"
+          "a",
+          "b"
         ],
         "additionalProperties": false
       }

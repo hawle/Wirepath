@@ -126,3 +126,84 @@ describe("schema migrations", () => {
     expect(await folder.list("snapshots/")).toEqual([]);
   });
 });
+
+/** Open a v1 plan (the sample, changed by `edit`) and return the migrated v2 plan. */
+const migrated = async (edit: (plan: any) => void = () => {}) => {
+  const plan = v1();
+  edit(plan);
+  return (await open(await folderWith({ "plan.json": json(plan) }))).plan;
+};
+
+describe("schema v1 to v2", () => {
+  it("splits a polyline Wall face into one face per segment; its Openings move to their segment", async () => {
+    const plan = await migrated((p) => {
+      p.counters["wall-face"] = 14;
+      p.wallFaces.push({
+        id: "wall-face-14",
+        levelId: "level-1",
+        polyline: [
+          { x: 0, y: -3000 },
+          { x: 4000, y: -3000 },
+          { x: 4000, y: -1000 },
+          { x: 6000, y: -1000 },
+        ],
+      });
+      p.openings.push({ ...p.openings[0], id: "opening-10", wallFaceId: "wall-face-14", offsetMm: 4500 });
+    });
+    const face = (id: string) => plan.wallFaces.find((f) => f.id === id);
+    expect(face("wall-face-14")).toEqual({
+      id: "wall-face-14",
+      levelId: "level-1",
+      a: { x: 0, y: -3000 },
+      b: { x: 4000, y: -3000 },
+    });
+    expect(face("wall-face-15")).toMatchObject({ a: { x: 4000, y: -3000 }, b: { x: 4000, y: -1000 } });
+    expect(face("wall-face-16")).toMatchObject({ a: { x: 4000, y: -1000 }, b: { x: 6000, y: -1000 } });
+    expect(plan.counters["wall-face"]).toBe(16);
+    expect(plan.openings.find((o) => o.id === "opening-10")).toMatchObject({
+      wallFaceId: "wall-face-15",
+      offsetMm: 500,
+    });
+    expect(face("wall-face-1")).toMatchObject({ a: { x: 0, y: 0 }, b: { x: 14700, y: 0 } });
+  });
+
+  it("collapses the sample's Terrace and Carport into the Level's one Outdoor Space", async () => {
+    const plan = await migrated();
+    expect(plan.spaces.filter((s) => s.kind === "outdoor")).toEqual([
+      { id: "space-10", levelId: "level-1", kind: "outdoor", roomType: "outdoor", name: "Outdoor" },
+    ]);
+    expect(plan.spaces.map((s) => s.name)).not.toContain("Carport");
+    expect(plan.counters.space).toBe(11);
+    // The wall lights on the terrace and the carport.
+    expect(plan.devices.filter((d) => d.spaceId === "space-10").map((d) => d.id)).toEqual([
+      "device-12",
+      "device-13",
+    ]);
+  });
+
+  it("gives a room its outline and no holes", async () => {
+    const kitchen = (await migrated()).spaces[0]!;
+    expect(kitchen).toMatchObject({ id: "space-1", kind: "room" });
+    expect(kitchen.kind === "outdoor" ? undefined : kitchen.polygon).toEqual({
+      outline: [
+        { x: 0, y: 0 },
+        { x: 3200, y: 0 },
+        { x: 3200, y: 5600 },
+        { x: 0, y: 5600 },
+      ],
+      holes: [],
+    });
+  });
+
+  it("creates an Outdoor Space on a Level that had no outdoor room", async () => {
+    const plan = await migrated((p) => {
+      p.counters.level = 2;
+      p.levels.push({ id: "level-2", name: "Upper", elevationMm: 3000, ceilingHeightMm: 2500 });
+    });
+    expect(plan.spaces.filter((s) => s.kind === "outdoor").map((s) => [s.id, s.levelId, s.name])).toEqual([
+      ["space-10", "level-1", "Outdoor"],
+      ["space-12", "level-2", "Outdoor"],
+    ]);
+    expect(plan.counters.space).toBe(12);
+  });
+});

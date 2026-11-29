@@ -52,21 +52,20 @@ describe("sample project, input tier", () => {
       "Hallway",
       "Bathroom",
       "Bedroom 1",
-      "Terrace",
-      "Carport",
+      "Outdoor",
     ]);
-    expect(plan.spaces.filter((s) => s.roomType === "outdoor").map((s) => s.name)).toEqual([
-      "Terrace",
-      "Carport",
-    ]);
+    expect(plan.spaces.filter((s) => s.kind === "outdoor").map((s) => s.name)).toEqual(["Outdoor"]);
     const kitchen = plan.spaces[0]!;
     expect(kitchen.roomType).toBe("kitchen");
-    expect(kitchen.polygon).toEqual([
-      { x: 0, y: 0 },
-      { x: 3200, y: 0 },
-      { x: 3200, y: 5600 },
-      { x: 0, y: 5600 },
-    ]);
+    expect(kitchen.kind === "room" && kitchen.polygon).toEqual({
+      outline: [
+        { x: 0, y: 0 },
+        { x: 3200, y: 0 },
+        { x: 3200, y: 5600 },
+        { x: 0, y: 5600 },
+      ],
+      holes: [],
+    });
 
     const level = plan.levels[0]!;
     expect(level.ceilingHeightMm).toBe(2700);

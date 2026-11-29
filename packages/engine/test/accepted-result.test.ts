@@ -38,15 +38,13 @@ async function folderWithResults(): Promise<Folder> {
       kind: "room",
       roomType: "living",
       name: `Room ${n}`,
-      polygon: [p(0, 0, 0), p(1000, 0, 0), p(1000, 1000, 0)].map(({ x, y }) => ({ x, y })),
+      polygon: { outline: [p(0, 0, 0), p(1000, 0, 0), p(1000, 1000, 0)].map(({ x, y }) => ({ x, y })), holes: [] },
     })),
     wallFaces: [1, 2, 3].map((n) => ({
       id: `wall-face-${n}`,
       levelId: "level-1",
-      polyline: [
-        { x: 0, y: n },
-        { x: 1000, y: n },
-      ],
+      a: { x: 0, y: n },
+      b: { x: 1000, y: n },
     })),
     atticAreas: [
       {

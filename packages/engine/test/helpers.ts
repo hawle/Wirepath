@@ -29,6 +29,9 @@ export const square = (x: number, y: number, size: number) => [
   { x, y: y + size },
 ];
 
+/** A Space polygon: a square outline with no holes. */
+export const region = (x: number, y: number, size: number) => ({ outline: square(x, y, size), holes: [] });
+
 /** The errors of the PlanInvalidError that `operation` must reject with. */
 export async function planErrors(operation: Promise<unknown>): Promise<string[]> {
   const error = await operation.then(

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createMemoryFolder, createProject, openProject, Plan, type Folder } from "../src/index.ts";
-import { editJson, enc, planErrors, square, text } from "./helpers.ts";
+import { editJson, enc, planErrors, region, square, text } from "./helpers.ts";
 
 /** A plan.json holding one of every input-tier object, arrays deliberately out of ID order. */
 async function folderWithEveryInputObject(): Promise<Folder> {
@@ -43,7 +43,7 @@ async function folderWithEveryInputObject(): Promise<Folder> {
         kind: "room",
         roomType: "living",
         name: "Living",
-        polygon: square(5000, 0, 4000),
+        polygon: region(5000, 0, 4000),
         wallZoneMode: "vertical+upper",
       },
       {
@@ -52,25 +52,21 @@ async function folderWithEveryInputObject(): Promise<Folder> {
         kind: "room",
         roomType: "kitchen",
         name: "Kitchen",
-        polygon: square(0, 0, 4000),
+        polygon: region(0, 0, 4000),
       },
     ],
     wallFaces: [
       {
         id: "wall-face-2",
         levelId: "level-1",
-        polyline: [
-          { x: 120, y: 0 },
-          { x: 120, y: 4000 },
-        ],
+        a: { x: 120, y: 0 },
+        b: { x: 120, y: 4000 },
       },
       {
         id: "wall-face-1",
         levelId: "level-1",
-        polyline: [
-          { x: 0, y: 0 },
-          { x: 0, y: 4000 },
-        ],
+        a: { x: 0, y: 0 },
+        b: { x: 0, y: 4000 },
       },
     ],
     roomDividers: [
@@ -194,7 +190,7 @@ describe("input tier", () => {
       "attic-area-3",
     ]);
     expect(json.devices.map((d: { id: string }) => d.id)).toEqual(["device-1", "device-2"]);
-    expect(json.spaces[0].polygon[1]).toEqual({ x: 4000, y: 0 });
+    expect(json.spaces[0].polygon.outline[1]).toEqual({ x: 4000, y: 0 });
   });
 
   it("refuses an input object with an invalid value, naming its JSON path", async () => {

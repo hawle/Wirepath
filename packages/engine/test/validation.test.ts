@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createMemoryFolder, createProject, openProject, type Folder } from "../src/index.ts";
-import { dec, editJson, enc, planErrors, square } from "./helpers.ts";
+import { dec, editJson, enc, planErrors, region, square } from "./helpers.ts";
 
 /** A valid plan.json with one of each referencing object, handed to `break_` to damage. */
 async function folderWith(break_: (plan: any) => void): Promise<Folder> {
@@ -16,17 +16,15 @@ async function folderWith(break_: (plan: any) => void): Promise<Folder> {
         kind: "room",
         roomType: "kitchen",
         name: "K",
-        polygon: square(0, 0, 4000),
+        polygon: region(0, 0, 4000),
       },
     ],
     wallFaces: [
       {
         id: "wall-face-1",
         levelId: "level-1",
-        polyline: [
-          { x: 0, y: 0 },
-          { x: 0, y: 4000 },
-        ],
+        a: { x: 0, y: 0 },
+        b: { x: 0, y: 4000 },
       },
     ],
     roomDividers: [
@@ -161,7 +159,7 @@ describe("validation on open", () => {
           kind: "room",
           roomType: "kitchen",
           name: "K",
-          polygon: square(0, 0, 4000),
+          polygon: region(0, 0, 4000),
         },
       ];
     });

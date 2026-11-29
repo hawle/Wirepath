@@ -83,18 +83,32 @@ export const Underlay = z.object({
   opacity: z.number().min(0).max(1),
 });
 
-export const Space = z.object({
-  id: idOf("space"),
-  levelId: z.string(),
-  kind: z.enum(["room", "attic"]),
-  roomType: RoomType,
-  name: z.string(),
-  polygon: Polygon,
-  /** Per-room override of the project default. */
-  wallZoneMode: z.enum(["vertical", "vertical+upper", "vertical+lower"]).optional(),
-});
+/** An outline with the rooms inside it cut out as holes. */
+export const Region = z.object({ outline: Polygon, holes: z.array(Polygon) });
 
-export const WallFace = z.object({ id: idOf("wall-face"), levelId: z.string(), polyline: Polyline });
+export const Space = z.discriminatedUnion("kind", [
+  z.object({
+    id: idOf("space"),
+    levelId: z.string(),
+    kind: z.enum(["room", "attic"]),
+    roomType: RoomType,
+    name: z.string(),
+    polygon: Region,
+    /** Per-room override of the project default. */
+    wallZoneMode: z.enum(["vertical", "vertical+upper", "vertical+lower"]).optional(),
+  }),
+  /** The Level's Outdoor area: exactly one per Level, never drawn, so it has no polygon. */
+  z.object({
+    id: idOf("space"),
+    levelId: z.string(),
+    kind: z.literal("outdoor"),
+    roomType: z.literal("outdoor"),
+    name: z.string(),
+  }),
+]);
+
+/** One straight segment from `a` to `b`; positions along it (Openings, devices, Wall spans) are measured from `a`. */
+export const WallFace = z.object({ id: idOf("wall-face"), levelId: z.string(), a: Point, b: Point });
 
 export const RoomDivider = z.object({ id: idOf("room-divider"), levelId: z.string(), polyline: Polyline });
 

@@ -68,24 +68,27 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "room",
       "roomType": "kitchen",
       "name": "Kitchen and dining",
-      "polygon": [
-        {
-          "x": 0,
-          "y": 0
-        },
-        {
-          "x": 3200,
-          "y": 0
-        },
-        {
-          "x": 3200,
-          "y": 5600
-        },
-        {
-          "x": 0,
-          "y": 5600
-        }
-      ]
+      "polygon": {
+        "outline": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 3200,
+            "y": 0
+          },
+          {
+            "x": 3200,
+            "y": 5600
+          },
+          {
+            "x": 0,
+            "y": 5600
+          }
+        ],
+        "holes": []
+      }
     },
     {
       "id": "space-2",
@@ -93,24 +96,27 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "room",
       "roomType": "living",
       "name": "Living",
-      "polygon": [
-        {
-          "x": 3200,
-          "y": 0
-        },
-        {
-          "x": 9100,
-          "y": 0
-        },
-        {
-          "x": 9100,
-          "y": 5800
-        },
-        {
-          "x": 3200,
-          "y": 5800
-        }
-      ]
+      "polygon": {
+        "outline": [
+          {
+            "x": 3200,
+            "y": 0
+          },
+          {
+            "x": 9100,
+            "y": 0
+          },
+          {
+            "x": 9100,
+            "y": 5800
+          },
+          {
+            "x": 3200,
+            "y": 5800
+          }
+        ],
+        "holes": []
+      }
     },
     {
       "id": "space-3",
@@ -118,24 +124,27 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "room",
       "roomType": "bedroom",
       "name": "Bedroom 3",
-      "polygon": [
-        {
-          "x": 9100,
-          "y": 0
-        },
-        {
-          "x": 12000,
-          "y": 0
-        },
-        {
-          "x": 12000,
-          "y": 4600
-        },
-        {
-          "x": 9100,
-          "y": 4600
-        }
-      ]
+      "polygon": {
+        "outline": [
+          {
+            "x": 9100,
+            "y": 0
+          },
+          {
+            "x": 12000,
+            "y": 0
+          },
+          {
+            "x": 12000,
+            "y": 4600
+          },
+          {
+            "x": 9100,
+            "y": 4600
+          }
+        ],
+        "holes": []
+      }
     },
     {
       "id": "space-4",
@@ -143,24 +152,27 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "room",
       "roomType": "bedroom",
       "name": "Bedroom 2",
-      "polygon": [
-        {
-          "x": 12000,
-          "y": 0
-        },
-        {
-          "x": 14700,
-          "y": 0
-        },
-        {
-          "x": 14700,
-          "y": 4600
-        },
-        {
-          "x": 12000,
-          "y": 4600
-        }
-      ]
+      "polygon": {
+        "outline": [
+          {
+            "x": 12000,
+            "y": 0
+          },
+          {
+            "x": 14700,
+            "y": 0
+          },
+          {
+            "x": 14700,
+            "y": 4600
+          },
+          {
+            "x": 12000,
+            "y": 4600
+          }
+        ],
+        "holes": []
+      }
     },
     {
       "id": "space-5",
@@ -168,24 +180,27 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "room",
       "roomType": "hallway",
       "name": "Corridor",
-      "polygon": [
-        {
-          "x": 9100,
-          "y": 4600
-        },
-        {
-          "x": 14700,
-          "y": 4600
-        },
-        {
-          "x": 14700,
-          "y": 5800
-        },
-        {
-          "x": 9100,
-          "y": 5800
-        }
-      ]
+      "polygon": {
+        "outline": [
+          {
+            "x": 9100,
+            "y": 4600
+          },
+          {
+            "x": 14700,
+            "y": 4600
+          },
+          {
+            "x": 14700,
+            "y": 5800
+          },
+          {
+            "x": 9100,
+            "y": 5800
+          }
+        ],
+        "holes": []
+      }
     },
     {
       "id": "space-6",
@@ -193,24 +208,27 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "room",
       "roomType": "utility",
       "name": "Laundry",
-      "polygon": [
-        {
-          "x": 0,
-          "y": 5800
-        },
-        {
-          "x": 3300,
-          "y": 5800
-        },
-        {
-          "x": 3300,
-          "y": 9100
-        },
-        {
-          "x": 0,
-          "y": 9100
-        }
-      ]
+      "polygon": {
+        "outline": [
+          {
+            "x": 0,
+            "y": 5800
+          },
+          {
+            "x": 3300,
+            "y": 5800
+          },
+          {
+            "x": 3300,
+            "y": 9100
+          },
+          {
+            "x": 0,
+            "y": 9100
+          }
+        ],
+        "holes": []
+      }
     },
     {
       "id": "space-7",
@@ -218,24 +236,27 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "room",
       "roomType": "hallway",
       "name": "Hallway",
-      "polygon": [
-        {
-          "x": 3300,
-          "y": 5800
-        },
-        {
-          "x": 5400,
-          "y": 5800
-        },
-        {
-          "x": 5400,
-          "y": 9100
-        },
-        {
-          "x": 3300,
-          "y": 9100
-        }
-      ]
+      "polygon": {
+        "outline": [
+          {
+            "x": 3300,
+            "y": 5800
+          },
+          {
+            "x": 5400,
+            "y": 5800
+          },
+          {
+            "x": 5400,
+            "y": 9100
+          },
+          {
+            "x": 3300,
+            "y": 9100
+          }
+        ],
+        "holes": []
+      }
     },
     {
       "id": "space-8",
@@ -243,24 +264,27 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "room",
       "roomType": "bathroom",
       "name": "Bathroom",
-      "polygon": [
-        {
-          "x": 5400,
-          "y": 5800
-        },
-        {
-          "x": 9100,
-          "y": 5800
-        },
-        {
-          "x": 9100,
-          "y": 9100
-        },
-        {
-          "x": 5400,
-          "y": 9100
-        }
-      ]
+      "polygon": {
+        "outline": [
+          {
+            "x": 5400,
+            "y": 5800
+          },
+          {
+            "x": 9100,
+            "y": 5800
+          },
+          {
+            "x": 9100,
+            "y": 9100
+          },
+          {
+            "x": 5400,
+            "y": 9100
+          }
+        ],
+        "holes": []
+      }
     },
     {
       "id": "space-9",
@@ -268,258 +292,192 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "room",
       "roomType": "bedroom",
       "name": "Bedroom 1",
-      "polygon": [
-        {
-          "x": 9100,
-          "y": 5800
-        },
-        {
-          "x": 14700,
-          "y": 5800
-        },
-        {
-          "x": 14700,
-          "y": 9100
-        },
-        {
-          "x": 9100,
-          "y": 9100
-        }
-      ]
+      "polygon": {
+        "outline": [
+          {
+            "x": 9100,
+            "y": 5800
+          },
+          {
+            "x": 14700,
+            "y": 5800
+          },
+          {
+            "x": 14700,
+            "y": 9100
+          },
+          {
+            "x": 9100,
+            "y": 9100
+          }
+        ],
+        "holes": []
+      }
     },
     {
       "id": "space-10",
       "levelId": "level-1",
-      "kind": "room",
+      "kind": "outdoor",
       "roomType": "outdoor",
-      "name": "Terrace",
-      "polygon": [
-        {
-          "x": 200,
-          "y": -2400
-        },
-        {
-          "x": 9300,
-          "y": -2400
-        },
-        {
-          "x": 9300,
-          "y": 0
-        },
-        {
-          "x": 200,
-          "y": 0
-        }
-      ]
-    },
-    {
-      "id": "space-11",
-      "levelId": "level-1",
-      "kind": "room",
-      "roomType": "outdoor",
-      "name": "Carport",
-      "polygon": [
-        {
-          "x": -3400,
-          "y": 3200
-        },
-        {
-          "x": 0,
-          "y": 3200
-        },
-        {
-          "x": 0,
-          "y": 9100
-        },
-        {
-          "x": -3400,
-          "y": 9100
-        }
-      ]
+      "name": "Outdoor"
     }
   ],
   "wallFaces": [
     {
       "id": "wall-face-1",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 0,
-          "y": 0
-        },
-        {
-          "x": 14700,
-          "y": 0
-        }
-      ]
+      "a": {
+        "x": 0,
+        "y": 0
+      },
+      "b": {
+        "x": 14700,
+        "y": 0
+      }
     },
     {
       "id": "wall-face-2",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 9100,
-          "y": 4600
-        },
-        {
-          "x": 14700,
-          "y": 4600
-        }
-      ]
+      "a": {
+        "x": 9100,
+        "y": 4600
+      },
+      "b": {
+        "x": 14700,
+        "y": 4600
+      }
     },
     {
       "id": "wall-face-3",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 0,
-          "y": 5600
-        },
-        {
-          "x": 3200,
-          "y": 5600
-        }
-      ]
+      "a": {
+        "x": 0,
+        "y": 5600
+      },
+      "b": {
+        "x": 3200,
+        "y": 5600
+      }
     },
     {
       "id": "wall-face-4",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 0,
-          "y": 5800
-        },
-        {
-          "x": 14700,
-          "y": 5800
-        }
-      ]
+      "a": {
+        "x": 0,
+        "y": 5800
+      },
+      "b": {
+        "x": 14700,
+        "y": 5800
+      }
     },
     {
       "id": "wall-face-5",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 0,
-          "y": 9100
-        },
-        {
-          "x": 14700,
-          "y": 9100
-        }
-      ]
+      "a": {
+        "x": 0,
+        "y": 9100
+      },
+      "b": {
+        "x": 14700,
+        "y": 9100
+      }
     },
     {
       "id": "wall-face-6",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 0,
-          "y": 0
-        },
-        {
-          "x": 0,
-          "y": 5600
-        }
-      ]
+      "a": {
+        "x": 0,
+        "y": 0
+      },
+      "b": {
+        "x": 0,
+        "y": 5600
+      }
     },
     {
       "id": "wall-face-7",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 0,
-          "y": 5800
-        },
-        {
-          "x": 0,
-          "y": 9100
-        }
-      ]
+      "a": {
+        "x": 0,
+        "y": 5800
+      },
+      "b": {
+        "x": 0,
+        "y": 9100
+      }
     },
     {
       "id": "wall-face-8",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 3200,
-          "y": 0
-        },
-        {
-          "x": 3200,
-          "y": 5800
-        }
-      ]
+      "a": {
+        "x": 3200,
+        "y": 0
+      },
+      "b": {
+        "x": 3200,
+        "y": 5800
+      }
     },
     {
       "id": "wall-face-9",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 3300,
-          "y": 5800
-        },
-        {
-          "x": 3300,
-          "y": 9100
-        }
-      ]
+      "a": {
+        "x": 3300,
+        "y": 5800
+      },
+      "b": {
+        "x": 3300,
+        "y": 9100
+      }
     },
     {
       "id": "wall-face-10",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 5400,
-          "y": 5800
-        },
-        {
-          "x": 5400,
-          "y": 9100
-        }
-      ]
+      "a": {
+        "x": 5400,
+        "y": 5800
+      },
+      "b": {
+        "x": 5400,
+        "y": 9100
+      }
     },
     {
       "id": "wall-face-11",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 9100,
-          "y": 0
-        },
-        {
-          "x": 9100,
-          "y": 9100
-        }
-      ]
+      "a": {
+        "x": 9100,
+        "y": 0
+      },
+      "b": {
+        "x": 9100,
+        "y": 9100
+      }
     },
     {
       "id": "wall-face-12",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 12000,
-          "y": 0
-        },
-        {
-          "x": 12000,
-          "y": 4600
-        }
-      ]
+      "a": {
+        "x": 12000,
+        "y": 0
+      },
+      "b": {
+        "x": 12000,
+        "y": 4600
+      }
     },
     {
       "id": "wall-face-13",
       "levelId": "level-1",
-      "polyline": [
-        {
-          "x": 14700,
-          "y": 0
-        },
-        {
-          "x": 14700,
-          "y": 9100
-        }
-      ]
+      "a": {
+        "x": 14700,
+        "y": 0
+      },
+      "b": {
+        "x": 14700,
+        "y": 9100
+      }
     }
   ],
   "roomDividers": [],
@@ -859,7 +817,7 @@ export const SAMPLE_INPUT: SampleInput = {
     {
       "id": "device-13",
       "type": "light-wall",
-      "spaceId": "space-11",
+      "spaceId": "space-10",
       "position": {
         "x": 80,
         "y": 6000,

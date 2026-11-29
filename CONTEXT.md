@@ -1,0 +1,252 @@
+# Wirepath
+
+A planner that turns a floorplan and a device layout into a conductor-level house wiring plan with real 3D cable routes and a bill of materials.
+
+## Language
+
+### Circuits and distribution
+
+**Circuit**:
+A set of devices protected by one breaker (or RCBO) on the main board.
+_Avoid_: line, run
+
+**Circuit group**:
+The rule a user applies to decide which devices share a circuit, usually by room type and/or conductor cross-section (e.g. "Lighting — Bedrooms 1–3").
+_Avoid_: zone (reserved for wall zones)
+
+**Room junction box**:
+The box in a room where the room's devices of a circuit are joined; the hub of the room-hub wiring model.
+_Avoid_: hub, distribution box, room box
+
+**Feeder**:
+The cable that carries one circuit from the main board to the first room junction box it serves.
+_Avoid_: home run, supply cable
+
+**Hub link**:
+A cable that continues one circuit from one room junction box to the next room junction box.
+_Avoid_: jumper, feeder extension
+
+**Dedicated circuit**:
+A **Circuit** that serves exactly one load.
+_Avoid_: heavy-load circuit, single-load circuit
+
+**Direct connection**:
+A cable from the main board straight to one device, bypassing any **Room junction box**.
+_Avoid_: heavy-load cable, home run, direct cable
+
+**Design load**:
+The power in watts the tool assumes for one device when checking a circuit, phase or main fuse.
+_Avoid_: rated power, consumption, wattage
+
+**Diversity factor**:
+The share of a circuit's **Design load** assumed to run at the same time (HU: egyidejűségi tényező).
+_Avoid_: simultaneity factor, demand factor, utilisation
+
+**Continuous load**:
+A device counted at its full **Design load**, with no **Diversity factor** applied.
+_Avoid_: permanent load, base load
+
+**Upstream drop**:
+The voltage drop assumed between the meter and the main board, added to every circuit's calculated drop.
+_Avoid_: supply drop, feeder drop
+
+**Supply cable**:
+The cable from the meter to the main board (out of scope for v1).
+_Avoid_: feeder, main feeder
+
+**Wall face**:
+A line the user draws along one visible surface of a wall, inner or outer.
+_Avoid_: wall line, edge, contour
+
+**Wall**:
+The solid band between two paired **Wall faces**, whose thickness is the distance between them.
+_Avoid_: partition (use only for interior walls in prose), wall segment
+
+**Room divider**:
+A drawn line that separates two rooms where no wall exists, e.g. between an open-plan kitchen and living room.
+_Avoid_: virtual wall, open edge
+
+**Room type**:
+The category of a room from a fixed list (kitchen, dining, living, bedroom, bathroom, wc, hallway, stairs, pantry, office, utility, workshop, garage, shed, outdoor, other) that drives circuit grouping and special-location rules.
+_Avoid_: room kind, room category, usage
+
+**Outdoor area**:
+A space of room type `outdoor` drawn along an exterior wall, holding devices mounted on the wall's outside face.
+_Avoid_: exterior, garden zone
+
+**Cross-section**:
+The conductor area of a cable in mm² (e.g. 1.5, 2.5).
+_Avoid_: diameter, gauge, size
+
+**Socket**:
+A socket device in one device box, with 1–4 gangs.
+_Avoid_: receptacle, plug, outlet (an outlet is one gang)
+
+**Outlet**:
+One gang of a **Socket**, the unit a plug goes into.
+_Avoid_: socket, point, dugalj (in English text)
+
+**Socket chain**:
+A sequence of sockets on one circuit, wired socket to socket, that starts at a room junction box.
+_Avoid_: loop, ring, daisy chain, radial
+
+**Light chain**:
+A sequence of lights on one switched output, wired light to light through the fittings' terminals, that starts at a room junction box.
+_Avoid_: lighting loop, daisy chain
+
+**Switched line**:
+The conductor that carries the line from a switch back to the lights it controls (role `Ls`).
+_Avoid_: switch leg, return, switch wire
+
+**Switched output**:
+One **Switched line** together with the **Light chain** it controls; one or more switches may control it.
+_Avoid_: lighting group, scene
+
+**Traveler**:
+A conductor that links two-way or intermediate switches controlling the same **Switched output**.
+_Avoid_: strapper, messenger, runner
+
+**Impulse relay**:
+A DIN-rail relay that toggles a **Switched output** each time any of its parallel pushbuttons is pressed.
+_Avoid_: latching relay, step relay, bistable relay
+
+**Pushbutton line**:
+The conductor that carries the pushbutton signal back to an **Impulse relay** coil (role `Lp`).
+_Avoid_: control wire, signal wire
+
+**Switch cable**:
+The cable from a room junction box to a switch.
+_Avoid_: switch drop, switch loop (drop is a route segment kind)
+
+**Joint**:
+A point where conductors are connected, either by a connector in a box or at a device's terminals.
+_Avoid_: splice, connection, termination
+
+**Fill ratio**:
+The share of a conduit's inner area taken by the outer area of the cables in it.
+_Avoid_: conduit fill, occupancy, kitöltöttség (in English text)
+
+### Routing
+
+**Trunk**:
+A route path the tool proposes in the attic that several cables share; the user can drag and pin it.
+_Avoid_: bundle, main run, backbone
+
+**Trunk area**:
+A user-drawn attic region where the router prefers to run **Trunks** (lower cost), e.g. along the eaves near the walls.
+_Avoid_: corridor, cable zone (zone is reserved for wall zones)
+
+**Keep-out area**:
+A user-drawn attic region the router must not use, e.g. a chimney or hatch.
+_Avoid_: obstacle, forbidden zone, no-go area
+
+**Avoid area**:
+A user-drawn attic region the router crosses only when there is no other way, with as few and as short **Crossings** as possible, e.g. a walkway.
+_Avoid_: soft keep-out, penalty zone
+
+**Crossing**:
+The place where a **Trunk** passes through an **Avoid area**; a **Proposal** the user can drag or dismiss.
+_Avoid_: pass-through, bridge
+
+**Wall zone**:
+A band of wall where cables may run, sized after DIN 18015-3 (horizontal 15–45 cm below the ceiling and above the floor; vertical 10–30 cm beside corners and openings).
+_Avoid_: installation zone, chase, channel
+
+**Drop**:
+A vertical route segment from the attic down through a ceiling **Drill point** into a wall or to a ceiling device.
+_Avoid_: riser, down-run, switch drop
+
+**Device stub**:
+A vertical line straight above or below a device, used as the device's own **Wall zone** when the device sits outside the standard zones.
+_Avoid_: spur, tail, branch
+
+**Drill point**:
+A hole through a ceiling or partition wall where one or more cables pass.
+_Avoid_: penetration, drill hole, bore
+
+**Waypoint**:
+A pinned point a single cable's route must pass through, created by dropping the cable on empty attic space.
+_Avoid_: via point, anchor
+
+**Route summary**:
+The totals of a routing result (cable length, **Drill points**, share of cable in **Trunks**) shown with the change since the previous result.
+_Avoid_: score, stats, KPIs
+
+### Planning
+
+**Warning**:
+A rule violation the tool reports without blocking the change.
+_Avoid_: error, violation, issue
+
+**Suggested fix**:
+A single-click change attached to a **Warning** that resolves it; applying it makes the changed value **Pinned**.
+_Avoid_: auto-fix, quick fix, correction
+
+**Proposal**:
+A placement or route the tool suggests and the user may change.
+_Avoid_: suggestion, default layout
+
+**Pinned**:
+The state of an object the user has moved or fixed by hand, which the tool keeps unchanged when it proposes again.
+_Avoid_: locked, frozen, manual
+
+### Project
+
+**Working state**:
+The editable current plan of a project.
+_Avoid_: draft, current version, HEAD
+
+**Snapshot**:
+A named, read-only saved copy of the whole plan that the user can return to; each records the snapshot it came from.
+_Avoid_: pin, tag, checkpoint, version (alone)
+
+## Relationships
+
+- The user draws **Wall faces** only; the tool pairs parallel faces 5–70 cm apart into a **Wall** and measures its thickness
+- A **Wall face** with no partner is a **Wall** of unknown thickness: it raises a **Warning** and uses the project default thickness until fixed
+- A room is a closed loop of inner **Wall faces** and **Room dividers**; cables never run in a **Room divider**; a rectangle tool draws such a loop in one step
+- Every room has exactly one **Room type** and a free-text name, suggested from the type and numbered only when the type repeats ("Bedroom 1", "Bedroom 2")
+- Circuit grouping uses the **Room type**, never the room name
+- Each **Circuit group** lists a device kind and the **Room types** it covers; it produces one or more **Circuits** (split when a limit is exceeded, rooms kept together)
+- A device on an exterior wall face belongs to an **Outdoor area**, fed through the wall from an indoor box
+
+- A **Circuit** has one **Feeder** (two when the cores overflow; none for a **Direct connection**) and zero or more **Hub links**
+- A **Circuit** may serve devices in more than one room
+- Every **Direct connection** is a **Dedicated circuit**; a **Dedicated circuit** may still go through a **Room junction box**
+- Each appliance type in the catalog sets default `dedicated` and `direct` flags and a default ending (socket or hardwired connection box); all three can be overridden per device
+- A **Hub link** may run through the attic trunks or through a wall zone between adjacent rooms
+- A room has one **Room junction box** per **Cross-section** it uses (when the no-mixing preference is on), or one in total (when it is off)
+- A **Room junction box** may hold joints of several **Circuits** of the same **Cross-section**
+- A **Circuit** may have several **Socket chains** starting from the same **Room junction box**
+- A circuit's assessed load = sum of **Continuous load** devices + **Diversity factor** × sum of the other devices' **Design load**
+- A **Socket** has 1–4 **Outlets**; circuit limits count **Outlets**, the BOM counts **Sockets** by gang count
+- A **Socket chain** may cross into an adjacent room without passing through that room's **Room junction box**
+- Lights on one switched output form a **Light chain** by default; star wiring (one cable per light) is a per-circuit preference
+- A **Switch cable** always carries L, PE, and one **Switched line** per gang; it also carries N when the project's neutral-at-switch preference is on (default: on)
+- A **Switched output** with several switch points uses **Travelers** joined in the **Room junction box** by default (every switch has its own **Switch cable** to the box); an **Impulse relay** is the per-output alternative
+- An **Impulse relay** sits on the main board's DIN rail and appears in the board layout
+- A **Feeder** carries one extra **Switched line** and one **Pushbutton line** per **Impulse relay** on its circuit; when the cores exceed the largest catalog cable, a second parallel **Feeder** is added
+- The core count of every cable is derived from the conductors it must carry, never entered by the user
+- A **Joint** sits in a **Room junction box**, in a deep device box (mid-**Socket chain**), or at device terminals (along a **Light chain**, last socket of a **Socket chain**)
+- Room-level routes may use wall zones or the attic; each **Drill point** adds a fixed cost, so the attic is used only when it saves enough length
+- A **Hub link** between adjacent rooms may pass a partition wall through a **Drill point**, costed like a ceiling **Drill point**
+- A wall device is reached either by a **Drop** straight above it continuing as its **Device stub**, or along a horizontal **Wall zone** and then its **Device stub**; **Drill point** cost decides
+- Restoring a **Snapshot** replaces the **Working state**; saving creates a new **Snapshot** whose parent is the one restored, so **Snapshots** form a tree and none is ever lost
+- Dismissing a **Crossing** makes its **Avoid area** behave as a **Keep-out area**; the router then goes around, or warns when no route exists
+- **Trunks** may run anywhere in the attic except **Keep-out areas**; inside a **Trunk area** they cost less
+- A **Room junction box** position is a **Proposal** until the user drags it, which makes it **Pinned**
+- A route segment becomes **Pinned** the same way
+- Dragging a **Trunk** moves all its cables; dragging one cable onto another **Trunk** pins that cable to that **Trunk**, and the router solves the rest of its route
+
+## Example dialogue
+
+> **Dev:** "The 'Lighting — Bedrooms 1–3' **Circuit** — how many **Feeders** does it have?"
+> **Domain expert:** "One. The **Feeder** lands in Bedroom 1's **Room junction box**, then **Hub links** carry it on to Bedroom 2 and Bedroom 3."
+
+## Flagged ambiguities
+
+- "feeder" was used for both the meter-to-board cable and the board-to-room cable — resolved: **Feeder** is board → first **Room junction box**; meter → board is the **Supply cable**.
+- "heavy loads" mixed two ideas — resolved: **Dedicated circuit** (own breaker) and **Direct connection** (bypasses the room box) are separate.
+- "ring" / "loop" was avoided for **Socket chain** — a ring final circuit (UK practice) is a different topology and is not supported.
+- "pin" was proposed for saved plan versions — resolved: **Pinned** is for objects the router must keep; saved versions are **Snapshots**.
+- "cable diameter" was used to mean conductor area — resolved: use **Cross-section** (mm²).

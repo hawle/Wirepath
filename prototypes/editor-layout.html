@@ -1,0 +1,586 @@
+<meta charset="utf-8">
+<title>Wirepath 2D Editor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght,CRSV,SHRP@200..500,0,0..100&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Vantage (by request) · scope: app · fast: prototype for wayfinder ticket #22
+ * screen: 2D plan editor in three layouts (A workbench, B guided steps, C canvas first) · signature: the traced plan over the inverted underlay · states: empty selection, room, wall, unpaired face warning, device, calibrating, attic level · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E3 S4 R4 V4 · weakest: E, the panels are sample data and only the layout is under test */
+@import url("./tokens.css");
+@import url("./base.css");
+
+/* Layout: one working screen per variant; the plan SVG and the inspector content are shared, only their placement changes */
+:root {
+  --bar-h: 48px; --rail-w: 76px; --insp-w: 304px; --steps-w: 328px; --status-h: 32px;
+  --face: var(--point-hi);
+  --device: var(--point-hi);
+  --wall-band: color-mix(in oklab, var(--point-mid) 40%, transparent);
+  --room-fill: color-mix(in oklab, var(--point-lo) 28%, transparent);
+  --room-fill-sel: color-mix(in oklab, var(--color-accent) 14%, transparent);
+  --warn: oklch(80% 0.12 75);
+  --warn-ink: oklch(22% 0.04 75);
+  --head-low: color-mix(in oklab, var(--color-error) 34%, transparent);
+  --head-mid: color-mix(in oklab, var(--warn) 22%, transparent);
+  --trunk-fill: color-mix(in oklab, var(--point-mid) 22%, transparent);
+  --keepout-fill: color-mix(in oklab, var(--color-error) 22%, transparent);
+  --scrim: color-mix(in oklab, var(--color-paper) 70%, transparent);
+  --switch-bg: var(--color-ink); --switch-ink: var(--color-paper);
+  --underlay: 0.42;
+}
+
+html, body { height: 100%; }
+body { font-weight: 300; font-size: var(--text-sm); }
+h2 { font-size: var(--text-md); font-weight: 400; letter-spacing: 0; }
+h3 { font-size: var(--text-sm); font-weight: 400; letter-spacing: 0; color: var(--color-ink-2); }
+button { cursor: pointer; }
+.num { font-variant-numeric: tabular-nums; font-weight: 400; }
+.muted { color: var(--color-muted); }
+.u { color: var(--color-muted); font-size: 0.85em; }
+
+#app { height: 100%; }
+.app { height: 100%; display: grid; min-height: 0; }
+
+/* Top bar */
+.bar { grid-area: bar; display: flex; align-items: center; gap: var(--space-lg); padding-inline: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); background: var(--color-paper); min-width: 0; position: relative; z-index: var(--z-sticky); }
+.wordmark { font-variation-settings: "SHRP" 100; font-weight: 400; font-size: var(--text-lg); letter-spacing: -0.02em; }
+.project { display: flex; align-items: center; gap: var(--space-xs); color: var(--color-ink-2); white-space: nowrap; }
+.tag { padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-pill); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); color: var(--color-muted); font-size: var(--text-xs); }
+.views { display: flex; gap: var(--space-2xs); overflow-x: auto; min-width: 0; margin-inline: auto; scrollbar-width: none; }
+.views button { min-height: 32px; padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-card); background: transparent; color: var(--color-muted); white-space: nowrap; }
+.views button[aria-current="page"] { color: var(--color-ink); background: var(--color-paper-3); cursor: default; }
+.views button[aria-disabled="true"] { cursor: not-allowed; opacity: 0.55; }
+.bar-end { display: flex; align-items: center; gap: var(--space-xs); position: relative; }
+
+/* Buttons and fields */
+.btn { min-height: 34px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-sm); font-weight: 400; white-space: nowrap; transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.btn:hover { background: var(--color-accent-hi); }
+.btn:active { transform: translateY(1px); }
+.btn--line { background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); }
+.btn--line:hover { background: var(--color-paper-3); }
+.btn--line[aria-expanded="true"] { background: var(--color-paper-3); }
+.link-btn { min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--color-muted); font-size: var(--text-xs); text-decoration: underline; text-underline-offset: 0.2em; }
+.link-btn:hover { color: var(--color-ink); }
+.field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: var(--space-xs); min-height: 34px; }
+.field label, .field .k { color: var(--color-muted); }
+.field input, .field select { min-height: 32px; width: 100%; padding: 0 var(--space-xs); border: 0; border-radius: var(--radius-card); background: var(--color-paper-2); color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-muted); }
+.field input:hover, .field select:hover { box-shadow: inset 0 0 0 var(--rule-hair) var(--color-ink-2); }
+.field input[type="range"] { box-shadow: none; background: transparent; accent-color: var(--color-accent); padding: 0; }
+.field .v { color: var(--color-ink); }
+.stack { display: grid; gap: var(--space-xs); }
+.panel { padding: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); display: grid; gap: var(--space-sm); }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-xs); }
+.ok { color: var(--color-success); }
+.warn-box { display: grid; gap: var(--space-xs); padding: var(--space-sm); border-radius: var(--radius-card); background: color-mix(in oklab, var(--warn) 12%, transparent); box-shadow: inset 0 0 0 var(--rule-hair) color-mix(in oklab, var(--warn) 45%, transparent); }
+.warn-box strong { color: var(--warn); font-weight: 400; }
+.row-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
+.legend { display: grid; gap: var(--space-2xs); }
+.legend span { display: flex; align-items: center; gap: var(--space-xs); color: var(--color-ink-2); }
+.legend i { width: 18px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); }
+
+/* Tools */
+.tool { display: flex; align-items: center; gap: var(--space-xs); border: 0; background: transparent; color: var(--color-ink-2); border-radius: var(--radius-card); transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.tool svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.tool:hover { background: var(--color-paper-2); color: var(--color-ink); }
+.tool[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-ink); }
+.tool kbd { font: inherit; font-size: var(--text-xs); color: var(--color-muted); }
+.tool[aria-pressed="true"] kbd { color: var(--color-accent-ink); }
+
+/* Stage and plan */
+.stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--color-paper); }
+.plan { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plan .underlay { opacity: var(--underlay); filter: invert(1) hue-rotate(180deg) grayscale(1) contrast(0.9); }
+.plan .room { fill: var(--room-fill); stroke: none; cursor: pointer; }
+.plan .room:hover { fill: color-mix(in oklab, var(--point-mid) 22%, transparent); }
+.plan .room.is-sel { fill: var(--room-fill-sel); }
+.plan .band { fill: var(--wall-band); cursor: pointer; }
+.plan .band.is-sel { fill: color-mix(in oklab, var(--color-accent) 45%, transparent); }
+.plan .face { stroke: var(--face); stroke-width: 1.4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.plan .face--warn { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 5 3; pointer-events: stroke; cursor: pointer; }
+.plan .hit { stroke: transparent; stroke-width: 10; cursor: pointer; }
+.plan .face--warn.is-sel { stroke: var(--color-accent); }
+.plan .divider { stroke: var(--point-mid); stroke-width: 1.4; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.plan .label { fill: var(--color-ink); font-size: 11px; font-family: var(--font-body); font-weight: 400; text-anchor: middle; pointer-events: none; }
+.plan .label-sub { fill: var(--color-muted); font-size: 9px; font-family: var(--font-body); text-anchor: middle; pointer-events: none; font-variant-numeric: tabular-nums; }
+.plan .badge { fill: var(--warn); }
+.plan .badge-t { fill: var(--warn-ink); font-size: 9px; font-weight: 500; text-anchor: middle; font-family: var(--font-body); pointer-events: none; }
+.plan .dev { fill: var(--color-paper); stroke: var(--device); stroke-width: 1.2; cursor: pointer; }
+.plan .dev-g { cursor: pointer; }
+.plan .dev-g .dot { fill: var(--device); stroke: none; }
+.plan .dev-g.is-sel .dev { stroke: var(--color-accent); stroke-width: 2; }
+.plan .outline { fill: none; stroke: var(--point-mid); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.plan .head-low { fill: var(--head-low); }
+.plan .head-mid { fill: var(--head-mid); }
+.plan .ridge { stroke: var(--color-ink-2); stroke-width: 1; stroke-dasharray: 2 4; vector-effect: non-scaling-stroke; }
+.plan .trunk { fill: var(--trunk-fill); stroke: var(--point-mid); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.plan .keepout { fill: var(--keepout-fill); stroke: var(--color-error); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.plan .cal { stroke: var(--color-accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.plan .cal-check { stroke: var(--color-ink-2); stroke-width: 1.2; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.plan .cal-pt { fill: var(--color-paper); stroke: var(--color-accent); stroke-width: 2; }
+.plan .cal-t { fill: var(--color-accent); font-size: 12px; font-weight: 500; text-anchor: middle; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+.plan .cal-ct { fill: var(--color-ink-2); font-size: 10px; text-anchor: middle; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+.plan .dim-plan { opacity: 0.4; }
+
+.float { position: absolute; z-index: var(--z-raised); background: var(--color-paper-2); border-radius: var(--radius-card); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); }
+.seg { display: inline-flex; padding: var(--space-3xs); gap: var(--space-3xs); }
+.seg button { min-height: 30px; padding: 0 var(--space-sm); border: 0; border-radius: 3px; background: transparent; color: var(--color-muted); white-space: nowrap; }
+.seg button:hover { color: var(--color-ink); }
+.seg button[aria-pressed="true"] { background: var(--color-paper-3); color: var(--color-ink); }
+.zoom { display: flex; align-items: center; }
+.zoom button { width: 34px; height: 34px; border: 0; background: transparent; color: var(--color-ink-2); font-size: var(--text-md); border-radius: var(--radius-card); }
+.zoom button:hover { background: var(--color-paper-3); color: var(--color-ink); }
+.zoom .num { min-width: 46px; text-align: center; color: var(--color-ink-2); font-size: var(--text-xs); }
+
+.popover { position: absolute; top: calc(100% + 6px); right: 0; width: 320px; z-index: var(--z-dropdown); background: var(--color-paper-2); border-radius: var(--radius-card); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); }
+.snap-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.snap-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-xs); padding: var(--space-xs) var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); }
+.snap-list .name { color: var(--color-ink); }
+.snap-list .par { color: var(--color-muted); font-size: var(--text-xs); }
+.snap-list .cur .name::after { content: " (working state from here)"; color: var(--color-accent); font-size: var(--text-xs); }
+.save-row { display: flex; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); }
+.save-row input { flex: 1; min-width: 0; min-height: 34px; padding: 0 var(--space-xs); border: 0; border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-muted); }
+
+/* ---------- Variant A: workbench ---------- */
+.app--a { grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--insp-w); grid-template-rows: var(--bar-h) minmax(0, 1fr) var(--status-h); grid-template-areas: "bar bar bar" "rail stage insp" "status status status"; }
+.rail { grid-area: rail; display: flex; flex-direction: column; gap: var(--space-2xs); padding: var(--space-xs) var(--space-2xs); border-right: var(--rule-hair) solid var(--color-rule); overflow-y: auto; }
+.rail .tool { flex-direction: column; gap: var(--space-3xs); padding: var(--space-xs) var(--space-3xs); font-size: 11px; line-height: 1.1; text-align: center; min-height: 52px; justify-content: center; }
+.rail hr { width: 60%; border: 0; border-top: var(--rule-hair) solid var(--color-rule); margin: var(--space-2xs) auto; }
+.insp { grid-area: insp; border-left: var(--rule-hair) solid var(--color-rule); overflow-y: auto; min-height: 0; }
+.status { grid-area: status; display: flex; align-items: center; gap: var(--space-lg); padding-inline: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); color: var(--color-muted); font-size: var(--text-xs); white-space: nowrap; overflow: hidden; }
+.status .hint { color: var(--color-ink-2); overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.status button { min-height: 32px; border: 0; background: transparent; color: var(--warn); font-size: var(--text-xs); padding: 0; text-decoration: underline; text-underline-offset: 0.2em; }
+.app--a .levels { top: var(--space-sm); left: var(--space-sm); }
+.app--a .zoombox { bottom: var(--space-sm); right: var(--space-sm); }
+.app--a .calcard { top: var(--space-sm); right: var(--space-sm); width: 300px; padding: var(--space-md); display: grid; gap: var(--space-sm); }
+
+/* ---------- Variant B: guided steps ---------- */
+.app--b { grid-template-columns: var(--steps-w) minmax(0, 1fr); grid-template-rows: var(--bar-h) minmax(0, 1fr); grid-template-areas: "bar bar" "steps stage"; }
+.steps { grid-area: steps; border-right: var(--rule-hair) solid var(--color-rule); overflow-y: auto; min-height: 0; }
+.steps ol { list-style: none; margin: 0; padding: 0; }
+.step { border-bottom: var(--rule-hair) solid var(--color-rule); }
+.step-head { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: var(--space-xs); padding: var(--space-sm) var(--space-md); border: 0; background: transparent; color: var(--color-ink-2); text-align: left; }
+.step-head:hover { background: var(--color-paper-2); color: var(--color-ink); }
+.step-n { width: 24px; height: 24px; display: grid; place-items: center; border-radius: var(--radius-pill); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.step--open .step-head { color: var(--color-ink); }
+.step--open .step-n { background: var(--color-accent); color: var(--color-accent-ink); box-shadow: none; }
+.step-state { font-size: var(--text-xs); color: var(--color-muted); }
+.step-state.is-done { color: var(--color-success); }
+.step-state.is-warn { color: var(--warn); }
+.step-body { padding: 0 var(--space-md) var(--space-md) calc(var(--space-md) + 36px); display: grid; gap: var(--space-sm); }
+.step-tools { display: flex; flex-wrap: wrap; gap: var(--space-2xs); }
+.step-tools .tool { padding: var(--space-2xs) var(--space-sm) var(--space-2xs) var(--space-xs); min-height: 34px; box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule); }
+.step-sel { padding-top: var(--space-sm); border-top: var(--rule-hair) solid var(--color-rule); display: grid; gap: var(--space-sm); }
+.app--b .navtools { top: var(--space-sm); left: var(--space-sm); display: flex; padding: var(--space-3xs); gap: var(--space-3xs); }
+.app--b .navtools .tool { width: 34px; height: 34px; justify-content: center; }
+.app--b .zoombox { bottom: var(--space-sm); left: var(--space-sm); }
+.section-stack { top: 50%; right: var(--space-sm); transform: translateY(-50%); padding: var(--space-xs); display: grid; gap: var(--space-xs); justify-items: center; }
+.section-stack button { border: 0; background: transparent; color: var(--color-muted); display: grid; justify-items: center; gap: var(--space-3xs); padding: var(--space-2xs); border-radius: var(--radius-card); font-size: var(--text-xs); }
+.section-stack button:hover { background: var(--color-paper-3); color: var(--color-ink); }
+.section-stack svg { width: 72px; fill: var(--color-paper-3); stroke: var(--color-rule-2); stroke-width: 1; }
+.section-stack button[aria-pressed="true"] { color: var(--color-ink); }
+.section-stack button[aria-pressed="true"] svg { fill: color-mix(in oklab, var(--color-accent) 28%, transparent); stroke: var(--color-accent); }
+.drawer { position: absolute; top: var(--bar-h); right: 0; bottom: 0; width: 360px; max-width: 100%; z-index: var(--z-modal); background: var(--color-paper-2); border-left: var(--rule-hair) solid var(--color-rule-2); display: flex; flex-direction: column; overflow-y: auto; }
+.drawer-head { display: flex; justify-content: space-between; align-items: center; padding: var(--space-md); }
+.tree { list-style: none; margin: 0; padding: 0 var(--space-md) var(--space-md); display: grid; gap: var(--space-2xs); }
+.tree li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-xs); align-items: center; padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-card); background: var(--color-paper); }
+.tree li.child { margin-left: var(--space-lg); }
+.tree li.child2 { margin-left: var(--space-2xl); }
+.tree .cur { box-shadow: inset 0 0 0 var(--rule-hair) var(--color-accent); }
+
+/* ---------- Variant C: canvas first ---------- */
+.app--c { grid-template-columns: minmax(0, 1fr); grid-template-rows: 40px minmax(0, 1fr); grid-template-areas: "bar" "stage"; }
+.app--c .bar { gap: var(--space-md); }
+.toolstrip { top: var(--space-sm); left: 50%; transform: translateX(-50%); display: flex; padding: var(--space-3xs); gap: var(--space-3xs); max-width: calc(100% - 2 * var(--space-sm)); overflow-x: auto; scrollbar-width: none; }
+.toolstrip .tool { min-height: 36px; padding: 0 var(--space-xs); white-space: nowrap; }
+.toolstrip .tool span { display: none; }
+.toolstrip .tool[aria-pressed="true"] span { display: inline; }
+.toolstrip .sep { width: 1px; background: var(--color-rule-2); margin: var(--space-2xs) var(--space-3xs); flex: none; }
+.calbanner { top: 64px; left: 50%; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md); width: max-content; max-width: calc(100% - 2 * var(--space-sm)); }
+.calbanner input { width: 72px; min-height: 32px; padding: 0 var(--space-xs); border: 0; border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-muted); }
+.app--c .levels-c { bottom: var(--space-sm); left: var(--space-sm); display: grid; padding: var(--space-3xs); gap: var(--space-3xs); }
+.app--c .levels-c button { min-height: 32px; padding: 0 var(--space-sm); border: 0; border-radius: 3px; background: transparent; color: var(--color-muted); text-align: left; }
+.app--c .levels-c button:hover { color: var(--color-ink); }
+.app--c .levels-c button[aria-pressed="true"] { background: var(--color-paper-3); color: var(--color-ink); }
+.app--c .warnpill { bottom: var(--space-sm); left: 150px; min-height: 36px; padding: 0 var(--space-sm); border: 0; color: var(--warn); }
+.app--c .warnpill:hover { background: var(--color-paper-3); }
+.app--c .zoombox { bottom: var(--space-sm); right: 240px; }
+.app--c .snappill { bottom: var(--space-sm); right: var(--space-sm); }
+.app--c .snappill > button { min-height: 36px; padding: 0 var(--space-md); border: 0; background: transparent; color: var(--color-ink-2); border-radius: var(--radius-card); }
+.app--c .snappill > button:hover { color: var(--color-ink); background: var(--color-paper-3); }
+.app--c .snappill .popover { top: auto; bottom: calc(100% + 6px); }
+.anchor-card { width: 280px; padding: var(--space-md); display: grid; gap: var(--space-sm); z-index: var(--z-dropdown); max-height: calc(100% - 2 * var(--space-sm)); overflow-y: auto; }
+.levelcard { bottom: 64px; left: var(--space-sm); width: 260px; padding: var(--space-md); display: grid; gap: var(--space-sm); }
+
+/* Prototype switcher: not part of the design */
+.switcher { position: fixed; z-index: var(--z-toast); left: 50%; bottom: calc(var(--space-2xl) + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-3xs); border-radius: var(--radius-pill); background: var(--switch-bg); color: var(--switch-ink); box-shadow: 0 6px 24px color-mix(in oklab, var(--color-paper) 60%, transparent); }
+.switcher button { width: 32px; height: 32px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--switch-ink); font-size: var(--text-md); }
+.switcher button:hover { background: color-mix(in oklab, var(--switch-ink) 12%, transparent); }
+.switcher span { padding-inline: var(--space-xs); font-weight: 400; white-space: nowrap; }
+
+@media (max-width: 60rem) {
+  .app--a, .app--b, .app--c { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--bar-h) 62vh auto auto; height: auto; min-height: 100%; }
+  .app--a { grid-template-areas: "bar" "stage" "rail" "insp"; }
+  .app--a .status { display: none; }
+  .rail { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: var(--rule-hair) solid var(--color-rule); }
+  .rail hr { display: none; }
+  .insp { border-left: 0; }
+  .app--b { grid-template-areas: "bar" "stage" "steps"; }
+  .steps { border-right: 0; }
+  .app--c { grid-template-areas: "bar" "stage"; grid-template-rows: 40px 80vh; }
+  .views, .project .tag, .bar-end > .muted, .project { display: none; }
+  .bar { justify-content: space-between; }
+  .app--c .zoombox { display: none; }
+  .app--c .warnpill { left: auto; right: var(--space-sm); bottom: 56px; }
+  .anchor-card { left: var(--space-sm) !important; right: var(--space-sm); top: auto !important; bottom: 56px; width: auto; max-height: 50%; }
+  .section-stack svg { width: 48px; }
+  .drawer { position: fixed; }
+}
+</style>
+
+<div id="app"></div>
+<noscript><p style="padding: 16px">The 2D editor prototype needs JavaScript.</p></noscript>
+
+<script>
+/* PROTOTYPE, throw away. Wayfinder ticket #22: what does the 2D editor look like overall?
+   Three variants, switch with the bottom bar or the left and right arrow keys (#a, #b, #c). Sample data on docs/example-floorplan.png. */
+const SCALE = 5.5 / 232; // metres per underlay px, from calibrating Bedroom 1's 5.50 m wall
+const IMG = "example-floorplan.png";
+
+const TOOLS = [
+  { id: "select", key: "V", name: "Select", icon: '<path d="M5 3l10 7-5 1-2 5z"/>' },
+  { id: "pan", key: "H", name: "Pan", icon: '<path d="M10 3v14M3 10h14M8 5l2-2 2 2M8 15l2 2 2-2M5 8l-2 2 2 2M15 8l2 2-2 2"/>' },
+  { id: "calibrate", key: "K", name: "Calibrate", icon: '<path d="M3 13l10-10 4 4-10 10zM6 10l1.5 1.5M8.5 7.5l2 2M11 5l1.5 1.5"/>' },
+  { id: "face", key: "W", name: "Wall face", icon: '<path d="M5 15L15 5"/><circle cx="5" cy="15" r="1.6"/><circle cx="15" cy="5" r="1.6"/>' },
+  { id: "rect", key: "R", name: "Rectangle room", icon: '<rect x="4" y="5" width="12" height="10"/>' },
+  { id: "divider", key: "D", name: "Room divider", icon: '<path d="M3 10h2.5M8.5 10h3M14.5 10H17"/>' },
+  { id: "room", key: "M", name: "Room", icon: '<path d="M4 5l11-1 1 11-10 1z"/><path d="M8 9h4M8 12h3"/>' },
+  { id: "opening", key: "O", name: "Opening", icon: '<path d="M4 16h12M5 16V5a11 11 0 0 1 11 11"/>' },
+  { id: "device", key: "E", name: "Device", icon: '<circle cx="10" cy="10" r="6"/><path d="M8 9v2M12 9v2"/>' },
+  { id: "attic", key: "A", name: "Attic area", icon: '<path d="M3 15L10 5l7 10zM7 15l3-4.5 3 4.5"/>' },
+];
+const HINTS = {
+  select: "Click a room, wall or device to edit it. Drag to move. Del removes.",
+  pan: "Drag to pan. Scroll to zoom. Space held does the same from any tool.",
+  calibrate: "Click two points on a known edge, then type its real length.",
+  face: "Click to start a Wall face, click again to end it. Faces snap to 45° and to other faces.",
+  rect: "Drag a rectangle to add a room as four inner Wall faces.",
+  divider: "Draw a line where two rooms meet without a wall. No cables run in it.",
+  room: "Click inside a closed loop of faces and dividers to make it a room.",
+  opening: "Click a Wall face to place a door or window with catalog defaults.",
+  device: "Pick a device, then click a wall face or ceiling to place it.",
+  attic: "On the Attic level, draw trunk, keep-out or avoid areas over the headroom shading.",
+};
+
+// Wall faces in underlay px. Two faces make a Wall; one face is an unpaired face.
+const WALLS = [
+  { id: "w1", name: "North exterior", faces: [[133, 153, 788, 153], [145, 165, 778, 165]] },
+  { id: "w2", name: "East exterior", faces: [[788, 153, 788, 557], [778, 165, 778, 545]] },
+  { id: "w3", name: "South exterior", faces: [[133, 557, 788, 557], [145, 545, 778, 545]] },
+  { id: "w4", name: "West exterior", faces: [[133, 153, 133, 557], [145, 165, 145, 545]] },
+  { id: "w5", name: "Bedroom 3 west", faces: [[533, 165, 533, 360], [543, 165, 543, 352]] },
+  { id: "w6", name: "Bedroom 2 / 3", faces: [[660, 165, 660, 352], [668, 165, 668, 352]] },
+  { id: "w7", name: "Bedrooms south", faces: [[533, 360, 778, 360], [543, 352, 778, 352]] },
+  { id: "w8", name: "Bathroom and Bedroom 1 north", faces: [[378, 405, 778, 405], [386, 413, 778, 413]] },
+  { id: "w9", name: "Bathroom west", faces: [[378, 405, 378, 545], [386, 413, 386, 545]] },
+  { id: "w10", name: "Bathroom east", faces: [[546, 413, 546, 545]] },
+  { id: "w11", name: "Laundry north", faces: [[145, 400, 293, 400], [145, 408, 285, 408]] },
+  { id: "w12", name: "Laundry east", faces: [[293, 310, 293, 545], [285, 310, 285, 545]] },
+];
+const DIVIDERS = [[289, 165, 289, 310]];
+const ROOM_TYPES = ["kitchen", "dining", "living", "bedroom", "bathroom", "wc", "hallway", "stairs", "pantry", "office", "utility", "workshop", "garage", "shed", "outdoor", "other"];
+const ROOMS = [
+  { id: "bed3", name: "Bedroom 3", type: "bedroom", poly: [[543, 165], [660, 165], [660, 352], [543, 352]] },
+  { id: "bed2", name: "Bedroom 2", type: "bedroom", poly: [[668, 165], [778, 165], [778, 352], [668, 352]] },
+  { id: "bed1", name: "Bedroom 1", type: "bedroom", poly: [[546, 413], [778, 413], [778, 545], [546, 545]] },
+  { id: "bath", name: "Bathroom", type: "bathroom", poly: [[386, 413], [546, 413], [546, 545], [386, 545]] },
+  { id: "laundry", name: "Laundry", type: "utility", poly: [[145, 408], [285, 408], [285, 545], [145, 545]] },
+  { id: "kitchen", name: "Kitchen", type: "kitchen", poly: [[145, 165], [289, 165], [289, 310], [285, 310], [285, 400], [145, 400]] },
+  { id: "living", name: "Living", type: "living", poly: [[289, 165], [533, 165], [533, 360], [778, 360], [778, 405], [378, 405], [378, 545], [293, 545], [293, 310], [289, 310]] },
+];
+const DEVICES = [
+  { id: "d1", kind: "socket", name: "Socket", x: 600, y: 541, room: "bed1", gangs: 2, mount: "wall", h: 0.3 },
+  { id: "d2", kind: "socket", name: "Socket", x: 720, y: 541, room: "bed1", gangs: 2, mount: "wall", h: 0.3 },
+  { id: "d3", kind: "socket", name: "Socket", x: 774, y: 470, room: "bed1", gangs: 1, mount: "wall", h: 0.3 },
+  { id: "d4", kind: "switch", name: "Switch", x: 628, y: 418, room: "bed1", gangs: 1, mount: "wall", h: 1.05 },
+  { id: "d5", kind: "light", name: "Ceiling light", x: 662, y: 479, room: "bed1", gangs: 0, mount: "ceiling", h: 2.7 },
+  { id: "d6", kind: "light", name: "Ceiling light", x: 420, y: 270, room: "living", gangs: 0, mount: "ceiling", h: 2.7 },
+  { id: "d7", kind: "socket", name: "Socket", x: 529, y: 250, room: "living", gangs: 2, mount: "wall", h: 0.3 },
+];
+const SNAPSHOTS = [
+  { id: "v1", name: "v1 Empty shell", parent: null, depth: 0 },
+  { id: "v2", name: "v2 Walls traced", parent: "v1", depth: 1 },
+  { id: "v3", name: "v3 Rooms named", parent: "v2", depth: 2 },
+  { id: "v4", name: "v4 Open kitchen", parent: "v2", depth: 2 },
+];
+const LEVELS = { ground: { name: "Ground floor", short: "Ground" }, attic: { name: "Attic", short: "Attic" } };
+
+const S = { variant: "a", tool: "select", level: "ground", sel: { t: "room", id: "bed1" }, zoom: 1, snaps: false, warnOpen: false };
+
+// ---------- helpers ----------
+const $ = (s, r = document) => r.querySelector(s);
+const fmt = (n, d = 2) => n.toFixed(d);
+const thickness = (w) => {
+  if (w.faces.length < 2) return null;
+  const [a, b] = w.faces;
+  const d = a[0] === a[2] ? Math.abs(a[0] - b[0]) : Math.abs(a[1] - b[1]);
+  return Math.round(d * SCALE * 100);
+};
+const area = (p) => { let s = 0; p.forEach((q, i) => { const r = p[(i + 1) % p.length]; s += q[0] * r[1] - r[0] * q[1]; }); return Math.abs(s / 2) * SCALE * SCALE; };
+const centroid = (p) => { const xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2]; };
+const isSel = (t, id) => S.sel && S.sel.t === t && S.sel.id === id ? " is-sel" : "";
+const icon = (t) => `<svg viewBox="0 0 20 20" aria-hidden="true">${t.icon}</svg>`;
+const toolBtn = (t, label = true) => `<button class="tool" type="button" data-tool="${t.id}" aria-pressed="${S.tool === t.id}" title="${t.name} (${t.key})">${icon(t)}${label ? `<span>${t.name}</span>` : ""}</button>`;
+const warnings = () => WALLS.filter((w) => w.faces.length < 2);
+
+// ---------- the plan ----------
+function bandRect(w) {
+  const [a, b] = w.faces;
+  const x = Math.min(a[0], b[0], a[2], b[2]), y = Math.min(a[1], b[1], a[3], b[3]);
+  const X = Math.max(a[0], b[0], a[2], b[2]), Y = Math.max(a[1], b[1], a[3], b[3]);
+  return `<rect class="band${isSel("wall", w.id)}" data-sel="wall:${w.id}" x="${x}" y="${y}" width="${X - x}" height="${Y - y}"/>`;
+}
+function deviceSvg(d) {
+  let inner = "";
+  if (d.kind === "socket") inner = `<circle class="dev" cx="${d.x}" cy="${d.y}" r="5.5"/><circle class="dot" cx="${d.x - 2}" cy="${d.y}" r="0.9"/><circle class="dot" cx="${d.x + 2}" cy="${d.y}" r="0.9"/>`;
+  if (d.kind === "switch") inner = `<rect class="dev" x="${d.x - 4.5}" y="${d.y - 4.5}" width="9" height="9" rx="1"/><path class="dot" d="M${d.x - 1} ${d.y - 2.5}h2v5h-2z"/>`;
+  if (d.kind === "light") inner = `<circle class="dev" cx="${d.x}" cy="${d.y}" r="7"/><path d="M${d.x - 4.9} ${d.y - 4.9}l9.8 9.8M${d.x + 4.9} ${d.y - 4.9}l-9.8 9.8" stroke="var(--device)" stroke-width="1"/>`;
+  return `<g class="dev-g${isSel("dev", d.id)}" data-sel="dev:${d.id}">${inner}</g>`;
+}
+function viewBox() { const w = 800 / S.zoom, h = 595 / S.zoom; return `${(800 - w) / 2} ${(595 - h) / 2} ${w} ${h}`; }
+
+function planSvg() {
+  const ground = S.level === "ground";
+  let g = `<image class="underlay" href="${IMG}" x="0" y="0" width="800" height="595"/>`;
+  if (ground) {
+    g += ROOMS.map((r) => `<polygon class="room${isSel("room", r.id)}" data-sel="room:${r.id}" points="${r.poly.map((p) => p.join(",")).join(" ")}"/>`).join("");
+    g += WALLS.filter((w) => w.faces.length === 2).map(bandRect).join("");
+    g += WALLS.flatMap((w) => w.faces.length === 2 ? w.faces.map((f) => `<line class="face" x1="${f[0]}" y1="${f[1]}" x2="${f[2]}" y2="${f[3]}"/>`) : []).join("");
+    g += DIVIDERS.map((f) => `<line class="divider" x1="${f[0]}" y1="${f[1]}" x2="${f[2]}" y2="${f[3]}"/>`).join("");
+    g += warnings().map((w) => { const f = w.faces[0]; const mx = (f[0] + f[2]) / 2, my = (f[1] + f[3]) / 2;
+      return `<g data-sel="face:${w.id}"><line class="hit" x1="${f[0]}" y1="${f[1]}" x2="${f[2]}" y2="${f[3]}"/><line class="face--warn${isSel("face", w.id)}" x1="${f[0]}" y1="${f[1]}" x2="${f[2]}" y2="${f[3]}"/><circle class="badge" cx="${mx + 11}" cy="${my}" r="7"/><text class="badge-t" x="${mx + 11}" y="${my + 3.2}">!</text></g>`; }).join("");
+    g += ROOMS.map((r) => { const ys = r.poly.map((q) => q[1]); const [cx, cy] = r.id === "living" ? [400, 196] : [centroid(r.poly)[0], Math.min(...ys) + 22];
+      return `<text class="label" x="${cx}" y="${cy}">${r.name}</text><text class="label-sub" x="${cx}" y="${cy + 13}">${fmt(area(r.poly), 1)} m²</text>`; }).join("");
+    g += DEVICES.map(deviceSvg).join("");
+  } else {
+    // Attic: exterior outline, gable roof with the ridge east-west, headroom shading from pitch 35° and a 0.30 m knee wall
+    g += `<rect class="outline" x="145" y="165" width="633" height="380"/>`;
+    const band = (y, h, c) => `<rect class="${c}" x="145" y="${y}" width="633" height="${h}"/>`;
+    g += band(165, 12, "head-low") + band(177, 42, "head-mid") + band(533, 12, "head-low") + band(491, 42, "head-mid");
+    g += `<line class="ridge" x1="145" y1="355" x2="778" y2="355"/><text class="label-sub" x="190" y="350">Ridge</text>`;
+    g += `<rect class="trunk" x="160" y="222" width="600" height="26"/><text class="label-sub" x="460" y="239">Trunk area</text>`;
+    g += `<rect class="keepout" x="330" y="420" width="44" height="34"/><text class="label-sub" x="352" y="470">Hatch</text>`;
+  }
+  if (S.tool === "calibrate" && ground) {
+    g += `<line class="cal" x1="546" y1="528" x2="778" y2="528"/><circle class="cal-pt" cx="546" cy="528" r="4.5"/><circle class="cal-pt" cx="778" cy="528" r="4.5"/><text class="cal-t" x="662" y="520">5.50 m</text>`;
+    g += `<line class="cal-check" x1="566" y1="413" x2="566" y2="545"/><text class="cal-ct" x="566" y="400">check 3.13 m</text>`;
+  }
+  return `<svg class="plan${S.tool === "calibrate" ? "" : ""}" viewBox="${viewBox()}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Traced plan of the sample house, ${LEVELS[S.level].name}">${g}</svg>`;
+}
+
+// ---------- shared panels (same content, different homes) ----------
+function selDetail() {
+  const s = S.sel;
+  if (!s) return `<h2>Nothing selected</h2><p class="muted">Click a room, wall or device on the plan.</p>`;
+  if (s.t === "room") {
+    const r = ROOMS.find((x) => x.id === s.id);
+    return `<div class="panel-head"><h2>${r.name}</h2><span class="u">Room</span></div>
+      <div class="stack">
+        <div class="field"><label for="rn">Name</label><input id="rn" value="${r.name}"></div>
+        <div class="field"><label for="rt">Room type</label><select id="rt">${ROOM_TYPES.map((t) => `<option${t === r.type ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+        <div class="field"><span class="k">Floor area</span><span class="v num">${fmt(area(r.poly), 1)} m²</span></div>
+        <div class="field"><span class="k">Devices</span><span class="v num">${DEVICES.filter((d) => d.room === r.id).length}</span></div>
+      </div>`;
+  }
+  if (s.t === "wall") {
+    const w = WALLS.find((x) => x.id === s.id);
+    return `<div class="panel-head"><h2>Wall</h2><span class="u">${w.name}</span></div>
+      <div class="stack">
+        <div class="field"><span class="k">Thickness</span><span class="v"><span class="num">${thickness(w)} cm</span> <span class="u">measured</span></span></div>
+        <div class="field"><span class="k">Wall faces</span><span class="v">2, paired</span></div>
+        <div class="field"><span class="k">Height</span><span class="v"><span class="num">2.70 m</span> <span class="u">from level</span></span></div>
+        <div class="field"><label for="wm">Material</label><select id="wm"><option>Masonry</option><option>Timber frame</option><option>Plasterboard</option></select></div>
+      </div>`;
+  }
+  if (s.t === "face") {
+    const w = WALLS.find((x) => x.id === s.id);
+    return `<div class="panel-head"><h2>Wall face</h2><span class="u">${w.name}</span></div>
+      <div class="warn-box"><strong>No partner face</strong><p>No parallel face lies 5 to 70 cm away, so this wall uses the project default of 30 cm.</p>
+      <div class="row-actions"><button class="btn btn--line" type="button" data-tool="face">Trace the other face</button><button class="link-btn" type="button">Type a thickness</button></div></div>
+      <div class="field"><span class="k">Length</span><span class="v num">${fmt((w.faces[0][3] - w.faces[0][1]) * SCALE)} m</span></div>`;
+  }
+  const d = DEVICES.find((x) => x.id === s.id);
+  return `<div class="panel-head"><h2>${d.name}</h2><span class="u">${ROOMS.find((r) => r.id === d.room).name}</span></div>
+    <div class="stack">
+      ${d.gangs ? `<div class="field"><label for="dg">Gangs</label><select id="dg">${[1, 2, 3, 4].map((n) => `<option${n === d.gangs ? " selected" : ""}>${n}</option>`).join("")}</select></div>` : ""}
+      <div class="field"><span class="k">Mount</span><span class="v">${d.mount}</span></div>
+      <div class="field"><label for="dh">Height</label><input id="dh" class="num" value="${fmt(d.h)} m"></div>
+    </div>`;
+}
+function levelPanel() {
+  if (S.level === "ground") return `<div class="panel-head"><h2>Ground floor</h2><span class="u">Level</span></div>
+    <div class="field"><label for="lh">Floor to ceiling</label><input id="lh" class="num" value="2.70 m"></div>`;
+  return `<div class="panel-head"><h2>Attic</h2><span class="u">Level and roof</span></div>
+    <div class="stack">
+      <div class="field"><label for="rf">Roof type</label><select id="rf"><option>Gable</option><option>Hip</option><option>Flat</option></select></div>
+      <div class="field"><label for="rp">Pitch</label><input id="rp" class="num" value="35°"></div>
+      <div class="field"><label for="rd">Ridge runs</label><select id="rd"><option>East to west</option><option>North to south</option></select></div>
+      <div class="field"><label for="kw">Knee wall</label><input id="kw" class="num" value="0.30 m"></div>
+    </div>
+    <div class="legend"><span><i style="background: var(--head-low)"></i>Headroom under 0.5 m</span><span><i style="background: var(--head-mid)"></i>0.5 to 1.2 m</span><span><i></i>Over 1.2 m</span></div>`;
+}
+function underlayPanel() {
+  return `<div class="panel-head"><h2>Underlay</h2><button class="link-btn" type="button" data-tool="calibrate">Recalibrate</button></div>
+    <div class="stack">
+      <div class="field"><span class="k">Image</span><span class="v">example-floorplan.png</span></div>
+      <div class="field"><span class="k">Scale</span><span class="v num">1 m = ${fmt(1 / SCALE, 1)} px</span></div>
+      <div class="field"><span class="k">Check</span><span class="v"><span class="num ok">1.0% off</span> <span class="u">under 2%</span></span></div>
+      <div class="field"><label for="op">Opacity</label><input id="op" type="range" min="0" max="100" value="${Math.round(getUnderlay() * 100)}" data-underlay></div>
+    </div>`;
+}
+function calibBody() {
+  return `<p class="muted">${HINTS.calibrate}</p>
+    <div class="field"><label for="cl">Known length</label><input id="cl" class="num" value="5.50 m"></div>
+    <div class="field"><span class="k">Check edge</span><span class="v"><span class="num">3.13 m</span> <span class="u">plan says 3.10 m</span></span></div>
+    <p class="ok">1.0% off, inside the 2% limit.</p>
+    <div class="row-actions"><button class="btn" type="button" data-tool="select">Use this scale</button><button class="link-btn" type="button">Start over</button></div>`;
+}
+function snapList() {
+  return `<ul class="snap-list">${SNAPSHOTS.slice().reverse().map((s) => `<li class="${s.id === "v3" ? "cur" : ""}"><div><div class="name">${s.name}</div><div class="par">${s.parent ? `${s.id} ← ${s.parent}` : "first snapshot"}</div></div><button class="link-btn" type="button">Restore</button></li>`).join("")}</ul>`;
+}
+function saveRow() { return `<div class="save-row"><label class="visually-hidden" for="sn">Snapshot name</label><input id="sn" placeholder="Name this snapshot" value="v5 Devices in Bedroom 1"><button class="btn" type="button" data-act="saved">Save</button></div>`; }
+function zoomBox() { return `<div class="float zoombox zoom"><button type="button" data-zoom="-1" aria-label="Zoom out">−</button><span class="num">${Math.round(S.zoom * 100)}%</span><button type="button" data-zoom="1" aria-label="Zoom in">+</button></div>`; }
+function topbar(end) {
+  return `<header class="bar"><span class="wordmark">Wirepath</span><span class="project">Sample house <span class="tag">Example data</span></span>
+    <nav class="views" aria-label="Views"><button type="button" aria-current="page">2D plan</button>${["3D view", "Circuits", "Board", "BOM"].map((v) => `<button type="button" aria-disabled="true">${v}</button>`).join("")}</nav>
+    <div class="bar-end">${end}</div></header>`;
+}
+function warnText() { const n = warnings().length; return n === 1 ? "1 warning" : `${n} warnings`; }
+
+// ---------- Variant A: workbench (tool rail, inspector, status bar) ----------
+function variantA() {
+  const groups = [["select", "pan"], ["calibrate"], ["face", "rect", "divider", "room"], ["opening", "device", "attic"]];
+  const rail = groups.map((g) => g.map((id) => toolBtn(TOOLS.find((t) => t.id === id))).join("")).join("<hr>");
+  const end = `<span class="muted">Working state from v3</span>
+    <button class="btn btn--line" type="button" data-act="snaps" aria-expanded="${S.snaps}">Snapshots</button>
+    ${S.snaps ? `<div class="popover">${saveRow()}${snapList()}</div>` : ""}`;
+  return `<div class="app app--a">${topbar(end)}
+    <nav class="rail" aria-label="Tools">${rail}</nav>
+    <main class="stage">${planSvg()}
+      <div class="float levels seg" role="group" aria-label="Level">${Object.entries(LEVELS).map(([k, l]) => `<button type="button" data-level="${k}" aria-pressed="${S.level === k}">${l.name}</button>`).join("")}</div>
+      ${S.tool === "calibrate" ? `<div class="float calcard"><h2>Calibrate the underlay</h2>${calibBody()}</div>` : ""}
+      ${zoomBox()}
+    </main>
+    <aside class="insp" aria-label="Inspector"><section class="panel">${selDetail()}</section><section class="panel">${levelPanel()}</section><section class="panel">${underlayPanel()}</section></aside>
+    <footer class="status"><span class="hint">${HINTS[S.tool]}</span><span class="num">1 m = ${fmt(1 / SCALE, 1)} px</span><span>Snap on</span><button type="button" data-act="warn">${warnText()}</button></footer>
+  </div>`;
+}
+
+// ---------- Variant B: guided steps (the spec's workflow as the left panel) ----------
+const STEPS = [
+  { n: 1, name: "Underlay and scale", tools: ["calibrate"], state: "Done", cls: "is-done", body: () => (S.tool === "calibrate" ? calibBody() : underlayPanel()) },
+  { n: 2, name: "Wall faces", tools: ["face", "rect"], state: "1 warning", cls: "is-warn" },
+  { n: 3, name: "Rooms", tools: ["room", "divider"], state: "7 rooms", cls: "" },
+  { n: 4, name: "Openings", tools: ["opening"], state: "Not started", cls: "" },
+  { n: 5, name: "Levels and roof", tools: [], state: "2 levels", cls: "is-done", body: levelPanel },
+  { n: 6, name: "Devices", tools: ["device"], state: "7 placed", cls: "" },
+  { n: 7, name: "Attic areas", tools: ["attic"], state: "2 areas", cls: "" },
+];
+function openStep() {
+  if (S.stepOverride) return S.stepOverride;
+  const byTool = STEPS.find((s) => s.tools.includes(S.tool));
+  if (byTool) return byTool.n;
+  if (S.sel) return { room: 3, wall: 2, face: 2, dev: 6 }[S.sel.t];
+  return 1;
+}
+function variantB() {
+  const open = openStep();
+  const steps = STEPS.map((s) => {
+    const isOpen = s.n === open;
+    const tools = s.tools.map((id) => toolBtn(TOOLS.find((t) => t.id === id))).join("");
+    const hint = s.tools.length ? `<p class="muted">${HINTS[s.tools.includes(S.tool) ? S.tool : s.tools[0]]}</p>` : "";
+    const body = isOpen ? `<div class="step-body">${tools ? `<div class="step-tools">${tools}</div>` : ""}${s.body ? s.body() : hint}${S.sel && !s.body ? `<div class="step-sel">${selDetail()}</div>` : ""}</div>` : "";
+    return `<li class="step${isOpen ? " step--open" : ""}"><button class="step-head" type="button" data-step="${s.n}" aria-expanded="${isOpen}"><span class="step-n">${s.n}</span><span>${s.name}</span><span class="step-state ${s.cls}">${s.state}</span></button>${body}</li>`;
+  }).join("");
+  const house = (lvl) => lvl === "attic" ? `<svg viewBox="0 0 72 30"><path d="M2 28L36 3l34 25z"/></svg>` : `<svg viewBox="0 0 72 30"><rect x="2" y="2" width="68" height="26"/></svg>`;
+  const end = `<span class="muted">Working state from v3</span><button class="btn" type="button" data-act="snaps" aria-expanded="${S.snaps}">Snapshots</button>`;
+  return `<div class="app app--b">${topbar(end)}
+    <aside class="steps" aria-label="Workflow"><ol>${steps}</ol></aside>
+    <main class="stage">${planSvg()}
+      <div class="float navtools">${toolBtn(TOOLS[0], false)}${toolBtn(TOOLS[1], false)}</div>
+      <div class="float section-stack" role="group" aria-label="Level">${["attic", "ground"].map((k) => `<button type="button" data-level="${k}" aria-pressed="${S.level === k}">${house(k)}${LEVELS[k].short}</button>`).join("")}</div>
+      ${zoomBox()}
+    </main>
+    ${S.snaps ? `<aside class="drawer" aria-label="Snapshots"><div class="drawer-head"><h2>Snapshots</h2><button class="link-btn" type="button" data-act="snaps">Close</button></div>${saveRow()}
+      <ul class="tree">${SNAPSHOTS.map((s) => `<li class="${s.depth === 1 ? "child" : s.depth === 2 ? "child2" : ""}${s.id === "v3" ? " cur" : ""}"><span>${s.name}${s.id === "v3" ? ' <span class="u">working state from here</span>' : ""}</span><button class="link-btn" type="button">Restore</button></li>`).join("")}</ul></aside>` : ""}
+  </div>`;
+}
+
+// ---------- Variant C: canvas first (floating tools, anchored inspector) ----------
+function variantC() {
+  const strip = TOOLS.map((t, i) => (i === 2 || i === 3 || i === 7 ? '<span class="sep"></span>' : "") + `<button class="tool" type="button" data-tool="${t.id}" aria-pressed="${S.tool === t.id}" title="${t.name} (${t.key})">${icon(t)}<span>${t.name}</span><kbd>${t.key}</kbd></button>`).join("");
+  const end = `<button class="link-btn" type="button" data-act="lvlcard">${LEVELS[S.level].name} settings</button>`;
+  return `<div class="app app--c">${topbar(end)}
+    <main class="stage">${planSvg()}
+      <div class="float toolstrip" role="toolbar" aria-label="Tools">${strip}</div>
+      ${S.tool === "calibrate" ? `<div class="float calbanner"><span>Click two points on a known edge.</span><label for="cl2" class="muted">Length</label><input id="cl2" class="num" value="5.50 m"><span class="ok">Check edge 1.0% off</span><button class="btn" type="button" data-tool="select">Use this scale</button></div>` : `<p class="float calbanner" style="padding: var(--space-2xs) var(--space-sm); background: var(--scrim)"><span class="muted">${HINTS[S.tool]}</span></p>`}
+      ${S.sel && S.tool === "select" ? `<div class="float anchor-card" id="anchor">${selDetail()}</div>` : ""}
+      ${S.lvlcard ? `<div class="float levelcard">${levelPanel()}<div class="field"><label for="op2">Underlay</label><input id="op2" type="range" min="0" max="100" value="${Math.round(getUnderlay() * 100)}" data-underlay></div></div>` : ""}
+      <div class="float levels-c" role="group" aria-label="Level">${["attic", "ground"].map((k) => `<button type="button" data-level="${k}" aria-pressed="${S.level === k}">${LEVELS[k].name}</button>`).join("")}</div>
+      <button class="float warnpill" type="button" data-act="warn">${warnText()}</button>
+      ${zoomBox()}
+      <div class="float snappill"><button type="button" data-act="snaps" aria-expanded="${S.snaps}">Working state from v3</button>${S.snaps ? `<div class="popover">${saveRow()}${snapList()}</div>` : ""}</div>
+    </main>
+  </div>`;
+}
+
+// ---------- render, events, switcher ----------
+const VARIANTS = { a: ["A", "Workbench", variantA], b: ["B", "Guided steps", variantB], c: ["C", "Canvas first", variantC] };
+function getUnderlay() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--underlay")) || 0.42; }
+function render() {
+  const [k, name, fn] = VARIANTS[S.variant];
+  $("#app").innerHTML = fn() + `<div class="switcher" role="group" aria-label="Prototype variant"><button type="button" data-cycle="-1" aria-label="Previous variant">‹</button><span>${k} (${name})</span><button type="button" data-cycle="1" aria-label="Next variant">›</button></div>`;
+  placeAnchor();
+}
+function placeAnchor() {
+  const card = $("#anchor"), stage = $(".stage");
+  if (!card || !stage || window.matchMedia("(max-width: 60rem)").matches) return;
+  const el = stage.querySelector(".is-sel");
+  if (!el) { card.style.left = "16px"; card.style.top = "72px"; return; }
+  const r = el.getBoundingClientRect(), s = stage.getBoundingClientRect(), cw = card.offsetWidth, ch = card.offsetHeight;
+  let left = r.right - s.left + 12; if (left + cw > s.width - 12) left = r.left - s.left - cw - 12; left = Math.max(12, left);
+  let top = Math.min(Math.max(64, r.top - s.top), s.height - ch - 12);
+  card.style.left = left + "px"; card.style.top = Math.max(12, top) + "px";
+}
+function setVariant(v) { S.variant = v; S.snaps = false; history.replaceState(null, "", "#" + v); render(); }
+function cycle(d) { const ks = Object.keys(VARIANTS); setVariant(ks[(ks.indexOf(S.variant) + d + ks.length) % ks.length]); }
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tool],[data-level],[data-sel],[data-act],[data-step],[data-zoom],[data-cycle]");
+  const onPlan = e.target.closest(".plan");
+  if (!t) { if (onPlan && S.tool === "select") { S.sel = null; render(); } return; }
+  if (t.dataset.cycle) return cycle(+t.dataset.cycle);
+  if (t.dataset.tool) { S.tool = t.dataset.tool; S.stepOverride = null; if (S.tool === "calibrate" || S.tool === "face") S.level = "ground"; if (S.tool === "attic") S.level = "attic"; }
+  else if (t.dataset.level) { S.level = t.dataset.level; if (S.level === "attic") S.sel = null; }
+  else if (t.dataset.sel) { if (S.tool !== "select" && S.tool !== "pan") return; const [ty, id] = t.dataset.sel.split(":"); S.sel = { t: ty, id }; S.stepOverride = null; }
+  else if (t.dataset.step) { const st = STEPS.find((s) => s.n === +t.dataset.step); S.stepOverride = st.n; S.tool = st.tools[0] || "select"; if (st.n === 7) S.level = "attic"; else if (st.n !== 5) S.level = "ground"; }
+  else if (t.dataset.zoom) { S.zoom = Math.min(3, Math.max(1, S.zoom + (+t.dataset.zoom) * 0.5)); }
+  else if (t.dataset.act === "snaps") S.snaps = !S.snaps;
+  else if (t.dataset.act === "lvlcard") S.lvlcard = !S.lvlcard;
+  else if (t.dataset.act === "saved") S.snaps = false;
+  else if (t.dataset.act === "warn") { S.tool = "select"; S.level = "ground"; S.sel = { t: "face", id: warnings()[0].id }; S.stepOverride = null; }
+  render();
+});
+document.addEventListener("input", (e) => { if (e.target.matches("[data-underlay]")) document.documentElement.style.setProperty("--underlay", e.target.value / 100); });
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("input, textarea, select, [contenteditable]") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "ArrowLeft") return cycle(-1);
+  if (e.key === "ArrowRight") return cycle(1);
+  if (e.key === "Escape") { S.sel = null; S.snaps = false; S.tool = "select"; return render(); }
+  const tool = TOOLS.find((t) => t.key === e.key.toUpperCase());
+  if (tool) { S.tool = tool.id; S.stepOverride = null; if (tool.id === "attic") S.level = "attic"; render(); }
+});
+window.addEventListener("resize", placeAnchor);
+window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (VARIANTS[v] && v !== S.variant) { S.variant = v; render(); } });
+const start = location.hash.slice(1); if (VARIANTS[start]) S.variant = start;
+render();
+</script>

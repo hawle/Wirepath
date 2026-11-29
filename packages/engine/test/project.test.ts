@@ -65,6 +65,21 @@ describe("project API", () => {
     expect(reopened.addLevel(groundFloor)).toBe("level-4");
   });
 
+  it("creates each Level with its Outdoor Space, and removes it with the Level", async () => {
+    const folder = createMemoryFolder();
+    const project = await createProject(folder, { name: "Test house" });
+    const ground = project.addLevel(groundFloor);
+    const upper = project.addLevel({ ...groundFloor, name: "Upper", elevationMm: 3000 });
+    expect(project.plan.spaces).toEqual([
+      { id: "space-1", levelId: ground, kind: "outdoor", roomType: "outdoor", name: "Outdoor" },
+      { id: "space-2", levelId: upper, kind: "outdoor", roomType: "outdoor", name: "Outdoor" },
+    ]);
+    project.removeLevel(upper);
+    expect(project.plan.spaces.map((s) => s.id)).toEqual(["space-1"]);
+    await project.save();
+    expect((await openProject(folder)).plan.spaces.map((s) => s.id)).toEqual(["space-1"]);
+  });
+
   it("refuses to open a folder without plan.json", async () => {
     await expect(openProject(createMemoryFolder())).rejects.toThrow(/plan\.json/);
   });

@@ -12,7 +12,7 @@ async function folderWithEveryInputObject(): Promise<Folder> {
   Object.assign(plan, {
     counters: {
       level: 2,
-      space: 2,
+      space: 4,
       "wall-face": 2,
       "room-divider": 1,
       opening: 1,
@@ -54,6 +54,8 @@ async function folderWithEveryInputObject(): Promise<Folder> {
         name: "Kitchen",
         polygon: region(0, 0, 4000),
       },
+      { id: "space-4", levelId: "level-2", kind: "outdoor", roomType: "outdoor", name: "Attic outdoor" },
+      { id: "space-3", levelId: "level-1", kind: "outdoor", roomType: "outdoor", name: "Garden" },
     ],
     wallFaces: [
       {

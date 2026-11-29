@@ -26,8 +26,9 @@ export type NewLevel = Omit<Level, "id">;
 export interface Project {
   /** The Working state. */
   readonly plan: Plan;
-  /** Add a Level; returns its new, never-reused ID. */
+  /** Add a Level with its Outdoor Space; returns the Level's new, never-reused ID. */
   addLevel(level: NewLevel): string;
+  /** Remove a Level and its Outdoor Space. */
   removeLevel(id: string): void;
   /** Store the floor plan image as its own file in the folder and reference it by name. */
   setUnderlay(
@@ -113,12 +114,28 @@ function makeProject(
     addLevel(level) {
       const counters = { ...plan.counters };
       const id = nextId(counters, "level");
-      plan = { ...plan, counters, levels: [...plan.levels, { id, ...level }] };
+      const outdoor = {
+        id: nextId(counters, "space"),
+        levelId: id,
+        kind: "outdoor",
+        roomType: "outdoor",
+        name: "Outdoor",
+      } as const;
+      plan = {
+        ...plan,
+        counters,
+        levels: [...plan.levels, { id, ...level }],
+        spaces: [...plan.spaces, outdoor],
+      };
       return id;
     },
     removeLevel(id) {
       if (!plan.levels.some((l) => l.id === id)) throw new Error(`level ${id} does not exist`);
-      plan = { ...plan, levels: plan.levels.filter((l) => l.id !== id) };
+      plan = {
+        ...plan,
+        levels: plan.levels.filter((l) => l.id !== id),
+        spaces: plan.spaces.filter((s) => !(s.levelId === id && s.kind === "outdoor")),
+      };
     },
     async setUnderlay(image, calibration, opacity = 1) {
       const underlay = Underlay.parse({ file: image.name, calibration, opacity });

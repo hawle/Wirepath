@@ -18,6 +18,7 @@ async function folderWith(break_: (plan: any) => void): Promise<Folder> {
         name: "K",
         polygon: region(0, 0, 4000),
       },
+      { id: "space-2", levelId: "level-1", kind: "outdoor", roomType: "outdoor", name: "Outdoor" },
     ],
     wallFaces: [
       {
@@ -144,6 +145,20 @@ describe("validation on open", () => {
       "spaces[0].roomType",
       "supply.phases",
     ]);
+  });
+
+  it("refuses a Level without an Outdoor Space, so the Outdoor Space cannot be deleted", async () => {
+    const folder = await folderWith((p) => {
+      p.spaces = p.spaces.filter((s: { kind: string }) => s.kind !== "outdoor");
+    });
+    expect(await refusal(folder)).toEqual(["levels[0]: level-1 has no Outdoor Space"]);
+  });
+
+  it("refuses a Level with two Outdoor Spaces", async () => {
+    const folder = await folderWith((p) => {
+      p.spaces.push({ ...p.spaces[1], id: "space-3", name: "Garden" });
+    });
+    expect(await refusal(folder)).toEqual(["levels[0]: level-1 has 2 Outdoor Spaces (space-2, space-3)"]);
   });
 
   it("refuses a Snapshot whose plan has a dangling reference", async () => {

@@ -32,14 +32,17 @@ async function folderWithResults(): Promise<Folder> {
   Object.assign(plan, {
     counters: { circuit: 3, "switched-output": 1 },
     levels: [{ id: "level-1", name: "Ground", elevationMm: 0, ceilingHeightMm: 2700 }],
-    spaces: [1, 2].map((n) => ({
-      id: `space-${n}`,
-      levelId: "level-1",
-      kind: "room",
-      roomType: "living",
-      name: `Room ${n}`,
-      polygon: { outline: [p(0, 0, 0), p(1000, 0, 0), p(1000, 1000, 0)].map(({ x, y }) => ({ x, y })), holes: [] },
-    })),
+    spaces: [
+      ...[1, 2].map((n) => ({
+        id: `space-${n}`,
+        levelId: "level-1",
+        kind: "room",
+        roomType: "living",
+        name: `Room ${n}`,
+        polygon: { outline: [p(0, 0, 0), p(1000, 0, 0), p(1000, 1000, 0)].map(({ x, y }) => ({ x, y })), holes: [] },
+      })),
+      { id: "space-3", levelId: "level-1", kind: "outdoor", roomType: "outdoor", name: "Outdoor" },
+    ],
     wallFaces: [1, 2, 3].map((n) => ({
       id: `wall-face-${n}`,
       levelId: "level-1",

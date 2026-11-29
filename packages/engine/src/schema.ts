@@ -3,7 +3,7 @@ import { z } from "zod";
 /** Lengths and positions are integer millimetres. */
 const mm = z.int();
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** An ID of a user-created object: `<type>-<n>`. */
 export const idOf = (type: string) => z.string().regex(new RegExp(`^${type}-[1-9]\\d*$`));

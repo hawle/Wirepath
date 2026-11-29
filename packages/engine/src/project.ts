@@ -1,7 +1,7 @@
 import type { Folder } from "./folder.ts";
 import { compareIds, nextId } from "./ids.ts";
 import { newPlan } from "./defaults.ts";
-import { parseAnyPlan, type Migrations } from "./migrate.ts";
+import { parseAnyPlan } from "./migrate.ts";
 import {
   SNAPSHOT_COUNTER,
   SNAPSHOT_DIR,
@@ -53,11 +53,6 @@ export interface Project {
 export interface ProjectOptions {
   /** Clock for Snapshot times; inject a fixed one in tests. Defaults to the system time. */
   now?: () => Date;
-  /**
-   * Test seam: replaces the shipped migrations (see MIGRATIONS in migrate.ts), so tests can prove
-   * the mechanism while the schema is still at version 1. Leave unset in production.
-   */
-  migrations?: Migrations;
 }
 
 function makeProject(
@@ -73,7 +68,7 @@ function makeProject(
     const path = (await folder.list(`${SNAPSHOT_DIR}${id}-`))[0];
     const bytes = path === undefined ? undefined : await folder.read(path);
     if (bytes === undefined) throw new Error(`snapshot ${id} does not exist`);
-    return parseSnapshot(decoder.decode(bytes), options.migrations);
+    return parseSnapshot(decoder.decode(bytes));
   }
 
   /**
@@ -164,7 +159,7 @@ function makeProject(
       const paths = await folder.list(SNAPSHOT_DIR);
       const files = await Promise.all(paths.map((path) => folder.read(path)));
       return files
-        .map((bytes) => parseSnapshot(decoder.decode(bytes), options.migrations).info)
+        .map((bytes) => parseSnapshot(decoder.decode(bytes)).info)
         .sort((a, b) => compareIds(a.id, b.id));
     },
   };
@@ -185,7 +180,7 @@ export async function openProject(folder: Folder, options: ProjectOptions = {}):
   const bytes = await folder.read(PLAN_PATH);
   if (bytes === undefined) throw new Error(`${PLAN_PATH} not found in project folder`);
   const original = parseJsonText(decoder.decode(bytes));
-  const { plan, upgraded } = parseAnyPlan(original, options.migrations);
+  const { plan, upgraded } = parseAnyPlan(original);
   return makeProject(folder, plan, options, upgraded ? original : undefined);
 }
 

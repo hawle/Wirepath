@@ -32,7 +32,7 @@ describe("project API", () => {
 
     const json = JSON.parse((await text(folder, "plan.json"))!);
     expect(Object.keys(json)[0]).toBe("schemaVersion");
-    expect(json.schemaVersion).toBe(1);
+    expect(json.schemaVersion).toBe(2);
     expect(json.levels.map((l: { id: string }) => l.id)).toEqual([
       "level-1",
       "level-2",

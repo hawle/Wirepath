@@ -37,9 +37,18 @@ describe("project API", () => {
     const json = JSON.parse((await text(folder, "plan.json"))!);
     expect(Object.keys(json)[0]).toBe("schemaVersion");
     expect(json.schemaVersion).toBe(1);
-    expect(json.levels.map((l: { id: string }) => l.id)).toEqual(
-      ["level-1", "level-2", "level-3", "level-4", "level-5", "level-6", "level-7", "level-8", "level-9", "level-10"],
-    );
+    expect(json.levels.map((l: { id: string }) => l.id)).toEqual([
+      "level-1",
+      "level-2",
+      "level-3",
+      "level-4",
+      "level-5",
+      "level-6",
+      "level-7",
+      "level-8",
+      "level-9",
+      "level-10",
+    ]);
     expect((await text(folder, "plan.json"))!).toContain('\n  "levels": [\n    {\n      "id": "level-1"');
   });
 

@@ -54,8 +54,22 @@ export const Preferences = z.object({
 export const Counters = z.record(z.string(), z.int().nonnegative());
 
 export const RoomType = z.enum([
-  "kitchen", "dining", "living", "bedroom", "bathroom", "wc", "hallway", "stairs", "pantry",
-  "office", "utility", "workshop", "garage", "shed", "outdoor", "other",
+  "kitchen",
+  "dining",
+  "living",
+  "bedroom",
+  "bathroom",
+  "wc",
+  "hallway",
+  "stairs",
+  "pantry",
+  "office",
+  "utility",
+  "workshop",
+  "garage",
+  "shed",
+  "outdoor",
+  "other",
 ]);
 
 /** The floor plan image: a separate file in the project folder, referenced by name. */
@@ -313,7 +327,10 @@ export const Plan = z.object({
   routes: z.array(Route),
   segments: z.array(Segment),
   /** ID of the Snapshot the Working state last came from (saved or restored); absent before the first Snapshot. */
-  lastSnapshotId: z.string().regex(/^snap-[1-9]\d*$/).optional(),
+  lastSnapshotId: z
+    .string()
+    .regex(/^snap-[1-9]\d*$/)
+    .optional(),
 });
 
 export type Roof = z.infer<typeof Roof>;

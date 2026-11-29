@@ -30,7 +30,11 @@ export interface Project {
   addLevel(level: NewLevel): string;
   removeLevel(id: string): void;
   /** Store the floor plan image as its own file in the folder and reference it by name. */
-  setUnderlay(image: { name: string; bytes: Uint8Array }, calibration: Underlay["calibration"], opacity?: number): Promise<void>;
+  setUnderlay(
+    image: { name: string; bytes: Uint8Array },
+    calibration: Underlay["calibration"],
+    opacity?: number,
+  ): Promise<void>;
   /** Edit the project's catalog (device, cable and conduit types); the result is validated. */
   updateCatalog(update: (catalog: Catalog) => Catalog): void;
   /** Write the Working state to plan.json. */
@@ -108,8 +112,7 @@ function makeProject(
       return id;
     },
     removeLevel(id) {
-      if (!plan.levels.some((l) => l.id === id))
-        throw new Error(`level ${id} does not exist`);
+      if (!plan.levels.some((l) => l.id === id)) throw new Error(`level ${id} does not exist`);
       plan = { ...plan, levels: plan.levels.filter((l) => l.id !== id) };
     },
     async setUnderlay(image, calibration, opacity = 1) {
@@ -135,10 +138,7 @@ function makeProject(
         createdAt: now().toISOString(),
       };
       const counted = { ...plan, counters };
-      await folder.write(
-        snapshotPath(info),
-        encoder.encode(serializeSnapshot(info, counted)),
-      );
+      await folder.write(snapshotPath(info), encoder.encode(serializeSnapshot(info, counted)));
       plan = { ...counted, lastSnapshotId: id };
       await project.save();
       return id;
@@ -146,10 +146,7 @@ function makeProject(
     async restoreSnapshot(id) {
       await ensureUpgradeSnapshot();
       const target = await readSnapshot(id);
-      const last =
-        plan.lastSnapshotId === undefined
-          ? undefined
-          : await readSnapshot(plan.lastSnapshotId);
+      const last = plan.lastSnapshotId === undefined ? undefined : await readSnapshot(plan.lastSnapshotId);
       if (last === undefined || !sameContent(plan, last.plan)) {
         await project.createSnapshot(`Before restoring ${target.info.name}`);
       }
@@ -165,9 +162,7 @@ function makeProject(
       for (const path of await folder.list(SNAPSHOT_DIR)) {
         infos.push(parseSnapshot(decoder.decode(await folder.read(path)), migrations).info);
       }
-      return infos.sort(
-        (a, b) => Number(a.id.slice(5)) - Number(b.id.slice(5)),
-      );
+      return infos.sort((a, b) => Number(a.id.slice(5)) - Number(b.id.slice(5)));
     },
   };
   return project;
@@ -216,13 +211,9 @@ export async function createProject(
 }
 
 /** Open the project in the folder; throws PlanInvalidError listing every error with its path. */
-export async function openProject(
-  folder: Folder,
-  options: ProjectOptions = {},
-): Promise<Project> {
+export async function openProject(folder: Folder, options: ProjectOptions = {}): Promise<Project> {
   const bytes = await folder.read(PLAN_PATH);
-  if (bytes === undefined)
-    throw new Error(`${PLAN_PATH} not found in project folder`);
+  if (bytes === undefined) throw new Error(`${PLAN_PATH} not found in project folder`);
   const { plan, original } = parseAnyPlan(decoder.decode(bytes), options.migrations);
   return makeProject(
     folder,
@@ -238,7 +229,10 @@ export async function openProject(
  * plan): writes plan.json and the floor plan image, and returns the opened Project. There is no
  * snapshots/ folder to write: a Folder holds files only, and the first Snapshot creates it.
  */
-export async function createProjectFromSample(folder: Folder, options: ProjectOptions = {}): Promise<Project> {
+export async function createProjectFromSample(
+  folder: Folder,
+  options: ProjectOptions = {},
+): Promise<Project> {
   for (const file of sampleProjectFiles()) await folder.write(file.path, file.content);
   return openProject(folder, options);
 }

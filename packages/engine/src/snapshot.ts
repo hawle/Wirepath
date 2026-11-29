@@ -20,7 +20,10 @@ export interface SnapshotInfo {
 const SnapshotMeta = z.object({
   id: z.string().regex(/^snap-[1-9]\d*$/),
   name: z.string(),
-  parentId: z.string().regex(/^snap-[1-9]\d*$/).nullable(),
+  parentId: z
+    .string()
+    .regex(/^snap-[1-9]\d*$/)
+    .nullable(),
   createdAt: z.string(),
 });
 
@@ -56,7 +59,8 @@ export function parseSnapshot(text: string, migrations?: Migrations): { info: Sn
     throw new PlanInvalidError([`$: not valid JSON (${(e as Error).message})`]);
   }
   const meta = SnapshotMeta.safeParse(json);
-  if (!meta.success) throw new PlanInvalidError(meta.error.issues.map((i) => `${i.path.join(".") || "$"}: ${i.message}`));
+  if (!meta.success)
+    throw new PlanInvalidError(meta.error.issues.map((i) => `${i.path.join(".") || "$"}: ${i.message}`));
   const { plan } = parseAnyPlan(JSON.stringify((json as { plan: unknown }).plan), migrations);
   return { info: meta.data, plan };
 }

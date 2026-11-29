@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
-import { createMemoryFolder, createProjectFromSample, openProject, sampleProjectFiles } from "../src/index.ts";
+import {
+  createMemoryFolder,
+  createProjectFromSample,
+  openProject,
+  sampleProjectFiles,
+} from "../src/index.ts";
 
 const dec = new TextDecoder();
 
@@ -39,13 +44,30 @@ describe("sample project, input tier", () => {
     const { plan } = await openProject(await sampleFolder());
     const names = plan.spaces.map((s) => s.name);
     expect(names).toEqual([
-      "Kitchen and dining", "Living", "Bedroom 3", "Bedroom 2", "Corridor", "Laundry", "Hallway", "Bathroom", "Bedroom 1",
-      "Terrace", "Carport",
+      "Kitchen and dining",
+      "Living",
+      "Bedroom 3",
+      "Bedroom 2",
+      "Corridor",
+      "Laundry",
+      "Hallway",
+      "Bathroom",
+      "Bedroom 1",
+      "Terrace",
+      "Carport",
     ]);
-    expect(plan.spaces.filter((s) => s.roomType === "outdoor").map((s) => s.name)).toEqual(["Terrace", "Carport"]);
+    expect(plan.spaces.filter((s) => s.roomType === "outdoor").map((s) => s.name)).toEqual([
+      "Terrace",
+      "Carport",
+    ]);
     const kitchen = plan.spaces[0]!;
     expect(kitchen.roomType).toBe("kitchen");
-    expect(kitchen.polygon).toEqual([{ x: 0, y: 0 }, { x: 3200, y: 0 }, { x: 3200, y: 5600 }, { x: 0, y: 5600 }]);
+    expect(kitchen.polygon).toEqual([
+      { x: 0, y: 0 },
+      { x: 3200, y: 0 },
+      { x: 3200, y: 5600 },
+      { x: 0, y: 5600 },
+    ]);
 
     const level = plan.levels[0]!;
     expect(level.ceilingHeightMm).toBe(2700);
@@ -54,7 +76,12 @@ describe("sample project, input tier", () => {
 
     const avoid = plan.atticAreas.filter((a) => a.kind === "avoid");
     expect(avoid).toHaveLength(1);
-    expect(avoid[0]!.polygon).toEqual([{ x: 2000, y: 3700 }, { x: 13000, y: 3700 }, { x: 13000, y: 4400 }, { x: 2000, y: 4400 }]);
+    expect(avoid[0]!.polygon).toEqual([
+      { x: 2000, y: 3700 },
+      { x: 13000, y: 3700 },
+      { x: 13000, y: 4400 },
+      { x: 2000, y: 4400 },
+    ]);
     expect(plan.atticAreas.filter((a) => a.kind === "trunk")).toHaveLength(2);
     expect(plan.atticAreas.filter((a) => a.kind === "keep-out")).toHaveLength(2);
   });
@@ -64,8 +91,15 @@ describe("sample project, input tier", () => {
     const count: Record<string, number> = {};
     for (const d of plan.devices) count[d.type] = (count[d.type] ?? 0) + 1;
     expect(count).toEqual({
-      board: 1, "light-ceiling": 11, "light-wall": 2, socket: 19, switch: 8,
-      cooktop: 1, oven: 1, dishwasher: 1, "washing-machine": 1,
+      board: 1,
+      "light-ceiling": 11,
+      "light-wall": 2,
+      socket: 19,
+      switch: 8,
+      cooktop: 1,
+      oven: 1,
+      dishwasher: 1,
+      "washing-machine": 1,
     });
     const cooktop = plan.devices.find((d) => d.type === "cooktop")!;
     expect(cooktop.position).toEqual({ x: 80, y: 2300, z: 800 });
@@ -91,9 +125,13 @@ describe("new project from the sample", () => {
   });
 
   it("is a working project: it snapshots", async () => {
-    const project = await createProjectFromSample(createMemoryFolder(), { now: () => new Date("2026-11-29T10:00:00Z") });
+    const project = await createProjectFromSample(createMemoryFolder(), {
+      now: () => new Date("2026-11-29T10:00:00Z"),
+    });
     const id = await project.createSnapshot("As drawn");
-    expect((await project.listSnapshots()).map((s) => [s.id, s.name, s.parentId])).toEqual([[id, "As drawn", null]]);
+    expect((await project.listSnapshots()).map((s) => [s.id, s.name, s.parentId])).toEqual([
+      [id, "As drawn", null],
+    ]);
   });
 });
 
@@ -103,7 +141,10 @@ describe("sample project, accepted-result tier", () => {
   it("holds the 13 Circuits L1 to D4 with the prototype's breakers", async () => {
     const { circuits } = await sample();
     expect(circuits.map((c) => [c.id, c.label])).toEqual(
-      ["L1", "L2", "L3", "L4", "S1", "S2", "S3", "S4", "S5", "D1", "D2", "D3", "D4"].map((l, i) => [`circuit-${i + 1}`, l]),
+      ["L1", "L2", "L3", "L4", "S1", "S2", "S3", "S4", "S5", "D1", "D2", "D3", "D4"].map((l, i) => [
+        `circuit-${i + 1}`,
+        l,
+      ]),
     );
     expect(circuits.find((c) => c.label === "D1")!.breaker).toEqual({ curve: "B", ratingA: 16, poles: 3 });
     expect(circuits.find((c) => c.label === "L1")!.breaker).toEqual({ curve: "B", ratingA: 10, poles: 1 });
@@ -111,13 +152,18 @@ describe("sample project, accepted-result tier", () => {
 
   it("holds Cables of the right kinds: D1 to D4 direct, L2's Feeder 5x1.5, D1 5x2.5", async () => {
     const { circuits, cables } = await sample();
-    const of = (label: string) => cables.filter((c) => c.circuitId === circuits.find((x) => x.label === label)!.id);
+    const of = (label: string) =>
+      cables.filter((c) => c.circuitId === circuits.find((x) => x.label === label)!.id);
     for (const d of ["D1", "D2", "D3", "D4"]) {
       expect(of(d).map((c) => c.kind)).toEqual(["direct"]);
     }
     expect(of("D1")[0]!.type).toBe("nym-j-5x2.5");
     expect(of("D2")[0]!.type).toBe("nym-j-3x2.5");
-    expect(of("L2").filter((c) => c.kind === "feeder").map((c) => c.type)).toEqual(["nym-j-5x1.5"]);
+    expect(
+      of("L2")
+        .filter((c) => c.kind === "feeder")
+        .map((c) => c.type),
+    ).toEqual(["nym-j-5x1.5"]);
     for (const label of ["L1", "L3", "L4", "S1", "S2", "S3", "S4", "S5"]) {
       expect(of(label).filter((c) => c.kind === "feeder")).toHaveLength(1);
     }
@@ -129,7 +175,8 @@ describe("sample project, accepted-result tier", () => {
     const { devices, cables } = await sample();
     const board = devices.find((d) => d.type === "board")!;
     expect(board.position).toEqual({ x: 3350, y: 6600, z: 1500 });
-    for (const c of cables.filter((c) => c.kind === "feeder" || c.kind === "direct")) expect(c.from).toBe(board.id);
+    for (const c of cables.filter((c) => c.kind === "feeder" || c.kind === "direct"))
+      expect(c.from).toBe(board.id);
   });
 
   it("holds one Pinned 1.5 and one Pinned 2.5 mm2 Room junction box at 2,400 mm per room", async () => {
@@ -137,7 +184,12 @@ describe("sample project, accepted-result tier", () => {
     expect(boxes).toHaveLength(16);
     expect(boxes.every((b) => b.type === "room-junction" && b.pinned && b.position.z === 2400)).toBe(true);
     const kitchen = spaces.find((s) => s.name === "Kitchen and dining")!;
-    expect(boxes.filter((b) => b.spaceId === kitchen.id).map((b) => b.crossSectionMm2).sort()).toEqual([1.5, 2.5]);
+    expect(
+      boxes
+        .filter((b) => b.spaceId === kitchen.id)
+        .map((b) => b.crossSectionMm2)
+        .sort(),
+    ).toEqual([1.5, 2.5]);
   });
 
   it("holds a Route with Segments for every Cable, exactly one run Pinned", async () => {
@@ -149,7 +201,12 @@ describe("sample project, accepted-result tier", () => {
     expect(pinnedCables[0]!.kind).toBe("feeder");
     const pinnedRoutes = routes.filter((r) => r.pinned);
     expect(pinnedRoutes.map((r) => r.cableId)).toEqual([pinnedCables[0]!.id]);
-    expect(segments.filter((s) => s.pinned).map((s) => s.id).sort()).toEqual([...pinnedRoutes[0]!.segmentIds].sort());
+    expect(
+      segments
+        .filter((s) => s.pinned)
+        .map((s) => s.id)
+        .sort(),
+    ).toEqual([...pinnedRoutes[0]!.segmentIds].sort());
   });
 
   it("keeps the prototype's geometry: the pinned L2 Feeder rises at the Board, runs in the attic, drops to the hallway box", async () => {
@@ -167,13 +224,16 @@ describe("sample project, accepted-result tier", () => {
     const { segments, atticAreas } = await sample();
     expect(segments.some((s) => s.kind === "crossing")).toBe(true);
     const trunkAreaIds = atticAreas.filter((a) => a.kind === "trunk").map((a) => a.id);
-    for (const s of segments.filter((s) => s.trunkId !== undefined)) expect(trunkAreaIds).toContain(s.trunkId);
+    for (const s of segments.filter((s) => s.trunkId !== undefined))
+      expect(trunkAreaIds).toContain(s.trunkId);
   });
 
   it("holds a Switched output per switch", async () => {
     const { switchedOutputs, devices } = await sample();
     expect(switchedOutputs).toHaveLength(8);
-    const types = new Set(switchedOutputs.flatMap((o) => o.switchIds).map((id) => devices.find((d) => d.id === id)!.type));
+    const types = new Set(
+      switchedOutputs.flatMap((o) => o.switchIds).map((id) => devices.find((d) => d.id === id)!.type),
+    );
     expect([...types]).toEqual(["switch"]);
   });
 });

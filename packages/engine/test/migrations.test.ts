@@ -49,7 +49,12 @@ describe("schema migrations", () => {
     const project = await open(folder);
     await project.save();
     expect(await project.listSnapshots()).toEqual([
-      { id: "snap-1", name: "Before upgrade to schema v1", parentId: null, createdAt: "2026-11-29T12:00:00.000Z" },
+      {
+        id: "snap-1",
+        name: "Before upgrade to schema v1",
+        parentId: null,
+        createdAt: "2026-11-29T12:00:00.000Z",
+      },
     ]);
     const [path] = (await folder.list("snapshots/")) as [string];
     expect(JSON.parse(await text(folder, path)).plan).toEqual(JSON.parse(fixture("plan-v0.json")));
@@ -113,7 +118,10 @@ describe("schema migrations", () => {
   it("refuses a newer Snapshot when listing", async () => {
     const folder = await folderWith({
       "plan.json": fixture("plan-v0.json"),
-      "snapshots/snap-1-future.json": fixture("snapshot-v0.json").replace('"schemaVersion": 0', '"schemaVersion": 9'),
+      "snapshots/snap-1-future.json": fixture("snapshot-v0.json").replace(
+        '"schemaVersion": 0',
+        '"schemaVersion": 9',
+      ),
     });
     const project = await open(folder);
     await expect(project.listSnapshots()).rejects.toBeInstanceOf(PlanVersionError);

@@ -21,7 +21,9 @@ export class PlanVersionError extends Error {
   readonly fileVersion: number;
   readonly supportedVersion: number;
   constructor(fileVersion: number, supportedVersion: number) {
-    super(`plan is schema version ${fileVersion}, but this Wirepath supports up to version ${supportedVersion}`);
+    super(
+      `plan is schema version ${fileVersion}, but this Wirepath supports up to version ${supportedVersion}`,
+    );
     this.name = "PlanVersionError";
     this.fileVersion = fileVersion;
     this.supportedVersion = supportedVersion;

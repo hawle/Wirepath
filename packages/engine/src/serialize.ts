@@ -29,6 +29,13 @@ export function serializePlan(plan: Plan): string {
       conduitTypes: byId(parsed.catalog.conduitTypes),
     },
     ruleSet: { ...parsed.ruleSet, rules: byId(parsed.ruleSet.rules) },
+    walls: byId(parsed.walls),
+    boxes: byId(parsed.boxes),
+    circuits: byId(parsed.circuits),
+    switchedOutputs: byId(parsed.switchedOutputs),
+    cables: byId(parsed.cables),
+    routes: byId(parsed.routes),
+    segments: byId(parsed.segments),
   };
   return JSON.stringify(stable, null, 2) + "\n";
 }

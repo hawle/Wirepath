@@ -12,7 +12,7 @@ Wirepath turns a floorplan and a device layout into a complete house wiring plan
 
 **In scope (v1):**
 
-- Floorplan: trace **Wall faces** over a calibrated image, or draw from scratch. Rooms with a **Room type**, **Room dividers**, doors, windows, floor-to-ceiling height, the attic with a simple roof, **Outdoor areas**. Every floorplan starts as bare walls with no existing cabling.
+- Floorplan: trace **Wall faces** over a calibrated image, or draw from scratch. Rooms with a **Room type**, **Room dividers**, doors, windows, floor-to-ceiling height, the attic with a simple roof, and one implicit **Outdoor area** per Level. Every floorplan starts as bare walls with no existing cabling.
 - Devices: board, **Sockets**, switches, lights, junction boxes, appliances. Generic catalog.
 - Automatic circuit proposal, RCD groups, 1-phase or 3-phase supply, DIN rail layout proposal.
 - Conductor-level wiring model with real 3D routes.
@@ -65,7 +65,7 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 | Snapshot | id, name, parentId, createdAt, plan | Full read-only copy of the plan |
 | Level | name, elevation, height (floor to ceiling), roof (kind gable or flat, pitch, knee wall height, eave Wall face ids), attic cable plane height | The attic belongs to the top Level, no separate attic Level. Roof is visual only: 3D view and headroom shading; the cable plane is measured from the Level's floor ([Levels, roof and headroom](https://github.com/hawle/Wirepath/issues/25)) |
 | Underlay | levelId, image, calibration (two points + real length), check measurement, placement (offset in plan mm), opacity | Traced plan image, one per level; the plan origin is independent of calibration ([Underlay calibration](https://github.com/hawle/Wirepath/issues/23)) |
-| Space | polygon (outline plus holes), levelId, kind (room, attic), roomType, name, wallZoneMode | Name suggested from room type, numbered when repeated. The polygon is re-traced from its Wall faces and Room dividers inside every edit ([Rooms from Wall faces](https://github.com/hawle/Wirepath/issues/27)) |
+| Space | polygon (outline plus holes; none for outdoor), levelId, kind (room, attic, outdoor), roomType, name, wallZoneMode | Name suggested from room type, numbered when repeated. The polygon is re-traced from its Wall faces and Room dividers inside every edit ([Rooms from Wall faces](https://github.com/hawle/Wirepath/issues/27)). Each Level has exactly one `outdoor` Space (room type `outdoor`, name editable), created with the Level, never deleted, with no polygon: everything outside the outer Wall faces ([Outdoor areas in 2D](https://github.com/hawle/Wirepath/issues/37)) |
 | AtticArea | polygon, kind (trunk, keep-out, avoid) | **Trunk area**, **Keep-out area**, **Avoid area** |
 | WallFace | a, b (one straight segment), levelId | Drawn by the user; a drawn polyline makes one face per segment ([Wall face tracing](https://github.com/hawle/Wirepath/issues/26)) |
 | Wall | faceIds (1 or 2), span along each face, thickness (measured, or project default when unpaired), height, material | Derived: parallel faces 5–70 cm apart, one Wall per overlapping stretch; a face may be in several Walls |
@@ -91,6 +91,7 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 4. Move, delete and add face lines; add a room as a rectangle of 4 inner faces.
 5. Click inside a closed loop of inner faces to make a room; pick its room type, and the name is suggested. Draw **Room dividers** (face to face, any number of corners) for open-plan splits.
 6. Add doors and windows on walls (width, height, sill from catalog defaults).
+   Outside the building is the Level's **Outdoor area**: hatched once the building outline closes, selectable to rename it and list its devices, never drawn.
 
 Per level: floor-to-ceiling height. Attic (top Level only): roof kind, pitch, knee wall height, and the **Eave faces** clicked on the outer Wall faces; the 2D editor shades **Headroom** (< 0.5 m, 0.5–1.2 m, > 1.2 m) in Attic mode to help draw trunk areas.
 

@@ -239,6 +239,10 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - Circuit grouping uses the **Room type**, never the room name
 - Each **Circuit group** lists a device kind and the **Room types** it covers; it produces one or more **Circuits** (split when a limit is exceeded, rooms kept together)
 - A device on an exterior wall face belongs to an **Outdoor area**, fed through the wall from an indoor box
+- A device's mount follows from where it is placed: on an inner **Wall face** it is a wall device, on an outer face an exterior-wall device, elsewhere in a room a ceiling device; each catalog type lists the mounts it allows
+- A wall device is attached to one **Wall face** at an offset and a height above the floor, and moves with that face; it never sits inside an **Opening**
+- A device belongs to the room it is in (a wall device: the room on its face's side); this is never picked by the user
+- A project has exactly one main board
 - The plan has a fixed origin; an **Underlay** is placed beneath the plan, and recalibrating or moving it never moves the origin
 - Recalibrating an **Underlay** after tracing either scales the traced plan with the image or keeps the plan and moves the image; replacing the image never scales the plan
 - The attic belongs to the top Level; its roof is gable or flat, with one pitch and one **Knee wall height** for the whole house

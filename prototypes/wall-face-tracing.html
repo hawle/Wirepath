@@ -1,0 +1,716 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wall Face Tracing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght,CRSV,SHRP@200..500,0,0..100&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Vantage (by request) · scope: app · fast: prototype for wayfinder ticket #26
+ * screen: Workbench 2D editor, Wall face tool in three interaction models (A click polyline, B magnetic image edges, C wall pairs) · signature: live Wall bands with measured thickness while drawing · states: empty plan, drawing, snapped, paired, unpaired stretch, selected face, selected wall, typed thickness · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R4 V3 · weakest: V, the chrome is copied from the approved layout and only the tool feel is under test */
+@import url("./tokens.css");
+@import url("./base.css");
+
+:root {
+  --bar-h: 48px; --rail-w: 76px; --insp-w: 320px; --status-h: 32px;
+  --face: var(--point-hi);
+  --wall-band: color-mix(in oklab, var(--point-mid) 40%, transparent);
+  --draft: var(--color-accent);
+  --draft-band: color-mix(in oklab, var(--color-accent) 30%, transparent);
+  --warn: oklch(80% 0.12 75);
+  --warn-ink: oklch(22% 0.04 75);
+  --guide: color-mix(in oklab, var(--color-accent) 70%, transparent);
+  --label-bg: color-mix(in oklab, var(--color-paper) 82%, transparent);
+  --switch-bg: var(--color-ink); --switch-ink: var(--color-paper);
+  --underlay: 0.5;
+}
+html, body { height: 100%; }
+body { font-weight: 300; font-size: var(--text-sm); }
+h2 { font-size: var(--text-md); font-weight: 400; letter-spacing: 0; }
+button { cursor: pointer; }
+.num { font-variant-numeric: tabular-nums; font-weight: 400; }
+.muted { color: var(--color-muted); }
+.u { color: var(--color-muted); font-size: 0.85em; }
+kbd { font: inherit; font-size: var(--text-xs); padding: 0 var(--space-2xs); border-radius: 3px; box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); color: var(--color-ink-2); }
+
+#app { height: 100%; }
+.app { height: 100%; display: grid; grid-template-columns: var(--rail-w) minmax(0, 1fr) var(--insp-w); grid-template-rows: var(--bar-h) minmax(0, 1fr) var(--status-h); grid-template-areas: "bar bar bar" "rail stage insp" "status status status"; }
+.bar { grid-area: bar; display: flex; align-items: center; gap: var(--space-lg); padding-inline: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); min-width: 0; }
+.wordmark { font-variation-settings: "SHRP" 100; font-weight: 400; font-size: var(--text-lg); letter-spacing: -0.02em; }
+.project { color: var(--color-ink-2); white-space: nowrap; }
+.tag { padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-pill); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); color: var(--color-muted); font-size: var(--text-xs); }
+.bar-end { margin-left: auto; display: flex; gap: var(--space-xs); align-items: center; }
+
+.btn { min-height: 34px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-size: var(--text-sm); font-weight: 400; white-space: nowrap; transition: background-color var(--dur-short) var(--ease-out); }
+.btn:hover { background: var(--color-accent-hi); }
+.btn:active, .tool:active, .link-btn:active, .presets button:active, .zoombox button:active, .switcher button:active { transform: translateY(1px); }
+.btn--line { background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); }
+.btn--line:hover { background: var(--color-paper-3); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.link-btn { min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--color-muted); font-size: var(--text-xs); text-decoration: underline; text-underline-offset: 0.2em; }
+.link-btn:hover { color: var(--color-ink); }
+.field { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: var(--space-xs); min-height: 34px; }
+.field label, .field .k { color: var(--color-muted); }
+.field input, .field select { min-height: 32px; width: 100%; padding: 0 var(--space-xs); border: 0; border-radius: var(--radius-card); background: var(--color-paper-2); color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-muted); }
+.field input[type="range"] { box-shadow: none; background: transparent; accent-color: var(--color-accent); padding: 0; }
+.field input[type="checkbox"] { width: 18px; min-height: 18px; accent-color: var(--color-accent); box-shadow: none; justify-self: start; }
+.field .v { color: var(--color-ink); }
+.stack { display: grid; gap: var(--space-xs); }
+.panel { padding: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); display: grid; gap: var(--space-sm); }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-xs); }
+.ok { color: var(--color-success); }
+.warn-box { display: grid; gap: var(--space-xs); padding: var(--space-sm); border-radius: var(--radius-card); background: color-mix(in oklab, var(--warn) 12%, transparent); box-shadow: inset 0 0 0 var(--rule-hair) color-mix(in oklab, var(--warn) 45%, transparent); }
+.warn-box strong { color: var(--warn); font-weight: 400; }
+.row-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); align-items: center; }
+.row-actions input { width: 72px; min-height: 32px; padding: 0 var(--space-xs); border: 0; border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-muted); }
+.keys { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xs); color: var(--color-ink-2); }
+.keys li { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: var(--space-xs); }
+details summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.facelist { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; max-height: 132px; overflow-y: auto; font-size: var(--text-xs); }
+.facelist button { width: 100%; min-height: 32px; align-items: center; display: grid; grid-template-columns: 56px 56px minmax(0, 1fr); gap: var(--space-xs); text-align: left; padding: var(--space-2xs) var(--space-xs); border: 0; border-radius: 3px; background: transparent; color: var(--color-ink-2); }
+.facelist button:hover, .facelist button[aria-current="true"] { background: var(--color-paper-3); color: var(--color-ink); }
+.facelist .w { color: var(--warn); }
+
+.tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3xs); min-height: 52px; padding: var(--space-xs) var(--space-3xs); border: 0; background: transparent; color: var(--color-ink-2); border-radius: var(--radius-card); font-size: 11px; line-height: 1.1; text-align: center; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.tool svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.tool:hover { background: var(--color-paper-2); color: var(--color-ink); }
+.tool[aria-pressed="true"] { background: var(--color-accent); color: var(--color-accent-ink); }
+.tool:disabled { opacity: 0.35; cursor: not-allowed; }
+.rail { grid-area: rail; display: flex; flex-direction: column; gap: var(--space-2xs); padding: var(--space-xs) var(--space-2xs); border-right: var(--rule-hair) solid var(--color-rule); overflow-y: auto; }
+.rail hr { width: 60%; border: 0; border-top: var(--rule-hair) solid var(--color-rule); margin: var(--space-2xs) auto; }
+.insp { grid-area: insp; border-left: var(--rule-hair) solid var(--color-rule); overflow-y: auto; min-height: 0; }
+.status { grid-area: status; display: flex; align-items: center; gap: var(--space-lg); padding-inline: var(--space-md); border-top: var(--rule-hair) solid var(--color-rule); color: var(--color-muted); font-size: var(--text-xs); white-space: nowrap; overflow: hidden; }
+.status .hint { color: var(--color-ink-2); overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
+.status .snap { color: var(--color-accent); min-width: 150px; }
+.status .typed { color: var(--color-ink); }
+.status button { min-height: 32px; border: 0; background: transparent; color: var(--warn); font-size: var(--text-xs); padding: 0; text-decoration: underline; text-underline-offset: 0.2em; }
+.status button.none { color: var(--color-success); text-decoration: none; cursor: default; }
+
+.stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--color-paper); }
+.plan { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; }
+.plan.t-face, .plan.t-rect { cursor: crosshair; }
+.plan.t-pan, .plan.panning { cursor: grab; }
+.plan .underlay { opacity: var(--underlay); filter: invert(1) hue-rotate(180deg) grayscale(1) contrast(0.9); }
+.plan .band { fill: var(--wall-band); }
+.plan .band.is-sel { fill: color-mix(in oklab, var(--color-accent) 45%, transparent); }
+.plan .band--draft { fill: var(--draft-band); }
+.plan .face { stroke: var(--face); stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.plan .face.is-hover { stroke: var(--color-accent-hi); stroke-width: 2.4; }
+.plan .face.is-sel { stroke: var(--color-accent); stroke-width: 2.6; }
+.plan .face--draft { stroke: var(--draft); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.plan .face--ghost { stroke: var(--draft); stroke-width: 1.6; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.plan .face--prop { stroke: var(--draft); stroke-width: 3; vector-effect: non-scaling-stroke; opacity: 0.85; }
+.plan .stretch { stroke: var(--warn); stroke-width: 2.4; stroke-dasharray: 5 3; vector-effect: non-scaling-stroke; }
+.plan .stretch--typed { stroke: var(--point-mid); stroke-width: 2; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.plan .badge { fill: var(--warn); }
+.plan .badge-t { fill: var(--warn-ink); font-weight: 500; text-anchor: middle; font-family: var(--font-body); }
+.plan .vtx { fill: var(--color-paper); stroke: var(--face); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.plan .vtx.is-sel { stroke: var(--color-accent); }
+.plan .guide { stroke: var(--guide); stroke-width: 1; stroke-dasharray: 3 4; vector-effect: non-scaling-stroke; }
+.plan .snapmark { fill: none; stroke: var(--color-accent); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.plan .lbl-bg { fill: var(--label-bg); }
+.plan .lbl { fill: var(--color-ink); font-family: var(--font-body); font-weight: 400; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
+.plan .lbl--draft { fill: var(--color-accent); }
+.plan .lbl--warn { fill: var(--warn); }
+.plan .rectpre { fill: color-mix(in oklab, var(--color-accent) 6%, transparent); stroke: none; }
+
+.float { position: absolute; z-index: var(--z-raised); background: var(--color-paper-2); border-radius: var(--radius-card); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); }
+.levels { top: var(--space-sm); left: var(--space-sm); display: inline-flex; padding: var(--space-3xs); gap: var(--space-3xs); }
+.levels button { min-height: 30px; padding: 0 var(--space-sm); border: 0; border-radius: 3px; background: transparent; color: var(--color-muted); }
+.levels button[aria-pressed="true"] { background: var(--color-paper-3); color: var(--color-ink); }
+.levels button:disabled { cursor: not-allowed; }
+.zoombox { bottom: var(--space-sm); right: var(--space-sm); display: flex; align-items: center; }
+.zoombox button { width: 34px; height: 34px; border: 0; background: transparent; color: var(--color-ink-2); font-size: var(--text-md); border-radius: var(--radius-card); }
+.zoombox button:hover { background: var(--color-paper-3); color: var(--color-ink); }
+.zoombox .num { min-width: 46px; text-align: center; color: var(--color-ink-2); font-size: var(--text-xs); }
+.presets { top: var(--space-sm); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-3xs) var(--space-xs); font-size: var(--text-xs); color: var(--color-muted); }
+.presets button { min-height: 28px; padding: 0 var(--space-xs); border: 0; border-radius: 3px; background: transparent; color: var(--color-ink-2); font-variant-numeric: tabular-nums; }
+.presets button:hover { background: var(--color-paper-3); color: var(--color-ink); }
+.presets button[aria-pressed="true"] { background: var(--color-paper-3); color: var(--color-accent); }
+
+.switcher { position: fixed; z-index: var(--z-toast); left: 50%; bottom: calc(var(--status-h) + var(--space-md)); transform: translateX(-50%); display: flex; align-items: center; gap: var(--space-2xs); padding: var(--space-3xs); border-radius: var(--radius-pill); background: var(--switch-bg); color: var(--switch-ink); }
+.switcher button { width: 32px; height: 32px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--switch-ink); font-size: var(--text-md); }
+.switcher button:hover { background: color-mix(in oklab, var(--switch-ink) 12%, transparent); }
+.switcher span { padding-inline: var(--space-xs); font-weight: 400; white-space: nowrap; }
+
+@media (max-width: 60rem) {
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--bar-h) 62vh auto auto auto; grid-template-areas: "bar" "stage" "status" "rail" "insp"; height: auto; min-height: 100%; }
+  .rail { flex-direction: row; flex-wrap: wrap; border-right: 0; }
+  .rail hr { display: none; }
+  .insp { border-left: 0; }
+  .project .tag, .bar-end { display: none; }
+}
+</style>
+
+<div id="app"></div>
+<noscript><p style="padding: 16px">The Wall face tracing prototype needs JavaScript.</p></noscript>
+
+<script>
+/* PROTOTYPE, throw away. Wayfinder ticket #26: how does tracing Wall faces feel?
+   Same Workbench shell, same plan, same pairing rule; only the Wall face tool changes per variant:
+   A Click polyline (geometric snaps), B Magnetic edges (the tool reads the underlay), C Wall pairs (draw a face, then set its partner).
+   Switch with the bottom bar or Shift + left / right. Run over http (python3 -m http.server -d prototypes), the magnet reads image pixels.
+   Model assumption under test: one Wall face = one straight segment; a drawn polyline commits one face per segment.
+   Pairing assumption under test: a face may pair with several faces along its length (one Wall per overlapping pair). */
+
+// ---------- units and rules ----------
+const SCALE = 5.5 / 232;                 // metres per underlay px (Bedroom 1's 5.50 m wall)
+const PXCM = 1 / (SCALE * 100);          // underlay px per cm
+const cm = (px) => px * SCALE * 100;
+const DMIN = 5 * PXCM, DMAX = 70 * PXCM; // pairing distance
+const JUNCTION = 70 * PXCM;              // unpaired stretches up to this long are corners and T-junctions, not warnings
+const DEFAULT_T = 10;                    // project default thickness, cm (engine default)
+const PRESETS = [10, 12, 20, 25, 30, 38, 50];
+const IMG = "example-floorplan.png", IW = 800, IH = 595;
+
+// ---------- vector helpers ----------
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1]], add = (a, b) => [a[0] + b[0], a[1] + b[1]], mul = (a, k) => [a[0] * k, a[1] * k];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1], cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+const len = (a) => Math.hypot(a[0], a[1]), dist = (a, b) => len(sub(a, b));
+const unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l]; };
+const near = (a, b, e = 0.5) => dist(a, b) < e;
+function segDist(p, a, b) { const d = sub(b, a), L2 = dot(d, d) || 1; const t = Math.max(0, Math.min(1, dot(sub(p, a), d) / L2)); const q = add(a, mul(d, t)); return [dist(p, q), q, t]; }
+function lineX(a1, u1, a2, u2) { const c = cross(u1, u2); if (Math.abs(c) < 1e-6) return null; const t = cross(sub(a2, a1), u2) / c; return add(a1, mul(u1, t)); }
+const fmtM = (px) => (px * SCALE).toFixed(2) + " m";
+
+// ---------- starting plans (underlay px) ----------
+const RECT = (x1, y1, x2, y2) => [[[x1, y1], [x2, y1]], [[x2, y1], [x2, y2]], [[x2, y2], [x1, y2]], [[x1, y2], [x1, y1]]];
+const START = {
+  empty: [],
+  exterior: [...RECT(133, 153, 788, 557), ...RECT(145, 165, 778, 545)],
+  sample: [...RECT(133, 153, 788, 557), ...RECT(145, 165, 778, 545),
+    [[533, 165], [533, 360]], [[533, 360], [778, 360]], [[543, 165], [543, 352]], [[543, 352], [660, 352]], [[660, 165], [660, 352]], [[668, 165], [668, 352]], [[668, 352], [778, 352]],
+    [[378, 405], [778, 405]], [[386, 413], [778, 413]], [[378, 405], [378, 545]], [[386, 413], [386, 545]], [[546, 413], [546, 545]],
+    [[145, 400], [285, 400]], [[145, 408], [285, 408]], [[293, 310], [293, 545]], [[285, 310], [285, 545]]],
+};
+
+// ---------- state ----------
+const S = {
+  variant: "a", tool: "face",
+  faces: [], seq: 0, history: [], future: [],
+  start: "exterior",
+  sel: null,          // {t:"face"|"wall", id}
+  hover: null,        // face id under cursor (select tool)
+  cursor: null, snap: null,
+  draft: null,        // A: {pts}, C: {phase:"face"|"partner", a, b, side, chain}
+  drag: null,         // rect / vertex / manual segment / pan
+  proposal: null,     // B: proposed edge segment
+  typed: "",
+  labels: true, alt: false, space: false,
+  vb: { x: 0, y: 0, w: IW, h: IH },
+  preset: 20,
+};
+const newId = () => "wf-" + ++S.seq;
+function load(name) { S.start = name; S.seq = 0; S.faces = START[name].map(([a, b]) => ({ id: newId(), a: [...a], b: [...b] })); S.history = []; S.future = []; S.sel = null; S.draft = null; }
+const snapshot = () => JSON.stringify({ faces: S.faces, seq: S.seq });
+function commit(mutator) { S.history.push(snapshot()); if (S.history.length > 200) S.history.shift(); S.future = []; mutator(); }
+function restore(json) { const o = JSON.parse(json); S.faces = o.faces; S.seq = Math.max(S.seq, o.seq); if (S.sel && !findSel()) S.sel = null; }
+function undo() { if (!S.history.length) return; S.future.push(snapshot()); restore(S.history.pop()); }
+function redo() { if (!S.future.length) return; S.history.push(snapshot()); restore(S.future.pop()); }
+const faceById = (id) => S.faces.find((f) => f.id === id);
+const findSel = () => (S.sel.t === "face" ? faceById(S.sel.id) : pairing(S.faces).walls.some((w) => w.id === S.sel.id));
+
+// ---------- pairing: parallel faces 5 to 70 cm apart, nearest partner wins along each stretch ----------
+function pairing(faces) {
+  const info = faces.filter((f) => dist(f.a, f.b) > 0.5).map((f, i) => { const u = unit(sub(f.b, f.a)); return { f, i, L: dist(f.a, f.b), u, n: [-u[1], u[0]] }; });
+  const persp = new Map(), stretches = [], covered = new Map();
+  for (const F of info) {
+    const cands = [];
+    for (const G of info) {
+      if (G === F || Math.abs(cross(F.u, G.u)) > 0.035) continue;
+      const s = dot(sub(mul(add(G.f.a, G.f.b), 0.5), F.f.a), F.n), d = Math.abs(s);
+      if (d < DMIN || d > DMAX) continue;
+      const t1 = dot(sub(G.f.a, F.f.a), F.u), t2 = dot(sub(G.f.b, F.f.a), F.u);
+      const lo = Math.max(0, Math.min(t1, t2)), hi = Math.min(F.L, Math.max(t1, t2));
+      if (hi - lo > 1) cands.push({ G, s, d, lo, hi });
+    }
+    const cuts = [...new Set([0, F.L, ...cands.flatMap((c) => [c.lo, c.hi])])].sort((x, y) => x - y);
+    const runs = [];
+    for (let k = 0; k < cuts.length - 1; k++) {
+      const a = cuts[k], b = cuts[k + 1]; if (b - a < 0.01) continue;
+      const m = (a + b) / 2; let best = null;
+      for (const c of cands) if (c.lo <= m && m <= c.hi && (!best || c.d < best.d)) best = c;
+      const last = runs[runs.length - 1];
+      if (last && last.c === best) last.b = b; else runs.push({ a, b, c: best });
+    }
+    for (const r of runs) {
+      if (r.c) {
+        const key = [F.f.id, r.c.G.f.id].sort().join("|");
+        const p1 = add(F.f.a, mul(F.u, r.a)), p2 = add(F.f.a, mul(F.u, r.b));
+        const wall = { key, from: F.f.id, faces: [F.f.id, r.c.G.f.id], poly: [p1, p2, add(p2, mul(F.n, r.c.s)), add(p1, mul(F.n, r.c.s))], t: Math.round(cm(r.c.d)), len: r.b - r.a, mid: add(mul(add(p1, p2), 0.5), mul(F.n, r.c.s / 2)) };
+        if (!persp.has(key)) persp.set(key, []);
+        persp.get(key).push(wall);
+      } else if (r.b - r.a > JUNCTION) {
+        stretches.push({ id: F.f.id, a: add(F.f.a, mul(F.u, r.a)), b: add(F.f.a, mul(F.u, r.b)), len: r.b - r.a });
+      }
+    }
+  }
+  // one Wall per overlapping pair: keep the run as seen from the face with the lower id
+  const walls = [];
+  for (const [key, list] of persp) { const lowId = key.split("|")[0]; const mine = list.filter((w) => w.from === lowId); (mine.length ? mine : list).forEach((w, i) => walls.push({ ...w, id: "wall:" + key + (i ? "#" + i : "") })); }
+  return { walls, stretches };
+}
+let P = { walls: [], stretches: [] };
+function recompute() { P = pairing(S.faces); }
+const warnFaces = () => [...new Set(P.stretches.filter((s) => !faceById(s.id)?.t).map((s) => s.id))];
+
+// ---------- the underlay as data (variant B and C's partner magnet) ----------
+let MASK = null;
+function buildMask(img) {
+  try {
+    const c = document.createElement("canvas"); c.width = IW; c.height = IH;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0, IW, IH);
+    const d = g.getImageData(0, 0, IW, IH).data;
+    const raw = new Uint8Array(IW * IH);
+    for (let i = 0; i < IW * IH; i++) { const r = d[i * 4], gg = d[i * 4 + 1], b = d[i * 4 + 2]; const l = (r + gg + b) / 3; raw[i] = l < 150 && Math.max(r, gg, b) - Math.min(r, gg, b) < 28 ? 1 : 0; }
+    // opening (erode then dilate, radius 2): keeps wall bands, drops text and thin furniture lines
+    const morph = (src, keep) => { const out = new Uint8Array(IW * IH); for (let y = 0; y < IH; y++) for (let x = 0; x < IW; x++) { let all = 1, any = 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; const v = xx < 0 || yy < 0 || xx >= IW || yy >= IH ? 0 : src[yy * IW + xx]; all &= v; any |= v; } out[y * IW + x] = keep === "erode" ? all : any; } return out; };
+    MASK = morph(morph(raw, "erode"), "dilate");
+  } catch (e) { MASK = null; console.warn("Magnet off: open this page over http, not file://", e); }
+}
+const M = (x, y) => (x < 0 || y < 0 || x >= IW || y >= IH ? 0 : MASK[y * IW + x]);
+const GAP = 75; // px of opening (door, window) an edge may run through
+// nearest wall-band edge to p within r px; returns the full edge segment, followed both ways
+function edgeAt(p, r) {
+  if (!MASK) return null;
+  const px = Math.round(p[0]), py = Math.round(p[1]); let best = null;
+  for (let y = py - r; y <= py + r; y++) for (let x = px - r; x <= px + r; x++) {
+    if (M(x - 1, y) !== M(x, y)) { const d = Math.abs(p[0] - x) + Math.abs(p[1] - (y + 0.5)) * 0.2; if (!best || d < best.d) best = { d, o: "v", c: x, along: y, wallLeft: M(x - 1, y) }; }
+    if (M(x, y - 1) !== M(x, y)) { const d = Math.abs(p[1] - y) + Math.abs(p[0] - (x + 0.5)) * 0.2; if (!best || d < best.d) best = { d, o: "h", c: y, along: x, wallLeft: M(x, y - 1) }; }
+  }
+  if (!best || best.d > r) return null;
+  // walk along the edge; stop at a junction (wall on both sides), bridge openings (wall on neither side) up to GAP
+  const side = (k) => best.o === "v" ? [M(best.c - 1, k), M(best.c, k)] : [M(k, best.c - 1), M(k, best.c)];
+  const max = best.o === "v" ? IH : IW;
+  const walk = (dir) => { let k = best.along, last = k, gap = 0; while (k >= 0 && k < max) { const [l, rr] = side(k); if (l !== rr && l === best.wallLeft) { last = k; gap = 0; } else if (l && rr) break; else if (++gap > GAP) break; k += dir; } return last; };
+  const lo = walk(-1), hi = walk(1) + 1;
+  if (hi - lo < 6) return null;
+  return best.o === "v" ? { a: [best.c, lo], b: [best.c, hi], o: "v" } : { a: [lo, best.c], b: [hi, best.c], o: "h" };
+}
+// distance (signed, along n) from a face to the other edge of the wall band it sits on, sampled at 5 points
+function partnerEdge(a, b, n, side) {
+  if (!MASK) return null;
+  const ds = [];
+  for (let i = 1; i <= 5; i++) {
+    const p = add(a, mul(sub(b, a), i / 6)); let inWall = null;
+    for (let s = 1; s <= DMAX + 2; s++) { const q = add(p, mul(n, side * s)); const v = M(Math.floor(q[0]), Math.floor(q[1])); if (inWall === null) inWall = v; else if (v !== inWall) { ds.push(s); break; } }
+  }
+  if (ds.length < 3) return null;
+  ds.sort((x, y) => x - y); const d = ds[Math.floor(ds.length / 2)];
+  return d >= DMIN && d <= DMAX ? d : null;
+}
+
+// ---------- snapping ----------
+let K = 1; // screen px per underlay px
+const R = () => 9 / K;
+function snap(p, from, opts = {}) {
+  if (S.alt) return { p, kind: "Snap off (Alt)" };
+  const r = R(), guides = [];
+  const others = S.faces.filter((f) => !opts.skip?.includes(f.id));
+  const pts = others.flatMap((f) => [f.a, f.b]).concat(opts.extraPts || []);
+  // 1 endpoint
+  let best = null;
+  for (const q of pts) { const d = dist(p, q); if (d < r && (!best || d < best.d)) best = { d, q }; }
+  if (best) return { p: best.q, kind: "Endpoint" };
+  // 2 image edge (B)
+  if (opts.magnet && MASK) {
+    const e = edgeAt(p, Math.ceil(r));
+    if (e) { const [, q] = segDist(p, e.a, e.b); if (from) { const ang = angleSnap(q, from); if (ang && dist(ang.p, q) < r * 0.6) return { p: ang.p, kind: "Image edge, " + ang.label, guides: [[from, ang.p]] }; } return { p: q, kind: "Image edge" }; }
+  }
+  // 3 angle from the previous point, then alignment with endpoints
+  let cand = p, kind = null;
+  const ang = from ? angleSnap(p, from) : null;
+  if (ang && dist(ang.p, p) < r * 1.6) { cand = ang.p; kind = ang.label; guides.push([from, add(from, mul(ang.u, Math.max(dist(from, p), 1) * 3))]); }
+  // collinear with an existing face (extension line)
+  for (const f of others) {
+    const u = unit(sub(f.b, f.a)); const off = cross(u, sub(cand, f.a));
+    if (Math.abs(off) < r && (!from || Math.abs(cross(u, unit(sub(cand, from)))) < 0.05 || !ang)) {
+      const q = add(f.a, mul(u, dot(sub(cand, f.a), u)));
+      const [onD] = segDist(q, f.a, f.b);
+      if (ang && from) { const x = lineX(from, ang.u, f.a, u); if (x && dist(x, p) < r * 2) { cand = x; kind = onD < 0.5 ? "On face, " + ang.label : "In line with face, " + ang.label; guides.push([f.a, x]); break; } }
+      else { cand = q; kind = onD < 0.5 ? "On face" : "In line with face"; if (onD >= 0.5) guides.push([f.a, q]); break; }
+    }
+  }
+  if (!kind || ang) {
+    for (const q of pts) {
+      if (Math.abs(q[0] - cand[0]) < r && (!ang || Math.abs(ang.u[0]) > 0.01)) { const c2 = ang && from ? lineX(from, ang.u, q, [0, 1]) : [q[0], cand[1]]; if (c2 && dist(c2, cand) < r) { cand = c2; kind = (kind ? kind + ", " : "") + "aligned"; guides.push([q, cand]); break; } }
+      if (Math.abs(q[1] - cand[1]) < r && (!ang || Math.abs(ang.u[1]) > 0.01)) { const c2 = ang && from ? lineX(from, ang.u, q, [1, 0]) : [cand[0], q[1]]; if (c2 && dist(c2, cand) < r) { cand = c2; kind = (kind ? kind + ", " : "") + "aligned"; guides.push([q, cand]); break; } }
+    }
+  }
+  if (kind && !kind.startsWith("On face") && others.some((f) => segDist(cand, f.a, f.b)[0] < 0.5)) kind = "On face, " + kind;
+  return { p: cand, kind: kind || "Free", guides };
+}
+function angleSnap(p, from) {
+  const v = sub(p, from); if (len(v) < 1) return null;
+  const a = Math.atan2(v[1], v[0]), step = Math.PI / 4, k = Math.round(a / step), sa = k * step;
+  if (Math.abs(a - sa) > (5 * Math.PI) / 180) return null;
+  const u = [Math.cos(sa), Math.sin(sa)]; const deg = ((((k % 4) + 4) % 4) * 45);
+  return { p: add(from, mul(u, dot(v, u))), u, label: deg === 0 ? "horizontal" : deg === 90 ? "vertical" : "45°" };
+}
+// B: snap a picked edge's ends onto neighbouring faces (endpoint, else the line of a crossing face)
+function autoJoin(seg) {
+  const r = 14, u = unit(sub(seg.b, seg.a));
+  const fix = (p, dir) => {
+    let best = null;
+    for (const f of S.faces) for (const q of [f.a, f.b]) { const d = dist(p, q); if (d < r && (!best || d < best.d)) best = { d, q }; }
+    if (best) return best.q;
+    let hit = null;
+    for (const f of S.faces) { const fu = unit(sub(f.b, f.a)); if (Math.abs(cross(u, fu)) < 0.5) continue; const x = lineX(seg.a, u, f.a, fu); if (x && dist(x, p) < r && segDist(x, f.a, f.b)[0] < r && (!hit || dist(x, p) < dist(hit, p))) hit = x; }
+    return hit || p;
+  };
+  return { a: fix(seg.a, -1), b: fix(seg.b, 1) };
+}
+const duplicate = (a, b) => S.faces.some((f) => (near(f.a, a, 3) && near(f.b, b, 3)) || (near(f.a, b, 3) && near(f.b, a, 3)));
+
+// ---------- draft geometry: what the plan would look like if the gesture ended now ----------
+function draftFaces() {
+  const out = [];
+  const d = S.draft, c = S.snap?.p;
+  if (S.tool === "face" && S.variant === "a" && d) { const pts = c ? [...d.pts, c] : d.pts; for (let i = 0; i < pts.length - 1; i++) out.push({ id: "draft-" + i, a: pts[i], b: pts[i + 1], draft: true }); }
+  if (S.tool === "face" && S.variant === "c" && d) {
+    if (d.phase === "face" && c) out.push({ id: "draft-0", a: d.a, b: c, draft: true });
+    if (d.phase === "partner") { out.push({ id: "draft-0", a: d.a, b: d.b, draft: true }); if (d.partner) out.push({ id: "draft-1", a: d.partner.a, b: d.partner.b, draft: true }); }
+  }
+  if (S.tool === "face" && S.variant === "b" && S.drag?.kind === "manual" && c) out.push({ id: "draft-0", a: S.drag.a, b: c, draft: true });
+  if (S.tool === "face" && S.variant === "b" && !S.drag && S.proposal && !S.proposal.dup) out.push({ id: "draft-0", a: S.proposal.a, b: S.proposal.b, draft: true });
+  if (S.tool === "rect" && S.drag?.kind === "rect" && c) { const [x1, y1] = S.drag.a, [x2, y2] = c; RECT(x1, y1, x2, y2).forEach(([a, b], i) => out.push({ id: "draft-" + i, a, b, draft: true })); }
+  return out;
+}
+
+// ---------- render ----------
+const $ = (s, r = document) => r.querySelector(s);
+const svgLine = (cls, a, b, extra = "") => `<line class="${cls}" x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" ${extra}/>`;
+function label(p, text, cls = "") { const fs = 11 / K, w = (text.length * 6.2 + 8) / K, h = 16 / K; return `<rect class="lbl-bg" x="${p[0] - w / 2}" y="${p[1] - h / 2}" width="${w}" height="${h}" rx="${3 / K}"/><text class="lbl ${cls}" x="${p[0]}" y="${p[1]}" style="font-size:${fs}px">${text}</text>`; }
+
+function planInner() {
+  const drafts = draftFaces();
+  const all = S.faces.concat(drafts);
+  const PP = drafts.length ? pairing(all) : P;
+  let g = "";
+  // Wall bands
+  for (const w of PP.walls) { const isD = w.faces.some((id) => id.startsWith("draft")); g += `<polygon class="band${isD ? " band--draft" : ""}${S.sel?.t === "wall" && S.sel.id === w.id ? " is-sel" : ""}" points="${w.poly.map((q) => q.join(",")).join(" ")}"/>`; }
+  if (S.tool === "rect" && S.drag?.kind === "rect" && S.snap) { const [x1, y1] = S.drag.a, [x2, y2] = S.snap.p; g += `<rect class="rectpre" x="${Math.min(x1, x2)}" y="${Math.min(y1, y2)}" width="${Math.abs(x2 - x1)}" height="${Math.abs(y2 - y1)}"/>`; }
+  // faces
+  for (const f of S.faces) { const sel = S.sel?.t === "face" && S.sel.id === f.id || S.sel?.t === "wall" && S.sel.id.includes(f.id + "|") || S.sel?.t === "wall" && S.sel.id.includes("|" + f.id); g += svgLine(`face${sel ? " is-sel" : ""}${S.hover === f.id && !sel ? " is-hover" : ""}`, f.a, f.b); }
+  for (const f of drafts) g += svgLine(S.variant === "b" && !S.drag && S.tool === "face" ? "face--prop" : f.id === "draft-1" && S.variant === "c" ? "face--ghost" : "face--draft", f.a, f.b);
+  // unpaired stretches
+  for (const s of PP.stretches) {
+    const f = faceById(s.id); const typed = f?.t;
+    g += svgLine(typed ? "stretch--typed" : "stretch", s.a, s.b);
+    const m = mul(add(s.a, s.b), 0.5);
+    if (!s.id.startsWith("draft") && !typed) { const r = 7 / K; g += `<circle class="badge" cx="${m[0]}" cy="${m[1]}" r="${r}"/><text class="badge-t" x="${m[0]}" y="${m[1] + 3.4 / K}" style="font-size:${10 / K}px">!</text>`; }
+    else if (typed) g += label(m, `${typed} cm typed`);
+  }
+  // thickness labels
+  for (const w of PP.walls) {
+    const isD = w.faces.some((id) => id.startsWith("draft"));
+    if ((S.labels && w.len * K > 46) || isD || (S.sel?.t === "wall" && S.sel.id === w.id)) g += label(w.mid, `${w.t} cm`, isD ? "lbl--draft" : "");
+  }
+  for (const s of PP.stretches) if (s.id.startsWith("draft")) { const n = unit([-(s.b[1] - s.a[1]), s.b[0] - s.a[0]]); g += label(add(mul(add(s.a, s.b), 0.5), mul(n, 16 / K)), "unpaired", "lbl--warn"); }
+  // vertices
+  if (S.tool === "select") { const shown = new Set(); for (const f of S.faces) for (const q of [f.a, f.b]) { const k = q.join(","); if (shown.has(k)) continue; shown.add(k); const sel = S.sel?.t === "face" && (faceById(S.sel.id)?.a === q || faceById(S.sel.id)?.b === q); const s = (sel ? 7 : 5) / K; g += `<rect class="vtx${sel ? " is-sel" : ""}" x="${q[0] - s / 2}" y="${q[1] - s / 2}" width="${s}" height="${s}"/>`; } }
+  // segment length while drawing
+  const live = drafts.filter((f) => f.id === "draft-" + (drafts.length - 1) || S.tool === "rect");
+  if (S.tool === "rect" && drafts.length) { g += label(add(mul(add(drafts[0].a, drafts[0].b), 0.5), [0, -14 / K]), fmtM(dist(drafts[0].a, drafts[0].b)), "lbl--draft"); const m1 = mul(add(drafts[1].a, drafts[1].b), 0.5), toC = Math.sign(drafts[3].a[0] - m1[0]) || -1; g += label(add(m1, [toC * 34 / K, 0]), fmtM(dist(drafts[1].a, drafts[1].b)), "lbl--draft"); }
+  else if (live.length && S.tool === "face" && !(S.variant === "c" && S.draft?.phase === "partner")) { const f = drafts[S.variant === "a" ? drafts.length - 1 : 0]; const n = unit([-(f.b[1] - f.a[1]), f.b[0] - f.a[0]]); g += label(add(mul(add(f.a, f.b), 0.5), mul(n, -16 / K)), (S.typed ? S.typed + " m" : fmtM(dist(f.a, f.b))), "lbl--draft"); }
+  if (S.variant === "c" && S.draft?.phase === "partner") { const d = S.draft; const m = add(mul(add(d.a, d.b), 0.5), mul(d.n, d.side * (d.partner ? d.off / 2 : 0))); g += label(add(m, mul(d.n, d.side * -18 / K)), d.partner ? `${Math.round(cm(d.off))} cm, ${d.snapKind}` : "no partner, press Enter for a single face", d.partner ? "lbl--draft" : "lbl--warn"); }
+  // guides and snap marker
+  if (S.snap && (S.tool === "face" || S.tool === "rect" || S.drag?.kind === "vertex")) {
+    for (const [a, b] of S.snap.guides || []) g += svgLine("guide", a, b);
+    if (S.snap.kind && S.snap.kind !== "Free") { const p = S.snap.p, s = 10 / K; g += S.snap.kind === "Endpoint" ? `<rect class="snapmark" x="${p[0] - s / 2}" y="${p[1] - s / 2}" width="${s}" height="${s}"/>` : `<circle class="snapmark" cx="${p[0]}" cy="${p[1]}" r="${s / 2}"/>`; }
+  }
+  if (S.proposal?.dup && S.tool === "face" && S.variant === "b") g += label(mul(add(S.proposal.a, S.proposal.b), 0.5), "already traced");
+  return g;
+}
+function renderPlan() {
+  const svg = $(".plan"); if (!svg) return;
+  K = svg.getScreenCTM()?.a || 1;
+  $("#live").innerHTML = planInner();
+  $(".status").innerHTML = statusInner();
+}
+
+const TOOLS = [
+  { id: "select", key: "V", name: "Select", icon: '<path d="M5 3l10 7-5 1-2 5z"/>' },
+  { id: "pan", key: "H", name: "Pan", icon: '<path d="M10 3v14M3 10h14M8 5l2-2 2 2M8 15l2 2 2-2M5 8l-2 2 2 2M15 8l2 2-2 2"/>' },
+  { id: "calibrate", key: "K", name: "Calibrate", icon: '<path d="M3 13l10-10 4 4-10 10zM6 10l1.5 1.5M8.5 7.5l2 2M11 5l1.5 1.5"/>', off: true },
+  { id: "face", key: "W", name: "Wall face", icon: '<path d="M5 15L15 5"/><circle cx="5" cy="15" r="1.6"/><circle cx="15" cy="5" r="1.6"/>' },
+  { id: "rect", key: "R", name: "Rectangle room", icon: '<rect x="4" y="5" width="12" height="10"/>' },
+  { id: "divider", key: "D", name: "Room divider", icon: '<path d="M3 10h2.5M8.5 10h3M14.5 10H17"/>', off: true },
+  { id: "room", key: "M", name: "Room", icon: '<path d="M4 5l11-1 1 11-10 1z"/><path d="M8 9h4M8 12h3"/>', off: true },
+  { id: "opening", key: "O", name: "Opening", icon: '<path d="M4 16h12M5 16V5a11 11 0 0 1 11 11"/>', off: true },
+  { id: "device", key: "E", name: "Device", icon: '<circle cx="10" cy="10" r="6"/><path d="M8 9v2M12 9v2"/>', off: true },
+  { id: "attic", key: "A", name: "Attic area", icon: '<path d="M3 15L10 5l7 10zM7 15l3-4.5 3 4.5"/>', off: true },
+];
+const VARIANTS = { a: "Click polyline", b: "Magnetic edges", c: "Wall pairs" };
+
+function hint() {
+  if (S.space || S.tool === "pan") return "Drag to pan. Scroll to zoom.";
+  if (S.tool === "select") return S.sel ? "Drag a corner to move it, joined faces follow. Del removes the face. Esc clears." : "Click a face or a Wall band. Drag a corner square to move it.";
+  if (S.tool === "rect") return S.drag ? "Release to add four inner faces. Corners snap to faces and endpoints." : "Drag from one inner corner of a room to the opposite one.";
+  const d = S.draft;
+  if (S.variant === "a") return !d ? "Click to start a face on a wall edge. Alt turns snapping off." : "Click to add a corner, each straight run is one face. Type a length in metres. Enter, double-click or ending on a face finishes. Backspace undoes a corner.";
+  if (S.variant === "b") return !MASK ? "Magnet off: serve this page over http so it can read the image." : S.drag ? "Release to place this face." : S.proposal ? (S.proposal.dup ? "This edge is already traced." : "Click to trace the highlighted edge, it runs through doors and windows and stops at walls. Drag to draw by hand.") : "Hover a wall edge in the image to pick it up. Drag to draw by hand.";
+  if (!d) return "Click to start a face on one side of a wall.";
+  if (d.phase === "face") return "Click to end this face. Then set where its partner face is.";
+  return "Move to the wall's other side and click. Snaps to the image edge or a preset. Type a thickness in cm. Enter keeps a single face. Esc stops.";
+}
+function statusInner() {
+  const w = warnFaces().length;
+  return `<span class="hint">${hint()}</span>
+    ${S.typed ? `<span class="typed num">${S.variant === "c" ? S.typed + " cm" : S.typed + " m"}</span>` : ""}
+    <span class="snap">${S.snap && (S.tool === "face" || S.tool === "rect") ? S.snap.kind : ""}</span>
+    <span class="num">1 m = ${(1 / SCALE).toFixed(1)} px</span>
+    <button type="button" data-act="nextwarn" class="${w ? "" : "none"}">${w ? (w === 1 ? "1 warning" : w + " warnings") : "No warnings"}</button>`;
+}
+function toolKeys() {
+  if (S.tool === "rect") return [["Drag", "corner to corner"], ["Alt", "snapping off"], ["Esc", "cancel"]];
+  if (S.tool === "select") return [["Click", "face or Wall"], ["Drag", "a corner square"], ["Del", "remove face"], ["⌘Z", "undo"]];
+  if (S.variant === "a") return [["Click", "add a corner"], ["2 . 4 Enter", "set the length"], ["Enter", "finish"], ["Backspace", "undo a corner"], ["Alt", "snapping off"]];
+  if (S.variant === "b") return [["Hover", "pick up an image edge"], ["Click", "trace that edge"], ["Drag", "draw by hand"], ["Alt", "magnet off"]];
+  return [["Click, click", "the first face"], ["Click", "its partner"], ["Preset", "use that thickness"], ["2 5 Enter", "a typed thickness"], ["Enter", "single face, no partner"], ["Esc", "stop the chain"]];
+}
+function selPanel() {
+  const s = S.sel;
+  if (!s) return `<div class="panel-head"><h2>${TOOLS.find((t) => t.id === S.tool).name}</h2><span class="u">${S.tool === "face" ? VARIANTS[S.variant] : "tool"}</span></div><ul class="keys">${toolKeys().map(([k, v]) => `<li><span><kbd>${k}</kbd></span><span>${v}</span></li>`).join("")}</ul>`;
+  if (s.t === "face") {
+    const f = faceById(s.id);
+    const walls = P.walls.filter((w) => w.faces.includes(f.id));
+    const st = P.stretches.filter((x) => x.id === f.id);
+    const stLen = st.reduce((a, x) => a + x.len, 0);
+    return `<div class="panel-head"><h2>Wall face</h2><span class="u">${f.id}</span></div>
+      <div class="stack">
+        <div class="field"><span class="k">Length</span><span class="v num">${fmtM(dist(f.a, f.b))}</span></div>
+        ${walls.map((w) => `<div class="field"><span class="k">Wall with ${w.faces.find((x) => x !== f.id)}</span><span class="v"><span class="num">${w.t} cm</span> <span class="u">measured over ${fmtM(w.len)}</span></span></div>`).join("") || `<div class="field"><span class="k">Walls</span><span class="v">none</span></div>`}
+      </div>
+      ${st.length ? `<div class="warn-box"><strong>${f.t ? "Typed thickness" : "No partner face"} for ${fmtM(stLen)}</strong><p>${f.t ? `This stretch uses ${f.t} cm until a partner face is traced.` : `No parallel face lies 5 to 70 cm away along this stretch, so it uses the project default of ${DEFAULT_T} cm.`}</p>
+        <div class="row-actions"><button class="btn btn--line" type="button" data-act="traceother">Trace the other face</button><label class="visually-hidden" for="tt">Thickness in cm</label><input id="tt" class="num" inputmode="decimal" placeholder="cm" value="${f.t || ""}"><button class="link-btn" type="button" data-act="typet">Use thickness</button></div></div>` : ""}`;
+  }
+  const w = P.walls.find((x) => x.id === s.id);
+  return `<div class="panel-head"><h2>Wall</h2><span class="u">${w.faces.join(" and ")}</span></div>
+    <div class="stack">
+      <div class="field"><span class="k">Thickness</span><span class="v"><span class="num">${w.t} cm</span> <span class="u">measured</span></span></div>
+      <div class="field"><span class="k">Length</span><span class="v num">${fmtM(w.len)}</span></div>
+      <div class="field"><span class="k">Height</span><span class="v"><span class="num">2.70 m</span> <span class="u">from level</span></span></div>
+      <div class="field"><label for="wm">Material</label><select id="wm"><option>Masonry</option><option>Timber frame</option><option>Plasterboard</option></select></div>
+    </div>`;
+}
+function pairingPanel() {
+  const w = warnFaces().length;
+  return `<div class="panel-head"><h2>Wall pairing</h2><span class="u">Ground floor</span></div>
+    <p class="muted">Parallel faces 5 to 70 cm apart pair into a Wall. Shorter gaps count as corners.</p>
+    <div class="stack">
+      <div class="field"><span class="k">Wall faces</span><span class="v num">${S.faces.length}</span></div>
+      <div class="field"><span class="k">Walls</span><span class="v num">${P.walls.length}</span></div>
+      <div class="field"><span class="k">Unpaired faces</span><span class="v num${w ? "" : " ok"}">${w}</span></div>
+      <div class="field"><label for="lb">Thickness labels</label><input id="lb" type="checkbox" data-act="labels"${S.labels ? " checked" : ""}></div>
+      <div class="field"><label for="op">Underlay</label><input id="op" type="range" min="0" max="100" value="${Math.round(getUnderlay() * 100)}" data-underlay></div>
+    </div>`;
+}
+function protoPanel() {
+  const w = new Set(warnFaces());
+  return `<div class="panel-head"><h2>Prototype</h2><span class="u">not part of the design</span></div>
+    <div class="field"><label for="st">Start from</label><select id="st" data-act="start">${[["empty", "Empty plan"], ["exterior", "Exterior traced"], ["sample", "Sample traced"]].map(([k, v]) => `<option value="${k}"${S.start === k ? " selected" : ""}>${v}</option>`).join("")}</select></div>
+    <div class="row-actions"><button class="btn btn--line" type="button" data-act="reset">Reset plan</button><button class="link-btn" type="button" data-act="undo"${S.history.length ? "" : " disabled"}>Undo</button><button class="link-btn" type="button" data-act="redo"${S.future.length ? "" : " disabled"}>Redo</button><span class="u">${S.history.length} steps</span></div>
+    <details${S.listOpen ? " open" : ""} data-act="list"><summary class="muted">Plan state, ${S.faces.length} faces</summary><ul class="facelist" aria-label="Wall faces">${S.faces.map((f) => `<li><button type="button" data-sel="face:${f.id}" aria-current="${S.sel?.id === f.id}"><span>${f.id}</span><span class="num">${fmtM(dist(f.a, f.b))}</span><span class="${w.has(f.id) ? "w" : ""}">${w.has(f.id) ? "unpaired" : P.walls.filter((x) => x.faces.includes(f.id)).map((x) => x.t + " cm").join(", ") || (f.t ? f.t + " cm typed" : "corner only")}</span></button></li>`).join("")}</ul></details>`;
+}
+function render() {
+  recompute();
+  const groups = [["select", "pan"], ["calibrate"], ["face", "rect", "divider", "room"], ["opening", "device", "attic"]];
+  const rail = groups.map((gr) => gr.map((id) => { const t = TOOLS.find((x) => x.id === id); return `<button class="tool" type="button" data-tool="${t.id}" aria-pressed="${S.tool === t.id}" title="${t.name} (${t.key})${t.off ? ", not in this prototype" : ""}"${t.off ? " disabled" : ""}><svg viewBox="0 0 20 20" aria-hidden="true">${t.icon}</svg><span>${t.name}</span></button>`; }).join("")).join("<hr>");
+  const vb = S.vb;
+  $("#app").innerHTML = `<div class="app">
+    <header class="bar"><span class="wordmark">Wirepath</span><span class="project">Sample house <span class="tag">Example data</span></span><div class="bar-end"><span class="muted">Working state</span><button class="btn btn--line" type="button" disabled>Snapshots</button></div></header>
+    <nav class="rail" aria-label="Tools">${rail}</nav>
+    <main class="stage">
+      <svg class="plan t-${S.tool}" viewBox="${vb.x} ${vb.y} ${vb.w} ${vb.h}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Ground floor plan being traced"><image class="underlay" href="${IMG}" x="0" y="0" width="${IW}" height="${IH}"/><g id="live"></g></svg>
+      <div class="float levels" role="group" aria-label="Level"><button type="button" aria-pressed="true">Ground floor</button><button type="button" aria-pressed="false" disabled>Attic</button></div>
+      ${S.variant === "c" && S.tool === "face" ? `<div class="float presets" role="group" aria-label="Thickness presets"><span>Partner at</span>${PRESETS.map((p, i) => `<button type="button" data-preset="${p}" aria-pressed="${S.preset === p}">${p}</button>`).join("")}<span>cm</span></div>` : ""}
+      <div class="float zoombox"><button type="button" data-zoom="0.8" aria-label="Zoom out">−</button><span class="num">${Math.round((IW / vb.w) * 100)}%</span><button type="button" data-zoom="1.25" aria-label="Zoom in">+</button></div>
+    </main>
+    <aside class="insp" aria-label="Inspector"><section class="panel">${selPanel()}</section><section class="panel">${pairingPanel()}</section><section class="panel">${protoPanel()}</section></aside>
+    <footer class="status"></footer>
+  </div>
+  <div class="switcher" role="group" aria-label="Prototype variant"><button type="button" data-cycle="-1" aria-label="Previous variant">‹</button><span>${S.variant.toUpperCase()} (${VARIANTS[S.variant]})</span><button type="button" data-cycle="1" aria-label="Next variant">›</button></div>`;
+  renderPlan();
+}
+function getUnderlay() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--underlay")) || 0.5; }
+
+// ---------- gestures ----------
+function toPlan(e) { const svg = $(".plan"); const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const q = pt.matrixTransform(svg.getScreenCTM().inverse()); return [q.x, q.y]; }
+function hitFace(p) { let best = null; for (const f of S.faces) { const [d] = segDist(p, f.a, f.b); if (d < R() && (!best || d < best.d)) best = { d, f }; } return best?.f; }
+function hitWall(p) { for (const w of P.walls) { const [a, b, c, d] = w.poly; const inside = (q) => { let s = 0; for (const [u, v] of [[a, b], [b, c], [c, d], [d, a]]) s += Math.sign(cross(sub(v, u), sub(q, u))); return Math.abs(s) === 4; }; if (inside(p)) return w; } return null; }
+function addFaces(segs) { const ok = segs.filter(([a, b]) => dist(a, b) > 2); if (!ok.length) return []; let ids = []; commit(() => { for (const [a, b] of ok) { const id = newId(); ids.push(id); S.faces.push({ id, a: [...a], b: [...b] }); } }); return ids; }
+
+function finishA() { const d = S.draft; if (d && d.pts.length > 1) { const segs = []; for (let i = 0; i < d.pts.length - 1; i++) segs.push([d.pts[i], d.pts[i + 1]]); addFaces(segs); } S.draft = null; S.typed = ""; render(); }
+function typedPoint() { // A: place the next corner at the typed length along the snapped direction
+  const d = S.draft, last = d.pts[d.pts.length - 1], m = parseFloat(S.typed.replace(",", ".")); if (!(m > 0) || !S.snap) return null;
+  const u = unit(sub(S.snap.p, last)); return add(last, mul(u, m / SCALE));
+}
+function updatePartner() { // C: where the partner face sits for the current cursor
+  const d = S.draft, c = S.cursor; if (!c) return;
+  const s = dot(sub(c, d.a), d.n); d.side = Math.sign(s) || d.side || 1;
+  let off = Math.abs(s), kind = "free";
+  if (S.typed) { off = parseFloat(S.typed.replace(",", ".")) * PXCM; kind = "typed"; }
+  else if (!S.alt) {
+    const img = partnerEdge(d.a, d.b, d.n, d.side);
+    const pre = PRESETS.map((p) => p * PXCM).reduce((x, y) => (Math.abs(y - off) < Math.abs(x - off) ? y : x));
+    if (img && Math.abs(img - off) < 10 / K) { off = img; kind = "image edge"; }
+    else if (Math.abs(pre - off) < 6 / K) { off = pre; kind = "preset"; }
+  }
+  if (off < DMIN || off > DMAX) { d.partner = null; return; }
+  d.off = off; d.snapKind = kind;
+  d.partner = { a: add(d.a, mul(d.n, d.side * off)), b: add(d.b, mul(d.n, d.side * off)) };
+}
+function commitPair(withPartner) {
+  const d = S.draft; const segs = [[d.a, d.b]];
+  let pa = withPartner && d.partner ? { ...d.partner } : null;
+  // chain: trim the previous partner and this one to meet at the corner
+  const prev = d.chain && faceById(d.chain.partnerId);
+  if (pa && prev) { const x = lineX(prev.a, unit(sub(prev.b, prev.a)), pa.a, unit(sub(pa.b, pa.a))); if (x) { pa.a = x; } }
+  commit(() => {
+    const id = newId(); S.faces.push({ id, a: [...d.a], b: [...d.b] });
+    let pid = null;
+    if (pa) { if (prev) { const x = pa.a; prev.b = [...x]; } pid = newId(); S.faces.push({ id: pid, a: [...pa.a], b: [...pa.b] }); }
+    S.draft = { phase: "face", a: [...d.b], chain: pid ? { partnerId: pid, side: d.side } : null, side: d.side };
+  });
+  S.typed = ""; S.preset = PRESETS.includes(Math.round(cm(d.off || 0))) ? Math.round(cm(d.off)) : S.preset;
+  render();
+}
+
+document.addEventListener("pointerdown", (e) => {
+  const svg = e.target.closest(".plan"); if (!svg || e.button > 1) return;
+  const p = toPlan(e);
+  if (S.space || S.tool === "pan" || e.button === 1) { S.drag = { kind: "pan", sx: e.clientX, sy: e.clientY, vb: { ...S.vb } }; svg.setPointerCapture(e.pointerId); return; }
+  if (S.tool === "select") {
+    // corner drag
+    const r = R(); let corner = null;
+    for (const f of S.faces) for (const q of [f.a, f.b]) if (dist(p, q) < r) corner = q;
+    if (corner) {
+      const hold = corner.slice(); const moving = S.faces.flatMap((f) => [["a", f], ["b", f]].filter(([k, ff]) => near(ff[k], hold)));
+      S.history.push(snapshot()); S.future = [];
+      S.drag = { kind: "vertex", moving, skip: moving.map(([, f]) => f.id) }; svg.setPointerCapture(e.pointerId);
+      const f0 = moving[0][1]; S.sel = { t: "face", id: f0.id }; render(); return;
+    }
+    const f = hitFace(p); const w = f ? null : hitWall(p);
+    S.sel = f ? { t: "face", id: f.id } : w ? { t: "wall", id: w.id } : null; render(); return;
+  }
+  if (S.tool === "rect") { const s = snap(p, null, {}); S.drag = { kind: "rect", a: s.p }; S.snap = s; svg.setPointerCapture(e.pointerId); renderPlan(); return; }
+  if (S.tool !== "face") return;
+  if (S.variant === "b") { S.drag = { kind: "pending", a: snap(p, null, { magnet: !S.alt }).p, sx: e.clientX, sy: e.clientY }; svg.setPointerCapture(e.pointerId); return; }
+  if (S.variant === "a") {
+    const d = S.draft;
+    let q = S.typed && d ? typedPoint() : null;
+    const s = q ? { p: q, kind: "Typed" } : snap(p, d?.pts[d.pts.length - 1], {});
+    q = s.p; S.typed = "";
+    if (!d) { S.draft = { pts: [q] }; S.snap = s; renderPlan(); return; }
+    const last = d.pts[d.pts.length - 1]; if (near(q, last, 1)) return;
+    d.pts.push(q);
+    const endsOnFace = (s.kind.startsWith("Endpoint") || s.kind.startsWith("On face")) && d.pts.length > 1;
+    if (endsOnFace || (d.pts.length > 2 && near(q, d.pts[0], 1))) return finishA();
+    renderPlan(); return;
+  }
+  // C
+  const d = S.draft;
+  if (!d) { const s = snap(p, null, {}); S.draft = { phase: "face", a: s.p, side: 1 }; renderPlan(); return; }
+  if (d.phase === "face") { const s = snap(p, d.a, {}); if (dist(s.p, d.a) < 3) return; const u = unit(sub(s.p, d.a)); S.draft = { ...d, phase: "partner", b: s.p, n: [-u[1], u[0]] }; S.snap = null; updatePartner(); render(); return; }
+  if (d.phase === "partner") { if (d.partner) commitPair(true); return; }
+});
+document.addEventListener("pointermove", (e) => {
+  const svg = $(".plan"); if (!svg) return;
+  const inPlan = e.target.closest?.(".plan") || S.drag;
+  if (!inPlan) return;
+  const p = toPlan(e); S.cursor = p;
+  const D = S.drag;
+  if (D?.kind === "pan") { const k = svg.getScreenCTM().a; S.vb.x = D.vb.x - (e.clientX - D.sx) / k; S.vb.y = D.vb.y - (e.clientY - D.sy) / k; svg.setAttribute("viewBox", `${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}`); return; }
+  if (D?.kind === "vertex") { const s = snap(p, null, { skip: D.skip }); S.snap = s; for (const [k, f] of D.moving) f[k] = [...s.p]; recompute(); renderPlan(); return; }
+  if (D?.kind === "rect") { S.snap = snap(p, null, { extraPts: [] }); const s = S.snap; const a = D.a; if (!s.kind.startsWith("Endpoint") && Math.abs(s.p[0] - a[0]) < R()) s.p = [a[0], s.p[1]]; renderPlan(); return; }
+  if (D?.kind === "pending" && Math.hypot(e.clientX - D.sx, e.clientY - D.sy) > 4) { S.drag = { kind: "manual", a: D.a }; S.proposal = null; }
+  if (S.drag?.kind === "manual") { S.snap = snap(p, S.drag.a, { magnet: !S.alt }); renderPlan(); return; }
+  if (S.tool === "select") { const f = hitFace(p); if ((f?.id || null) !== S.hover) { S.hover = f?.id || null; renderPlan(); } return; }
+  if (S.tool === "rect") { S.snap = snap(p, null, {}); renderPlan(); return; }
+  if (S.tool !== "face") return;
+  if (S.variant === "a") { const d = S.draft; S.snap = snap(p, d?.pts[d.pts.length - 1], {}); if (S.typed && d) { const q = typedPoint(); if (q) S.snap = { ...S.snap, p: q, kind: "Typed length" }; } renderPlan(); return; }
+  if (S.variant === "b") {
+    S.snap = null;
+    if (S.alt || !MASK) { S.proposal = null; renderPlan(); return; }
+    const e2 = edgeAt(p, Math.ceil(R()));
+    if (e2) { const j = autoJoin(e2); S.proposal = { ...j, dup: duplicate(j.a, j.b) }; S.snap = { p, kind: (e2.o === "v" ? "Vertical" : "Horizontal") + " image edge, " + fmtM(dist(j.a, j.b)) }; }
+    else S.proposal = null;
+    renderPlan(); return;
+  }
+  const d = S.draft;
+  if (!d || d.phase === "face") { S.snap = snap(p, d?.a, {}); renderPlan(); return; }
+  updatePartner(); S.snap = null; renderPlan();
+});
+document.addEventListener("pointerup", (e) => {
+  const D = S.drag; if (!D) return;
+  S.drag = null;
+  if (D.kind === "vertex") { const s = S.snap; S.snap = null; if (s) for (const [k, f] of D.moving) f[k] = [...s.p]; render(); return; }
+  if (D.kind === "rect") { const a = D.a, b = S.snap?.p; S.snap = null; if (b && Math.abs(b[0] - a[0]) > 8 && Math.abs(b[1] - a[1]) > 8) addFaces(RECT(a[0], a[1], b[0], b[1])); render(); return; }
+  if (D.kind === "manual") { const b = S.snap?.p; if (b) addFaces([[D.a, b]]); S.snap = null; render(); return; }
+  if (D.kind === "pending") { if (S.proposal && !S.proposal.dup) { addFaces([[S.proposal.a, S.proposal.b]]); S.proposal = null; render(); } return; }
+  if (D.kind === "pan") render();
+});
+document.addEventListener("dblclick", (e) => { if (e.target.closest(".plan") && S.tool === "face" && S.variant === "a" && S.draft) { S.draft.pts = S.draft.pts.filter((q, i, arr) => i === 0 || !near(q, arr[i - 1], 1)); finishA(); } });
+document.addEventListener("wheel", (e) => { const svg = e.target.closest?.(".plan"); if (!svg) return; e.preventDefault(); zoomAt(toPlan(e), e.deltaY < 0 ? 1.15 : 1 / 1.15); }, { passive: false });
+function zoomAt(p, f) { const vb = S.vb; const w = Math.min(IW * 1.2, Math.max(IW / 8, vb.w / f)), k = w / vb.w; S.vb = { x: p[0] - (p[0] - vb.x) * k, y: p[1] - (p[1] - vb.y) * k, w, h: vb.h * k }; render(); }
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-tool],[data-act],[data-cycle],[data-zoom],[data-sel],[data-preset]"); if (!t || t.matches("select, input")) return;
+  if (t.dataset.cycle) return cycle(+t.dataset.cycle);
+  if (t.dataset.tool) setTool(t.dataset.tool);
+  else if (t.dataset.zoom) zoomAt([S.vb.x + S.vb.w / 2, S.vb.y + S.vb.h / 2], +t.dataset.zoom);
+  else if (t.dataset.sel) { const [ty, id] = t.dataset.sel.split(":"); S.sel = { t: ty, id }; render(); }
+  else if (t.dataset.preset) { S.preset = +t.dataset.preset; if (S.draft?.phase === "partner") { S.typed = String(S.preset); updatePartner(); } render(); }
+  else if (t.dataset.act === "reset") { load(S.start); render(); }
+  else if (t.dataset.act === "undo") { undo(); render(); }
+  else if (t.dataset.act === "redo") { redo(); render(); }
+  else if (t.dataset.act === "nextwarn") { const w = warnFaces(); if (!w.length) return; const i = (w.indexOf(S.sel?.id) + 1) % w.length; S.tool = "select"; S.sel = { t: "face", id: w[i] }; render(); }
+  else if (t.dataset.act === "traceother") { setTool("face"); }
+  else if (t.dataset.act === "typet") { const v = parseFloat($("#tt").value.replace(",", ".")); const f = faceById(S.sel.id); if (f) { commit(() => { f.t = v > 0 ? Math.round(v) : undefined; }); render(); } }
+});
+document.addEventListener("change", (e) => {
+  if (e.target.matches('[data-act="start"]')) { load(e.target.value); render(); }
+  if (e.target.matches('[data-act="labels"]')) { S.labels = e.target.checked; renderPlan(); }
+});
+document.addEventListener("toggle", (e) => { if (e.target.matches?.('[data-act="list"]')) S.listOpen = e.target.open; }, true);
+document.addEventListener("input", (e) => { if (e.target.matches("[data-underlay]")) document.documentElement.style.setProperty("--underlay", e.target.value / 100); });
+function setTool(id) { S.tool = id; S.draft = null; S.drag = null; S.typed = ""; S.proposal = null; S.snap = null; if (id !== "select") S.sel = null; render(); }
+function setVariant(v) { S.variant = v; S.draft = null; S.typed = ""; S.proposal = null; history.replaceState(null, "", "#" + v); render(); }
+function cycle(d) { const ks = Object.keys(VARIANTS); setVariant(ks[(ks.indexOf(S.variant) + d + ks.length) % ks.length]); }
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Alt") { S.alt = true; refreshLive(); }
+  if (e.target.closest("input, textarea, select, [contenteditable]")) { if (e.key === "Enter" && e.target.id === "tt") $('[data-act="typet"]').click(); return; }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return render(); }
+  if (e.metaKey || e.ctrlKey) return;
+  if (e.shiftKey && e.key === "ArrowLeft") return cycle(-1);
+  if (e.shiftKey && e.key === "ArrowRight") return cycle(1);
+  if (e.key === " ") { e.preventDefault(); S.space = true; return; }
+  const d = S.draft;
+  if (S.tool === "face" && d) {
+    if (/^[0-9.,]$/.test(e.key) && (S.variant === "a" || d.phase === "partner")) { S.typed += e.key; if (S.variant === "c") updatePartner(); return refreshLive(); }
+    if (e.key === "Backspace") { e.preventDefault(); if (S.typed) S.typed = S.typed.slice(0, -1); else if (S.variant === "a") { d.pts.pop(); if (!d.pts.length) S.draft = null; } if (S.variant === "c") updatePartner(); return refreshLive(); }
+    if (e.key === "Enter") {
+      if (S.variant === "a") { if (S.typed) { const q = typedPoint(); if (q) d.pts.push(q); S.typed = ""; return refreshLive(); } return finishA(); }
+      if (S.variant === "c" && d.phase === "partner") { if (S.typed) { updatePartner(); return commitPair(true); } return commitPair(false); }
+    }
+    if (e.key === "Escape") { if (S.variant === "a" && d.pts.length > 1) return finishA(); S.draft = null; S.typed = ""; return render(); }
+  }
+  if (S.variant === "c" && S.tool === "face" && d?.phase === "partner") return;
+  if (e.key === "Escape") { S.sel = null; S.drag = null; S.proposal = null; return render(); }
+  if ((e.key === "Delete" || e.key === "Backspace") && S.sel?.t === "face") { const id = S.sel.id; commit(() => { S.faces = S.faces.filter((f) => f.id !== id); }); S.sel = null; return render(); }
+  const tool = TOOLS.find((t) => t.key === e.key.toUpperCase() && !t.off);
+  if (tool && !e.shiftKey) setTool(tool.id);
+});
+document.addEventListener("keyup", (e) => { if (e.key === "Alt") { S.alt = false; refreshLive(); } if (e.key === " ") S.space = false; });
+function refreshLive() { if (S.cursor && S.tool === "face" && S.variant === "a") { const d = S.draft; S.snap = snap(S.cursor, d?.pts[d.pts.length - 1], {}); if (S.typed && d) { const q = typedPoint(); if (q) S.snap = { ...S.snap, p: q, kind: "Typed length" }; } } if (S.variant === "c" && S.draft?.phase === "partner") updatePartner(); renderPlan(); }
+window.addEventListener("resize", renderPlan);
+window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (VARIANTS[v] && v !== S.variant) setVariant(v); });
+
+const v0 = location.hash.slice(1); if (VARIANTS[v0]) S.variant = v0;
+load("exterior");
+render();
+const img = new Image(); img.onload = () => { buildMask(img); renderPlan(); }; img.src = IMG;
+</script>

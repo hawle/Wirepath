@@ -63,11 +63,11 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 | Snapshot | id, name, parentId, createdAt, plan | Full read-only copy of the plan |
 | Level | name, elevation, height (floor to ceiling), roof (kind gable or flat, pitch, knee wall height, eave Wall face ids), attic cable plane height | The attic belongs to the top Level, no separate attic Level. Roof is visual only: 3D view and headroom shading; the cable plane is measured from the Level's floor ([Levels, roof and headroom](https://github.com/hawle/Wirepath/issues/25)) |
 | Underlay | levelId, image, calibration (two points + real length), check measurement, placement (offset in plan mm), opacity | Traced plan image, one per level; the plan origin is independent of calibration ([Underlay calibration](https://github.com/hawle/Wirepath/issues/23)) |
-| Space | polygon, levelId, kind (room, attic), roomType, name, wallZoneMode | Name suggested from room type, numbered when repeated |
+| Space | polygon (outline plus holes), levelId, kind (room, attic), roomType, name, wallZoneMode | Name suggested from room type, numbered when repeated. The polygon is re-traced from its Wall faces and Room dividers inside every edit ([Rooms from Wall faces](https://github.com/hawle/Wirepath/issues/27)) |
 | AtticArea | polygon, kind (trunk, keep-out, avoid) | **Trunk area**, **Keep-out area**, **Avoid area** |
 | WallFace | a, b (one straight segment), levelId | Drawn by the user; a drawn polyline makes one face per segment ([Wall face tracing](https://github.com/hawle/Wirepath/issues/26)) |
 | Wall | faceIds (1 or 2), span along each face, thickness (measured, or project default when unpaired), height, material | Derived: parallel faces 5–70 cm apart, one Wall per overlapping stretch; a face may be in several Walls |
-| RoomDivider | polyline, levelId | No wall, no cables |
+| RoomDivider | polyline, levelId | No wall, no cables. Both ends lie on a Wall face or another Room divider |
 | Opening | wallFaceId, kind (door or window), offset, width, height, sill | Blocks routes and drill points; references the drawn Wall face, not the recomputed Wall |
 | Device | type, position (x, y, z), spaceId, mount (wall, ceiling, exterior wall), gangs, designLoad, continuous, ipRating, dedicated, direct, ending | Catalog type supplies defaults; all overridable |
 | Box | type (device, deep, room junction), position, spaceId, crossSection, pinned | Deep box when it holds Wagos |
@@ -87,7 +87,7 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 2. Calibrate: click two points on a known edge and type the real length. A second measurement is shown to verify; recalibrate when it is off by more than 2%.
 3. Trace **Wall faces** (inner and outer lines). The tool pairs parallel faces 5–70 cm apart into a **Wall** and measures its thickness (e.g. 60 cm exterior, 12 / 20 / 35 cm partitions). A stretch of face with no partner raises a warning and uses the project default thickness until fixed, unless it lies inside another Wall (corners, T-junctions). The Wall face tool draws single faces or a face with its partner.
 4. Move, delete and add face lines; add a room as a rectangle of 4 inner faces.
-5. Select points to define and name a room; pick its room type. Use **Room dividers** for open-plan splits.
+5. Click inside a closed loop of inner faces to make a room; pick its room type, and the name is suggested. Draw **Room dividers** (face to face, any number of corners) for open-plan splits.
 6. Add doors and windows on walls (width, height, sill from catalog defaults).
 
 Per level: floor-to-ceiling height. Attic (top Level only): roof kind, pitch, knee wall height, and the **Eave faces** clicked on the outer Wall faces; the 2D editor shades **Headroom** (< 0.5 m, 0.5–1.2 m, > 1.2 m) in Attic mode to help draw trunk areas.

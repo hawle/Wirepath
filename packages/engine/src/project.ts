@@ -14,6 +14,7 @@ import {
   type SnapshotInfo,
 } from "./snapshot.ts";
 import { Catalog, SCHEMA_VERSION, Underlay, type Level, type Plan } from "./schema.ts";
+import { sampleProjectFiles } from "./sample.ts";
 import { serializePlan } from "./serialize.ts";
 
 const PLAN_PATH = "plan.json";
@@ -230,4 +231,14 @@ export async function openProject(
     options.migrations,
     isOlder(original) ? { original } : undefined,
   );
+}
+
+/**
+ * Create a new project in the folder from the sample project (the house of the example floor
+ * plan): writes plan.json and the floor plan image, and returns the opened Project. There is no
+ * snapshots/ folder to write: a Folder holds files only, and the first Snapshot creates it.
+ */
+export async function createProjectFromSample(folder: Folder, options: ProjectOptions = {}): Promise<Project> {
+  for (const file of sampleProjectFiles()) await folder.write(file.path, file.content);
+  return openProject(folder, options);
 }

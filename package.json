@@ -1,0 +1,11 @@
+{
+  "name": "wirepath",
+  "private": true,
+  "packageManager": "pnpm@10.18.0",
+  "scripts": {
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build",
+    "schema": "pnpm --filter @wirepath/engine schema"
+  }
+}

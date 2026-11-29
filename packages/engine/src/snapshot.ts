@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Plan } from "./schema.ts";
-import { PlanInvalidError, parsePlan, serializePlan } from "./serialize.ts";
+import { parseAnyPlan, type Migrations } from "./migrate.ts";
+import { PlanInvalidError, serializePlan } from "./serialize.ts";
 
 export const SNAPSHOT_DIR = "snapshots/";
 /** Key in the plan's ID counters that issues Snapshot IDs (`snap-<n>`). */
@@ -41,7 +42,13 @@ export function serializeSnapshot(info: SnapshotInfo, plan: Plan): string {
   return JSON.stringify({ ...meta, plan: JSON.parse(serializePlan(content)) }, null, 2) + "\n";
 }
 
-export function parseSnapshot(text: string): { info: SnapshotInfo; plan: Plan } {
+/** Snapshot file text around a plan kept exactly as it was on disk (e.g. an old-version plan). */
+export function serializeRawSnapshot(info: SnapshotInfo, rawPlan: unknown): string {
+  return JSON.stringify({ ...SnapshotMeta.parse(info), plan: rawPlan }, null, 2) + "\n";
+}
+
+/** Parse a Snapshot file; a plan of an older schema version is migrated in memory, never on disk. */
+export function parseSnapshot(text: string, migrations?: Migrations): { info: SnapshotInfo; plan: Plan } {
   let json: unknown;
   try {
     json = JSON.parse(text);
@@ -50,7 +57,7 @@ export function parseSnapshot(text: string): { info: SnapshotInfo; plan: Plan } 
   }
   const meta = SnapshotMeta.safeParse(json);
   if (!meta.success) throw new PlanInvalidError(meta.error.issues.map((i) => `${i.path.join(".") || "$"}: ${i.message}`));
-  const plan = parsePlan(JSON.stringify((json as { plan: unknown }).plan));
+  const { plan } = parseAnyPlan(JSON.stringify((json as { plan: unknown }).plan), migrations);
   return { info: meta.data, plan };
 }
 

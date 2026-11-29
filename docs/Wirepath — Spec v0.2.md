@@ -39,14 +39,16 @@ A pure browser app in TypeScript, with no server. It runs locally and stores eac
 | Part | Choice | Reason |
 | --- | --- | --- |
 | Language | TypeScript everywhere | One language for UI, engine and tests |
-| UI | React, static SPA | Runs from a local folder or a static host; agents write it reliably |
-| 2D editor | SVG or Canvas (e.g. react-konva) | Floorplan drawing and tracing |
+| UI | React 19 (below 19.4 for react-three-fiber), Vite, static SPA in `packages/app`; state in Zustand, undo history as pure functions | Runs from `localhost` or a static https host (File System Access needs a secure context); agents write it reliably |
+| 2D editor | Plain SVG rendered by React; view matrix, snapping and pairing in pure TS | Floorplan drawing and tracing; a canvas layer or react-konva only if SVG is too slow |
 | 3D view | three.js via react-three-fiber + drei | The 3D view is the core; mature drag, pivot and transparency support |
 | Engine | Separate TS package with no UI code | Routing, rules and BOM testable and usable from a CLI later |
-| Heavy work | Web Worker | Routing does not block the UI |
+| Heavy work | Web Worker, from Milestone 4 (routing); the engine runs on the main thread until then | Routing does not block the UI; the pure engine API makes the move a wrapper |
 | Storage | Project folder: `plan.json` + `snapshots/` ([ADR-0002](adr/0002-project-folder-snapshot-tree.md)) | Diffable, works with git, easy backup |
-| File access | File System Access API (folder), zip download/upload fallback | Open and save directly on disk |
-| Language of UI | Translation files for HU and EN; v1 ships EN only | Room type labels, BOM and messages follow the UI language |
+| File access | File System Access API (folder) on Chromium; zip upload/download (fflate) on other browsers. Both adapters live in the app | Open and save directly on disk |
+| Styling | `tokens.css` (shared with the prototypes) plus CSS Modules | One set of design tokens; no CSS framework |
+| Testing | Vitest (engine, pure app modules), Testing Library in jsdom (components), Playwright on Chromium (acceptance tests) | Most logic is tested without a browser |
+| Language of UI | Typed message catalogs (`messages/en.ts`) with a `t(key)` helper; HU and EN planned, v1 ships EN only | A missing key fails typecheck; room type labels, BOM and messages follow the UI language |
 | License | GPL-3.0 | Changes stay open |
 
 No database. If search across many projects is ever needed, use SQLite or IndexedDB first.

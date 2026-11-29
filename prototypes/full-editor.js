@@ -252,42 +252,42 @@ function localSeg(f, hold) {
   return { atA, tJ, J: tJ == null ? null : add(f.a, mul(g.u, tJ)) };
 }
 function applyLocalCorner(hold, delta, others, locals) {
-  const pl = plan(), refs = [];
+  const pl = plan(), moves = []; // [refs, vector]
   others.forEach((b, i) => {
-    const f = b.f, L = locals[i];
-    if (!L.J) { refs.push(...onFaceRefs(f).filter((r) => !near(r.orig, hold, 0.6))); return; }
-    const g = faceGeo(f), mid = mul(add(hold, L.J), 0.5);
+    const f = b.f, L = locals[i], g = faceGeo(f), d = mul(g.n, dot(delta, g.n)); // each face only shifts across itself, so it stays parallel
+    if (len(d) < 0.01) return;
+    if (!L.J) { moves.push([onFaceRefs(f).filter((r) => !near(r.orig, hold, 0.6)), d]); return; }
+    const mid = mul(add(hold, L.J), 0.5);
     const rooms = pl.rooms.filter((r) => [1, -1].some((k) => pointInPoly(add(mid, mul(g.n, 3 * k)), r.poly)));
-    // split at J: f keeps a..J, the new face takes J..b; openings and devices past J move over
     const nf = { id: newId("wf", "wf"), a: [...L.J], b: [...f.b] }; f.b = [...L.J]; pl.faces.push(nf);
     for (const o of pl.openings) if (o.face === f.id && o.t0 + o.w / 2 > L.tJ) { o.face = nf.id; o.t0 -= L.tJ; }
-    for (const d of pl.devices) if (d.face === f.id && d.off > L.tJ) { d.face = nf.id; d.off -= L.tJ; }
+    for (const dv of pl.devices) if (dv.face === f.id && dv.off > L.tJ) { dv.face = nf.id; dv.off -= L.tJ; }
     if (pl.eaves.includes(f.id)) pl.eaves.push(nf.id);
-    const moving = L.atA ? f : nf, jKey = L.atA ? "b" : "a";
-    refs.push({ o: moving, k: jKey, orig: [...moving[jKey]] });
+    const moving = L.atA ? f : nf, jKey = L.atA ? "b" : "a", refs = [{ o: moving, k: jKey, orig: [...moving[jKey]] }];
     for (const r of rooms) r.poly.forEach((q, k) => { if (!near(q, hold, 0.6) && (near(q, L.J, 0.6) || segDist(q, hold, L.J)[0] < 0.6)) refs.push({ o: r.poly, k, orig: [...q] }); });
-    pl.faces.push({ id: newId("wf", "wf"), a: [...L.J], b: add(L.J, delta) }); // the step back to the rest of the face
+    moves.push([refs, d]);
+    pl.faces.push({ id: newId("wf", "wf"), a: [...L.J], b: add(L.J, d) }); // the step back to the rest of the face
   });
-  refs.push(...refsWhere((q) => near(q, hold, 0.6)));
-  shiftRefs(refs, delta);
+  moves.push([refsWhere((q) => near(q, hold, 0.6)), delta]);
+  for (const [refs, d] of moves) shiftRefs(refs, d);
 }
+// corner drag: the corner follows the cursor and every attached face stays parallel to where it was
+// (only the local room's stretch moves); Shift frees the corner so the faces rotate
 function cornerMove(p, D) {
   S.plan = JSON.parse(D.base);
-  const pl = plan(), hold = D.hold, T = 14 / K;
+  const pl = plan(), hold = D.hold, T = 12 / K;
   const att = pl.faces.filter((f) => dist(f.a, f.b) > 1 && (near(f.a, hold, 0.6) || near(f.b, hold, 0.6))).map((f) => ({ f, u: unit(sub(hold, near(f.a, hold, 0.6) ? f.b : f.a)) }));
-  let best = null;
-  if (!S.alt) for (const a of att) { const q = add(hold, mul(a.u, dot(sub(p, hold), a.u))), d = dist(q, p); if (d < T && (!best || d < best.d)) best = { d, q, a }; }
-  if (best) {
-    const others = att.filter((b) => Math.abs(cross(b.u, best.a.u)) > 0.1), locals = others.map((b) => localSeg(b.f, hold));
-    const movers = [hold, ...others.flatMap((b, i) => (locals[i].J ? [locals[i].J] : onFaceRefs(b.f).map((r) => r.orig)))];
-    const sa = snapAlong(hold, best.a.u, dot(sub(p, hold), best.a.u), movers, new Set(att.map((a) => a.f.id)));
-    const q = add(hold, mul(best.a.u, sa.t)), delta = sub(q, hold);
-    if (len(delta) > 0.01) applyLocalCorner(hold, delta, others, locals);
-    return { p: q, kind: "Rectangle kept" + (locals.some((l) => l.J) ? ", this room only" : "") + (sa.kind ? ", " + sa.kind : ""), guides: [[hold, add(q, mul(best.a.u, 40 / K))], ...(sa.guide ? [[sa.guide.from, q]] : [])] };
+  const skip = att.map((a) => a.f.id);
+  let sn = S.alt ? { p, kind: "Snap off (Alt)", guides: [] } : snap(p, null, { skip });
+  if (!S.alt && sn.kind === "Free") { // hold one direction exactly when the drag runs along a wall
+    let best = null; for (const a of att) { const q = add(hold, mul(a.u, dot(sub(p, hold), a.u))), d = dist(q, p); if (d < T && (!best || d < best.d)) best = { d, q, a }; }
+    if (best) sn = { p: best.q, kind: "along " + best.a.f.id, guides: [[hold, add(best.q, mul(best.a.u, 40 / K))]] };
   }
-  const sn = S.alt ? { p, kind: "Snap off (Alt)" } : snap(p, null, { skip: att.map((a) => a.f.id) });
-  shiftRefs(refsWhere((q) => near(q, hold, 0.6)), sub(sn.p, hold));
-  return { ...sn, kind: "Free corner, " + sn.kind.toLowerCase() };
+  const delta = sub(sn.p, hold);
+  if (S.shift) { shiftRefs(refsWhere((q) => near(q, hold, 0.6)), delta); return { ...sn, kind: "Free corner (Shift), " + sn.kind.toLowerCase() }; }
+  const others = att, locals = others.map((b) => localSeg(b.f, hold));
+  if (len(delta) > 0.01) applyLocalCorner(hold, delta, others, locals);
+  return { ...sn, kind: "Walls kept parallel" + (locals.some((l) => l.J) ? ", this room only" : "") + (sn.kind && sn.kind !== "Free" ? ", " + sn.kind.toLowerCase() : "") };
 }
 
 const inBand = (q) => P.walls.some((w) => pointInPoly(q, w.poly));
@@ -684,7 +684,7 @@ function renderStatus() { const s = $(".status"); if (s) s.innerHTML = statusInn
 function renderPlan() { const svg = $(".plan"); if (!svg) return; K = svg.getScreenCTM()?.a || 1; $("#live").innerHTML = planInner(); renderStatus(); }
 
 const keysFor = {
-  select: [["Click", "select"], ["Drag corner", "resize, walls stay square"], ["Drag middle", "move a face sideways"], ["Alt", "snapping off"], ["Del", "remove"], ["Esc", "clear"]],
+  select: [["Click", "select"], ["Drag corner", "resize, walls stay parallel"], ["Shift drag corner", "free corner"], ["Drag middle", "move a face sideways"], ["Alt", "snapping off"], ["Del", "remove"], ["Esc", "clear"]],
   calibrate: [["Drag", "move point A or B"], ["Enter", "confirm the length"]],
   face: [["W", "wall pair / single face"], ["Click", "corner"], ["2 . 4 Enter", "typed length (m)"], ["2 5 Enter", "typed thickness (cm)"], ["Enter", "finish, or keep single"], ["Backspace", "remove a corner"], ["Alt", "snapping off"], ["Esc", "stop"]],
   rect: [["Drag", "corner to corner"], ["Alt", "snapping off"], ["Esc", "cancel"]],
@@ -791,7 +791,7 @@ function selPanel() {
       <div class="stack"><div class="field"><label for="fl">Length</label><input id="fl" class="num" data-face="len" value="${fmtM(dist(o.a, o.b))}"></div>
       <div class="field"><label for="fa">Direction</label><input id="fa" class="num" data-face="ang" value="${faceAngle(o).toFixed(1)}°"></div>
       ${walls.map((w, i) => `<div class="field"><label for="ft${i}">Wall with ${w.faces.find((x) => x !== o.id)}</label><input id="ft${i}" class="num" data-thick="${w.id}" data-keep="${o.id}" value="${fmtLen(w.t * 10)}" title="600, 60cm or 0.6m"></div>`).join("") || `<div class="field"><span class="k">Walls</span><span class="v">none</span></div>`}
-      <p class="u">Type 600, 60cm or 0.6m; a number without a unit is in ${S.unit}. Length and direction move the face's end b, and joined faces follow. A thickness moves the partner face.</p>
+      <p class="u">Type 600, 60cm or 0.6m; a number without a unit is in ${S.unit}. Length and direction move the face's end b, and joined faces follow. A thickness sets the partner face parallel to this one at that distance.</p>
       <div class="field"><span class="k">Openings, devices</span><span class="v num">${plan().openings.filter((x) => x.face === o.id).length}, ${plan().devices.filter((x) => x.face === o.id).length}</span></div></div>
       ${P.stretches.some((x) => x.id === o.id) ? `<div class="row-actions"><button class="btn btn--line" type="button" data-act="traceother">Trace the other face</button><button class="link-btn" type="button">Type a thickness</button></div>` : ""}`;
   }
@@ -1218,7 +1218,8 @@ document.addEventListener("change", (e) => {
     const w = P.walls.find((x) => x.id === t.dataset.thick), v = (parseLen(t.value) ?? NaN) / 10; if (!w || !(v > 0)) return render();
     const keep = faceById(t.dataset.keep), other = faceById(w.faces.find((x) => x !== keep.id)), g = faceGeo(keep);
     const now = dot(sub(mul(add(other.a, other.b), 0.5), keep.a), g.n);
-    commit(() => moveFaceParallel(other, mul(g.n, Math.sign(now) * v * PXCM - now)));
+    const off = mul(g.n, Math.sign(now) * v * PXCM);
+    commit(() => onFaceRefs(other).forEach((r) => { r.o[r.k] = add(add(keep.a, mul(g.u, dot(sub(r.orig, keep.a), g.u))), off); })); // parallel to the kept face, at the typed distance
     if (v > 70) flash("Over 70 cm the faces no longer pair into a Wall.", "notice");
     return render();
   }

@@ -69,7 +69,7 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 | Wall | faceIds (1 or 2), span along each face, thickness (measured, or project default when unpaired), height, material | Derived: parallel faces 5–70 cm apart, one Wall per overlapping stretch; a face may be in several Walls |
 | RoomDivider | polyline, levelId | No wall, no cables. Both ends lie on a Wall face or another Room divider |
 | Opening | wallFaceId, kind (door or window), offset, width, height, sill | Blocks routes and drill points; references the drawn Wall face, not the recomputed Wall |
-| Device | type, position (x, y, z), spaceId, mount (wall, ceiling, exterior wall), gangs, designLoad, continuous, ipRating, dedicated, direct, ending | Catalog type supplies defaults; all overridable |
+| Device | type, mount (wall, ceiling, exterior wall), wall and exterior-wall: wallFaceId, offset, height above floor; ceiling: x, y; spaceId (derived), gangs, designLoad, continuous, ipRating, dedicated, direct, ending | Catalog type supplies defaults; all overridable. Mount follows from the click; a wall device moves with its face; a ceiling device sits at the Level's ceiling (or the attic cable plane in Attic mode) ([Device placement in 2D](https://github.com/hawle/Wirepath/issues/28)) |
 | Box | type (device, deep, room junction), position, spaceId, crossSection, pinned | Deep box when it holds Wagos |
 | CircuitGroup | name, kind (lights or sockets), roomTypes, breaker, crossSection | Project table; produces one or more circuits |
 | Circuit | id, groupId, breaker (type, A, poles), rcdGroup, phase, devices, pinnedDevices, starWiring | Proposed, editable |
@@ -228,7 +228,7 @@ The tool proposes circuits, RCD groups and the DIN rail layout. The user can cha
 
 **RCD grouping:** at most 6 circuits per RCD (parameter). Lighting and sockets of the same room type go on different RCDs, so one trip never leaves a room both dark and without power.
 
-**Board:** only the main board is in the plan, as a device with a position. The tool outputs a proposed DIN rail layout and a module list. The user rebuilds it in Schneider eDesign by hand; there is no known import format.
+**Board:** only the main board is in the plan, as a device with a position; exactly one per project. Sub-boards (e.g. garage, attic) that group end devices are a later version. The tool outputs a proposed DIN rail layout and a module list. The user rebuilds it in Schneider eDesign by hand; there is no known import format.
 
 | Position | Content |
 | --- | --- |
@@ -300,7 +300,7 @@ For each trunk, crossing or drop segment: length, cables in it (count × type), 
 
 Generic types only. Per type:
 
-- Devices: default design load, continuous, IP rating, dedicated, direct, ending, gang count.
+- Devices: allowed mounts, default height above floor (wall mounts), default design load, continuous, IP rating, dedicated, direct, ending, gang count. Shown in 2D with DIN EN 60617-11 installation plan symbols, drawn by Wirepath (`verify`).
 - Cables: cores, cross-section, outer diameter.
 - Conduits: nominal size, inner diameter, kind (rigid or corrugated).
 

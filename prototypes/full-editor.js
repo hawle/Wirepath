@@ -193,6 +193,38 @@ let P = { walls: [], stretches: [] };
 
 // ---------- derived geometry ----------
 const faceGeo = (f) => { const u = unit(sub(f.b, f.a)); return { u, n: [-u[1], u[0]], L: dist(f.a, f.b) }; };
+// every stored point a geometry edit must carry along: face ends, divider corners, room corners
+function refsWhere(pred) {
+  const out = [], pl = plan();
+  for (const f of pl.faces) for (const k of ["a", "b"]) if (pred(f[k])) out.push([f, k]);
+  for (const d of pl.dividers) d.pts.forEach((q, i) => { if (pred(q)) out.push([d.pts, i]); });
+  for (const r of pl.rooms) r.poly.forEach((q, i) => { if (pred(q)) out.push([r.poly, i]); });
+  return out.map(([o, k]) => ({ o, k, orig: [...o[k]] }));
+}
+const shiftRefs = (refs, d) => refs.forEach((r) => { r.o[r.k] = add(r.orig, d); });
+const onFaceRefs = (f) => refsWhere((q) => segDist(q, f.a, f.b)[0] < 0.6); // its ends plus T-junctions sitting on it
+const moveFaceParallel = (f, d) => shiftRefs(onFaceRefs(f), d);
+const movePointTo = (p, q) => shiftRefs(refsWhere((x) => near(x, p, 0.6)), sub(q, p));
+const faceAngle = (f) => { const a = (Math.atan2(-(f.b[1] - f.a[1]), f.b[0] - f.a[0]) * 180) / Math.PI; return (a + 360) % 360; };
+function keepFaceOf(w) { const ids = w.faces; if (ids.includes(S.wallKeep)) return S.wallKeep; return ids.find((id) => !roomSide(faceById(id)).outer) || ids[0]; }
+// corner drag: near the line of an attached face the corner slides along it and the other faces shift
+// parallel, so the walls stay straight and square ("rectangle"); past the tolerance it moves freely
+function cornerMove(p, D) {
+  D.all.forEach((r) => { r.o[r.k] = [...r.orig]; });
+  const T = 14 / K;
+  let best = null;
+  if (!S.alt) for (const a of D.att) { const q = add(D.hold, mul(a.u, dot(sub(p, D.hold), a.u))), d = dist(q, p); if (d < T && (!best || d < best.d)) best = { d, q, a }; }
+  if (best) {
+    const delta = sub(best.q, D.hold);
+    shiftRefs(D.holdRefs, delta);
+    for (const b of D.att) if (Math.abs(cross(b.u, best.a.u)) > 0.1) shiftRefs(b.refs, delta);
+    return { p: best.q, kind: "Rectangle kept, walls straight", guides: [[D.hold, add(best.q, mul(best.a.u, 40 / K))]] };
+  }
+  const sn = S.alt ? { p, kind: "Snap off (Alt)" } : snap(p, null, { skip: D.skip });
+  shiftRefs(D.holdRefs, sub(sn.p, D.hold));
+  return { ...sn, kind: "Free corner, " + sn.kind.toLowerCase() };
+}
+
 const inBand = (q) => P.walls.some((w) => pointInPoly(q, w.poly));
 function rayHits(q, dir) {
   for (const f of plan().faces) {
@@ -489,8 +521,8 @@ function headroomSvg() {
   HD = { key, svg: s }; return s;
 }
 const DEFS = `<defs>
-  <pattern id="hatch-out" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" style="stroke:var(--color-rule-2);stroke-width:1"/></pattern>
-  <pattern id="hatch-out-sel" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" style="stroke:var(--color-accent);stroke-width:1"/></pattern>
+  <pattern id="hatch-out" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="12" style="stroke:var(--color-accent);stroke-width:0.6;opacity:0.16"/></pattern>
+  <pattern id="hatch-out-sel" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="12" style="stroke:var(--color-accent);stroke-width:0.9;opacity:0.45"/></pattern>
   <pattern id="hatch-trunk" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" style="stroke:var(--color-accent);stroke-width:0.8;opacity:0.5"/></pattern>
   <pattern id="hatch-avoid" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="14" style="stroke:var(--warn);stroke-width:0.8;opacity:0.6"/></pattern>
   <pattern id="hatch-keepout" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0,0L6,6M6,0L0,6" style="stroke:var(--keepout);stroke-width:0.7;opacity:0.7"/></pattern>
@@ -524,7 +556,7 @@ function planInner() {
     const ol = outline(); if (ol && pl.faces.length) g += `<text class="room-sub" x="${Math.min(...ol.map((q) => q[0])) + 8}" y="${Math.max(...ol.map((q) => q[1])) + 18 / K}" style="font-size:${11 / K}px;text-anchor:start">${pl.outdoorName}</text>`;
     for (const d of pl.devices) g += devSvg(d, "", wset);
     if (S.tool === "device" && S.prev?.ok) g += devSvg(S.prev.d, "dev--draft");
-    for (const w of PP.walls) { const isD = w.faces.some((id) => id.startsWith("draft")); if (isD || isSel("wall", w.id)) g += label(w.mid, `${w.t} cm`, isD ? "lbl--draft" : ""); }
+    for (const w of PP.walls) { const isD = w.faces.some((id) => id.startsWith("draft")); if (isD || isSel("wall", w.id) || (S.sel?.t === "face" && w.faces.includes(S.sel.id)) || (S.drag?.kind === "mid" && w.faces.includes(S.drag.id))) g += label(w.mid, `${w.t} cm`, isD ? "lbl--draft" : ""); }
   }
   if (attic) {
     for (const a of pl.areas) { const sel = isSel("area", a.id); g += `<polygon class="area-fill ${a.kind}" points="${pts(a.poly)}"/><polygon class="area ${a.kind}${sel ? " is-sel" : ""}" points="${pts(a.poly)}"/>`; const c = centroid(a.poly); g += label(c, AREA[a.kind].replace(" area", ""), a.kind === "avoid" ? "lbl--warn" : ""); if (sel) a.poly.forEach((q) => { const s = 6 / K; g += `<rect class="vtx" x="${q[0] - s / 2}" y="${q[1] - s / 2}" width="${s}" height="${s}"/>`; }); }
@@ -532,7 +564,9 @@ function planInner() {
     if (isArea() && S.drag?.kind === "arect" && S.snap) { const [x1, y1] = S.drag.a, [x2, y2] = S.snap.p; g += `<polygon class="area ${S.tool}" points="${pts([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])}"/>`; g += label([(x1 + x2) / 2, Math.min(y1, y2) - 12 / K], `${fmtM(Math.abs(x2 - x1))} × ${fmtM(Math.abs(y2 - y1))}`, "lbl--draft"); }
     if (S.tool === "eave" && S.hover) { const f = faceById(S.hover); if (f) g += L("face is-hover", f.a, f.b); }
   }
-  if (S.tool === "select" && !attic) { const seen = new Set(); for (const f of pl.faces) for (const q of [f.a, f.b]) { const k = q.join(","); if (seen.has(k)) continue; seen.add(k); const s = 5 / K; g += `<rect class="vtx" x="${q[0] - s / 2}" y="${q[1] - s / 2}" width="${s}" height="${s}"/>`; } }
+  if (S.tool === "select" && !attic) { const seen = new Set(); for (const f of pl.faces) for (const q of [f.a, f.b]) { const k = q.join(","); if (seen.has(k)) continue; seen.add(k); const s = 5 / K; g += `<rect class="vtx" x="${q[0] - s / 2}" y="${q[1] - s / 2}" width="${s}" height="${s}"/>`; }
+    for (const id of new Set([S.sel?.t === "face" && S.sel.id, S.hover, S.drag?.kind === "mid" && S.drag.id].filter(Boolean))) { const f = faceById(id); if (!f) continue; const m = mul(add(f.a, f.b), 0.5), r = 5 / K; g += `<path class="mid" d="M${m[0]},${m[1] - r}L${m[0] + r},${m[1]}L${m[0]},${m[1] + r}L${m[0] - r},${m[1]}Z"/>`; }
+    if (S.drag?.kind === "mid" && S.drag.moved) { const f = faceById(S.drag.id); g += label(add(mul(add(f.a, f.b), 0.5), mul(S.drag.n, 18 / K)), `${S.drag.s > 0 ? "+" : ""}${Math.round(cm(S.drag.s))} cm`, "lbl--draft"); } }
   // live labels
   if (S.tool === "rect" && drafts.length) { g += label(add(mul(add(drafts[0].a, drafts[0].b), 0.5), [0, -14 / K]), fmtM(dist(drafts[0].a, drafts[0].b)), "lbl--draft"); g += label(add(mul(add(drafts[1].a, drafts[1].b), 0.5), [34 / K, 0]), fmtM(dist(drafts[1].a, drafts[1].b)), "lbl--draft"); }
   else if (S.tool === "face" && drafts.length && !(S.wallMode === "pair" && S.draft?.phase === "partner")) { const f = drafts[S.wallMode === "single" ? drafts.length - 1 : 0]; const n = unit([-(f.b[1] - f.a[1]), f.b[0] - f.a[0]]); g += label(add(mul(add(f.a, f.b), 0.5), mul(n, -16 / K)), S.typed ? S.typed + " m" : fmtM(dist(f.a, f.b)), "lbl--draft"); }
@@ -540,7 +574,7 @@ function planInner() {
   if (S.tool === "opening" && S.prev?.ok) { const G = opGeo(S.prev.o); if (G) { const n = mul(G.g.n, -roomSide(G.f).k * 22 / K); g += label(add(mul(add(G.f.a, G.p0), 0.5), n), fmtM(G.t0), "lbl--draft") + label(add(mul(add(G.f.b, G.p1), 0.5), n), fmtM(G.g.L - G.t1), "lbl--draft") + label(add(mul(add(G.p0, G.p1), 0.5), mul(n, -1)), `${Math.round(px2mm(G.t1 - G.t0) / 10)} cm`, "lbl--draft"); } }
   if (S.tool === "device" && S.prev?.ok && S.prev.d.face) { const G = devGeo(S.prev.d), n = mul(G.n, -20 / K); g += label(add(mul(add(G.f.a, G.p), 0.5), n), fmtM(G.off), "lbl--draft") + label(add(mul(add(G.f.b, G.p), 0.5), n), fmtM(faceGeo(G.f).L - G.off), "lbl--draft"); }
   if (S.tool === "calibrate") { const A = [546, 551], B = [778, 551], C = [784, 413], D = [784, 545]; g += L("guide", A, B) + L("guide", C, D); for (const q of [A, B, C, D]) g += `<circle class="calpt" cx="${q[0]}" cy="${q[1]}" r="${6 / K}"/>`; g += label([662, 566], `A to B: ${S.cal.len.toFixed(2)} m`, "lbl--draft") + label([760, 479], `check ${S.cal.measured.toFixed(2)} m`, "lbl--draft"); }
-  if (S.snap && (["face", "rect", "divider"].includes(S.tool) || isArea() || S.drag?.kind === "vertex")) {
+  if (S.snap && (["face", "rect", "divider"].includes(S.tool) || isArea() || S.drag?.kind === "vertex" || S.drag?.kind === "mid")) {
     for (const [a, b] of S.snap.guides || []) g += L("guide", a, b);
     if (S.snap.kind && S.snap.kind !== "Free") { const p = S.snap.p, s = 10 / K; g += S.snap.kind === "Endpoint" || S.snap.kind === "Corner" ? `<rect class="snapmark" x="${p[0] - s / 2}" y="${p[1] - s / 2}" width="${s}" height="${s}"/>` : `<circle class="snapmark" cx="${p[0]}" cy="${p[1]}" r="${s / 2}"/>`; }
   }
@@ -577,7 +611,7 @@ function statusInner() {
   const label = W.length ? [n && `${n} warning${n > 1 ? "s" : ""}`, i && `${i} note`].filter(Boolean).join(", ") : "No warnings";
   const h = S.flash ? `<span class="hint ${S.flash.kind}">${S.flash.text}</span>` : `<span class="hint">${hint()}</span>`;
   return `${h}${S.typed ? `<span class="num" style="color:var(--color-ink)">${S.typed} ${S.tool === "face" && S.wallMode === "pair" ? "cm" : "m"}</span>` : ""}
-    <span class="snap">${S.snap && (["face", "rect", "divider"].includes(S.tool) || isArea()) ? S.snap.kind : ""}</span>
+    <span class="snap">${S.snap && (["face", "rect", "divider"].includes(S.tool) || isArea() || S.drag?.kind === "vertex" || S.drag?.kind === "mid") ? S.snap.kind : ""}</span>
     <span class="num">1 m = ${(1 / SCALE).toFixed(1)} px</span>${saveStatus()}
     <button type="button" data-pop="warn" class="${W.length ? "" : "none"}" aria-expanded="${S.pop === "warn"}">${label}</button>`;
 }
@@ -585,7 +619,7 @@ function renderStatus() { const s = $(".status"); if (s) s.innerHTML = statusInn
 function renderPlan() { const svg = $(".plan"); if (!svg) return; K = svg.getScreenCTM()?.a || 1; $("#live").innerHTML = planInner(); renderStatus(); }
 
 const keysFor = {
-  select: [["Click", "select"], ["Drag", "move"], ["Del", "remove"], ["Esc", "clear"]],
+  select: [["Click", "select"], ["Drag corner", "resize, walls stay square"], ["Drag middle", "move a face sideways"], ["Alt", "snapping off"], ["Del", "remove"], ["Esc", "clear"]],
   calibrate: [["Drag", "move point A or B"], ["Enter", "confirm the length"]],
   face: [["W", "wall pair / single face"], ["Click", "corner"], ["2 . 4 Enter", "typed length (m)"], ["2 5 Enter", "typed thickness (cm)"], ["Enter", "finish, or keep single"], ["Backspace", "remove a corner"], ["Alt", "snapping off"], ["Esc", "stop"]],
   rect: [["Drag", "corner to corner"], ["Alt", "snapping off"], ["Esc", "cancel"]],
@@ -689,13 +723,16 @@ function selPanel() {
   if (s.t === "face") {
     const walls = P.walls.filter((w) => w.faces.includes(o.id));
     return `<div class="panel-head"><h2>Wall face</h2><span class="u">${o.id}</span></div>${warnBlock(o.id)}
-      <div class="stack"><div class="field"><span class="k">Length</span><span class="v num">${fmtM(dist(o.a, o.b))}</span></div>
-      ${walls.map((w) => `<div class="field"><span class="k">Wall with ${w.faces.find((x) => x !== o.id)}</span><span class="v num">${w.t} cm</span></div>`).join("") || `<div class="field"><span class="k">Walls</span><span class="v">none</span></div>`}
+      <div class="stack"><div class="field"><label for="fl">Length</label><input id="fl" class="num" data-face="len" value="${fmtM(dist(o.a, o.b))}"></div>
+      <div class="field"><label for="fa">Direction</label><input id="fa" class="num" data-face="ang" value="${faceAngle(o).toFixed(1)}°"></div>
+      ${walls.map((w, i) => `<div class="field"><label for="ft${i}">Wall with ${w.faces.find((x) => x !== o.id)}</label><input id="ft${i}" class="num" data-thick="${w.id}" data-keep="${o.id}" value="${w.t} cm"></div>`).join("") || `<div class="field"><span class="k">Walls</span><span class="v">none</span></div>`}
+      <p class="u">Length and direction move the end that is not ${o.id}'s start; joined faces follow. A thickness moves the partner face.</p>
       <div class="field"><span class="k">Openings, devices</span><span class="v num">${plan().openings.filter((x) => x.face === o.id).length}, ${plan().devices.filter((x) => x.face === o.id).length}</span></div></div>
       ${P.stretches.some((x) => x.id === o.id) ? `<div class="row-actions"><button class="btn btn--line" type="button" data-act="traceother">Trace the other face</button><button class="link-btn" type="button">Type a thickness</button></div>` : ""}`;
   }
-  if (s.t === "wall") return `<div class="panel-head"><h2>Wall</h2><span class="u">${o.faces.join(" and ")}</span></div>
-      <div class="stack"><div class="field"><span class="k">Thickness</span><span class="v num">${o.t} cm <span class="u">measured</span></span></div><div class="field"><span class="k">Length</span><span class="v num">${fmtM(o.len)}</span></div><div class="field"><span class="k">Height</span><span class="v num">${fmtMM(CEILING)} <span class="u">from Level</span></span></div></div>`;
+  if (s.t === "wall") { const keep = keepFaceOf(o); return `<div class="panel-head"><h2>Wall</h2><span class="u">${o.faces.join(" and ")}</span></div>
+      <div class="stack"><div class="field"><label for="wt">Thickness</label><input id="wt" class="num" data-thick="${o.id}" data-keep="${keep}" value="${o.t} cm"></div>
+      <div class="field"><span class="k">Stays in place</span><span class="seg">${o.faces.map((id) => `<button type="button" data-wkeep="${id}" aria-pressed="${keep === id}">${id}${roomSide(faceById(id)).outer ? " outer" : ""}</button>`).join("")}</span></div><div class="field"><span class="k">Length</span><span class="v num">${fmtM(o.len)}</span></div><div class="field"><span class="k">Height</span><span class="v num">${fmtMM(CEILING)} <span class="u">from Level</span></span></div></div>`; }
   if (s.t === "divider") return `<div class="panel-head"><h2>Room divider</h2><span class="u">${o.id}</span></div><p class="muted">Splits an open-plan room. Deleting it asks to merge the two rooms.</p>`;
   if (s.t === "area") return `<div class="panel-head"><h2>${AREA[o.kind]}</h2><span class="u">${o.id}</span></div>${warnBlock(o.id)}
       <div class="stack"><div class="field"><label for="ak">Kind</label><select id="ak" data-areakind>${Object.entries(AREA).map(([k, v]) => `<option value="${k}"${o.kind === k ? " selected" : ""}>${v}</option>`).join("")}</select></div>
@@ -904,9 +941,18 @@ document.addEventListener("pointerdown", (e) => {
     if (S.view === "floor") {
       const r = R(); let corner = null; for (const f of plan().faces) for (const q of [f.a, f.b]) if (dist(p, q) < r * 0.8) corner = q;
       const dev = hitDevice(p), op = hitOpening(p);
+      const mf = [S.sel?.t === "face" && faceById(S.sel.id), S.hover && faceById(S.hover)].filter(Boolean).find((f) => dist(mul(add(f.a, f.b), 0.5), p) < 8 / K);
+      if (mf) { S.history.push(JSON.stringify(S.plan)); S.future = []; S.drag = { kind: "mid", id: mf.id, grab: p, n: faceGeo(mf).n, a0: [...mf.a], refs: onFaceRefs(mf), s: 0, moved: false }; S.sel = { t: "face", id: mf.id }; svg.setPointerCapture(e.pointerId); render(); return; }
       if (dev) { S.history.push(JSON.stringify(S.plan)); S.future = []; S.drag = { kind: "dev", id: dev.id, moved: false }; S.sel = { t: "device", id: dev.id }; svg.setPointerCapture(e.pointerId); render(); return; }
       if (op) { const G = opGeo(op); S.history.push(JSON.stringify(S.plan)); S.future = []; S.drag = { kind: "op", id: op.id, grab: dot(sub(p, G.f.a), G.g.u) - G.t0, moved: false }; S.sel = { t: "opening", id: op.id }; svg.setPointerCapture(e.pointerId); render(); return; }
-      if (corner) { const hold = corner.slice(); const moving = plan().faces.flatMap((f) => [["a", f], ["b", f]].filter(([k, ff]) => near(ff[k], hold))); S.history.push(JSON.stringify(S.plan)); S.future = []; S.drag = { kind: "vertex", moving, skip: moving.map(([, f]) => f.id), moved: false }; svg.setPointerCapture(e.pointerId); return; }
+      if (corner) {
+        const hold = corner.slice(), att = plan().faces.filter((f) => near(f.a, hold, 0.6) || near(f.b, hold, 0.6));
+        S.history.push(JSON.stringify(S.plan)); S.future = [];
+        const A = att.filter((f) => dist(f.a, f.b) > 1).map((f) => { const far = near(f.a, hold, 0.6) ? f.b : f.a; return { u: unit(sub(hold, far)), refs: onFaceRefs(f) }; });
+        const holdRefs = refsWhere((q) => near(q, hold, 0.6));
+        S.drag = { kind: "vertex", hold, holdRefs, att: A, all: [...holdRefs, ...A.flatMap((x) => x.refs)], skip: att.map((f) => f.id), moved: false };
+        svg.setPointerCapture(e.pointerId); return;
+      }
     } else {
       const a = S.sel?.t === "area" && plan().areas.find((x) => x.id === S.sel.id);
       const ci = a ? a.poly.findIndex((q) => dist(q, p) < R()) : -1;
@@ -965,7 +1011,13 @@ document.addEventListener("pointermove", (e) => {
   if (!e.target.closest?.(".plan") && !S.drag) return;
   const p = toPlan(e); S.cursor = p; const D = S.drag;
   if (D?.kind === "pan") { const k = svg.getScreenCTM().a; S.vb.x = D.vb.x - (e.clientX - D.sx) / k; S.vb.y = D.vb.y - (e.clientY - D.sy) / k; svg.setAttribute("viewBox", `${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}`); return; }
-  if (D?.kind === "vertex") { const s = snap(p, null, { skip: D.skip }); S.snap = s; for (const [k, f] of D.moving) f[k] = [...s.p]; D.moved = true; P = pairing(plan().faces); renderPlan(); return; }
+  if (D?.kind === "vertex") { const s = cornerMove(p, D); S.snap = s; D.moved = true; P = pairing(plan().faces); renderPlan(); return; }
+  if (D?.kind === "mid") { // only along the face's normal
+    const f = faceById(D.id), u = unit(sub(f.b, f.a)); let s = dot(sub(p, D.grab), D.n), kind = "1 cm steps";
+    if (S.alt) kind = "Snap off (Alt)";
+    else { for (const o of plan().faces) { if (o.id === f.id || Math.abs(cross(u, unit(sub(o.b, o.a)))) > 0.02) continue; const off = dot(sub(o.a, D.a0), D.n); if (Math.abs(off) > 0.5 && Math.abs(off - s) < R()) { s = off; kind = "In line with " + o.id; break; } } if (kind === "1 cm steps") s = Math.round(cm(s)) * PXCM; }
+    shiftRefs(D.refs, mul(D.n, s)); D.s = s; D.moved = true; P = pairing(plan().faces); S.snap = { p, kind: `Moved ${Math.round(cm(s))} cm, ${kind}` }; renderPlan(); return;
+  }
   if (D?.kind === "dev") { const d = plan().devices.find((x) => x.id === D.id); D.moved = true; if (d.face) { const nf = nearestFace(p, 30 * PXCM); if (nf && !roomSide(nf.f).outer === !roomSide(faceById(d.face)).outer) { d.face = nf.f.id; d.side = roomSide(nf.f).k; d.off = Math.round((nf.t * faceGeo(nf.f).L) / (5 * PXCM)) * 5 * PXCM; } } else d.pos = [...p]; renderPlan(); return; }
   if (D?.kind === "op") { const o = plan().openings.find((x) => x.id === D.id), G = opGeo(o); o.t0 = clamp(dot(sub(p, G.f.a), G.g.u) - D.grab, 0, G.g.L - o.w); D.moved = true; renderPlan(); return; }
   if (D?.kind === "area") { const a = plan().areas.find((x) => x.id === D.id), dd = sub(p, D.last); a.poly = a.poly.map((q) => add(q, dd)); D.last = p; D.moved = true; renderPlan(); return; }
@@ -990,7 +1042,7 @@ document.addEventListener("pointerup", (e) => {
   const D = S.drag; if (!D) return; S.drag = null;
   const keepOrDrop = () => { if (D.moved) { S.changedSince = true; afterChange(); } else S.history.pop(); };
   if (D.kind === "vertex") { S.snap = null; keepOrDrop(); return render(); }
-  if (D.kind === "dev" || D.kind === "op" || D.kind === "area" || D.kind === "acorner") { S.snap = null; keepOrDrop(); return render(); }
+  if (D.kind === "dev" || D.kind === "op" || D.kind === "area" || D.kind === "acorner" || D.kind === "mid") { S.snap = null; keepOrDrop(); return render(); }
   if (D.kind === "rect") { const a = D.a, b = S.snap?.p; S.snap = null; if (b && Math.abs(b[0] - a[0]) > 8 && Math.abs(b[1] - a[1]) > 8) { const poly = [[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]]; let id; addFaces(RECT(a[0], a[1], b[0], b[1]), () => { id = newId("rm", "rm"); plan().rooms.push({ id, type: "other", num: null, name: null, named: false, poly }); }); S.sel = { t: "room", id }; S.focusType = true; } return render(); }
   if (D.kind === "opdrag") { const pv = S.prev; S.drag = null; if (!pv?.ok) { flash(pv?.why || "Move onto a Wall face."); return; } commit(() => plan().openings.push({ ...pv.o, id: newId("op", "op") })); S.prev = null; return render(); }
   if (D.kind === "apending") { S.draft = { pts: [D.a] }; return renderPlan(); }
@@ -1030,7 +1082,7 @@ function goWarn(w) {
 }
 function parseM(v) { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; }
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-tool],[data-act],[data-cycle],[data-zoom],[data-sel],[data-preset],[data-pop],[data-view],[data-wallmode],[data-arm-dev],[data-arm-op],[data-warn],[data-restore],[data-open],[data-new],[data-scene],[data-hinge],[data-swing],[data-ophinge],[data-reset]");
+  const t = e.target.closest("[data-tool],[data-act],[data-cycle],[data-zoom],[data-sel],[data-preset],[data-pop],[data-view],[data-wallmode],[data-arm-dev],[data-arm-op],[data-warn],[data-restore],[data-open],[data-new],[data-scene],[data-hinge],[data-swing],[data-ophinge],[data-reset],[data-wkeep]");
   if (!t) { if (S.pop && !e.target.closest(".pop")) { S.pop = null; render(); } return; }
   if (t.matches("select, input")) return;
   const ds = t.dataset, act = ds.act;
@@ -1044,6 +1096,7 @@ document.addEventListener("click", (e) => {
   if (ds.zoom) return zoomAt([S.vb.x + S.vb.w / 2, S.vb.y + S.vb.h / 2], +ds.zoom);
   if (ds.sel) { const [ty, id] = ds.sel.split(":"); S.sel = { t: ty, id }; return render(); }
   if (ds.preset) { S.preset = +ds.preset; if (S.draft?.phase === "partner") { S.typed = String(S.preset); updatePartner(); } return render(); }
+  if (t.dataset.wkeep) { S.wallKeep = t.dataset.wkeep; return render(); }
   if (ds.wallmode) { S.wallMode = ds.wallmode; S.draft = null; return render(); }
   if (ds.armDev) { S.armDev = ds.armDev; return render(); }
   if (ds.armOp) { S.armOp = ds.armOp; S.opHinge = null; return render(); }
@@ -1087,6 +1140,21 @@ document.addEventListener("change", (e) => {
   if (t.matches("[data-devtype]")) { commit(() => { o.type = t.value; }); return render(); }
   if (t.matches("[data-devh]")) { const m = parseM(t.value); if (m != null) commit(() => { o.ov.h = Math.round(m * 1000); if (o.ov.h === DEV[o.type].h) delete o.ov.h; }); return render(); }
   if (t.matches("[data-oph]")) { const k = t.dataset.oph, m = parseM(t.value); if (m != null) commit(() => { o.ov[k] = Math.round(m * 1000); if (o.ov[k] === opType(o)[k]) delete o.ov[k]; }); return render(); }
+  if (t.matches("[data-face]")) {
+    const v = parseM(t.value); if (v == null || !o) return render();
+    const g = faceGeo(o), b0 = [...o.b];
+    if (t.dataset.face === "len") { if (v <= 0) return render(); commit(() => movePointTo(b0, add(o.a, mul(g.u, v / SCALE)))); }
+    else { const a = (v * Math.PI) / 180; commit(() => movePointTo(b0, add(o.a, [Math.cos(a) * g.L, -Math.sin(a) * g.L]))); }
+    return render();
+  }
+  if (t.matches("[data-thick]")) {
+    const w = P.walls.find((x) => x.id === t.dataset.thick), v = parseM(t.value); if (!w || !(v > 0)) return render();
+    const keep = faceById(t.dataset.keep), other = faceById(w.faces.find((x) => x !== keep.id)), g = faceGeo(keep);
+    const now = dot(sub(mul(add(other.a, other.b), 0.5), keep.a), g.n);
+    commit(() => moveFaceParallel(other, mul(g.n, Math.sign(now) * v * PXCM - now)));
+    if (v > 70) flash("Over 70 cm the faces no longer pair into a Wall.", "notice");
+    return render();
+  }
   if (t.matches("[data-areakind]")) { commit(() => { o.kind = t.value; }); return render(); }
   if (t.matches("[data-check]")) { const m = parseM(t.value); if (m) S.cal.typed = m; return render(); }
   if (t.matches("[data-roof]")) { const k = t.dataset.roof, r = plan().roof; commit(() => { if (k === "kind") r.kind = t.value; if (k === "pitch") r.pitch = parseM(t.value) || r.pitch; if (k === "knee") r.knee = Math.round((parseM(t.value) ?? r.knee / 1000) * 1000); }); return render(); }

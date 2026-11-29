@@ -28,6 +28,8 @@ export const Level = z.object({
   elevationMm: mm,
   ceilingHeightMm: mm.positive(),
   roof: Roof.optional(),
+  /** Height of the attic cable plane above this Level's floor, in mm (the routers' trunk level). */
+  atticCablePlaneMm: mm.positive().optional(),
 });
 
 export const Supply = z.object({

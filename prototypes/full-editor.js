@@ -31,8 +31,22 @@ function pointInPoly(p, poly) { let c = false; for (let i = 0, j = poly.length -
 const polyArea = (poly) => Math.abs(poly.reduce((s, p, i) => s + cross(p, poly[(i + 1) % poly.length]), 0) / 2);
 function centroid(poly) { let a = 0, x = 0, y = 0; poly.forEach((p, i) => { const q = poly[(i + 1) % poly.length], c = cross(p, q); a += c; x += (p[0] + q[0]) * c; y += (p[1] + q[1]) * c; }); return a ? [x / (3 * a), y / (3 * a)] : poly[0]; }
 function segsCross(a, b, c, d) { const o = (p, q, r) => Math.sign(cross(sub(q, p), sub(r, p))); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; }
-const fmtM = (px) => (px * SCALE).toFixed(2) + " m";
-const fmtMM = (mm) => (mm / 1000).toFixed(2) + " m";
+// lengths: stored in mm, shown and typed in the project unit; "600", "60cm", "0.6m" all mean 600 mm when the unit is mm
+const UNITS = { mm: "mm", cm: "cm", m: "m" };
+const UNIT_MM = { mm: 1, cm: 10, m: 1000 };
+function fmtLen(mm) {
+  const u = S.unit;
+  if (u === "mm") return `${Math.round(mm)} mm`;
+  if (u === "cm") return `${(Math.round(mm) / 10).toFixed(1).replace(/\.0$/, "")} cm`;
+  return `${(mm / 1000).toFixed(2)} m`;
+}
+function parseLen(v) { // number with an optional unit; a bare number is in the project unit
+  const m = String(v).trim().replace(",", ".").match(/^(-?\d*\.?\d+)\s*(mm|cm|m)?$/i);
+  if (!m) return null;
+  return parseFloat(m[1]) * UNIT_MM[(m[2] || S.unit).toLowerCase()];
+}
+const fmtM = (px) => fmtLen(px * SCALE * 1000);
+const fmtMM = (mm) => fmtLen(mm);
 const RECT = (x1, y1, x2, y2) => [[[x1, y1], [x2, y1]], [[x2, y1], [x2, y2]], [[x2, y2], [x1, y2]], [[x1, y2], [x1, y1]]];
 
 // ---------- catalog ----------
@@ -120,7 +134,7 @@ const S = {
   sel: null, hover: null, cursor: null, snap: null, draft: null, drag: null, typed: "",
   armOp: "door90", armDev: null, opHinge: null, opFlip: false, preset: 20,
   pop: null, dialog: null, sheet: false, flash: null, alt: false, shift: false, space: false,
-  vb: { x: 40, y: 40, w: 760, h: 560 }, headroom: true, moveImage: false,
+  vb: { x: 40, y: 40, w: 760, h: 560 }, unit: "mm", headroom: true, moveImage: false,
   cal: { len: 5.5, measured: 3.13, typed: 3.1 },
   snaps: [], from: "v3", changedSince: false, focusType: false,
 };
@@ -556,7 +570,7 @@ function planInner() {
     const ol = outline(); if (ol && pl.faces.length) g += `<text class="room-sub" x="${Math.min(...ol.map((q) => q[0])) + 8}" y="${Math.max(...ol.map((q) => q[1])) + 18 / K}" style="font-size:${11 / K}px;text-anchor:start">${pl.outdoorName}</text>`;
     for (const d of pl.devices) g += devSvg(d, "", wset);
     if (S.tool === "device" && S.prev?.ok) g += devSvg(S.prev.d, "dev--draft");
-    for (const w of PP.walls) { const isD = w.faces.some((id) => id.startsWith("draft")); if (isD || isSel("wall", w.id) || (S.sel?.t === "face" && w.faces.includes(S.sel.id)) || (S.drag?.kind === "mid" && w.faces.includes(S.drag.id))) g += label(w.mid, `${w.t} cm`, isD ? "lbl--draft" : ""); }
+    for (const w of PP.walls) { const isD = w.faces.some((id) => id.startsWith("draft")); if (isD || isSel("wall", w.id) || (S.sel?.t === "face" && w.faces.includes(S.sel.id)) || (S.drag?.kind === "mid" && w.faces.includes(S.drag.id))) g += label(w.mid, fmtLen(w.t * 10), isD ? "lbl--draft" : ""); }
   }
   if (attic) {
     for (const a of pl.areas) { const sel = isSel("area", a.id); g += `<polygon class="area-fill ${a.kind}" points="${pts(a.poly)}"/><polygon class="area ${a.kind}${sel ? " is-sel" : ""}" points="${pts(a.poly)}"/>`; const c = centroid(a.poly); g += label(c, AREA[a.kind].replace(" area", ""), a.kind === "avoid" ? "lbl--warn" : ""); if (sel) a.poly.forEach((q) => { const s = 6 / K; g += `<rect class="vtx" x="${q[0] - s / 2}" y="${q[1] - s / 2}" width="${s}" height="${s}"/>`; }); }
@@ -566,14 +580,14 @@ function planInner() {
   }
   if (S.tool === "select" && !attic) { const seen = new Set(); for (const f of pl.faces) for (const q of [f.a, f.b]) { const k = q.join(","); if (seen.has(k)) continue; seen.add(k); const s = 5 / K; g += `<rect class="vtx" x="${q[0] - s / 2}" y="${q[1] - s / 2}" width="${s}" height="${s}"/>`; }
     for (const id of new Set([S.sel?.t === "face" && S.sel.id, S.hover, S.drag?.kind === "mid" && S.drag.id].filter(Boolean))) { const f = faceById(id); if (!f) continue; const m = mul(add(f.a, f.b), 0.5), r = 5 / K; g += `<path class="mid" d="M${m[0]},${m[1] - r}L${m[0] + r},${m[1]}L${m[0]},${m[1] + r}L${m[0] - r},${m[1]}Z"/>`; }
-    if (S.drag?.kind === "mid" && S.drag.moved) { const f = faceById(S.drag.id); g += label(add(mul(add(f.a, f.b), 0.5), mul(S.drag.n, 18 / K)), `${S.drag.s > 0 ? "+" : ""}${Math.round(cm(S.drag.s))} cm`, "lbl--draft"); } }
+    if (S.drag?.kind === "mid" && S.drag.moved) { const f = faceById(S.drag.id); g += label(add(mul(add(f.a, f.b), 0.5), mul(S.drag.n, 18 / K)), `${S.drag.s > 0 ? "+" : ""}${fmtLen(Math.round(cm(S.drag.s)) * 10)}`, "lbl--draft"); } }
   // live labels
   if (S.tool === "rect" && drafts.length) { g += label(add(mul(add(drafts[0].a, drafts[0].b), 0.5), [0, -14 / K]), fmtM(dist(drafts[0].a, drafts[0].b)), "lbl--draft"); g += label(add(mul(add(drafts[1].a, drafts[1].b), 0.5), [34 / K, 0]), fmtM(dist(drafts[1].a, drafts[1].b)), "lbl--draft"); }
-  else if (S.tool === "face" && drafts.length && !(S.wallMode === "pair" && S.draft?.phase === "partner")) { const f = drafts[S.wallMode === "single" ? drafts.length - 1 : 0]; const n = unit([-(f.b[1] - f.a[1]), f.b[0] - f.a[0]]); g += label(add(mul(add(f.a, f.b), 0.5), mul(n, -16 / K)), S.typed ? S.typed + " m" : fmtM(dist(f.a, f.b)), "lbl--draft"); }
-  if (S.tool === "face" && S.wallMode === "pair" && S.draft?.phase === "partner") { const d = S.draft, m = add(mul(add(d.a, d.b), 0.5), mul(d.n, d.side * (d.partner ? d.off / 2 : 0))); g += label(add(m, mul(d.n, d.side * -18 / K)), d.partner ? `${Math.round(cm(d.off))} cm, ${d.snapKind}` : "no partner, Enter keeps a single face", d.partner ? "lbl--draft" : "lbl--warn"); }
-  if (S.tool === "opening" && S.prev?.ok) { const G = opGeo(S.prev.o); if (G) { const n = mul(G.g.n, -roomSide(G.f).k * 22 / K); g += label(add(mul(add(G.f.a, G.p0), 0.5), n), fmtM(G.t0), "lbl--draft") + label(add(mul(add(G.f.b, G.p1), 0.5), n), fmtM(G.g.L - G.t1), "lbl--draft") + label(add(mul(add(G.p0, G.p1), 0.5), mul(n, -1)), `${Math.round(px2mm(G.t1 - G.t0) / 10)} cm`, "lbl--draft"); } }
+  else if (S.tool === "face" && drafts.length && !(S.wallMode === "pair" && S.draft?.phase === "partner")) { const f = drafts[S.wallMode === "single" ? drafts.length - 1 : 0]; const n = unit([-(f.b[1] - f.a[1]), f.b[0] - f.a[0]]); g += label(add(mul(add(f.a, f.b), 0.5), mul(n, -16 / K)), S.typed && parseLen(S.typed) != null ? fmtLen(parseLen(S.typed)) : fmtM(dist(f.a, f.b)), "lbl--draft"); }
+  if (S.tool === "face" && S.wallMode === "pair" && S.draft?.phase === "partner") { const d = S.draft, m = add(mul(add(d.a, d.b), 0.5), mul(d.n, d.side * (d.partner ? d.off / 2 : 0))); g += label(add(m, mul(d.n, d.side * -18 / K)), d.partner ? `${fmtLen(Math.round(cm(d.off)) * 10)}, ${d.snapKind}` : "no partner, Enter keeps a single face", d.partner ? "lbl--draft" : "lbl--warn"); }
+  if (S.tool === "opening" && S.prev?.ok) { const G = opGeo(S.prev.o); if (G) { const n = mul(G.g.n, -roomSide(G.f).k * 22 / K); g += label(add(mul(add(G.f.a, G.p0), 0.5), n), fmtM(G.t0), "lbl--draft") + label(add(mul(add(G.f.b, G.p1), 0.5), n), fmtM(G.g.L - G.t1), "lbl--draft") + label(add(mul(add(G.p0, G.p1), 0.5), mul(n, -1)), fmtLen(px2mm(G.t1 - G.t0)), "lbl--draft"); } }
   if (S.tool === "device" && S.prev?.ok && S.prev.d.face) { const G = devGeo(S.prev.d), n = mul(G.n, -20 / K); g += label(add(mul(add(G.f.a, G.p), 0.5), n), fmtM(G.off), "lbl--draft") + label(add(mul(add(G.f.b, G.p), 0.5), n), fmtM(faceGeo(G.f).L - G.off), "lbl--draft"); }
-  if (S.tool === "calibrate") { const A = [546, 551], B = [778, 551], C = [784, 413], D = [784, 545]; g += L("guide", A, B) + L("guide", C, D); for (const q of [A, B, C, D]) g += `<circle class="calpt" cx="${q[0]}" cy="${q[1]}" r="${6 / K}"/>`; g += label([662, 566], `A to B: ${S.cal.len.toFixed(2)} m`, "lbl--draft") + label([760, 479], `check ${S.cal.measured.toFixed(2)} m`, "lbl--draft"); }
+  if (S.tool === "calibrate") { const A = [546, 551], B = [778, 551], C = [784, 413], D = [784, 545]; g += L("guide", A, B) + L("guide", C, D); for (const q of [A, B, C, D]) g += `<circle class="calpt" cx="${q[0]}" cy="${q[1]}" r="${6 / K}"/>`; g += label([662, 566], `A to B: ${fmtLen(S.cal.len * 1000)}`, "lbl--draft") + label([760, 479], `check ${fmtLen(S.cal.measured * 1000)}`, "lbl--draft"); }
   if (S.snap && (["face", "rect", "divider"].includes(S.tool) || isArea() || S.drag?.kind === "vertex" || S.drag?.kind === "mid")) {
     for (const [a, b] of S.snap.guides || []) g += L("guide", a, b);
     if (S.snap.kind && S.snap.kind !== "Free") { const p = S.snap.p, s = 10 / K; g += S.snap.kind === "Endpoint" || S.snap.kind === "Corner" ? `<rect class="snapmark" x="${p[0] - s / 2}" y="${p[1] - s / 2}" width="${s}" height="${s}"/>` : `<circle class="snapmark" cx="${p[0]}" cy="${p[1]}" r="${s / 2}"/>`; }
@@ -610,7 +624,7 @@ function statusInner() {
   const n = W.filter((w) => w.sev === "warning").length, i = W.length - n;
   const label = W.length ? [n && `${n} warning${n > 1 ? "s" : ""}`, i && `${i} note`].filter(Boolean).join(", ") : "No warnings";
   const h = S.flash ? `<span class="hint ${S.flash.kind}">${S.flash.text}</span>` : `<span class="hint">${hint()}</span>`;
-  return `${h}${S.typed ? `<span class="num" style="color:var(--color-ink)">${S.typed} ${S.tool === "face" && S.wallMode === "pair" ? "cm" : "m"}</span>` : ""}
+  return `${h}${S.typed ? `<span class="num" style="color:var(--color-ink)">Typed ${S.typed}${parseLen(S.typed) != null ? ` = ${fmtLen(parseLen(S.typed))}` : ""}</span>` : ""}
     <span class="snap">${S.snap && (["face", "rect", "divider"].includes(S.tool) || isArea() || S.drag?.kind === "vertex" || S.drag?.kind === "mid") ? S.snap.kind : ""}</span>
     <span class="num">1 m = ${(1 / SCALE).toFixed(1)} px</span>${saveStatus()}
     <button type="button" data-pop="warn" class="${W.length ? "" : "none"}" aria-expanded="${S.pop === "warn"}">${label}</button>`;
@@ -637,7 +651,7 @@ function catalogPanel() {
     const hasBoard = plan().devices.some((d) => d.type === "board");
     return `<div class="catalog">${Object.entries(groups).map(([gname, list]) => `<div class="stack"><h3>${gname}</h3><ul>${list.map(([k, v]) => `<li><button class="chip" type="button" data-arm-dev="${k}" aria-pressed="${S.armDev === k}"${k === "board" && hasBoard ? " disabled title=\"One main board per project\"" : ""}><svg viewBox="-12 -16 24 24" aria-hidden="true"><g>${symbol(k)}</g></svg><span>${v.name}${v.h ? ` <span class="u">${fmtMM(v.h)}</span>` : ""}</span></button></li>`).join("")}</ul></div>`).join("")}</div>`;
   }
-  if (S.tool === "opening") return `<div class="catalog"><ul>${Object.entries(OPS).map(([k, v]) => `<li><button class="chip" type="button" data-arm-op="${k}" aria-pressed="${S.armOp === k}"><span>${v.name} <span class="u">${v.w / 10} × ${v.h / 10}</span></span></button></li>`).join("")}</ul></div>`;
+  if (S.tool === "opening") return `<div class="catalog"><ul>${Object.entries(OPS).map(([k, v]) => `<li><button class="chip" type="button" data-arm-op="${k}" aria-pressed="${S.armOp === k}"><span>${v.name} <span class="u">${fmtLen(v.w)} × ${fmtLen(v.h)}</span></span></button></li>`).join("")}</ul></div>`;
   return "";
 }
 function toolPanel() {
@@ -652,7 +666,7 @@ function levelPanel() {
   return `<div class="panel-head"><h2>Ground floor</h2><span class="u">Level</span></div>
     <div class="stack">
       <div class="field"><label for="lv-n">Name</label><input id="lv-n" value="Ground floor"></div>
-      <div class="field"><label for="lv-e">Elevation</label><input id="lv-e" class="num" value="0.00 m"></div>
+      <div class="field"><label for="lv-e">Elevation</label><input id="lv-e" class="num" value="${fmtLen(0)}"></div>
       <div class="field"><label for="lv-c">Ceiling height</label><input id="lv-c" class="num" value="${fmtMM(CEILING)}"></div>
     </div>
     <details${attic ? " open" : ""}><summary><h3>Roof and attic</h3></summary><div class="stack">
@@ -711,7 +725,7 @@ function selPanel() {
     const T = opType(o), G = opGeo(o), ov = (k) => o.ov[k] == null;
     return `<div class="panel-head"><h2>${T.name}</h2><span class="u">${T.kind}</span></div>${warnBlock(o.id)}
       <div class="stack">
-        ${fld("Width", `${Math.round(px2mm(o.w) / 10)} cm`, Math.abs(px2mm(o.w) - T.w) < 5, "w")}
+        ${fld("Width", fmtLen(px2mm(o.w)), Math.abs(px2mm(o.w) - T.w) < 5, "w")}
         <div class="field"><label for="oh">Height</label><input id="oh" class="num" data-oph="h" value="${fmtMM(opVal(o, "h"))}"></div>
         <div class="field"><label for="os">Sill</label><input id="os" class="num" data-oph="sill" value="${fmtMM(opVal(o, "sill"))}"></div>
         ${["h", "sill", "hinge"].some((k) => !ov(k)) ? `<div class="field"><span class="k"></span><span class="v"><span class="ovr u">overrides set</span> <button class="link-btn" type="button" data-reset="all">Reset all</button></span></div>` : ""}
@@ -725,13 +739,13 @@ function selPanel() {
     return `<div class="panel-head"><h2>Wall face</h2><span class="u">${o.id}</span></div>${warnBlock(o.id)}
       <div class="stack"><div class="field"><label for="fl">Length</label><input id="fl" class="num" data-face="len" value="${fmtM(dist(o.a, o.b))}"></div>
       <div class="field"><label for="fa">Direction</label><input id="fa" class="num" data-face="ang" value="${faceAngle(o).toFixed(1)}°"></div>
-      ${walls.map((w, i) => `<div class="field"><label for="ft${i}">Wall with ${w.faces.find((x) => x !== o.id)}</label><input id="ft${i}" class="num" data-thick="${w.id}" data-keep="${o.id}" value="${w.t} cm"></div>`).join("") || `<div class="field"><span class="k">Walls</span><span class="v">none</span></div>`}
-      <p class="u">Length and direction move the end that is not ${o.id}'s start; joined faces follow. A thickness moves the partner face.</p>
+      ${walls.map((w, i) => `<div class="field"><label for="ft${i}">Wall with ${w.faces.find((x) => x !== o.id)}</label><input id="ft${i}" class="num" data-thick="${w.id}" data-keep="${o.id}" value="${fmtLen(w.t * 10)}" title="600, 60cm or 0.6m"></div>`).join("") || `<div class="field"><span class="k">Walls</span><span class="v">none</span></div>`}
+      <p class="u">Type 600, 60cm or 0.6m; a number without a unit is in ${S.unit}. Length and direction move the face's end b, and joined faces follow. A thickness moves the partner face.</p>
       <div class="field"><span class="k">Openings, devices</span><span class="v num">${plan().openings.filter((x) => x.face === o.id).length}, ${plan().devices.filter((x) => x.face === o.id).length}</span></div></div>
       ${P.stretches.some((x) => x.id === o.id) ? `<div class="row-actions"><button class="btn btn--line" type="button" data-act="traceother">Trace the other face</button><button class="link-btn" type="button">Type a thickness</button></div>` : ""}`;
   }
   if (s.t === "wall") { const keep = keepFaceOf(o); return `<div class="panel-head"><h2>Wall</h2><span class="u">${o.faces.join(" and ")}</span></div>
-      <div class="stack"><div class="field"><label for="wt">Thickness</label><input id="wt" class="num" data-thick="${o.id}" data-keep="${keep}" value="${o.t} cm"></div>
+      <div class="stack"><div class="field"><label for="wt">Thickness</label><input id="wt" class="num" data-thick="${o.id}" data-keep="${keep}" value="${fmtLen(o.t * 10)}" title="600, 60cm or 0.6m"></div>
       <div class="field"><span class="k">Stays in place</span><span class="seg">${o.faces.map((id) => `<button type="button" data-wkeep="${id}" aria-pressed="${keep === id}">${id}${roomSide(faceById(id)).outer ? " outer" : ""}</button>`).join("")}</span></div><div class="field"><span class="k">Length</span><span class="v num">${fmtM(o.len)}</span></div><div class="field"><span class="k">Height</span><span class="v num">${fmtMM(CEILING)} <span class="u">from Level</span></span></div></div>`; }
   if (s.t === "divider") return `<div class="panel-head"><h2>Room divider</h2><span class="u">${o.id}</span></div><p class="muted">Splits an open-plan room. Deleting it asks to merge the two rooms.</p>`;
   if (s.t === "area") return `<div class="panel-head"><h2>${AREA[o.kind]}</h2><span class="u">${o.id}</span></div>${warnBlock(o.id)}
@@ -753,7 +767,7 @@ function popovers() {
     return `<div class="pop pop--snap" role="dialog" aria-label="Snapshots"><div class="inline"><label class="visually-hidden" for="sn">Snapshot name</label><input id="sn" value="${next}"><button class="btn" type="button" data-act="snapsave">Save Snapshot</button></div>
       <div>${S.snaps.map((x) => `<div class="snap-row"><span><span class="num">${x.name}</span>${x.parent ? ` <span class="u">← ${x.parent}</span>` : ""}<span class="meta">${x.date}${x.name === S.from ? ` <span class="here">, working state from here${S.changedSince ? ", changed since" : ""}</span>` : ""}</span></span><button class="link-btn" type="button" data-restore="${x.name}">Restore</button></div>`).join("")}</div></div>`;
   }
-  if (S.pop === "proj") return `<div class="pop pop--proj" role="menu"><ul class="list"><li><button class="row" type="button" data-act="download"><span>Download .zip</span><kbd>${S.mode === "zip" ? "⌘S" : ""}</kbd></button></li><li><button class="row" type="button" data-act="close"><span>Close project</span><span></span></button></li></ul></div>`;
+  if (S.pop === "proj") return `<div class="pop pop--proj" role="menu"><ul class="list"><li><button class="row" type="button" data-act="download"><span>Download .zip</span><kbd>${S.mode === "zip" ? "⌘S" : ""}</kbd></button></li><li><button class="row" type="button" data-act="close"><span>Close project</span><span></span></button></li></ul><div class="stack" style="padding:var(--space-xs)"><h3>Units</h3><span class="seg">${Object.keys(UNITS).map((u) => `<button type="button" data-unit="${u}" aria-pressed="${S.unit === u}">${u}</button>`).join("")}</span><p class="u">Metric. Typed values without a unit use this; 600, 60cm and 0.6m all work.</p></div></div>`;
   if (S.pop === "level") return `<div class="pop pop--level" role="menu"><ul class="list"><li><button class="row" type="button" data-view="floor"><span>Ground floor</span><span class="u num">0.00 m</span></button></li><li><button class="row" type="button" data-view="attic"><span>Ground floor, attic</span><span class="u">PageUp</span></button></li><li><button class="row" type="button" data-act="addlevel"><span>Add Level above</span><span class="u">moves the attic up</span></button></li></ul></div>`;
   if (S.pop === "warn") {
     const groups = [["floor", "Ground floor"], ["attic", "Ground floor, attic"]];
@@ -806,7 +820,7 @@ function render() {
   const vb = S.vb;
   const toolbar = S.tool === "face" && S.wallMode === "pair" ? `<div class="float toolbar" role="group" aria-label="Partner presets"><span>Partner at</span>${PRESETS.map((p) => `<button type="button" data-preset="${p}" aria-pressed="${S.preset === p}">${p}</button>`).join("")}<span>cm</span></div>`
     : S.tool === "opening" ? `<div class="float toolbar" role="group" aria-label="Opening"><span>${OPS[S.armOp].name}</span><span class="sep"></span><span>Hinge</span>${["left", "right", "none"].map((h) => `<button type="button" data-ophinge="${h}" aria-pressed="${(S.opHinge || OPS[S.armOp].hinge) === h}">${h}</button>`).join("")}<span class="sep"></span><button type="button" data-act="flipswing" aria-pressed="${S.opFlip}">${S.opFlip ? "Swing flipped" : "Swing: default"} <kbd>F</kbd></button></div>` : "";
-  const calcard = S.tool === "calibrate" ? (() => { const pct = Math.abs(S.cal.measured - S.cal.typed) / S.cal.typed * 100; return `<div class="float calcard"><h2>Calibrate</h2><div class="field"><label for="cl">A to B is</label><input id="cl" class="num" value="${S.cal.len.toFixed(2)} m"></div><h3>Check measurement</h3><div class="field"><span class="k">Measured</span><span class="v num">${S.cal.measured.toFixed(2)} m</span></div><div class="field"><label for="ct">Real length</label><input id="ct" class="num" data-check value="${S.cal.typed.toFixed(2)}"></div><p class="${pct > 2 ? "" : "ok"}" style="${pct > 2 ? "color:var(--warn)" : ""}">${pct.toFixed(1)} % off${pct > 2 ? ", over 2 %: recalibrate or re-measure" : ", fine"}</p><div class="row-actions"><button class="btn btn--line" type="button" data-act="recal">Recalibrate</button><button class="link-btn" type="button" data-tool="select">Done</button></div></div>`; })() : "";
+  const calcard = S.tool === "calibrate" ? (() => { const pct = Math.abs(S.cal.measured - S.cal.typed) / S.cal.typed * 100; return `<div class="float calcard"><h2>Calibrate</h2><div class="field"><label for="cl">A to B is</label><input id="cl" class="num" data-callen value="${fmtLen(S.cal.len * 1000)}"></div><h3>Check measurement</h3><div class="field"><span class="k">Measured</span><span class="v num">${fmtLen(S.cal.measured * 1000)}</span></div><div class="field"><label for="ct">Real length</label><input id="ct" class="num" data-check value="${fmtLen(S.cal.typed * 1000)}"></div><p class="${pct > 2 ? "" : "ok"}" style="${pct > 2 ? "color:var(--warn)" : ""}">${pct.toFixed(1)} % off${pct > 2 ? ", over 2 %: recalibrate or re-measure" : ", fine"}</p><div class="row-actions"><button class="btn btn--line" type="button" data-act="recal">Recalibrate</button><button class="link-btn" type="button" data-tool="select">Done</button></div></div>`; })() : "";
   const dirty = S.mode === "zip" && S.dirty;
   $("#app").innerHTML = `<div class="app">
     <header class="bar"><span class="wordmark">Wirepath</span>
@@ -869,12 +883,12 @@ function hitAny(p) {
 }
 function addFaces(segs, extra) { const ok = segs.filter(([a, b]) => dist(a, b) > 2); if (!ok.length) return; commit(() => { for (const [a, b] of ok) plan().faces.push({ id: newId("wf", "wf"), a: [...a], b: [...b] }); extra?.(); }); }
 function finishSingle() { const d = S.draft; if (d && d.pts.length > 1) { const segs = []; for (let i = 0; i < d.pts.length - 1; i++) segs.push([d.pts[i], d.pts[i + 1]]); addFaces(segs); } S.draft = null; S.typed = ""; render(); }
-function typedPoint() { const d = S.draft, last = d.pts[d.pts.length - 1], m = parseFloat(S.typed.replace(",", ".")); if (!(m > 0) || !S.snap) return null; return add(last, mul(unit(sub(S.snap.p, last)), m / SCALE)); }
+function typedPoint() { const d = S.draft, last = d.pts[d.pts.length - 1], m = (parseLen(S.typed) ?? NaN) / 1000; if (!(m > 0) || !S.snap) return null; return add(last, mul(unit(sub(S.snap.p, last)), m / SCALE)); }
 function updatePartner() {
   const d = S.draft, c = S.cursor; if (!c) return;
   const s = dot(sub(c, d.a), d.n); d.side = Math.sign(s) || d.side || 1;
   let off = Math.abs(s), kind = "free";
-  if (S.typed) { off = parseFloat(S.typed.replace(",", ".")) * PXCM; kind = "typed"; }
+  if (S.typed) { off = mm2px(parseLen(S.typed) ?? NaN); kind = "typed"; }
   else if (!S.alt) { const img = partnerEdge(d.a, d.b, d.n, d.side), pre = PRESETS.map((p) => p * PXCM).reduce((x, y) => (Math.abs(y - off) < Math.abs(x - off) ? y : x)); if (img && Math.abs(img - off) < 10 / K) { off = img; kind = "image edge"; } else if (Math.abs(pre - off) < 6 / K) { off = pre; kind = "preset"; } }
   if (!(off >= DMIN && off <= DMAX)) { d.partner = null; return; }
   d.off = off; d.snapKind = kind; d.partner = { a: add(d.a, mul(d.n, d.side * off)), b: add(d.b, mul(d.n, d.side * off)) };
@@ -1016,7 +1030,7 @@ document.addEventListener("pointermove", (e) => {
     const f = faceById(D.id), u = unit(sub(f.b, f.a)); let s = dot(sub(p, D.grab), D.n), kind = "1 cm steps";
     if (S.alt) kind = "Snap off (Alt)";
     else { for (const o of plan().faces) { if (o.id === f.id || Math.abs(cross(u, unit(sub(o.b, o.a)))) > 0.02) continue; const off = dot(sub(o.a, D.a0), D.n); if (Math.abs(off) > 0.5 && Math.abs(off - s) < R()) { s = off; kind = "In line with " + o.id; break; } } if (kind === "1 cm steps") s = Math.round(cm(s)) * PXCM; }
-    shiftRefs(D.refs, mul(D.n, s)); D.s = s; D.moved = true; P = pairing(plan().faces); S.snap = { p, kind: `Moved ${Math.round(cm(s))} cm, ${kind}` }; renderPlan(); return;
+    shiftRefs(D.refs, mul(D.n, s)); D.s = s; D.moved = true; P = pairing(plan().faces); S.snap = { p, kind: `Moved ${fmtLen(Math.round(cm(s)) * 10)}, ${kind}` }; renderPlan(); return;
   }
   if (D?.kind === "dev") { const d = plan().devices.find((x) => x.id === D.id); D.moved = true; if (d.face) { const nf = nearestFace(p, 30 * PXCM); if (nf && !roomSide(nf.f).outer === !roomSide(faceById(d.face)).outer) { d.face = nf.f.id; d.side = roomSide(nf.f).k; d.off = Math.round((nf.t * faceGeo(nf.f).L) / (5 * PXCM)) * 5 * PXCM; } } else d.pos = [...p]; renderPlan(); return; }
   if (D?.kind === "op") { const o = plan().openings.find((x) => x.id === D.id), G = opGeo(o); o.t0 = clamp(dot(sub(p, G.f.a), G.g.u) - D.grab, 0, G.g.L - o.w); D.moved = true; renderPlan(); return; }
@@ -1082,7 +1096,7 @@ function goWarn(w) {
 }
 function parseM(v) { const n = parseFloat(String(v).replace(",", ".")); return isFinite(n) ? n : null; }
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-tool],[data-act],[data-cycle],[data-zoom],[data-sel],[data-preset],[data-pop],[data-view],[data-wallmode],[data-arm-dev],[data-arm-op],[data-warn],[data-restore],[data-open],[data-new],[data-scene],[data-hinge],[data-swing],[data-ophinge],[data-reset],[data-wkeep]");
+  const t = e.target.closest("[data-tool],[data-act],[data-cycle],[data-zoom],[data-sel],[data-preset],[data-pop],[data-view],[data-wallmode],[data-arm-dev],[data-arm-op],[data-warn],[data-restore],[data-open],[data-new],[data-scene],[data-hinge],[data-swing],[data-ophinge],[data-reset],[data-wkeep],[data-unit]");
   if (!t) { if (S.pop && !e.target.closest(".pop")) { S.pop = null; render(); } return; }
   if (t.matches("select, input")) return;
   const ds = t.dataset, act = ds.act;
@@ -1095,7 +1109,8 @@ document.addEventListener("click", (e) => {
   if (ds.pop) { S.pop = S.pop === ds.pop ? null : ds.pop; return render(); }
   if (ds.zoom) return zoomAt([S.vb.x + S.vb.w / 2, S.vb.y + S.vb.h / 2], +ds.zoom);
   if (ds.sel) { const [ty, id] = ds.sel.split(":"); S.sel = { t: ty, id }; return render(); }
-  if (ds.preset) { S.preset = +ds.preset; if (S.draft?.phase === "partner") { S.typed = String(S.preset); updatePartner(); } return render(); }
+  if (ds.preset) { S.preset = +ds.preset; if (S.draft?.phase === "partner") { S.typed = S.preset + "cm"; updatePartner(); } return render(); }
+  if (t.dataset.unit) { S.unit = t.dataset.unit; return render(); }
   if (t.dataset.wkeep) { S.wallKeep = t.dataset.wkeep; return render(); }
   if (ds.wallmode) { S.wallMode = ds.wallmode; S.draft = null; return render(); }
   if (ds.armDev) { S.armDev = ds.armDev; return render(); }
@@ -1138,17 +1153,17 @@ document.addEventListener("change", (e) => {
   if (t.matches("[data-roomname]")) { commit(() => { o.named = true; o.name = t.value; }); return render(); }
   if (t.matches("[data-outname]")) { commit(() => { plan().outdoorName = t.value || "Outdoor"; }); return render(); }
   if (t.matches("[data-devtype]")) { commit(() => { o.type = t.value; }); return render(); }
-  if (t.matches("[data-devh]")) { const m = parseM(t.value); if (m != null) commit(() => { o.ov.h = Math.round(m * 1000); if (o.ov.h === DEV[o.type].h) delete o.ov.h; }); return render(); }
-  if (t.matches("[data-oph]")) { const k = t.dataset.oph, m = parseM(t.value); if (m != null) commit(() => { o.ov[k] = Math.round(m * 1000); if (o.ov[k] === opType(o)[k]) delete o.ov[k]; }); return render(); }
+  if (t.matches("[data-devh]")) { const m = parseLen(t.value); if (m != null) commit(() => { o.ov.h = Math.round(m); if (o.ov.h === DEV[o.type].h) delete o.ov.h; }); return render(); }
+  if (t.matches("[data-oph]")) { const k = t.dataset.oph, m = parseLen(t.value); if (m != null) commit(() => { o.ov[k] = Math.round(m); if (o.ov[k] === opType(o)[k]) delete o.ov[k]; }); return render(); }
   if (t.matches("[data-face]")) {
-    const v = parseM(t.value); if (v == null || !o) return render();
+    const len = t.dataset.face === "len", v = len ? parseLen(t.value) : parseM(t.value); if (v == null || !o) return render();
     const g = faceGeo(o), b0 = [...o.b];
-    if (t.dataset.face === "len") { if (v <= 0) return render(); commit(() => movePointTo(b0, add(o.a, mul(g.u, v / SCALE)))); }
+    if (len) { if (v <= 0) return render(); commit(() => movePointTo(b0, add(o.a, mul(g.u, mm2px(v))))); }
     else { const a = (v * Math.PI) / 180; commit(() => movePointTo(b0, add(o.a, [Math.cos(a) * g.L, -Math.sin(a) * g.L]))); }
     return render();
   }
   if (t.matches("[data-thick]")) {
-    const w = P.walls.find((x) => x.id === t.dataset.thick), v = parseM(t.value); if (!w || !(v > 0)) return render();
+    const w = P.walls.find((x) => x.id === t.dataset.thick), v = (parseLen(t.value) ?? NaN) / 10; if (!w || !(v > 0)) return render();
     const keep = faceById(t.dataset.keep), other = faceById(w.faces.find((x) => x !== keep.id)), g = faceGeo(keep);
     const now = dot(sub(mul(add(other.a, other.b), 0.5), keep.a), g.n);
     commit(() => moveFaceParallel(other, mul(g.n, Math.sign(now) * v * PXCM - now)));
@@ -1156,8 +1171,9 @@ document.addEventListener("change", (e) => {
     return render();
   }
   if (t.matches("[data-areakind]")) { commit(() => { o.kind = t.value; }); return render(); }
-  if (t.matches("[data-check]")) { const m = parseM(t.value); if (m) S.cal.typed = m; return render(); }
-  if (t.matches("[data-roof]")) { const k = t.dataset.roof, r = plan().roof; commit(() => { if (k === "kind") r.kind = t.value; if (k === "pitch") r.pitch = parseM(t.value) || r.pitch; if (k === "knee") r.knee = Math.round((parseM(t.value) ?? r.knee / 1000) * 1000); }); return render(); }
+  if (t.matches("[data-check]")) { const m = parseLen(t.value); if (m) S.cal.typed = m / 1000; return render(); }
+  if (t.matches("[data-callen]")) { const m = parseLen(t.value); if (m) S.cal.len = m / 1000; return render(); }
+  if (t.matches("[data-roof]")) { const k = t.dataset.roof, r = plan().roof; commit(() => { if (k === "kind") r.kind = t.value; if (k === "pitch") r.pitch = parseM(t.value) || r.pitch; if (k === "knee") r.knee = Math.round(parseLen(t.value) ?? r.knee); }); return render(); }
   if (t.matches('[data-act="headroom"]')) { S.headroom = t.checked; return renderPlan(); }
 });
 document.addEventListener("input", (e) => { if (e.target.matches("[data-underlay]")) document.documentElement.style.setProperty("--underlay", e.target.value / 100); });
@@ -1182,7 +1198,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "PageDown") { e.preventDefault(); return setView("floor"); }
   const d = S.draft;
   if (S.tool === "face" && d) {
-    if (/^[0-9.,]$/.test(e.key) && (S.wallMode === "single" || d.phase === "partner")) { S.typed += e.key; if (S.wallMode === "pair") updatePartner(); return refreshLive(); }
+    if ((/^[0-9.,]$/.test(e.key) || (S.typed && /^[mc]$/i.test(e.key))) && (S.wallMode === "single" || d.phase === "partner")) { S.typed += e.key; if (S.wallMode === "pair") updatePartner(); return refreshLive(); }
     if (e.key === "Backspace") { e.preventDefault(); if (S.typed) S.typed = S.typed.slice(0, -1); else if (S.wallMode === "single") { d.pts.pop(); if (!d.pts.length) S.draft = null; } if (S.wallMode === "pair") updatePartner(); return refreshLive(); }
     if (e.key === "Enter") {
       if (S.wallMode === "single") { if (S.typed) { const q = typedPoint(); if (q) d.pts.push(q); S.typed = ""; return refreshLive(); } return finishSingle(); }

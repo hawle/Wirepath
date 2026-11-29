@@ -221,6 +221,26 @@ const moveFaceParallel = (f, d) => shiftRefs(onFaceRefs(f), d);
 const movePointTo = (p, q) => shiftRefs(refsWhere((x) => near(x, p, 0.6)), sub(q, p));
 const faceAngle = (f) => { const a = (Math.atan2(-(f.b[1] - f.a[1]), f.b[0] - f.a[0]) * 180) / Math.PI; return (a + 360) % 360; };
 function keepFaceOf(w) { const ids = w.faces; if (ids.includes(S.wallKeep)) return S.wallKeep; return ids.find((id) => !roomSide(faceById(id)).outer) || ids[0]; }
+// a point moving along one direction snaps where it meets another face's line (or its extension),
+// or where it lines up with a corner that isn't moving
+function snapAlong(origin, u, t, movingPts, skipIds) {
+  if (S.alt) return { t, kind: null };
+  const r = R(); let best = null;
+  const consider = (tt, rank, kind, guide) => { const d = Math.abs(tt - t); if (d < r && (!best || d + rank < best.d + best.rank)) best = { d, rank, t: tt, kind, guide }; };
+  const moving = (q) => movingPts.some((m) => near(m, q, 0.6));
+  for (const f of plan().faces) {
+    if (skipIds.has(f.id)) continue; const fu = unit(sub(f.b, f.a));
+    if (Math.abs(cross(u, fu)) < 0.05) continue;
+    const x = lineX(origin, u, f.a, fu); if (!x) continue;
+    const on = segDist(x, f.a, f.b)[0] < 0.5;
+    consider(dot(sub(x, origin), u), on ? 0 : 0.5, (on ? "On " : "In line with ") + f.id, on ? null : { from: dist(x, f.a) < dist(x, f.b) ? f.a : f.b });
+  }
+  for (const q of plan().faces.flatMap((f) => [f.a, f.b]).concat(plan().dividers.flatMap((d) => d.pts))) {
+    if (moving(q)) continue;
+    consider(dot(sub(q, origin), u), 1, "aligned with a corner", { from: q });
+  }
+  return best || { t, kind: null };
+}
 // corner drag: near the line of an attached face the corner slides along it and the other faces shift
 // parallel, so the walls stay straight and square ("rectangle"); past the tolerance it moves freely
 function cornerMove(p, D) {
@@ -229,10 +249,13 @@ function cornerMove(p, D) {
   let best = null;
   if (!S.alt) for (const a of D.att) { const q = add(D.hold, mul(a.u, dot(sub(p, D.hold), a.u))), d = dist(q, p); if (d < T && (!best || d < best.d)) best = { d, q, a }; }
   if (best) {
+    const movers = [...D.holdRefs, ...D.att.filter((b) => Math.abs(cross(b.u, best.a.u)) > 0.1).flatMap((b) => b.refs)];
+    const sa = snapAlong(D.hold, best.a.u, dot(sub(p, D.hold), best.a.u), movers.map((x) => x.orig), new Set(D.skip));
+    best.q = add(D.hold, mul(best.a.u, sa.t));
     const delta = sub(best.q, D.hold);
     shiftRefs(D.holdRefs, delta);
     for (const b of D.att) if (Math.abs(cross(b.u, best.a.u)) > 0.1) shiftRefs(b.refs, delta);
-    return { p: best.q, kind: "Rectangle kept, walls straight", guides: [[D.hold, add(best.q, mul(best.a.u, 40 / K))]] };
+    return { p: best.q, kind: "Rectangle kept" + (sa.kind ? ", " + sa.kind : ""), guides: [[D.hold, add(best.q, mul(best.a.u, 40 / K))], ...(sa.guide ? [[sa.guide.from, best.q]] : [])] };
   }
   const sn = S.alt ? { p, kind: "Snap off (Alt)" } : snap(p, null, { skip: D.skip });
   shiftRefs(D.holdRefs, sub(sn.p, D.hold));
@@ -1027,10 +1050,13 @@ document.addEventListener("pointermove", (e) => {
   if (D?.kind === "pan") { const k = svg.getScreenCTM().a; S.vb.x = D.vb.x - (e.clientX - D.sx) / k; S.vb.y = D.vb.y - (e.clientY - D.sy) / k; svg.setAttribute("viewBox", `${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}`); return; }
   if (D?.kind === "vertex") { const s = cornerMove(p, D); S.snap = s; D.moved = true; P = pairing(plan().faces); renderPlan(); return; }
   if (D?.kind === "mid") { // only along the face's normal
-    const f = faceById(D.id), u = unit(sub(f.b, f.a)); let s = dot(sub(p, D.grab), D.n), kind = "1 cm steps";
+    const f = faceById(D.id), u = unit(sub(f.b, f.a)); let s = dot(sub(p, D.grab), D.n), kind = "1 cm steps", sa = { kind: null };
     if (S.alt) kind = "Snap off (Alt)";
-    else { for (const o of plan().faces) { if (o.id === f.id || Math.abs(cross(u, unit(sub(o.b, o.a)))) > 0.02) continue; const off = dot(sub(o.a, D.a0), D.n); if (Math.abs(off) > 0.5 && Math.abs(off - s) < R()) { s = off; kind = "In line with " + o.id; break; } } if (kind === "1 cm steps") s = Math.round(cm(s)) * PXCM; }
-    shiftRefs(D.refs, mul(D.n, s)); D.s = s; D.moved = true; P = pairing(plan().faces); S.snap = { p, kind: `Moved ${fmtLen(Math.round(cm(s)) * 10)}, ${kind}` }; renderPlan(); return;
+    else { sa = snapAlong(D.a0, D.n, s, D.refs.map((x) => x.orig), new Set([f.id])); if (sa.kind) { s = sa.t; kind = sa.kind; } else s = Math.round(cm(s)) * PXCM; }
+    shiftRefs(D.refs, mul(D.n, s)); D.s = s; D.moved = true; P = pairing(plan().faces);
+    const guides = sa.guide ? [[sa.guide.from, segDist(sa.guide.from, f.a, f.b)[1]]] : [];
+    if (sa.guide && Math.abs(cross(u, sub(sa.guide.from, f.a))) > 0.5) guides[0][1] = add(f.a, mul(u, dot(sub(sa.guide.from, f.a), u)));
+    S.snap = { p: mul(add(f.a, f.b), 0.5), kind: `Moved ${fmtLen(Math.round(cm(s)) * 10)}, ${kind}`, guides }; renderPlan(); return;
   }
   if (D?.kind === "dev") { const d = plan().devices.find((x) => x.id === D.id); D.moved = true; if (d.face) { const nf = nearestFace(p, 30 * PXCM); if (nf && !roomSide(nf.f).outer === !roomSide(faceById(d.face)).outer) { d.face = nf.f.id; d.side = roomSide(nf.f).k; d.off = Math.round((nf.t * faceGeo(nf.f).L) / (5 * PXCM)) * 5 * PXCM; } } else d.pos = [...p]; renderPlan(); return; }
   if (D?.kind === "op") { const o = plan().openings.find((x) => x.id === D.id), G = opGeo(o); o.t0 = clamp(dot(sub(p, G.f.a), G.g.u) - D.grab, 0, G.g.L - o.w); D.moved = true; renderPlan(); return; }

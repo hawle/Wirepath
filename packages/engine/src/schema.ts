@@ -52,6 +52,8 @@ export const Plan = z.object({
   preferences: Preferences,
   counters: Counters,
   levels: z.array(Level),
+  /** ID of the Snapshot the Working state last came from (saved or restored); absent before the first Snapshot. */
+  lastSnapshotId: z.string().regex(/^snap-[1-9]\d*$/).optional(),
 });
 
 export type Roof = z.infer<typeof Roof>;

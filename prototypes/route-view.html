@@ -1,0 +1,281 @@
+<meta charset="utf-8">
+<title>Wirepath Route View</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geologica:wght,CRSV,SHRP@200..500,0,0..100&display=swap" rel="stylesheet">
+<style>
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Vantage (by request)
+ * nav: top bar with view tabs, circuits sidebar, run inspector · signature: the translucent house with colour-coded cable bundles you can click · states: loading, error, empty, full, proposal · vantage: interior/steel
+ * axes: dark/grotesk-sans/chromatic-lime · posture: restrained · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: H, three panels compete; the route summary sits above the view as the one row of large figures */
+@import url("./tokens.css");
+@import url("./base.css");
+
+/* Layout: one working screen; top bar, circuits on the left, the 3D view in the middle, the run inspector on the right */
+:root {
+  --c-L1: oklch(84% 0.13 88); --c-L2: oklch(76% 0.14 66); --c-L3: oklch(70% 0.15 48); --c-L4: oklch(90% 0.07 78);
+  --c-S1: oklch(72% 0.12 240); --c-S2: oklch(80% 0.10 208); --c-S3: oklch(68% 0.12 268); --c-S4: oklch(82% 0.09 185); --c-S5: oklch(86% 0.05 250);
+  --c-D1: oklch(66% 0.19 25); --c-D2: oklch(72% 0.16 355); --c-D3: oklch(66% 0.16 320); --c-D4: oklch(74% 0.12 295);
+  --area-trunk: var(--point-mid); --area-avoid: oklch(80% 0.12 75); --area-keepout: var(--color-error);
+  --wall: var(--point-mid); --ceiling: var(--point-lo); --slab: var(--color-paper-3); --slab-out: var(--color-paper-2);
+  --device: var(--point-hi); --box: var(--color-ink-2);
+  --bar-h: 52px; --side-w: 296px; --insp-w: 320px;
+}
+
+html, body { height: 100%; }
+body { font-weight: 300; font-variation-settings: "SHRP" 0; }
+h1, h2, h3 { font-variation-settings: "SHRP" 100; }
+h2 { font-size: var(--text-md); font-weight: 400; letter-spacing: 0; }
+button { cursor: pointer; }
+.u { color: var(--color-muted); font-size: 0.75em; }
+.num { font-variant-numeric: tabular-nums; font-weight: 400; }
+
+.app { height: 100%; display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr) var(--insp-w); grid-template-rows: var(--bar-h) minmax(0, 1fr); grid-template-areas: "bar bar bar" "side stage insp"; }
+
+/* Top bar */
+.bar { grid-area: bar; display: flex; align-items: center; gap: var(--space-lg); padding-left: max(var(--space-md), env(safe-area-inset-left, 0px)); padding-right: max(var(--space-md), env(safe-area-inset-right, 0px)); border-bottom: var(--rule-hair) solid var(--color-rule); background: var(--color-paper); min-width: 0; }
+.wordmark { font-family: var(--font-display); font-variation-settings: "SHRP" 100; font-weight: 400; font-size: var(--text-lg); letter-spacing: -0.02em; color: var(--color-ink); }
+.project { display: flex; align-items: baseline; gap: var(--space-xs); color: var(--color-ink-2); font-size: var(--text-sm); white-space: nowrap; }
+.tag { padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-pill); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); color: var(--color-muted); font-size: var(--text-xs); }
+.views { display: flex; gap: var(--space-2xs); overflow-x: auto; min-width: 0; margin-inline: auto; scrollbar-width: none; }
+.views button { min-height: 32px; padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-card); background: transparent; color: var(--color-muted); font-size: var(--text-sm); white-space: nowrap; transition: color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
+.views button:hover:not([aria-disabled="true"]) { color: var(--color-ink); background: var(--color-paper-2); }
+.views button[aria-current="page"] { color: var(--color-ink); background: var(--color-paper-3); cursor: default; }
+.views button[aria-disabled="true"] { cursor: not-allowed; opacity: 0.55; }
+
+/* Buttons */
+.btn { min-height: 36px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font: 400 var(--text-sm)/1 var(--font-body); white-space: nowrap; transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.btn:hover { background: var(--color-accent-hi); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled, .btn[aria-busy="true"] { opacity: 0.5; cursor: not-allowed; }
+.btn--line { background: transparent; color: var(--color-ink); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); }
+.btn--line:hover { background: var(--color-paper-3); }
+.link-btn { min-height: 32px; padding: 0 var(--space-2xs); border: 0; background: transparent; color: var(--color-muted); font-size: var(--text-xs); text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: 1px; transition: color var(--dur-micro) var(--ease-out); }
+.link-btn:hover { color: var(--color-ink); }
+.link-btn:active { color: var(--color-accent); }
+
+/* Side panels */
+.side { min-height: 0; overflow-y: auto; background: var(--color-paper); display: flex; flex-direction: column; }
+.side--left { grid-area: side; border-right: var(--rule-hair) solid var(--color-rule); }
+.side--right { grid-area: insp; border-left: var(--rule-hair) solid var(--color-rule); }
+.panel { padding: var(--space-md) var(--space-md) var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-rule); display: grid; gap: var(--space-sm); }
+.panel:last-child { border-bottom: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); }
+.group-name { color: var(--color-muted); font-size: var(--text-xs); margin-top: var(--space-2xs); }
+.hint { color: var(--color-muted); font-size: var(--text-sm); line-height: 1.5; }
+
+.circuits { list-style: none; margin: 0; padding: 0; display: grid; }
+.circuit { display: grid; grid-template-columns: auto 18px minmax(0, 1fr) auto; align-items: center; gap: var(--space-xs); min-height: 32px; padding: 0 var(--space-2xs); border-radius: var(--radius-card); font-size: var(--text-sm); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out); }
+.circuit:hover { background: var(--color-paper-2); }
+.circuit input { margin: 0; accent-color: var(--color-accent); width: 15px; height: 15px; }
+.swatch { height: 3px; border-radius: 2px; background: var(--sw); }
+.circuit .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-ink-2); }
+.circuit .name b { font-weight: 400; color: var(--color-ink); margin-right: var(--space-2xs); }
+.circuit .len { color: var(--color-muted); font-size: var(--text-xs); }
+.circuit:has(input:not(:checked)) .name, .circuit:has(input:not(:checked)) .swatch { opacity: 0.4; }
+
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 32px; font-size: var(--text-sm); color: var(--color-ink-2); cursor: pointer; }
+.switch { appearance: none; margin: 0; flex: none; width: 34px; height: 20px; border-radius: var(--radius-pill); background: var(--color-paper-3); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); position: relative; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out); }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--color-muted); transition: transform var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.switch:checked { background: var(--color-accent); box-shadow: none; }
+.switch:checked::after { transform: translateX(14px); background: var(--color-accent-ink); }
+.switch:hover::after { background: var(--color-ink); }
+.switch:checked:hover::after { background: var(--color-accent-ink); }
+.switch:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.seg { display: grid; grid-template-columns: 1fr 1fr; padding: var(--space-3xs); border-radius: var(--radius-pill); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); }
+.seg button { min-height: 30px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-muted); font-size: var(--text-sm); transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.seg button:hover { color: var(--color-ink); }
+.seg button[aria-pressed="true"] { background: var(--color-paper-3); color: var(--color-ink); }
+.seg button:active { transform: translateY(1px); }
+.field-label { font-size: var(--text-sm); color: var(--color-ink-2); }
+
+/* Stage */
+.stage { grid-area: stage; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.summary { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-xl); padding: var(--space-sm) var(--space-lg); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.fig { display: grid; gap: var(--space-3xs); min-width: 0; }
+.fig dt { font-size: var(--text-xs); color: var(--color-muted); }
+.fig dd { margin: 0; display: flex; align-items: baseline; gap: var(--space-xs); }
+.fig .val { font-size: var(--text-2xl); font-weight: 200; font-variant-numeric: tabular-nums; line-height: 1.1; letter-spacing: -0.02em; }
+.delta { font-size: var(--text-xs); font-variant-numeric: tabular-nums; color: var(--color-muted); }
+.delta.good { color: var(--color-success); }
+.delta.bad { color: var(--color-error); }
+.summary .warn { align-self: center; color: var(--color-error); font-size: var(--text-sm); }
+
+.viewport { position: relative; min-height: 0; overflow: hidden; background: var(--color-paper); touch-action: none; }
+.viewport canvas { display: block; }
+.labels { position: absolute; inset: 0; pointer-events: none; }
+.room-label { font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; }
+.run-label { padding: var(--space-3xs) var(--space-xs); border-radius: var(--radius-card); background: var(--color-paper); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-accent); color: var(--color-ink); font-size: var(--text-xs); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.board-label { font-size: var(--text-xs); color: var(--color-ink-2); white-space: nowrap; }
+.tip { position: absolute; z-index: var(--z-tooltip); pointer-events: none; padding: var(--space-2xs) var(--space-xs); border-radius: var(--radius-card); background: var(--color-paper-3); color: var(--color-ink); font-size: var(--text-xs); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.overlay-tl, .overlay-bl, .overlay-br { position: absolute; z-index: var(--z-raised); display: flex; gap: var(--space-xs); }
+.overlay-tl { top: var(--space-sm); left: var(--space-sm); right: var(--space-sm); }
+.overlay-bl { bottom: var(--space-sm); left: var(--space-sm); flex-wrap: wrap; gap: var(--space-sm); font-size: var(--text-xs); color: var(--color-muted); }
+.overlay-br { bottom: var(--space-sm); right: var(--space-sm); }
+.key { display: flex; align-items: center; gap: var(--space-2xs); }
+.key i { width: 14px; height: 10px; border-radius: 2px; background: color-mix(in oklab, var(--k) 35%, transparent); box-shadow: inset 0 0 0 var(--rule-hair) var(--k); }
+
+.proposal { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md); border-radius: var(--radius-pill); background: var(--color-paper-2); box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2); font-size: var(--text-sm); color: var(--color-ink); max-width: 100%; }
+.proposal strong { font-weight: 400; color: var(--color-accent); }
+
+.state { position: absolute; inset: 0; z-index: var(--z-dropdown); display: grid; place-content: center; gap: var(--space-sm); padding: var(--space-lg); text-align: center; background: var(--color-paper); }
+.state p { max-width: 44ch; margin-inline: auto; color: var(--color-ink-2); }
+.state h2 { margin-inline: auto; }
+.skeleton { width: min(360px, 70vw); height: 160px; margin-inline: auto; border-radius: var(--radius-card); background: linear-gradient(100deg, var(--color-paper-2) 40%, var(--color-paper-3) 50%, var(--color-paper-2) 60%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+/* Inspector */
+.insp-title { display: grid; gap: var(--space-3xs); }
+.insp-title h2 { font-size: var(--text-lg); font-weight: 300; letter-spacing: -0.01em; }
+.insp-title p { color: var(--color-muted); font-size: var(--text-sm); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: var(--space-2xs) var(--space-md); margin: 0; font-size: var(--text-sm); }
+.kv dt { color: var(--color-muted); }
+.kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 400; }
+.cables { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.cables th { text-align: left; font-weight: 300; font-size: var(--text-xs); color: var(--color-muted); padding: 0 0 var(--space-2xs); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.cables td { padding: var(--space-2xs) 0; border-bottom: var(--rule-hair) solid var(--color-rule); vertical-align: middle; }
+.cables td:last-child, .cables th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.cables .cid { display: inline-flex; align-items: center; gap: var(--space-xs); }
+.cables .cid .swatch { width: 14px; }
+.conduit { position: relative; padding: var(--space-md); display: grid; gap: var(--space-2xs); }
+.conduit .big { font-size: var(--text-3xl); font-weight: 200; letter-spacing: -0.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.conduit p { color: var(--color-muted); font-size: var(--text-sm); }
+.ticks::before { content: ""; position: absolute; inset: 0; pointer-events: none; border: var(--rule-hair) solid var(--color-rule-2); -webkit-mask: conic-gradient(at var(--tick) var(--tick), transparent 75%, var(--color-ink) 0) 0 0 / calc(100% - var(--tick)) calc(100% - var(--tick)); mask: conic-gradient(at var(--tick) var(--tick), transparent 75%, var(--color-ink) 0) 0 0 / calc(100% - var(--tick)) calc(100% - var(--tick)); }
+.runs { list-style: none; margin: 0; padding: 0; display: grid; }
+.runs button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-sm); align-items: baseline; min-height: 34px; padding: 0 var(--space-2xs); border: 0; border-radius: var(--radius-card); background: transparent; color: var(--color-ink-2); font-size: var(--text-sm); text-align: left; transition: background-color var(--dur-micro) var(--ease-out); }
+.runs button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.runs button:hover { background: var(--color-paper-2); color: var(--color-ink); }
+.runs button[aria-pressed="true"] { background: var(--color-paper-3); color: var(--color-ink); }
+.runs .n { color: var(--color-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.sample-note { color: var(--color-muted); font-size: var(--text-xs); }
+
+@media (max-width: 60rem) {
+  html, body { height: auto; }
+  .app { height: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--bar-h) auto auto auto; grid-template-areas: "bar" "stage" "insp" "side"; }
+  .stage { grid-template-rows: auto 62vh; }
+  .side--left, .side--right { border: 0; border-top: var(--rule-hair) solid var(--color-rule); overflow: visible; }
+  .project .tag { display: none; }
+  .summary { gap: var(--space-xs) var(--space-lg); padding-inline: var(--space-md); }
+}
+@media (max-width: 40rem) {
+  .project { display: none; }
+  .views { margin-inline: 0; }
+  .fig .val { font-size: var(--text-xl); }
+  .overlay-bl { display: none; }
+}
+</style>
+
+<div class="app">
+  <header class="bar">
+    <span class="wordmark">Wirepath</span>
+    <div class="project"><span>Sample house</span><span class="tag">Example data</span></div>
+    <nav class="views" aria-label="Views">
+      <button type="button" aria-disabled="true" title="Comes in a later prototype">2D plan</button>
+      <button type="button" aria-current="page">3D view</button>
+      <button type="button" aria-disabled="true" title="Comes in a later prototype">Circuits</button>
+      <button type="button" aria-disabled="true" title="Comes in a later prototype">Board</button>
+      <button type="button" aria-disabled="true" title="Comes in a later prototype">BOM</button>
+      <button type="button" aria-disabled="true" title="Comes in a later prototype">Snapshots</button>
+    </nav>
+    <button type="button" class="btn" id="reoptimize">Re-optimize</button>
+  </header>
+
+  <aside class="side side--left" aria-label="Circuits and layers">
+    <section class="panel" aria-labelledby="h-circuits">
+      <div class="panel-head">
+        <h2 id="h-circuits">Circuits</h2>
+        <div><button type="button" class="link-btn" id="all-on">All</button><button type="button" class="link-btn" id="all-off">None</button></div>
+      </div>
+      <div id="circuit-groups"><p class="hint">Circuits load with the 3D view.</p></div>
+    </section>
+    <section class="panel" aria-labelledby="h-router">
+      <h2 id="h-router">Attic routing</h2>
+      <label class="switch-row" for="opt-trunk">Prefer trunk areas along the eaves <input class="switch" type="checkbox" role="switch" id="opt-trunk" checked></label>
+      <div class="field-label" id="lbl-walk">Crossings over the walkway</div>
+      <div class="seg" role="group" aria-labelledby="lbl-walk">
+        <button type="button" id="walk-allow" aria-pressed="true">Allow</button>
+        <button type="button" id="walk-dismiss" aria-pressed="false">Dismiss</button>
+      </div>
+      <p class="hint">Each change re-routes the house and shows the difference above the view.</p>
+    </section>
+    <section class="panel" aria-labelledby="h-layers">
+      <h2 id="h-layers">Layers</h2>
+      <label class="switch-row" for="ly-roof">Roof <input class="switch" type="checkbox" role="switch" id="ly-roof"></label>
+      <label class="switch-row" for="ly-ceiling">Ceilings <input class="switch" type="checkbox" role="switch" id="ly-ceiling" checked></label>
+      <label class="switch-row" for="ly-walls">Walls <input class="switch" type="checkbox" role="switch" id="ly-walls" checked></label>
+      <label class="switch-row" for="ly-areas">Attic areas <input class="switch" type="checkbox" role="switch" id="ly-areas" checked></label>
+      <label class="switch-row" for="ly-devices">Devices and boxes <input class="switch" type="checkbox" role="switch" id="ly-devices" checked></label>
+      <label class="switch-row" for="ly-labels">Room names <input class="switch" type="checkbox" role="switch" id="ly-labels" checked></label>
+    </section>
+  </aside>
+
+  <main class="stage">
+    <dl class="summary" id="summary" aria-live="polite">
+      <div class="fig"><dt>Total cable</dt><dd><span class="val">…</span></dd></div>
+      <div class="fig"><dt>Drill points</dt><dd><span class="val">…</span></dd></div>
+      <div class="fig"><dt>In shared trunks</dt><dd><span class="val">…</span></dd></div>
+      <div class="fig"><dt>Walkway crossings</dt><dd><span class="val">…</span></dd></div>
+    </dl>
+    <div class="viewport" id="viewport">
+      <div class="labels" id="labels"></div>
+      <div class="overlay-tl" id="proposal-slot"></div>
+      <div class="overlay-bl" id="legend" aria-hidden="true" hidden>
+        <span class="key" style="--k: var(--area-trunk)"><i></i>Trunk area</span>
+        <span class="key" style="--k: var(--area-avoid)"><i></i>Avoid area (walkway)</span>
+        <span class="key" style="--k: var(--area-keepout)"><i></i>Keep-out (chimney, hatch)</span>
+      </div>
+      <div class="overlay-br" id="cam-controls" hidden>
+        <div class="seg" role="group" aria-label="Camera" style="grid-template-columns: repeat(3, auto)">
+          <button type="button" data-cam="oblique" aria-pressed="true">Oblique</button>
+          <button type="button" data-cam="top" aria-pressed="false">Top</button>
+          <button type="button" data-cam="front" aria-pressed="false">Front</button>
+        </div>
+      </div>
+      <div class="state" id="state-loading">
+        <div class="skeleton" aria-hidden="true"></div>
+        <p>Loading the 3D view and routing the sample house.</p>
+      </div>
+      <div class="state" id="state-error" hidden>
+        <h2>The 3D view could not start</h2>
+        <p id="error-text">WebGL is turned off, or the 3D library failed to load. Reload the page, or open it in a recent Chrome, Safari or Firefox.</p>
+      </div>
+      <noscript><div class="state"><h2>The 3D view needs JavaScript</h2><p>Turn on JavaScript to see the routed cables in the sample house.</p></div></noscript>
+    </div>
+  </main>
+
+  <aside class="side side--right" aria-label="Run inspector">
+    <section class="panel" id="inspector" aria-live="polite">
+      <div class="insp-title">
+        <h2>No run selected</h2>
+        <p>Click a cable run in the view to see its cables and the conduit it needs.</p>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="h-runs">
+      <h2 id="h-runs">Busiest runs</h2>
+      <ul class="runs" id="runs"><li class="hint">Runs appear after routing.</li></ul>
+    </section>
+    <section class="panel">
+      <p class="sample-note">Sample house traced from the example floor plan. Cable diameters and conduit sizes are typical corrugated-conduit values; check your supplier’s catalogue. Fill limits follow NEC Chapter 9 Table 1.</p>
+    </section>
+  </aside>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+  window.setTimeout(function () {
+    if (!window.__routeViewReady) {
+      var l = document.getElementById('state-loading'); if (l) l.hidden = true;
+      var e = document.getElementById('state-error'); if (e) e.hidden = false;
+    }
+  }, 12000);
+</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module" src="./route-view.js"></script>

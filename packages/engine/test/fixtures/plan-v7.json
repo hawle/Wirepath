@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 7,
+  "name": "Future house",
+  "supply": { "phases": 3, "voltageV": 230, "mainFuseA": 25 },
+  "defaults": { "ceilingHeightMm": 2700, "wallThicknessMm": 100 },
+  "preferences": { "noMixingCrossSections": true, "neutralAtSwitch": true },
+  "counters": {},
+  "levels": [],
+  "somethingNew": true
+}

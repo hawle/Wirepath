@@ -1,18 +1,20 @@
 import type { Folder } from "./folder.ts";
 import { nextId } from "./ids.ts";
 import { defaultCatalog, defaultRuleSet } from "./defaults.ts";
+import { isOlder, parseAnyPlan, type Migrations } from "./migrate.ts";
 import {
   SNAPSHOT_COUNTER,
   SNAPSHOT_DIR,
   mergeCounters,
   parseSnapshot,
   sameContent,
+  serializeRawSnapshot,
   serializeSnapshot,
   snapshotPath,
   type SnapshotInfo,
 } from "./snapshot.ts";
 import { Catalog, SCHEMA_VERSION, Underlay, type Level, type Plan } from "./schema.ts";
-import { parsePlan, serializePlan } from "./serialize.ts";
+import { serializePlan } from "./serialize.ts";
 
 const PLAN_PATH = "plan.json";
 const encoder = new TextEncoder();
@@ -46,14 +48,52 @@ export interface Project {
 export interface ProjectOptions {
   /** Clock for Snapshot times; inject a fixed one in tests. Defaults to the system time. */
   now?: () => Date;
+  /**
+   * Test seam: replaces the shipped migrations (see MIGRATIONS in migrate.ts), so tests can prove
+   * the mechanism while the schema is still at version 1. Leave unset in production.
+   */
+  migrations?: Migrations;
 }
 
-function makeProject(folder: Folder, plan: Plan, now: () => Date): Project {
+/** An older plan.json as opened; kept until the first save so it can become the upgrade Snapshot. */
+interface PendingUpgrade {
+  original: unknown;
+}
+
+function makeProject(
+  folder: Folder,
+  plan: Plan,
+  now: () => Date,
+  migrations?: Migrations,
+  pendingUpgrade?: PendingUpgrade,
+): Project {
   async function readSnapshot(id: string) {
     const path = (await folder.list(`${SNAPSHOT_DIR}${id}-`))[0];
     const bytes = path === undefined ? undefined : await folder.read(path);
     if (bytes === undefined) throw new Error(`snapshot ${id} does not exist`);
-    return parseSnapshot(decoder.decode(bytes));
+    return parseSnapshot(decoder.decode(bytes), migrations);
+  }
+
+  /**
+   * The first write after opening an older plan: keep the original, un-migrated plan as a
+   * Snapshot before plan.json is overwritten. Its parent is the old plan's last Snapshot, if any.
+   */
+  async function ensureUpgradeSnapshot() {
+    if (pendingUpgrade === undefined) return;
+    const counters = { ...plan.counters };
+    const id = nextId(counters, SNAPSHOT_COUNTER);
+    const info: SnapshotInfo = {
+      id,
+      name: `Before upgrade to schema v${SCHEMA_VERSION}`,
+      parentId: plan.lastSnapshotId ?? null,
+      createdAt: now().toISOString(),
+    };
+    await folder.write(
+      snapshotPath(info),
+      encoder.encode(serializeRawSnapshot(info, pendingUpgrade.original)),
+    );
+    plan = { ...plan, counters, lastSnapshotId: id };
+    pendingUpgrade = undefined;
   }
 
   const project: Project = {
@@ -80,9 +120,11 @@ function makeProject(folder: Folder, plan: Plan, now: () => Date): Project {
       plan = { ...plan, catalog: Catalog.parse(update(structuredClone(plan.catalog))) };
     },
     async save() {
+      await ensureUpgradeSnapshot();
       await folder.write(PLAN_PATH, encoder.encode(serializePlan(plan)));
     },
     async createSnapshot(name) {
+      await ensureUpgradeSnapshot();
       const counters = { ...plan.counters };
       const id = nextId(counters, SNAPSHOT_COUNTER);
       const info: SnapshotInfo = {
@@ -101,6 +143,7 @@ function makeProject(folder: Folder, plan: Plan, now: () => Date): Project {
       return id;
     },
     async restoreSnapshot(id) {
+      await ensureUpgradeSnapshot();
       const target = await readSnapshot(id);
       const last =
         plan.lastSnapshotId === undefined
@@ -119,7 +162,7 @@ function makeProject(folder: Folder, plan: Plan, now: () => Date): Project {
     async listSnapshots() {
       const infos: SnapshotInfo[] = [];
       for (const path of await folder.list(SNAPSHOT_DIR)) {
-        infos.push(parseSnapshot(decoder.decode(await folder.read(path))).info);
+        infos.push(parseSnapshot(decoder.decode(await folder.read(path)), migrations).info);
       }
       return infos.sort(
         (a, b) => Number(a.id.slice(5)) - Number(b.id.slice(5)),
@@ -158,6 +201,7 @@ export async function createProject(
       ruleSet: defaultRuleSet(),
     },
     init.now ?? (() => new Date()),
+    init.migrations,
   );
   await project.save();
   return project;
@@ -171,9 +215,12 @@ export async function openProject(
   const bytes = await folder.read(PLAN_PATH);
   if (bytes === undefined)
     throw new Error(`${PLAN_PATH} not found in project folder`);
+  const { plan, original } = parseAnyPlan(decoder.decode(bytes), options.migrations);
   return makeProject(
     folder,
-    parsePlan(decoder.decode(bytes)),
+    plan,
     options.now ?? (() => new Date()),
+    options.migrations,
+    isOlder(original) ? { original } : undefined,
   );
 }

@@ -102,6 +102,13 @@ const input = {
   devices,
   circuitGroups: [],
   waypoints: [],
+  walls: [],
+  boxes: [],
+  circuits: [],
+  switchedOutputs: [],
+  cables: [],
+  routes: [],
+  segments: [],
   dismissedCrossings: [],
 };
 

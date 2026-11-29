@@ -1172,5 +1172,12 @@ export const SAMPLE_INPUT: SampleInput = {
   ],
   "circuitGroups": [],
   "waypoints": [],
+  "walls": [],
+  "boxes": [],
+  "circuits": [],
+  "switchedOutputs": [],
+  "cables": [],
+  "routes": [],
+  "segments": [],
   "dismissedCrossings": []
 };

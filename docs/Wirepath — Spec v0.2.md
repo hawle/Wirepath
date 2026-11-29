@@ -68,7 +68,7 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 | WallFace | polyline, levelId | Drawn by the user |
 | Wall | faceIds (1 or 2), thickness (measured, or project default when unpaired), height, material | Derived: parallel faces 5–70 cm apart |
 | RoomDivider | polyline, levelId | No wall, no cables |
-| Opening | wallId, kind (door or window), offset, width, height, sill | Blocks routes and drill points |
+| Opening | wallFaceId, kind (door or window), offset, width, height, sill | Blocks routes and drill points; references the drawn Wall face, not the recomputed Wall |
 | Device | type, position (x, y, z), spaceId, mount (wall, ceiling, exterior wall), gangs, designLoad, continuous, ipRating, dedicated, direct, ending | Catalog type supplies defaults; all overridable |
 | Box | type (device, deep, room junction), position, spaceId, crossSection, pinned | Deep box when it holds Wagos |
 | CircuitGroup | name, kind (lights or sockets), roomTypes, breaker, crossSection | Project table; produces one or more circuits |

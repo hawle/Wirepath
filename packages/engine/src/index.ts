@@ -19,3 +19,4 @@ export {
   type CableEnds,
 } from "./derived-ids.ts";
 export { compareIds } from "./ids.ts";
+export { sampleProjectFiles, type SampleFile } from "./sample.ts";

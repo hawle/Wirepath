@@ -61,7 +61,7 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 
 | Entity | Key fields | Notes |
 | --- | --- | --- |
-| Project | schemaVersion, supply (phases, main fuse A), defaults, preferences, ruleSet | Defaults: wall zones, slack, waste, cost weights, upstream drop. Preferences: neutral-at-switch, no-mixing of cross-sections |
+| Project | schemaVersion, supply (phases, main fuse A), defaults, preferences, ruleSet | Defaults: wall zones, slack, waste, cost weights, upstream drop. Preferences: neutral-at-switch, no-mixing of cross-sections, length unit (mm, cm or m; default mm). Lengths are stored in mm; the unit only sets display and how a bare typed number is read (`600`, `60cm`, `0.6m` are all 600 mm in a mm project) ([Prototype: Full 2D editor](https://github.com/hawle/Wirepath/issues/39)) |
 | Snapshot | id, name, parentId, createdAt, plan | Full read-only copy of the plan |
 | Level | name, elevation, height (floor to ceiling), roof (kind gable or flat, pitch, knee wall height, eave Wall face ids), attic cable plane height | The attic belongs to the top Level, no separate attic Level. Roof is visual only: 3D view and headroom shading; the cable plane is measured from the Level's floor ([Levels, roof and headroom](https://github.com/hawle/Wirepath/issues/25)) |
 | Underlay | levelId, image, calibration (two points + real length), check measurement, placement (offset in plan mm), opacity | Traced plan image, one per level; the plan origin is independent of calibration ([Underlay calibration](https://github.com/hawle/Wirepath/issues/23)) |
@@ -88,7 +88,7 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 1. Upload a plan image, or start empty.
 2. Calibrate: click two points on a known edge and type the real length. A second measurement is shown to verify; recalibrate when it is off by more than 2%.
 3. Trace **Wall faces** (inner and outer lines). The tool pairs parallel faces 5–70 cm apart into a **Wall** and measures its thickness (e.g. 60 cm exterior, 12 / 20 / 35 cm partitions). A stretch of face with no partner raises a warning and uses the project default thickness until fixed, unless it lies inside another Wall (corners, T-junctions). The Wall face tool draws single faces or a face with its partner.
-4. Move, delete and add face lines; add a room as a rectangle of 4 inner faces.
+4. Move, delete and add face lines; add a room as a rectangle of 4 inner faces. Dragging a corner moves only that point: it sticks to the line of a face that meets there, then breaks free past a tolerance. Dragging a face's midpoint moves the face straight across, never along. The inspector edits a face's length and direction and a Wall's thickness; a typed thickness puts the partner face parallel at that distance. Joined faces, T-junction ends and room corners follow every edit.
 5. Click inside a closed loop of inner faces to make a room; pick its room type, and the name is suggested. Draw **Room dividers** (face to face, any number of corners) for open-plan splits.
 6. Add doors and windows with the Opening tool: click a Wall face to place the catalog width, or drag along it to set the width. Width, height, sill, hinge side and swing come from catalog defaults and can be overridden.
    Outside the building is the Level's **Outdoor area**: hatched once the building outline closes, selectable to rename it and list its devices, never drawn.

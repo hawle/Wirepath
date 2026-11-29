@@ -234,8 +234,9 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - Restoring a **Snapshot** replaces the **Working state**; saving creates a new **Snapshot** whose parent is the one restored, so **Snapshots** form a tree and none is ever lost
 - Dismissing a **Crossing** makes its **Avoid area** behave as a **Keep-out area**; the router then goes around, or warns when no route exists
 - **Trunks** may run anywhere in the attic except **Keep-out areas**; inside a **Trunk area** they cost less
-- A **Room junction box** position is a **Proposal** until the user drags it, which makes it **Pinned**
-- A route segment becomes **Pinned** the same way
+- A **Room junction box** position is proposed once, when the room first needs that box, and is **Pinned** from then on; the user may drag it, or unpin it so the tool proposes again
+- A **Wall** is **Pinned** by default: editing **Wall faces** re-pairs only the **Walls** whose faces changed, and the user's thickness and material stay on every **Wall** whose faces remain
+- A cable run is a **Proposal** until the user pins it; unpinned runs are kept as last routed, but any re-route may change them
 - Dragging a **Trunk** moves all its cables; dragging one cable onto another **Trunk** pins that cable to that **Trunk**, and the router solves the rest of its route
 
 ## Example dialogue

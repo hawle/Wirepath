@@ -17,3 +17,7 @@ coverage/
 # Editors
 .vscode/
 .idea/
+
+# Tool state
+.hallmark/
+.claude/worktrees/

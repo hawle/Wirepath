@@ -13,7 +13,7 @@ Issues and PRDs for this repo live as GitHub issues in `hawle/Wirepath`. Use the
 
 Infer the repo from `git remote -v` — `gh` does this automatically when run inside a clone.
 
-`.scratch/` holds earlier spec working notes (e.g. `.scratch/spec-v0.2/`). New PRDs and issues go to GitHub, not `.scratch/`.
+PRDs and issues go to GitHub, never into markdown files in the repo.
 
 ## When a skill says "publish to the issue tracker"
 

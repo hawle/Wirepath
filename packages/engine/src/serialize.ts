@@ -1,6 +1,8 @@
 import { compareIds } from "./ids.ts";
 import { Plan } from "./schema.ts";
 
+const byId = <T extends { id: string }>(items: T[]): T[] => [...items].sort((a, b) => compareIds(a.id, b.id));
+
 /**
  * Stable plan.json text: zod emits keys in schema order, arrays are sorted by ID,
  * counters by key, 2-space indent, trailing newline.
@@ -10,7 +12,22 @@ export function serializePlan(plan: Plan): string {
   const stable: Plan = {
     ...parsed,
     counters: Object.fromEntries(Object.entries(parsed.counters).sort(([a], [b]) => (a < b ? -1 : 1))),
-    levels: [...parsed.levels].sort((a, b) => compareIds(a.id, b.id)),
+    levels: byId(parsed.levels),
+    spaces: byId(parsed.spaces),
+    wallFaces: byId(parsed.wallFaces),
+    roomDividers: byId(parsed.roomDividers),
+    openings: byId(parsed.openings),
+    atticAreas: byId(parsed.atticAreas),
+    devices: byId(parsed.devices),
+    circuitGroups: byId(parsed.circuitGroups),
+    waypoints: byId(parsed.waypoints),
+    dismissedCrossings: byId(parsed.dismissedCrossings),
+    catalog: {
+      deviceTypes: byId(parsed.catalog.deviceTypes),
+      cableTypes: byId(parsed.catalog.cableTypes),
+      conduitTypes: byId(parsed.catalog.conduitTypes),
+    },
+    ruleSet: { ...parsed.ruleSet, rules: byId(parsed.ruleSet.rules) },
   };
   return JSON.stringify(stable, null, 2) + "\n";
 }

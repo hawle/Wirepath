@@ -5,6 +5,14 @@ const mm = z.int();
 
 export const SCHEMA_VERSION = 1;
 
+/** An ID of a user-created object: `<type>-<n>`. */
+const idOf = (type: string) => z.string().regex(new RegExp(`^${type}-[1-9]\\d*$`));
+
+export const Point = z.object({ x: mm, y: mm });
+export const Point3 = z.object({ x: mm, y: mm, z: mm });
+const Polygon = z.array(Point).min(3);
+const Polyline = z.array(Point).min(2);
+
 export const Roof = z.object({
   kind: z.enum(["gable", "flat"]),
   pitchDegrees: z.number().min(0).max(90),
@@ -43,6 +51,147 @@ export const Preferences = z.object({
 /** Last issued number per object type (never decreases; deleted numbers are not reused). */
 export const Counters = z.record(z.string(), z.int().nonnegative());
 
+export const RoomType = z.enum([
+  "kitchen", "dining", "living", "bedroom", "bathroom", "wc", "hallway", "stairs", "pantry",
+  "office", "utility", "workshop", "garage", "shed", "outdoor", "other",
+]);
+
+/** The floor plan image: a separate file in the project folder, referenced by name. */
+export const Underlay = z.object({
+  file: z
+    .string()
+    .regex(/^[^/\\]+$/)
+    .refine((n) => n !== "." && n !== ".." && n !== "plan.json", "invalid file name"),
+  /** Two points in image pixels and the real distance between them. */
+  calibration: z.object({ pointA: Point, pointB: Point, realLengthMm: mm.positive() }),
+  opacity: z.number().min(0).max(1),
+});
+
+export const Space = z.object({
+  id: idOf("space"),
+  levelId: z.string(),
+  kind: z.enum(["room", "attic"]),
+  roomType: RoomType,
+  name: z.string(),
+  polygon: Polygon,
+  /** Per-room override of the project default. */
+  wallZoneMode: z.enum(["vertical", "vertical+upper", "vertical+lower"]).optional(),
+});
+
+export const WallFace = z.object({ id: idOf("wall-face"), levelId: z.string(), polyline: Polyline });
+
+export const RoomDivider = z.object({ id: idOf("room-divider"), levelId: z.string(), polyline: Polyline });
+
+/** A door or window, positioned along a Wall face (Walls are recomputed from faces). */
+export const Opening = z.object({
+  id: idOf("opening"),
+  wallFaceId: z.string(),
+  kind: z.enum(["door", "window"]),
+  offsetMm: mm.nonnegative(),
+  widthMm: mm.positive(),
+  heightMm: mm.positive(),
+  sillMm: mm.nonnegative(),
+});
+
+export const AtticArea = z.object({
+  id: idOf("attic-area"),
+  levelId: z.string(),
+  kind: z.enum(["trunk", "avoid", "keep-out"]),
+  polygon: Polygon,
+});
+
+export const Device = z.object({
+  id: idOf("device"),
+  /** Catalog device type ID. */
+  type: z.string(),
+  spaceId: z.string(),
+  position: Point3,
+  mount: z.enum(["wall", "ceiling", "exterior-wall"]),
+  /** Overrides of the catalog type's values. */
+  gangs: z.int().min(1).max(4).optional(),
+  designLoadW: z.int().nonnegative().optional(),
+  continuous: z.boolean().optional(),
+  ipRating: z.int().optional(),
+  dedicated: z.boolean().optional(),
+  direct: z.boolean().optional(),
+  ending: z.enum(["socket", "hardwired"]).optional(),
+});
+
+export const CircuitGroup = z.object({
+  id: idOf("circuit-group"),
+  name: z.string(),
+  kind: z.enum(["lights", "sockets"]),
+  roomTypes: z.array(RoomType),
+  breaker: z.object({
+    curve: z.enum(["B", "C"]),
+    ratingA: z.int().positive(),
+    poles: z.union([z.literal(1), z.literal(3)]),
+  }),
+  crossSectionMm2: z.number().positive(),
+});
+
+/** A pinned point a single cable's route must pass through. */
+export const Waypoint = z.object({ id: idOf("waypoint"), cableId: z.string(), position: Point3 });
+
+/** A dismissed Crossing. Its ID is derived (not counter-based); its Avoid area then acts as a Keep-out area. */
+export const DismissedCrossing = z.object({ id: z.string().min(1), atticAreaId: z.string() });
+
+export const DeviceType = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  kind: z.enum(["board", "socket", "switch", "light", "appliance"]),
+  gangs: z.int().min(1).max(4),
+  designLoadW: z.int().nonnegative(),
+  continuous: z.boolean(),
+  ipRating: z.int(),
+  dedicated: z.boolean(),
+  direct: z.boolean(),
+  ending: z.enum(["socket", "hardwired"]),
+  phases: z.union([z.literal(1), z.literal(3)]),
+});
+
+export const CableType = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  cores: z.int().positive(),
+  crossSectionMm2: z.number().positive(),
+  /** Manufacturer-specific; drives conduit fill. */
+  outerDiameterMm: z.number().positive(),
+});
+
+export const ConduitType = z.object({
+  id: z.string().min(1),
+  name: z.string(),
+  nominalMm: z.int().positive(),
+  innerDiameterMm: z.number().positive(),
+  kind: z.enum(["rigid", "corrugated"]),
+});
+
+export const Catalog = z.object({
+  deviceTypes: z.array(DeviceType),
+  cableTypes: z.array(CableType),
+  conduitTypes: z.array(ConduitType),
+});
+
+export const Rule = z.object({
+  id: z.string().min(1),
+  scope: z.enum(["circuit", "device", "route", "project"]),
+  /** Name of the check function (implemented in a later milestone). */
+  check: z.string(),
+  params: z.record(z.string(), z.union([z.number(), z.string(), z.boolean(), z.array(z.string())])),
+  message: z.string(),
+  source: z.string(),
+  /** True until the user confirms the reference against the standard. */
+  verify: z.boolean(),
+});
+
+export const RuleSet = z.object({
+  name: z.string(),
+  /** Shared numeric parameters, e.g. diversity factors. */
+  parameters: z.record(z.string(), z.number()),
+  rules: z.array(Rule),
+});
+
 /** The Working state: the content of plan.json. Key order here is the serialized key order. */
 export const Plan = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
@@ -51,11 +200,26 @@ export const Plan = z.object({
   defaults: Defaults,
   preferences: Preferences,
   counters: Counters,
+  underlay: Underlay.nullable(),
   levels: z.array(Level),
+  spaces: z.array(Space),
+  wallFaces: z.array(WallFace),
+  roomDividers: z.array(RoomDivider),
+  openings: z.array(Opening),
+  atticAreas: z.array(AtticArea),
+  devices: z.array(Device),
+  circuitGroups: z.array(CircuitGroup),
+  waypoints: z.array(Waypoint),
+  dismissedCrossings: z.array(DismissedCrossing),
+  catalog: Catalog,
+  ruleSet: RuleSet,
   /** ID of the Snapshot the Working state last came from (saved or restored); absent before the first Snapshot. */
   lastSnapshotId: z.string().regex(/^snap-[1-9]\d*$/).optional(),
 });
 
 export type Roof = z.infer<typeof Roof>;
 export type Level = z.infer<typeof Level>;
+export type Underlay = z.infer<typeof Underlay>;
+export type Catalog = z.infer<typeof Catalog>;
+export type RuleSet = z.infer<typeof RuleSet>;
 export type Plan = z.infer<typeof Plan>;

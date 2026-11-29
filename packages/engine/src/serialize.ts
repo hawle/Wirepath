@@ -1,4 +1,5 @@
 import { compareIds } from "./ids.ts";
+import { checkReferences } from "./references.ts";
 import { Plan } from "./schema.ts";
 
 const byId = <T extends { id: string }>(items: T[]): T[] => [...items].sort((a, b) => compareIds(a.id, b.id));
@@ -60,5 +61,7 @@ export function parsePlan(text: string): Plan {
       }),
     );
   }
+  const dangling = checkReferences(result.data);
+  if (dangling.length > 0) throw new PlanInvalidError(dangling);
   return result.data;
 }

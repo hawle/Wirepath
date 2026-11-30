@@ -99,8 +99,15 @@ function finish() {
   const made = session().plan?.spaces.find((s) => !before.has(s.id) && s.kind === "room");
   if (made === undefined) return;
   session().select([{ kind: "space", id: made.id }]);
-  roomInspector.getState().focusTypeOf(made.id);
+  // A press on the canvas moves the focus to the page after it; the picker takes it on release.
+  if (pressed) focusOnRelease = made.id;
+  else roomInspector.getState().focusTypeOf(made.id);
 }
+
+/** The pointer is down on the canvas. */
+let pressed = false;
+/** The room whose Room type picker takes the focus when the pointer is released. */
+let focusOnRelease: string | null = null;
 
 function addCorner(point: Point) {
   const { corners } = draft();
@@ -169,10 +176,20 @@ export const dividerTool: CanvasTool = {
   pointerDown(pointer: ToolPointer) {
     Object.assign(last, { cursor: pointer.point, scale: pointer.scale, alt: pointer.alt });
     toolStatus.getState().setRefusal(null);
+    pressed = true;
     addCorner(nextFor(pointer.point).point);
   },
+  pointerUp() {
+    pressed = false;
+    if (focusOnRelease !== null) roomInspector.getState().focusTypeOf(focusOnRelease);
+    focusOnRelease = null;
+  },
   key,
-  reset,
+  reset() {
+    pressed = false;
+    focusOnRelease = null;
+    reset();
+  },
   cursor: "crosshair",
   Overlay: DividerOverlay,
 };

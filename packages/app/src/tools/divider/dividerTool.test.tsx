@@ -64,9 +64,15 @@ beforeEach(() => {
 const canvas = () => screen.getByRole("img", { name: "Ground floor plan" });
 const client = (x: number, y: number) => ({ clientX: x / 10 + 100, clientY: y / 10 + 100 });
 const move = (x: number, y: number) => fireEvent.pointerMove(canvas(), { pointerId: 1, ...client(x, y) });
-const click = (x: number, y: number) => {
+const press = (x: number, y: number) => {
   move(x, y);
   fireEvent.pointerDown(canvas(), { button: 0, pointerId: 1, ...client(x, y) });
+};
+const release = (x: number, y: number) =>
+  fireEvent.pointerUp(canvas(), { button: 0, pointerId: 1, ...client(x, y) });
+const click = (x: number, y: number) => {
+  press(x, y);
+  release(x, y);
 };
 
 describe("Room divider tool", () => {
@@ -155,9 +161,9 @@ describe("Room divider tool", () => {
     expect(container.querySelector(`[data-corner="2500,2500"]`)).not.toBeNull();
     const before = plan();
 
-    click(2500, 2500);
+    press(2500, 2500);
     move(3000, 3000);
-    fireEvent.pointerUp(canvas(), { button: 0, pointerId: 1, ...client(3000, 3000) });
+    release(3000, 3000);
 
     expect(plan().roomDividers[0]!.polyline).toEqual([p(2500, 0), p(3000, 3000), p(6000, 2500)]);
     const smaller = plan().spaces.find((s) => s.id === "space-3");
@@ -174,10 +180,10 @@ describe("Room divider tool", () => {
     click(3000, 2000);
     const before = plan();
 
-    click(3000, 0);
+    press(3000, 0);
     move(3000, 1000);
     expect(screen.getByText("A Room divider ends on a Wall face or another divider")).toBeInTheDocument();
-    fireEvent.pointerUp(canvas(), { button: 0, pointerId: 1, ...client(3000, 1000) });
+    release(3000, 1000);
     expect(plan()).toBe(before);
   });
 

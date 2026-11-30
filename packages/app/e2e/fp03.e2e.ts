@@ -23,7 +23,7 @@ import {
   type RoomSpec,
   type WallChain,
 } from "./fp03House.ts";
-import { acceptSplit, openStartScreen, openZip } from "./helpers.ts";
+import { acceptSplit, only2d, openStartScreen, openZip } from "./helpers.ts";
 
 /*
  * A two-storey house, traced the way fp02.e2e.ts traces a single-storey one: from an empty
@@ -304,7 +304,9 @@ function expectHouse(plan: Plan) {
   expect(ground.ceilingHeightMm).toBe(LEVELS.ground.ceilingHeightMm);
   expect(first.ceilingHeightMm).toBe(LEVELS.first.ceilingHeightMm);
   // The first floor stands on the ground floor's ceiling plus its Floor thickness.
-  expect(first.elevationMm).toBe(ground.elevationMm + LEVELS.ground.ceilingHeightMm + LEVELS.first.floorThicknessMm);
+  expect(first.elevationMm).toBe(
+    ground.elevationMm + LEVELS.ground.ceilingHeightMm + LEVELS.first.floorThicknessMm,
+  );
 
   // The same image on both Levels, each calibrated, checked, and with its Alignment point.
   const underlay = (levelId: string) => plan.underlays.find((u) => u.levelId === levelId)!;
@@ -335,7 +337,9 @@ function expectHouse(plan: Plan) {
   expect(plan.walls.length).toBeGreaterThan(0);
   expect(plan.walls.filter((w) => w.faceIds.length !== 2)).toEqual([]);
   for (const level of [ground, first]) {
-    expect(plan.walls.some((w) => plan.wallFaces.find((f) => f.id === w.faceIds[0])!.levelId === level.id)).toBe(true);
+    expect(
+      plan.walls.some((w) => plan.wallFaces.find((f) => f.id === w.faceIds[0])!.levelId === level.id),
+    ).toBe(true);
   }
 
   // Rooms by floor.
@@ -415,6 +419,7 @@ test.describe.serial("fp-03: trace a two-storey house from an empty project", ()
     await openStartScreen(page);
     await page.getByRole("button", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await only2d(page);
 
     // The ground floor: image, calibration, Alignment point, then the house.
     const ground = floorDriver(page, "ground");
@@ -446,9 +451,9 @@ test.describe.serial("fp-03: trace a two-storey house from an empty project", ()
     const before = await planOf(page);
     await align.click();
     const aligned = await planOf(page);
-    expect(aligned.underlays.find((u) => u.levelId === levelOf(aligned, LEVELS.first.name).id)!.offset).not.toEqual(
-      before.underlays.find((u) => u.levelId === levelOf(before, LEVELS.first.name).id)!.offset,
-    );
+    expect(
+      aligned.underlays.find((u) => u.levelId === levelOf(aligned, LEVELS.first.name).id)!.offset,
+    ).not.toEqual(before.underlays.find((u) => u.levelId === levelOf(before, LEVELS.first.name).id)!.offset);
     expect(aligned.wallFaces).toEqual(before.wallFaces);
 
     await traceWalls(page, first, FIRST);

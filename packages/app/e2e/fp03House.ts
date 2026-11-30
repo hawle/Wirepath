@@ -220,7 +220,12 @@ const GROUND_WALLS: readonly WallChain[] = [
   },
   {
     name: "PWD",
-    points: [P(G.stairsEast, G.livingBottom), P(G.pwdWest, G.livingBottom), P(G.pwdWest, G.pwdTop), P(G.stairsEast, G.pwdTop)],
+    points: [
+      P(G.stairsEast, G.livingBottom),
+      P(G.pwdWest, G.livingBottom),
+      P(G.pwdWest, G.pwdTop),
+      P(G.stairsEast, G.pwdTop),
+    ],
     sides: [DOWN, LEFT, UP],
     thicknessMm: [IN, IN, IN],
   },
@@ -243,9 +248,15 @@ const GROUND_ROOMS: readonly (RoomSpec & { at: Px })[] = [
 
 const GROUND_DIVIDERS: readonly { polyline: readonly Px[]; room: RoomSpec }[] = [
   // The Stairs' open top.
-  { polyline: [P(G.stairsWestOutside, G.livingBottom), P(G.pwdWest - I, G.livingBottom)], room: { name: "Staircase", roomType: "stairs" } },
+  {
+    polyline: [P(G.stairsWestOutside, G.livingBottom), P(G.pwdWest - I, G.livingBottom)],
+    room: { name: "Staircase", roomType: "stairs" },
+  },
   // Living | Dining and Kitchen.
-  { polyline: [P(G.outdoorEast, G.livingTop), P(G.stairsEast, G.livingTop)], room: { name: "Living", roomType: "living" } },
+  {
+    polyline: [P(G.outdoorEast, G.livingTop), P(G.stairsEast, G.livingTop)],
+    room: { name: "Living", roomType: "living" },
+  },
 ];
 
 const GROUND_OPENINGS: readonly Opening[] = [

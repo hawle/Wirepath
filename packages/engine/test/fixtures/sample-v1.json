@@ -1496,7 +1496,14 @@
         "scope": "device",
         "check": "ipRatingByRoomType",
         "params": {
-          "ip44RoomTypes": ["outdoor", "bathroom", "utility", "garage", "workshop", "shed"],
+          "ip44RoomTypes": [
+            "outdoor",
+            "bathroom",
+            "utility",
+            "garage",
+            "workshop",
+            "shed"
+          ],
           "ipOther": 20,
           "ipWet": 44
         },
@@ -1764,7 +1771,11 @@
         "ratingA": 10,
         "poles": 1
       },
-      "deviceIds": ["device-1", "device-2", "device-7"],
+      "deviceIds": [
+        "device-1",
+        "device-2",
+        "device-7"
+      ],
       "pinnedDeviceIds": [],
       "starWiring": false
     },
@@ -1776,7 +1787,12 @@
         "ratingA": 10,
         "poles": 1
       },
-      "deviceIds": ["device-5", "device-3", "device-4", "device-6"],
+      "deviceIds": [
+        "device-5",
+        "device-3",
+        "device-4",
+        "device-6"
+      ],
       "pinnedDeviceIds": [],
       "starWiring": false
     },
@@ -1788,7 +1804,12 @@
         "ratingA": 10,
         "poles": 1
       },
-      "deviceIds": ["device-8", "device-9", "device-10", "device-11"],
+      "deviceIds": [
+        "device-8",
+        "device-9",
+        "device-10",
+        "device-11"
+      ],
       "pinnedDeviceIds": [],
       "starWiring": false
     },
@@ -1800,7 +1821,10 @@
         "ratingA": 10,
         "poles": 1
       },
-      "deviceIds": ["device-12", "device-13"],
+      "deviceIds": [
+        "device-12",
+        "device-13"
+      ],
       "pinnedDeviceIds": [],
       "starWiring": false
     },
@@ -1812,7 +1836,11 @@
         "ratingA": 16,
         "poles": 1
       },
-      "deviceIds": ["device-14", "device-15", "device-16"],
+      "deviceIds": [
+        "device-14",
+        "device-15",
+        "device-16"
+      ],
       "pinnedDeviceIds": [],
       "starWiring": false
     },
@@ -1824,7 +1852,13 @@
         "ratingA": 16,
         "poles": 1
       },
-      "deviceIds": ["device-17", "device-18", "device-19", "device-20", "device-21"],
+      "deviceIds": [
+        "device-17",
+        "device-18",
+        "device-19",
+        "device-20",
+        "device-21"
+      ],
       "pinnedDeviceIds": [],
       "starWiring": false
     },
@@ -1856,7 +1890,10 @@
         "ratingA": 16,
         "poles": 1
       },
-      "deviceIds": ["device-29", "device-30"],
+      "deviceIds": [
+        "device-29",
+        "device-30"
+      ],
       "pinnedDeviceIds": [],
       "starWiring": false
     },
@@ -1868,7 +1905,10 @@
         "ratingA": 16,
         "poles": 1
       },
-      "deviceIds": ["device-31", "device-32"],
+      "deviceIds": [
+        "device-31",
+        "device-32"
+      ],
       "pinnedDeviceIds": [],
       "starWiring": false
     },
@@ -1880,7 +1920,9 @@
         "ratingA": 16,
         "poles": 3
       },
-      "deviceIds": ["device-41"],
+      "deviceIds": [
+        "device-41"
+      ],
       "pinnedDeviceIds": [],
       "starWiring": false
     },
@@ -1892,7 +1934,9 @@
         "ratingA": 16,
         "poles": 1
       },
-      "deviceIds": ["device-42"],
+      "deviceIds": [
+        "device-42"
+      ],
       "pinnedDeviceIds": [],
       "starWiring": false
     },
@@ -1904,7 +1948,9 @@
         "ratingA": 16,
         "poles": 1
       },
-      "deviceIds": ["device-44"],
+      "deviceIds": [
+        "device-44"
+      ],
       "pinnedDeviceIds": [],
       "starWiring": false
     },
@@ -1916,7 +1962,9 @@
         "ratingA": 16,
         "poles": 1
       },
-      "deviceIds": ["device-43"],
+      "deviceIds": [
+        "device-43"
+      ],
       "pinnedDeviceIds": [],
       "starWiring": false
     }
@@ -1925,57 +1973,91 @@
     {
       "id": "switched-output-1",
       "circuitId": "circuit-1",
-      "lightIds": ["device-1", "device-2"],
-      "switchIds": ["device-33"],
+      "lightIds": [
+        "device-1",
+        "device-2"
+      ],
+      "switchIds": [
+        "device-33"
+      ],
       "mode": "travelers"
     },
     {
       "id": "switched-output-2",
       "circuitId": "circuit-1",
-      "lightIds": ["device-7"],
-      "switchIds": ["device-34"],
+      "lightIds": [
+        "device-7"
+      ],
+      "switchIds": [
+        "device-34"
+      ],
       "mode": "travelers"
     },
     {
       "id": "switched-output-3",
       "circuitId": "circuit-2",
-      "lightIds": ["device-3", "device-4"],
-      "switchIds": ["device-35"],
+      "lightIds": [
+        "device-3",
+        "device-4"
+      ],
+      "switchIds": [
+        "device-35"
+      ],
       "mode": "travelers"
     },
     {
       "id": "switched-output-4",
       "circuitId": "circuit-2",
-      "lightIds": ["device-5"],
-      "switchIds": ["device-36"],
+      "lightIds": [
+        "device-5"
+      ],
+      "switchIds": [
+        "device-36"
+      ],
       "mode": "travelers"
     },
     {
       "id": "switched-output-5",
       "circuitId": "circuit-2",
-      "lightIds": ["device-6"],
-      "switchIds": ["device-37"],
+      "lightIds": [
+        "device-6"
+      ],
+      "switchIds": [
+        "device-37"
+      ],
       "mode": "travelers"
     },
     {
       "id": "switched-output-6",
       "circuitId": "circuit-3",
-      "lightIds": ["device-8"],
-      "switchIds": ["device-38"],
+      "lightIds": [
+        "device-8"
+      ],
+      "switchIds": [
+        "device-38"
+      ],
       "mode": "travelers"
     },
     {
       "id": "switched-output-7",
       "circuitId": "circuit-3",
-      "lightIds": ["device-9"],
-      "switchIds": ["device-39"],
+      "lightIds": [
+        "device-9"
+      ],
+      "switchIds": [
+        "device-39"
+      ],
       "mode": "travelers"
     },
     {
       "id": "switched-output-8",
       "circuitId": "circuit-3",
-      "lightIds": ["device-10"],
-      "switchIds": ["device-40"],
+      "lightIds": [
+        "device-10"
+      ],
+      "switchIds": [
+        "device-40"
+      ],
       "mode": "travelers"
     }
   ],

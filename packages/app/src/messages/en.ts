@@ -345,6 +345,8 @@ export const en = {
 
   // Rooms: the Room tool and the Room type labels (docs/reference/room-types.md)
   "status.notEnclosed": "Not enclosed: close the gap or draw a Room divider",
+  "status.dividerStart": "Start a Room divider on a Wall face or another divider",
+  "status.dividerEnd": "A Room divider ends on a Wall face or another divider",
   "roomType.kitchen": "Kitchen",
   "roomType.dining": "Dining room",
   "roomType.living": "Living room",
@@ -389,6 +391,8 @@ export const en = {
     "Single face: click corners along one side of a wall. Type a length. Enter finishes, Backspace removes a corner, Esc cancels. W switches to wall pairs.",
   "hint.rectangle": "Drag from one inner corner of a room to the opposite one. Type a width, Tab, a height.",
   "hint.divider": "Click on a Wall face or a Room divider to start an open-plan split.",
+  "hint.divider.drawing":
+    "Click corners. A click on a Wall face or divider finishes. Type a length. Backspace removes a corner, Esc cancels.",
   "hint.room": "Click inside a closed loop of inner faces to make a room. Click a room to select it.",
   "hint.opening":
     "Click a Wall face to place the Opening, or drag along it to set the width. F flips the swing, G cycles the hinge.",

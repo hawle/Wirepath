@@ -35,7 +35,7 @@ describe("sample project, input tier", () => {
     const project = await openProject(folder);
     await project.save();
     expect(await folder.read("plan.json")).toEqual(before);
-    const image = await folder.read(project.plan.underlay!.file);
+    const image = await folder.read(project.plan.underlays[0]!.file);
     expect(image!.length).toBeGreaterThan(30_000);
   });
 
@@ -52,26 +52,30 @@ describe("sample project, input tier", () => {
       "Hallway",
       "Bathroom",
       "Bedroom 1",
-      "Terrace",
-      "Carport",
+      "Outdoor",
     ]);
-    expect(plan.spaces.filter((s) => s.roomType === "outdoor").map((s) => s.name)).toEqual([
-      "Terrace",
-      "Carport",
-    ]);
+    expect(plan.spaces.filter((s) => s.kind === "outdoor").map((s) => s.name)).toEqual(["Outdoor"]);
     const kitchen = plan.spaces[0]!;
     expect(kitchen.roomType).toBe("kitchen");
-    expect(kitchen.polygon).toEqual([
-      { x: 0, y: 0 },
-      { x: 3200, y: 0 },
-      { x: 3200, y: 5600 },
-      { x: 0, y: 5600 },
-    ]);
+    expect(kitchen.kind === "room" && kitchen.polygon).toEqual({
+      outline: [
+        { x: 0, y: 0 },
+        { x: 3200, y: 0 },
+        { x: 3200, y: 5600 },
+        { x: 0, y: 5600 },
+      ],
+      holes: [],
+    });
 
     const level = plan.levels[0]!;
     expect(level.ceilingHeightMm).toBe(2700);
     expect(level.atticCablePlaneMm).toBe(2950);
-    expect(level.roof).toMatchObject({ kind: "gable", ridgeAxis: "x", ridgeOffsetMm: 4550 });
+    expect(level.roof).toEqual({
+      kind: "gable",
+      pitchDegrees: 25,
+      kneeWallMm: 300,
+      eaveWallFaceIds: ["wall-face-1", "wall-face-5"],
+    });
 
     const avoid = plan.atticAreas.filter((a) => a.kind === "avoid");
     expect(avoid).toHaveLength(1);
@@ -101,12 +105,21 @@ describe("sample project, input tier", () => {
       "washing-machine": 1,
     });
     const cooktop = plan.devices.find((d) => d.type === "cooktop")!;
-    expect(cooktop.position).toEqual({ x: 80, y: 2300, z: 800 });
+    expect(cooktop).toMatchObject({
+      mount: "wall",
+      wallFaceId: "wall-face-6",
+      offsetMm: 2300,
+      heightMm: 800,
+    });
   });
 
   it("calibrates the floor plan so the underlay lines up with the prototype's coordinates", async () => {
     const { plan } = await openProject(await sampleFolder());
-    expect(plan.underlay!.calibration.realLengthMm).toBe(14700);
+    expect(plan.underlays[0]).toMatchObject({
+      levelId: "level-1",
+      calibration: { realLengthMm: 14700 },
+      offset: { x: -3453, y: -3850 },
+    });
   });
 });
 
@@ -116,7 +129,7 @@ describe("new project from the sample", () => {
     const project = await createProjectFromSample(folder);
     expect(project.plan.name).toBe("Sample house");
     expect(await folder.read("plan.json")).toBeDefined();
-    expect((await folder.read(project.plan.underlay!.file))!.length).toBeGreaterThan(30_000);
+    expect((await folder.read(project.plan.underlays[0]!.file))!.length).toBeGreaterThan(30_000);
     expect((await openProject(folder)).plan).toEqual(project.plan);
     // The folder interface holds files only, so the (empty) snapshots/ folder is not written.
     expect(await folder.list("snapshots/")).toEqual([]);
@@ -173,7 +186,7 @@ describe("sample project, accepted-result tier", () => {
   it("starts every Feeder and Direct connection at the Board, a Device of type board on the hallway wall", async () => {
     const { devices, cables } = await sample();
     const board = devices.find((d) => d.type === "board")!;
-    expect(board.position).toEqual({ x: 3350, y: 6600, z: 1500 });
+    expect(board).toMatchObject({ mount: "wall", wallFaceId: "wall-face-9", offsetMm: 800, heightMm: 1500 });
     for (const c of cables.filter((c) => c.kind === "feeder" || c.kind === "direct"))
       expect(c.from).toBe(board.id);
   });

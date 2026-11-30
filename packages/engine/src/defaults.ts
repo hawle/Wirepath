@@ -1,4 +1,33 @@
-import { SCHEMA_VERSION, type Catalog, type Plan, type RuleSet } from "./schema.ts";
+import { SCHEMA_VERSION, type Catalog, type OpeningType, type Plan, type RuleSet } from "./schema.ts";
+
+/** A hinged door type: 2100 mm high, no sill, hinged left, swinging toward the face it is placed on. */
+const door = (id: string, name: string, widthMm: number): OpeningType => ({
+  id,
+  name,
+  kind: "door",
+  widthMm,
+  heightMm: 2100,
+  sillMm: 0,
+  hinge: "left",
+  swing: "face",
+});
+/** A hinged window type, hinged left, swinging toward the face it is placed on. */
+const window = (
+  id: string,
+  name: string,
+  widthMm: number,
+  heightMm: number,
+  sillMm: number,
+): OpeningType => ({
+  id,
+  name,
+  kind: "window",
+  widthMm,
+  heightMm,
+  sillMm,
+  hinge: "left",
+  swing: "face",
+});
 
 /**
  * Built-in generic catalog (spec: "Catalog"). Copied into every new project;
@@ -18,6 +47,8 @@ const CATALOG: Catalog = {
       direct: false,
       ending: "hardwired",
       phases: 3,
+      mounts: ["wall"],
+      wallHeightMm: 1400,
     },
     {
       id: "light-ceiling",
@@ -31,6 +62,7 @@ const CATALOG: Catalog = {
       direct: false,
       ending: "hardwired",
       phases: 1,
+      mounts: ["ceiling"],
     },
     {
       id: "light-wall",
@@ -44,6 +76,8 @@ const CATALOG: Catalog = {
       direct: false,
       ending: "hardwired",
       phases: 1,
+      mounts: ["wall", "exterior-wall"],
+      wallHeightMm: 2000,
     },
     {
       id: "socket",
@@ -57,6 +91,8 @@ const CATALOG: Catalog = {
       direct: false,
       ending: "socket",
       phases: 1,
+      mounts: ["wall", "exterior-wall"],
+      wallHeightMm: 300,
     },
     {
       id: "switch",
@@ -70,6 +106,8 @@ const CATALOG: Catalog = {
       direct: false,
       ending: "hardwired",
       phases: 1,
+      mounts: ["wall"],
+      wallHeightMm: 1050,
     },
     {
       id: "cooktop",
@@ -83,6 +121,8 @@ const CATALOG: Catalog = {
       direct: true,
       ending: "hardwired",
       phases: 3,
+      mounts: ["wall"],
+      wallHeightMm: 800,
     },
     {
       id: "oven",
@@ -96,6 +136,8 @@ const CATALOG: Catalog = {
       direct: true,
       ending: "hardwired",
       phases: 1,
+      mounts: ["wall"],
+      wallHeightMm: 600,
     },
     {
       id: "dishwasher",
@@ -109,6 +151,8 @@ const CATALOG: Catalog = {
       direct: true,
       ending: "socket",
       phases: 1,
+      mounts: ["wall"],
+      wallHeightMm: 300,
     },
     {
       id: "washing-machine",
@@ -122,6 +166,25 @@ const CATALOG: Catalog = {
       direct: true,
       ending: "socket",
       phases: 1,
+      mounts: ["wall"],
+      wallHeightMm: 500,
+    },
+  ],
+  openingTypes: [
+    door("door-90", "Door 90", 900),
+    door("door-80", "Door 80", 800),
+    { id: "passage", name: "Passage", kind: "door", widthMm: 900, heightMm: 2100, sillMm: 0, hinge: "none" },
+    window("window-120", "Window 120", 1200, 1200, 900),
+    window("window-60", "Window 60", 600, 1200, 900),
+    window("patio-door", "Patio door", 900, 2100, 0),
+    {
+      id: "fixed-glazing",
+      name: "Fixed glazing",
+      kind: "window",
+      widthMm: 1200,
+      heightMm: 1200,
+      sillMm: 900,
+      hinge: "none",
     },
   ],
   cableTypes: [
@@ -274,9 +337,9 @@ export const newPlan = (name: string): Plan => ({
   name,
   supply: { phases: 3, voltageV: 230, mainFuseA: 25 },
   defaults: { ceilingHeightMm: 2700, wallThicknessMm: 100 },
-  preferences: { noMixingCrossSections: true, neutralAtSwitch: true },
+  preferences: { noMixingCrossSections: true, neutralAtSwitch: true, lengthUnit: "mm" },
   counters: {},
-  underlay: null,
+  underlays: [],
   levels: [],
   spaces: [],
   wallFaces: [],

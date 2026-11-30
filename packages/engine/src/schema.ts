@@ -3,7 +3,7 @@ import { z } from "zod";
 /** Lengths and positions are integer millimetres. */
 const mm = z.int();
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 /** An ID of a user-created object: `<type>-<n>`. */
 export const idOf = (type: string) => z.string().regex(new RegExp(`^${type}-[1-9]\\d*$`));
@@ -13,14 +13,18 @@ export const Point3 = z.object({ x: mm, y: mm, z: mm });
 const Polygon = z.array(Point).min(3);
 const Polyline = z.array(Point).min(2);
 
+/** One pitch and one Knee wall height for the whole roof; a flat roof uses neither pitch nor Eave faces. */
 export const Roof = z.object({
   kind: z.enum(["gable", "flat"]),
   pitchDegrees: z.number().min(0).max(90),
-  /** Axis the ridge runs along. */
-  ridgeAxis: z.enum(["x", "y"]),
-  /** Ridge position on the other axis, in mm. */
-  ridgeOffsetMm: mm,
+  /** Clear height at the Eave faces, measured from the attic cable plane. */
+  kneeWallMm: mm,
+  /** The outer Wall faces of this Level that carry a roof eave; the other outer faces are gable ends. */
+  eaveWallFaceIds: z.array(z.string()),
 });
+
+/** The attic cable plane's default height above the ceiling. */
+export const ATTIC_CABLE_PLANE_ABOVE_CEILING_MM = 250;
 
 export const Level = z.object({
   id: idOf("level"),
@@ -28,8 +32,11 @@ export const Level = z.object({
   elevationMm: mm,
   ceilingHeightMm: mm.positive(),
   roof: Roof.optional(),
-  /** Height of the attic cable plane above this Level's floor, in mm (the routers' trunk level). */
-  atticCablePlaneMm: mm.positive().optional(),
+  /**
+   * Height of the attic cable plane above this Level's floor, in mm (the routers' trunk level);
+   * by default 250 mm above the ceiling.
+   */
+  atticCablePlaneMm: mm.positive(),
 });
 
 export const Supply = z.object({
@@ -48,6 +55,8 @@ export const Preferences = z.object({
   noMixingCrossSections: z.boolean(),
   /** Run a neutral to every switch. */
   neutralAtSwitch: z.boolean(),
+  /** How lengths are shown, and how a bare typed number is read. Lengths are always stored in mm. */
+  lengthUnit: z.enum(["mm", "cm", "m"]),
 });
 
 /** Last issued number per object type (never decreases; deleted numbers are not reused). */
@@ -72,42 +81,86 @@ export const RoomType = z.enum([
   "other",
 ]);
 
-/** The floor plan image: a separate file in the project folder, referenced by name. */
+/** Two points on the image, in pixels, and the real distance between them. */
+const ImageMeasurement = z.object({ pointA: Point, pointB: Point, realLengthMm: mm.positive() });
+
+/**
+ * A Level's floor plan image: a separate file in the project folder, referenced by name. At most
+ * one per Level. Placing or recalibrating it never moves the plan origin.
+ */
 export const Underlay = z.object({
+  levelId: z.string(),
   file: z
     .string()
     .regex(/^[^/\\]+$/)
     .refine((n) => n !== "." && n !== ".." && n !== "plan.json", "invalid file name"),
-  /** Two points in image pixels and the real distance between them. */
-  calibration: z.object({ pointA: Point, pointB: Point, realLengthMm: mm.positive() }),
+  /** Sets the image's scale: real length over the pixel distance from A to B. */
+  calibration: ImageMeasurement,
+  /** A second known edge that verifies the calibration; absent when skipped. */
+  checkMeasurement: ImageMeasurement.optional(),
+  /** Where the image's top-left pixel lies in the plan, in mm. */
+  offset: Point,
   opacity: z.number().min(0).max(1),
 });
 
-export const Space = z.object({
-  id: idOf("space"),
-  levelId: z.string(),
-  kind: z.enum(["room", "attic"]),
-  roomType: RoomType,
-  name: z.string(),
-  polygon: Polygon,
-  /** Per-room override of the project default. */
-  wallZoneMode: z.enum(["vertical", "vertical+upper", "vertical+lower"]).optional(),
-});
+/** An outline with the rooms inside it cut out as holes. */
+export const Region = z.object({ outline: Polygon, holes: z.array(Polygon) });
 
-export const WallFace = z.object({ id: idOf("wall-face"), levelId: z.string(), polyline: Polyline });
+export const Space = z.discriminatedUnion("kind", [
+  z.object({
+    id: idOf("space"),
+    levelId: z.string(),
+    kind: z.enum(["room", "attic"]),
+    roomType: RoomType,
+    name: z.string(),
+    polygon: Region,
+    /** Per-room override of the project default. */
+    wallZoneMode: z.enum(["vertical", "vertical+upper", "vertical+lower"]).optional(),
+  }),
+  /** The Level's Outdoor area: exactly one per Level, never drawn, so it has no polygon. */
+  z.object({
+    id: idOf("space"),
+    levelId: z.string(),
+    kind: z.literal("outdoor"),
+    roomType: z.literal("outdoor"),
+    name: z.string(),
+  }),
+]);
+
+/** One straight segment from `a` to `b`; positions along it (Openings, devices, Wall spans) are measured from `a`. */
+export const WallFace = z.object({ id: idOf("wall-face"), levelId: z.string(), a: Point, b: Point });
 
 export const RoomDivider = z.object({ id: idOf("room-divider"), levelId: z.string(), polyline: Polyline });
 
-/** A door or window, positioned along a Wall face (Walls are recomputed from faces). */
-export const Opening = z.object({
+/**
+ * How an Opening opens: hinged on its left or right jamb (seen from the face it is on), swinging
+ * toward that face's side or the partner face's; or not hinged at all (passage, fixed glazing),
+ * with no swing.
+ */
+const hinged = {
+  hinge: z.enum(["left", "right"]),
+  swing: z.enum(["face", "partner"]),
+};
+const unhinged = { hinge: z.literal("none") };
+
+const openingFields = {
   id: idOf("opening"),
   wallFaceId: z.string(),
+  /** Catalog Opening type ID; it supplies the defaults, every value below may differ from it. */
+  type: z.string(),
   kind: z.enum(["door", "window"]),
+  /** Along the face, from its `a`. */
   offsetMm: mm.nonnegative(),
   widthMm: mm.positive(),
   heightMm: mm.positive(),
   sillMm: mm.nonnegative(),
-});
+};
+
+/** A door or window, positioned along a Wall face (Walls are recomputed from faces). */
+export const Opening = z.discriminatedUnion("hinge", [
+  z.object({ ...openingFields, ...hinged }),
+  z.object({ ...openingFields, ...unhinged }),
+]);
 
 export const AtticArea = z.object({
   id: idOf("attic-area"),
@@ -116,14 +169,10 @@ export const AtticArea = z.object({
   polygon: Polygon,
 });
 
-export const Device = z.object({
-  id: idOf("device"),
-  /** Catalog device type ID. */
-  type: z.string(),
-  spaceId: z.string(),
-  position: Point3,
-  mount: z.enum(["wall", "ceiling", "exterior-wall"]),
-  /** Overrides of the catalog type's values. */
+export const Mount = z.enum(["wall", "ceiling", "exterior-wall"]);
+
+/** Overrides of the catalog type's values. */
+const deviceOverrides = {
   gangs: z.int().min(1).max(4).optional(),
   designLoadW: z.int().nonnegative().optional(),
   continuous: z.boolean().optional(),
@@ -131,7 +180,38 @@ export const Device = z.object({
   dedicated: z.boolean().optional(),
   direct: z.boolean().optional(),
   ending: z.enum(["socket", "hardwired"]).optional(),
-});
+};
+
+/**
+ * A device, by mount. `spaceId` is derived from where it sits (an exterior-wall device belongs to
+ * its Level's Outdoor Space), never picked by the user.
+ */
+export const Device = z.discriminatedUnion("mount", [
+  /** Sits at the Level's ceiling, so only its plan position is stored. */
+  z.object({
+    id: idOf("device"),
+    /** Catalog device type ID. */
+    type: z.string(),
+    spaceId: z.string(),
+    mount: z.literal("ceiling"),
+    position: Point,
+    ...deviceOverrides,
+  }),
+  /** Attached to a Wall face, like an Opening, and moves with it. */
+  z.object({
+    id: idOf("device"),
+    /** Catalog device type ID. */
+    type: z.string(),
+    spaceId: z.string(),
+    mount: z.enum(["wall", "exterior-wall"]),
+    wallFaceId: z.string(),
+    /** Along the face, from its `a`. */
+    offsetMm: mm.nonnegative(),
+    /** Above the Level's floor. */
+    heightMm: mm.nonnegative(),
+    ...deviceOverrides,
+  }),
+]);
 
 export const Breaker = z.object({
   curve: z.enum(["B", "C"]),
@@ -166,6 +246,10 @@ export const DeviceType = z.object({
   direct: z.boolean(),
   ending: z.enum(["socket", "hardwired"]),
   phases: z.union([z.literal(1), z.literal(3)]),
+  /** Where a device of this type may be placed. */
+  mounts: z.array(Mount).min(1),
+  /** Default height above the floor for wall and exterior-wall mounts. */
+  wallHeightMm: mm.nonnegative().optional(),
 });
 
 export const CableType = z.object({
@@ -185,8 +269,23 @@ export const ConduitType = z.object({
   kind: z.enum(["rigid", "corrugated"]),
 });
 
+const openingTypeFields = {
+  id: z.string().min(1),
+  name: z.string(),
+  kind: z.enum(["door", "window"]),
+  widthMm: mm.positive(),
+  heightMm: mm.positive(),
+  sillMm: mm.nonnegative(),
+};
+
+export const OpeningType = z.discriminatedUnion("hinge", [
+  z.object({ ...openingTypeFields, ...hinged }),
+  z.object({ ...openingTypeFields, ...unhinged }),
+]);
+
 export const Catalog = z.object({
   deviceTypes: z.array(DeviceType),
+  openingTypes: z.array(OpeningType),
   cableTypes: z.array(CableType),
   conduitTypes: z.array(ConduitType),
 });
@@ -216,14 +315,24 @@ export const RuleSet = z.object({
 const derivedId = (type: string) => z.string().regex(new RegExp(`^${type}:\\S+$`));
 
 /** A paired Wall: 1 or 2 Wall face IDs. Pinned by default, so thickness and material survive edits to other faces. */
-export const Wall = z.object({
-  id: derivedId("wall"),
-  faceIds: z.union([z.tuple([z.string()]), z.tuple([z.string(), z.string()])]),
-  thicknessMm: mm.positive(),
-  heightMm: mm.positive(),
-  material: z.string(),
-  pinned: z.boolean().default(true),
-});
+/** A stretch along a Wall face, in mm from its `a`. */
+export const Span = z.object({ fromMm: mm.nonnegative(), toMm: mm.nonnegative() });
+
+export const Wall = z
+  .object({
+    id: derivedId("wall"),
+    faceIds: z.union([z.tuple([z.string()]), z.tuple([z.string(), z.string()])]),
+    /** The Wall's stretch along each of its faces, in the order of `faceIds`. */
+    spans: z.union([z.tuple([Span]), z.tuple([Span, Span])]),
+    thicknessMm: mm.positive(),
+    heightMm: mm.positive(),
+    material: z.string(),
+    pinned: z.boolean().default(true),
+  })
+  .refine((w) => w.spans.length === w.faceIds.length, {
+    path: ["spans"],
+    message: "needs one span per face",
+  });
 
 /** A Room junction box is pinned once proposed; the user may unpin it so the tool proposes again. */
 export const Box = z.object({
@@ -304,7 +413,7 @@ export const Plan = z.object({
   defaults: Defaults,
   preferences: Preferences,
   counters: Counters,
-  underlay: Underlay.nullable(),
+  underlays: z.array(Underlay),
   levels: z.array(Level),
   spaces: z.array(Space),
   wallFaces: z.array(WallFace),
@@ -332,6 +441,7 @@ export type Roof = z.infer<typeof Roof>;
 export type Level = z.infer<typeof Level>;
 export type Underlay = z.infer<typeof Underlay>;
 export type Catalog = z.infer<typeof Catalog>;
+export type OpeningType = z.infer<typeof OpeningType>;
 export type RuleSet = z.infer<typeof RuleSet>;
 export type Plan = z.infer<typeof Plan>;
 export type CableKind = z.infer<typeof CableKind>;

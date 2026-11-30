@@ -31,6 +31,9 @@ export const Warning = z.object({
   ruleId: z.string(),
   severity: z.enum(["info", "warning", "error"]),
   objectIds: z.array(z.string()),
+  /** Values the UI's message catalog fills into the text for `ruleId`. */
+  params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
+  /** English fallback text. */
   message: z.string(),
   suggestedFix: z.string().optional(),
 });

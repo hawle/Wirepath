@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { idOf, type Plan } from "./schema.ts";
-import { parseAnyPlan, type Migrations } from "./migrate.ts";
+import { parseAnyPlan } from "./migrate.ts";
 import { PlanInvalidError, formatIssues, parseJsonText, serializePlan, stablePlan } from "./serialize.ts";
 
 export const SNAPSHOT_DIR = "snapshots/";
@@ -44,11 +44,11 @@ export function serializeSnapshot(info: SnapshotInfo, plan: Plan): string {
 }
 
 /** Parse a Snapshot file; a plan of an older schema version is migrated in memory, never on disk. */
-export function parseSnapshot(text: string, migrations?: Migrations): { info: SnapshotInfo; plan: Plan } {
+export function parseSnapshot(text: string): { info: SnapshotInfo; plan: Plan } {
   const json = parseJsonText(text);
   const meta = SnapshotMeta.safeParse(json);
   if (!meta.success) throw new PlanInvalidError(formatIssues(meta.error));
-  const { plan } = parseAnyPlan((json as { plan: unknown }).plan, migrations);
+  const { plan } = parseAnyPlan((json as { plan: unknown }).plan);
   return { info: meta.data, plan };
 }
 

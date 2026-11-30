@@ -1,7 +1,7 @@
 import type { Folder } from "./folder.ts";
 import { compareIds, nextId } from "./ids.ts";
 import { newPlan } from "./defaults.ts";
-import { parseAnyPlan, type Migrations } from "./migrate.ts";
+import { parseAnyPlan } from "./migrate.ts";
 import {
   SNAPSHOT_COUNTER,
   SNAPSHOT_DIR,
@@ -13,7 +13,14 @@ import {
   snapshotPath,
   type SnapshotInfo,
 } from "./snapshot.ts";
-import { Catalog, SCHEMA_VERSION, Underlay, type Level, type Plan } from "./schema.ts";
+import {
+  ATTIC_CABLE_PLANE_ABOVE_CEILING_MM,
+  Catalog,
+  SCHEMA_VERSION,
+  Underlay,
+  type Level,
+  type Plan,
+} from "./schema.ts";
 import { sampleProjectFiles } from "./sample.ts";
 import { parseJsonText, serializePlan } from "./serialize.ts";
 
@@ -21,16 +28,22 @@ const PLAN_PATH = "plan.json";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-export type NewLevel = Omit<Level, "id">;
+/** A Level to add; its attic cable plane defaults to 250 mm above its ceiling. */
+export type NewLevel = Omit<Level, "id" | "atticCablePlaneMm"> & { atticCablePlaneMm?: number };
 
 export interface Project {
   /** The Working state. */
   readonly plan: Plan;
-  /** Add a Level; returns its new, never-reused ID. */
+  /** Add a Level with its Outdoor Space; returns the Level's new, never-reused ID. */
   addLevel(level: NewLevel): string;
+  /** Remove a Level with its Outdoor Space and its Underlay. */
   removeLevel(id: string): void;
-  /** Store the floor plan image as its own file in the folder and reference it by name. */
+  /**
+   * Store a Level's floor plan image as its own file in the folder and reference it by name,
+   * replacing the Level's Underlay. Calibration point A is placed on the plan origin.
+   */
   setUnderlay(
+    levelId: string,
     image: { name: string; bytes: Uint8Array },
     calibration: Underlay["calibration"],
     opacity?: number,
@@ -53,11 +66,6 @@ export interface Project {
 export interface ProjectOptions {
   /** Clock for Snapshot times; inject a fixed one in tests. Defaults to the system time. */
   now?: () => Date;
-  /**
-   * Test seam: replaces the shipped migrations (see MIGRATIONS in migrate.ts), so tests can prove
-   * the mechanism while the schema is still at version 1. Leave unset in production.
-   */
-  migrations?: Migrations;
 }
 
 function makeProject(
@@ -73,7 +81,7 @@ function makeProject(
     const path = (await folder.list(`${SNAPSHOT_DIR}${id}-`))[0];
     const bytes = path === undefined ? undefined : await folder.read(path);
     if (bytes === undefined) throw new Error(`snapshot ${id} does not exist`);
-    return parseSnapshot(decoder.decode(bytes), options.migrations);
+    return parseSnapshot(decoder.decode(bytes));
   }
 
   /**
@@ -118,17 +126,46 @@ function makeProject(
     addLevel(level) {
       const counters = { ...plan.counters };
       const id = nextId(counters, "level");
-      plan = { ...plan, counters, levels: [...plan.levels, { id, ...level }] };
+      const outdoor = {
+        id: nextId(counters, "space"),
+        levelId: id,
+        kind: "outdoor",
+        roomType: "outdoor",
+        name: "Outdoor",
+      } as const;
+      plan = {
+        ...plan,
+        counters,
+        levels: [
+          ...plan.levels,
+          {
+            id,
+            atticCablePlaneMm: level.ceilingHeightMm + ATTIC_CABLE_PLANE_ABOVE_CEILING_MM,
+            ...level,
+          },
+        ],
+        spaces: [...plan.spaces, outdoor],
+      };
       return id;
     },
     removeLevel(id) {
       if (!plan.levels.some((l) => l.id === id)) throw new Error(`level ${id} does not exist`);
-      plan = { ...plan, levels: plan.levels.filter((l) => l.id !== id) };
+      plan = {
+        ...plan,
+        levels: plan.levels.filter((l) => l.id !== id),
+        spaces: plan.spaces.filter((s) => !(s.levelId === id && s.kind === "outdoor")),
+        underlays: plan.underlays.filter((u) => u.levelId !== id),
+      };
     },
-    async setUnderlay(image, calibration, opacity = 1) {
-      const underlay = Underlay.parse({ file: image.name, calibration, opacity });
+    async setUnderlay(levelId, image, calibration, opacity = 1) {
+      if (!plan.levels.some((l) => l.id === levelId)) throw new Error(`level ${levelId} does not exist`);
+      const { pointA, pointB, realLengthMm } = calibration;
+      const mmPerPx = realLengthMm / Math.hypot(pointB.x - pointA.x, pointB.y - pointA.y);
+      // `|| 0` turns -0 into 0.
+      const offset = { x: Math.round(-pointA.x * mmPerPx) || 0, y: Math.round(-pointA.y * mmPerPx) || 0 };
+      const underlay = Underlay.parse({ levelId, file: image.name, calibration, offset, opacity });
       await folder.write(underlay.file, image.bytes);
-      plan = { ...plan, underlay };
+      plan = { ...plan, underlays: [...plan.underlays.filter((u) => u.levelId !== levelId), underlay] };
     },
     updateCatalog(update) {
       plan = { ...plan, catalog: Catalog.parse(update(structuredClone(plan.catalog))) };
@@ -164,7 +201,7 @@ function makeProject(
       const paths = await folder.list(SNAPSHOT_DIR);
       const files = await Promise.all(paths.map((path) => folder.read(path)));
       return files
-        .map((bytes) => parseSnapshot(decoder.decode(bytes), options.migrations).info)
+        .map((bytes) => parseSnapshot(decoder.decode(bytes)).info)
         .sort((a, b) => compareIds(a.id, b.id));
     },
   };
@@ -185,7 +222,7 @@ export async function openProject(folder: Folder, options: ProjectOptions = {}):
   const bytes = await folder.read(PLAN_PATH);
   if (bytes === undefined) throw new Error(`${PLAN_PATH} not found in project folder`);
   const original = parseJsonText(decoder.decode(bytes));
-  const { plan, upgraded } = parseAnyPlan(original, options.migrations);
+  const { plan, upgraded } = parseAnyPlan(original);
   return makeProject(folder, plan, options, upgraded ? original : undefined);
 }
 

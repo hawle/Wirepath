@@ -1,9 +1,0 @@
-{
-  "schemaVersion": 0,
-  "title": "Old house",
-  "supply": { "phases": 3, "voltageV": 230, "mainFuseA": 25 },
-  "defaults": { "ceilingHeightMm": 2700, "wallThicknessMm": 100 },
-  "preferences": { "noMixingCrossSections": true, "neutralAtSwitch": true },
-  "counters": { "level": 1 },
-  "levels": [{ "id": "level-1", "name": "Ground floor", "elevationMm": 0, "ceilingHeightMm": 2700 }]
-}

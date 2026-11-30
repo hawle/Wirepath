@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   Plan,
+  Warning,
   cableId,
   compareIds,
   conductorId,
@@ -15,7 +16,7 @@ import {
   wallId,
   type Folder,
 } from "../src/index.ts";
-import { enc, text } from "./helpers.ts";
+import { editJson, enc, planErrors, text } from "./helpers.ts";
 
 const box1 = roomJunctionBoxId("space-1", 1.5);
 const box2 = roomJunctionBoxId("space-2", 1.5);
@@ -31,22 +32,28 @@ async function folderWithResults(): Promise<Folder> {
   const route = routeId(cable);
   Object.assign(plan, {
     counters: { circuit: 3, "switched-output": 1 },
-    levels: [{ id: "level-1", name: "Ground", elevationMm: 0, ceilingHeightMm: 2700 }],
-    spaces: [1, 2].map((n) => ({
-      id: `space-${n}`,
-      levelId: "level-1",
-      kind: "room",
-      roomType: "living",
-      name: `Room ${n}`,
-      polygon: [p(0, 0, 0), p(1000, 0, 0), p(1000, 1000, 0)].map(({ x, y }) => ({ x, y })),
-    })),
+    levels: [
+      { id: "level-1", name: "Ground", elevationMm: 0, ceilingHeightMm: 2700, atticCablePlaneMm: 2950 },
+    ],
+    spaces: [
+      ...[1, 2].map((n) => ({
+        id: `space-${n}`,
+        levelId: "level-1",
+        kind: "room",
+        roomType: "living",
+        name: `Room ${n}`,
+        polygon: {
+          outline: [p(0, 0, 0), p(1000, 0, 0), p(1000, 1000, 0)].map(({ x, y }) => ({ x, y })),
+          holes: [],
+        },
+      })),
+      { id: "space-3", levelId: "level-1", kind: "outdoor", roomType: "outdoor", name: "Outdoor" },
+    ],
     wallFaces: [1, 2, 3].map((n) => ({
       id: `wall-face-${n}`,
       levelId: "level-1",
-      polyline: [
-        { x: 0, y: n },
-        { x: 1000, y: n },
-      ],
+      a: { x: 0, y: n },
+      b: { x: 1000, y: n },
     })),
     atticAreas: [
       {
@@ -65,15 +72,24 @@ async function folderWithResults(): Promise<Folder> {
         id: "device-1",
         type: "light-ceiling",
         spaceId: "space-1",
-        position: p(500, 500, 2700),
         mount: "ceiling",
+        position: { x: 500, y: 500 },
       },
-      { id: "device-2", type: "switch", spaceId: "space-1", position: p(100, 500, 1100), mount: "wall" },
+      {
+        id: "device-2",
+        type: "switch",
+        spaceId: "space-1",
+        mount: "wall",
+        wallFaceId: "wall-face-1",
+        offsetMm: 500,
+        heightMm: 1100,
+      },
     ],
     walls: [
       {
         id: wallId(["wall-face-3"]),
         faceIds: ["wall-face-3"],
+        spans: [{ fromMm: 0, toMm: 1000 }],
         thicknessMm: 100,
         heightMm: 2700,
         material: "drywall",
@@ -82,6 +98,10 @@ async function folderWithResults(): Promise<Folder> {
       {
         id: wallId(["wall-face-2", "wall-face-1"]),
         faceIds: ["wall-face-1", "wall-face-2"],
+        spans: [
+          { fromMm: 0, toMm: 1000 },
+          { fromMm: 0, toMm: 1000 },
+        ],
         thicknessMm: 120,
         heightMm: 2700,
         material: "brick",
@@ -219,6 +239,19 @@ describe("accepted-result tier", () => {
       expect(Plan.shape, key).not.toHaveProperty(key);
   });
 
+  it("lets a derived Warning carry params for the message catalog", () => {
+    const warning = {
+      ruleId: "check-measurement-off",
+      severity: "warning",
+      objectIds: [],
+      params: { percent: 2.4, levelId: "level-1" },
+      message: "Check measurement is 2.4 % off",
+    };
+    expect(Warning.parse(warning)).toEqual(warning);
+    const { params: _params, ...withoutParams } = warning;
+    expect(Warning.parse(withoutParams)).toEqual(withoutParams);
+  });
+
   it("refuses a malformed accepted-result object with its JSON path", async () => {
     const folder = await folderWithResults();
     const plan = JSON.parse(await text(folder, "plan.json"));
@@ -227,6 +260,14 @@ describe("accepted-result tier", () => {
     await folder.write("plan.json", enc.encode(JSON.stringify(plan)));
     await expect(openProject(folder)).rejects.toThrow(/cables\[0\]\.kind/);
     await expect(openProject(folder)).rejects.toThrow(/walls\[0\]\.faceIds/);
+  });
+
+  it("refuses a Wall without one span per face", async () => {
+    const folder = await folderWithResults();
+    await editJson(folder, "plan.json", (plan) => {
+      plan.walls[1].spans = [{ fromMm: 0, toMm: 1000 }];
+    });
+    expect(await planErrors(openProject(folder))).toEqual(["walls[1].spans: needs one span per face"]);
   });
 
   it.each([

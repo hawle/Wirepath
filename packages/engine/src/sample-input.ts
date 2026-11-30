@@ -485,83 +485,110 @@ export const SAMPLE_INPUT: SampleInput = {
     {
       "id": "opening-1",
       "wallFaceId": "wall-face-2",
+      "type": "door-90",
       "kind": "door",
       "offsetMm": 1250,
       "widthMm": 900,
       "heightMm": 2100,
-      "sillMm": 0
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
     },
     {
       "id": "opening-2",
       "wallFaceId": "wall-face-2",
+      "type": "door-90",
       "kind": "door",
       "offsetMm": 4300,
       "widthMm": 900,
       "heightMm": 2100,
-      "sillMm": 0
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
     },
     {
       "id": "opening-3",
       "wallFaceId": "wall-face-4",
+      "type": "door-90",
       "kind": "door",
       "offsetMm": 10050,
       "widthMm": 900,
       "heightMm": 2100,
-      "sillMm": 0
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
     },
     {
       "id": "opening-4",
       "wallFaceId": "wall-face-4",
+      "type": "door-90",
       "kind": "door",
       "offsetMm": 6850,
       "widthMm": 900,
       "heightMm": 2100,
-      "sillMm": 0
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
     },
     {
       "id": "opening-5",
       "wallFaceId": "wall-face-5",
+      "type": "door-90",
       "kind": "door",
       "offsetMm": 3600,
       "widthMm": 900,
       "heightMm": 2100,
-      "sillMm": 0
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
     },
     {
       "id": "opening-6",
       "wallFaceId": "wall-face-8",
+      "type": "door-90",
       "kind": "door",
       "offsetMm": 4275,
       "widthMm": 900,
       "heightMm": 2100,
-      "sillMm": 0
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
     },
     {
       "id": "opening-7",
       "wallFaceId": "wall-face-4",
+      "type": "door-90",
       "kind": "door",
       "offsetMm": 4325,
       "widthMm": 900,
       "heightMm": 2100,
-      "sillMm": 0
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
     },
     {
       "id": "opening-8",
       "wallFaceId": "wall-face-9",
+      "type": "door-90",
       "kind": "door",
       "offsetMm": 1650,
       "widthMm": 900,
       "heightMm": 2100,
-      "sillMm": 0
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
     },
     {
       "id": "opening-9",
       "wallFaceId": "wall-face-10",
+      "type": "door-90",
       "kind": "door",
       "offsetMm": 225,
       "widthMm": 900,
       "heightMm": 2100,
-      "sillMm": 0
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
     }
   ],
   "atticAreas": [

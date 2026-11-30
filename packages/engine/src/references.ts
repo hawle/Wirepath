@@ -24,6 +24,7 @@ const REFERENCE_RULES: readonly ReferenceRule[] = [
   { from: "wallFaces", field: "levelId", to: "levels" },
   { from: "roomDividers", field: "levelId", to: "levels" },
   { from: "openings", field: "wallFaceId", to: "wallFaces" },
+  { from: "openings", field: "type", to: "catalog.openingTypes" },
   { from: "atticAreas", field: "levelId", to: "levels" },
   { from: "devices", field: "spaceId", to: "spaces" },
   { from: "devices", field: "type", to: "catalog.deviceTypes" },

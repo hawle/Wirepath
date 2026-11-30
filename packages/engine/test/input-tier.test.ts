@@ -85,11 +85,14 @@ async function folderWithEveryInputObject(): Promise<Folder> {
       {
         id: "opening-1",
         wallFaceId: "wall-face-1",
+        type: "door-90",
         kind: "door",
         offsetMm: 600,
         widthMm: 900,
         heightMm: 2100,
         sillMm: 0,
+        hinge: "right",
+        swing: "partner",
       },
     ],
     atticAreas: [
@@ -245,6 +248,37 @@ describe("catalog and rule set", () => {
     expect(plan.ruleSet.rules.length).toBeGreaterThanOrEqual(8);
     expect(plan.ruleSet.rules.every((r) => r.source.length > 0)).toBe(true);
     expect(plan.ruleSet.parameters.diversitySockets).toBe(0.5);
+  });
+
+  it("holds Opening types with their default sizes, hinge and swing, and device mounts and wall heights", async () => {
+    const { plan } = await createProject(createMemoryFolder(), { name: "House" });
+    const opening = (id: string) => plan.catalog.openingTypes.find((t) => t.id === id);
+    expect(opening("door-90")).toEqual({
+      id: "door-90",
+      name: "Door 90",
+      kind: "door",
+      widthMm: 900,
+      heightMm: 2100,
+      sillMm: 0,
+      hinge: "left",
+      swing: "face",
+    });
+    expect(opening("window-120")).toMatchObject({ kind: "window", widthMm: 1200, heightMm: 1200, sillMm: 900 });
+    expect(opening("patio-door")).toMatchObject({ kind: "window", widthMm: 900, heightMm: 2100, sillMm: 0 });
+    expect(opening("passage")).toEqual({
+      id: "passage",
+      name: "Passage",
+      kind: "door",
+      widthMm: 900,
+      heightMm: 2100,
+      sillMm: 0,
+      hinge: "none",
+    });
+    const device = (id: string) => plan.catalog.deviceTypes.find((t) => t.id === id)!;
+    expect([device("socket").wallHeightMm, device("switch").wallHeightMm, device("light-wall").wallHeightMm]).toEqual([
+      300, 1050, 2000,
+    ]);
+    expect(device("light-ceiling").mounts).toEqual(["ceiling"]);
   });
 
   it("keeps edited catalog values through save and open, without touching other projects", async () => {

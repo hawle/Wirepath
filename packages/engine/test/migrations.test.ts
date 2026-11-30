@@ -256,6 +256,41 @@ describe("schema v1 to v2", () => {
     expect(type("light-ceiling")!.wallHeightMm).toBeUndefined();
   });
 
+  it("gives each Opening the catalog Opening type of its kind and width, hinged left, swinging to its face", async () => {
+    const { openings, catalog } = await migrated((p) => {
+      p.counters.opening = 11;
+      p.openings.push({ ...p.openings[0], id: "opening-10", widthMm: 800 });
+      p.openings.push({ ...p.openings[0], id: "opening-11", kind: "window", widthMm: 1000, sillMm: 600 });
+    });
+    expect(openings[0]).toEqual({
+      id: "opening-1",
+      wallFaceId: "wall-face-2",
+      type: "door-90",
+      kind: "door",
+      offsetMm: 1250,
+      widthMm: 900,
+      heightMm: 2100,
+      sillMm: 0,
+      hinge: "left",
+      swing: "face",
+    });
+    expect(openings.find((o) => o.id === "opening-10")!.type).toBe("door-80");
+    expect(openings.find((o) => o.id === "opening-11")).toMatchObject({
+      type: "window-120",
+      widthMm: 1000,
+      sillMm: 600,
+    });
+    expect(catalog.openingTypes.map((t) => t.id)).toEqual([
+      "door-90",
+      "door-80",
+      "passage",
+      "window-120",
+      "window-60",
+      "patio-door",
+      "fixed-glazing",
+    ]);
+  });
+
   it("creates an Outdoor Space on a Level that had no outdoor room", async () => {
     const plan = await migrated((p) => {
       p.counters.level = 2;

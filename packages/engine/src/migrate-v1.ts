@@ -29,6 +29,35 @@ const V2_KIND_WALL_HEIGHT: Record<string, number> = {
   appliance: 800,
 };
 
+const hinged = (id: string, name: string, kind: string, widthMm: number, heightMm: number, sillMm: number) => ({
+  id,
+  name,
+  kind,
+  widthMm,
+  heightMm,
+  sillMm,
+  hinge: "left",
+  swing: "face",
+});
+/** The built-in Opening types of schema v2. */
+const V2_OPENING_TYPES: Record<string, any>[] = [
+  hinged("door-90", "Door 90", "door", 900, 2100, 0),
+  hinged("door-80", "Door 80", "door", 800, 2100, 0),
+  { id: "passage", name: "Passage", kind: "door", widthMm: 900, heightMm: 2100, sillMm: 0, hinge: "none" },
+  hinged("window-120", "Window 120", "window", 1200, 1200, 900),
+  hinged("window-60", "Window 60", "window", 600, 1200, 900),
+  hinged("patio-door", "Patio door", "window", 900, 2100, 0),
+  {
+    id: "fixed-glazing",
+    name: "Fixed glazing",
+    kind: "window",
+    widthMm: 1200,
+    heightMm: 1200,
+    sillMm: 900,
+    hinge: "none",
+  },
+];
+
 interface P {
   x: number;
   y: number;
@@ -157,6 +186,26 @@ function addDeviceTypeMounts(catalog: any): void {
   });
 }
 
+/**
+ * The catalog gains the Opening types. Each Opening gets the first hinged type of its kind and
+ * width (else the first hinged type of its kind) and that type's hinge and swing; it keeps its own
+ * sizes, which now override the type's.
+ */
+function addOpeningTypes(plan: any): void {
+  if (plan.catalog !== undefined && plan.catalog.openingTypes === undefined) {
+    plan.catalog.openingTypes = structuredClone(V2_OPENING_TYPES);
+  }
+  const candidates = V2_OPENING_TYPES.filter((t) => t.hinge !== "none");
+  plan.openings = (plan.openings ?? []).map((o: any) => {
+    const type =
+      candidates.find((t) => t.kind === o.kind && t.widthMm === o.widthMm) ??
+      candidates.find((t) => t.kind === o.kind);
+    if (type === undefined) return o;
+    const { wallFaceId, ...rest } = o;
+    return { id: o.id, wallFaceId, type: type.id, ...rest, hinge: type.hinge, swing: type.swing };
+  });
+}
+
 export function v1ToV2(v1: any): unknown {
   const plan = structuredClone(v1);
   const counters: Record<string, number> = { ...plan.counters };
@@ -167,5 +216,6 @@ export function v1ToV2(v1: any): unknown {
   const outdoorOf = makeOutdoorSpaces(plan, counters);
   attachDevices(plan, levelOfSpace, outdoorOf);
   if (Array.isArray(plan.catalog?.deviceTypes)) addDeviceTypeMounts(plan.catalog);
+  addOpeningTypes(plan);
   return { ...plan, schemaVersion: 2, counters };
 }

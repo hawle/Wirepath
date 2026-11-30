@@ -515,53 +515,135 @@
     "openings": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^opening-[1-9]\\d*$"
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^opening-[1-9]\\d*$"
+              },
+              "wallFaceId": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "door",
+                  "window"
+                ]
+              },
+              "offsetMm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "widthMm": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "heightMm": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "sillMm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "hinge": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "right"
+                ]
+              },
+              "swing": {
+                "type": "string",
+                "enum": [
+                  "face",
+                  "partner"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "wallFaceId",
+              "type",
+              "kind",
+              "offsetMm",
+              "widthMm",
+              "heightMm",
+              "sillMm",
+              "hinge",
+              "swing"
+            ],
+            "additionalProperties": false
           },
-          "wallFaceId": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "enum": [
-              "door",
-              "window"
-            ]
-          },
-          "offsetMm": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "widthMm": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 9007199254740991
-          },
-          "heightMm": {
-            "type": "integer",
-            "exclusiveMinimum": 0,
-            "maximum": 9007199254740991
-          },
-          "sillMm": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^opening-[1-9]\\d*$"
+              },
+              "wallFaceId": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "door",
+                  "window"
+                ]
+              },
+              "offsetMm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "widthMm": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "heightMm": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "sillMm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "hinge": {
+                "type": "string",
+                "const": "none"
+              }
+            },
+            "required": [
+              "id",
+              "wallFaceId",
+              "type",
+              "kind",
+              "offsetMm",
+              "widthMm",
+              "heightMm",
+              "sillMm",
+              "hinge"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "id",
-          "wallFaceId",
-          "kind",
-          "offsetMm",
-          "widthMm",
-          "heightMm",
-          "sillMm"
-        ],
-        "additionalProperties": false
+        ]
       }
     },
     "atticAreas": {
@@ -1043,6 +1125,120 @@
             "additionalProperties": false
           }
         },
+        "openingTypes": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "door",
+                      "window"
+                    ]
+                  },
+                  "widthMm": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "heightMm": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "sillMm": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "hinge": {
+                    "type": "string",
+                    "enum": [
+                      "left",
+                      "right"
+                    ]
+                  },
+                  "swing": {
+                    "type": "string",
+                    "enum": [
+                      "face",
+                      "partner"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "kind",
+                  "widthMm",
+                  "heightMm",
+                  "sillMm",
+                  "hinge",
+                  "swing"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "door",
+                      "window"
+                    ]
+                  },
+                  "widthMm": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "heightMm": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "sillMm": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "hinge": {
+                    "type": "string",
+                    "const": "none"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "kind",
+                  "widthMm",
+                  "heightMm",
+                  "sillMm",
+                  "hinge"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
         "cableTypes": {
           "type": "array",
           "items": {
@@ -1121,6 +1317,7 @@
       },
       "required": [
         "deviceTypes",
+        "openingTypes",
         "cableTypes",
         "conduitTypes"
       ],

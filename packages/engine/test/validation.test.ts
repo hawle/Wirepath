@@ -42,11 +42,14 @@ async function folderWith(break_: (plan: any) => void): Promise<Folder> {
       {
         id: "opening-1",
         wallFaceId: "wall-face-1",
+        type: "door-90",
         kind: "door",
         offsetMm: 0,
         widthMm: 900,
         heightMm: 2100,
         sillMm: 0,
+        hinge: "left",
+        swing: "face",
       },
     ],
     atticAreas: [{ id: "attic-area-1", levelId: "level-1", kind: "avoid", polygon: square(0, 0, 1000) }],
@@ -117,6 +120,7 @@ describe("validation on open", () => {
       p.roomDividers[0].levelId = "level-9";
       p.atticAreas[0].levelId = "level-9";
       p.openings[0].wallFaceId = "wall-face-9";
+      p.openings[0].type = "trapdoor";
       p.devices[0].type = "teleporter";
       p.devices[0].wallFaceId = "wall-face-9";
       p.dismissedCrossings[0].atticAreaId = "attic-area-9";
@@ -127,6 +131,7 @@ describe("validation on open", () => {
       "wallFaces[0].levelId: level-9 does not exist",
       "roomDividers[0].levelId: level-9 does not exist",
       "openings[0].wallFaceId: wall-face-9 does not exist",
+      "openings[0].type: trapdoor does not exist",
       "atticAreas[0].levelId: level-9 does not exist",
       "devices[0].type: teleporter does not exist",
       "devices[0].wallFaceId: wall-face-9 does not exist",

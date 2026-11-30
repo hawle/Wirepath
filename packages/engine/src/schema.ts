@@ -112,16 +112,35 @@ export const WallFace = z.object({ id: idOf("wall-face"), levelId: z.string(), a
 
 export const RoomDivider = z.object({ id: idOf("room-divider"), levelId: z.string(), polyline: Polyline });
 
-/** A door or window, positioned along a Wall face (Walls are recomputed from faces). */
-export const Opening = z.object({
+/**
+ * How an Opening opens: hinged on its left or right jamb (seen from the face it is on), swinging
+ * toward that face's side or the partner face's; or not hinged at all (passage, fixed glazing),
+ * with no swing.
+ */
+const hinged = {
+  hinge: z.enum(["left", "right"]),
+  swing: z.enum(["face", "partner"]),
+};
+const unhinged = { hinge: z.literal("none") };
+
+const openingFields = {
   id: idOf("opening"),
   wallFaceId: z.string(),
+  /** Catalog Opening type ID; it supplies the defaults, every value below may differ from it. */
+  type: z.string(),
   kind: z.enum(["door", "window"]),
+  /** Along the face, from its `a`. */
   offsetMm: mm.nonnegative(),
   widthMm: mm.positive(),
   heightMm: mm.positive(),
   sillMm: mm.nonnegative(),
-});
+};
+
+/** A door or window, positioned along a Wall face (Walls are recomputed from faces). */
+export const Opening = z.discriminatedUnion("hinge", [
+  z.object({ ...openingFields, ...hinged }),
+  z.object({ ...openingFields, ...unhinged }),
+]);
 
 export const AtticArea = z.object({
   id: idOf("attic-area"),
@@ -230,8 +249,23 @@ export const ConduitType = z.object({
   kind: z.enum(["rigid", "corrugated"]),
 });
 
+const openingTypeFields = {
+  id: z.string().min(1),
+  name: z.string(),
+  kind: z.enum(["door", "window"]),
+  widthMm: mm.positive(),
+  heightMm: mm.positive(),
+  sillMm: mm.nonnegative(),
+};
+
+export const OpeningType = z.discriminatedUnion("hinge", [
+  z.object({ ...openingTypeFields, ...hinged }),
+  z.object({ ...openingTypeFields, ...unhinged }),
+]);
+
 export const Catalog = z.object({
   deviceTypes: z.array(DeviceType),
+  openingTypes: z.array(OpeningType),
   cableTypes: z.array(CableType),
   conduitTypes: z.array(ConduitType),
 });
@@ -377,6 +411,7 @@ export type Roof = z.infer<typeof Roof>;
 export type Level = z.infer<typeof Level>;
 export type Underlay = z.infer<typeof Underlay>;
 export type Catalog = z.infer<typeof Catalog>;
+export type OpeningType = z.infer<typeof OpeningType>;
 export type RuleSet = z.infer<typeof RuleSet>;
 export type Plan = z.infer<typeof Plan>;
 export type CableKind = z.infer<typeof CableKind>;

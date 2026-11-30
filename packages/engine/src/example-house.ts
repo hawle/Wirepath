@@ -147,12 +147,12 @@ export const WALLS: readonly WallChain[] = [
   },
 ];
 
-export type RoomType = "kitchen" | "living" | "bedroom" | "bathroom" | "utility" | "garage";
+export type RoomType = "kitchen" | "living" | "bedroom" | "bathroom" | "utility" | "laundry" | "garage";
 
 /** The rooms closed by WALLS, each from a point inside it. */
 export const ROOMS: readonly { name: string; roomType: RoomType; at: Px }[] = [
   { name: "Living", roomType: "living", at: P(420, 250) },
-  { name: "Laundry", roomType: "utility", at: P(220, 470) },
+  { name: "Laundry", roomType: "laundry", at: P(220, 470) },
   { name: "Bathroom", roomType: "bathroom", at: P(455, 480) },
   { name: "Bedroom 1", roomType: "bedroom", at: P(660, 480) },
   { name: "Bedroom 2", roomType: "bedroom", at: P(720, 260) },

@@ -307,7 +307,7 @@ const RULE_SET: RuleSet = {
       scope: "device",
       check: "ipRatingByRoomType",
       params: {
-        ip44RoomTypes: ["outdoor", "bathroom", "utility", "garage", "workshop", "shed"],
+        ip44RoomTypes: ["outdoor", "bathroom", "utility", "laundry", "garage", "workshop", "shed"],
         ipOther: 20,
         ipWet: 44,
       },

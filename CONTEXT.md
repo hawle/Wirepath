@@ -71,7 +71,7 @@ A drawn line, straight or with corners, that separates two rooms where no wall e
 _Avoid_: virtual wall, open edge
 
 **Room type**:
-The category of a room from a fixed list (kitchen, dining, living, bedroom, bathroom, wc, hallway, stairs, pantry, office, utility, workshop, garage, shed, outdoor, other) that drives circuit grouping and special-location rules.
+The category of a room from a fixed list (kitchen, dining, living, bedroom, bathroom, wc, hallway, stairs, pantry, office, utility, laundry, closet, workshop, garage, shed, outdoor, other) that drives circuit grouping and special-location rules.
 _Avoid_: room kind, room category, usage
 
 **Outdoor area**:

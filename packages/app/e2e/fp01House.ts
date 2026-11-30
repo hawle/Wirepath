@@ -8,8 +8,8 @@
  * a wall band drawn in pixels 248 to 270 has its faces at y 248 and y 271. Widths and heights are
  * real lengths, as typed. The app has no feet unit, so the 40' line is typed as 12192 mm.
  *
- * Not exact architecture: the closets are "Other" rooms (there is no closet type), the Washroom
- * (washer and dryer) is "Utility", the bi-fold closet doors are Passages (no bi-fold type), and the
+ * Not exact architecture: the closets are "Closet / wardrobe" rooms, the Washroom
+ * (washer and dryer) is "Laundry", the bi-fold closet doors are Passages (no bi-fold type), and the
  * Room dividers of the open-plan space sit near, not on, the label sizes (the left one just right
  * of the front door, the right one just left of the Bathroom door). The small linen closet behind
  * the bi-fold doors at the bottom of the Washroom is unlabelled on the image but drawn as a room.
@@ -152,19 +152,20 @@ export const thicknessMm = (chain: WallChain, i: number): number => {
   return Math.abs(chain.far[i]! - line) * MM_PER_PX;
 };
 
-export type RoomType = "kitchen" | "dining" | "living" | "bedroom" | "bathroom" | "utility" | "other";
+export type RoomType =
+  "kitchen" | "dining" | "living" | "bedroom" | "bathroom" | "utility" | "laundry" | "closet" | "other";
 
 /** The rooms closed by WALLS, each from a point inside it (also where its ceiling light goes). */
 export const ROOMS: readonly { name: string; roomType: RoomType; at: Px }[] = [
   { name: "Bedroom #2", roomType: "bedroom", at: P(391, 540) },
-  { name: "Bedroom #2 closet", roomType: "other", at: P(639, 387) },
-  { name: "Bedroom #3 closet", roomType: "other", at: P(639, 645) },
+  { name: "Bedroom #2 closet", roomType: "closet", at: P(639, 387) },
+  { name: "Bedroom #3 closet", roomType: "closet", at: P(639, 645) },
   { name: "Bedroom #3", roomType: "bedroom", at: P(884, 540) },
   { name: "Bathroom", roomType: "bathroom", at: P(1178, 540) },
   { name: "Master Bedroom", roomType: "bedroom", at: P(1542, 540) },
-  { name: "Closet", roomType: "other", at: P(1677, 925) },
-  { name: "Washroom", roomType: "utility", at: P(1677, 1215) },
-  { name: "Linen closet", roomType: "other", at: P(1677, 1407) },
+  { name: "Closet", roomType: "closet", at: P(1677, 925) },
+  { name: "Washroom", roomType: "laundry", at: P(1677, 1215) },
+  { name: "Linen closet", roomType: "closet", at: P(1677, 1407) },
   // The whole open-plan space at first; the dividers split the Kitchen and the Dining area off it.
   { name: "Family room", roomType: "living", at: P(526, 1116) },
 ];

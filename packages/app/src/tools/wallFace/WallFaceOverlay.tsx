@@ -34,7 +34,9 @@ export function WallFaceOverlay({ scale }: { scale: number }) {
   const walls = plan.walls.filter((w) => w.faceIds.some((id) => draftIds.has(id)));
 
   const last = corners[corners.length - 1];
-  const live = last !== undefined && next !== null ? { a: last, b: next.point } : null;
+  const length =
+    last === undefined || next === null ? 0 : Math.hypot(next.point.x - last.x, next.point.y - last.y);
+  const lengthText = length > 0 ? formatLength(length, unit) : null;
   const square = 10 / scale;
   const corner = 6 / scale;
 
@@ -87,15 +89,14 @@ export function WallFaceOverlay({ scale }: { scale: number }) {
           height={square}
         />
       )}
-      {live !== null && (live.a.x !== live.b.x || live.a.y !== live.b.y) && (
+      {lengthText !== null && next !== null && (
+        // Beside the cursor, below and to the right, clear of the Wall's thickness label.
         <Label
-          at={besideStretch(
-            { id: "", levelId: "", a: live.a, b: live.b },
-            { fromMm: 0, toMm: Math.hypot(live.b.x - live.a.x, live.b.y - live.a.y) },
-            -16,
-            scale,
-          )}
-          text={formatLength(Math.hypot(live.b.x - live.a.x, live.b.y - live.a.y), unit)}
+          at={{
+            x: next.point.x + (lengthText.length * 3.1 + 4 + 14) / scale,
+            y: next.point.y + 18 / scale,
+          }}
+          text={lengthText}
           scale={scale}
           tone="draft"
         />

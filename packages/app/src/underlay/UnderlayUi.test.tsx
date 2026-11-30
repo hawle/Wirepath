@@ -308,7 +308,8 @@ describe("check measurement Warning in the UI", () => {
 
   it("is marked on the check edge, in the Level and mode it belongs to", () => {
     const warned = off();
-    const entries = entriesOf(warned);
+    // The sample also has its unpaired Wall face stretches; this is about the check measurement.
+    const entries = entriesOf(warned).filter((e) => e.warning.ruleId === "check-measurement-off");
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({
       levelId: "level-1",

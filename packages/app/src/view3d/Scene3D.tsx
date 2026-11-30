@@ -1,6 +1,6 @@
 import { CameraControls, CameraControlsImpl } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { t } from "../messages/t.ts";
 import { sessionStore, useSession } from "../session/store.ts";
@@ -9,8 +9,9 @@ import { buildScene, disposeScene, type SceneBuild } from "./scene/buildScene.ts
 import { materialsFor } from "./scene/materials.ts";
 import { readPalette } from "./scene/palette.ts";
 import { tagOf } from "./scene/tags.ts";
+import { applyVisibility } from "./scene/visibility.ts";
 import { setView3dTestApi, type View3dObject } from "./testHandle.ts";
-import { view3dStore, type Preset } from "./view3dStore.ts";
+import { useView3d, view3dStore, type Preset } from "./view3dStore.ts";
 import styles from "./view3d.module.css";
 
 const { ACTION } = CameraControlsImpl;
@@ -47,7 +48,14 @@ export function Scene3D() {
 }
 
 function Contents({ build }: { build: SceneBuild }) {
-  const { camera, gl, scene } = useThree();
+  const { camera, gl, scene, invalidate } = useThree();
+  const upTo = useView3d((s) => s.upTo);
+  const roof = useView3d((s) => s.roof);
+  // Show Levels up to … and the Roof switch: set before paint, so a rebuilt scene never flashes.
+  useLayoutEffect(() => {
+    applyVisibility(build, { upTo, roof });
+    invalidate();
+  }, [build, upTo, roof, invalidate]);
   const controls = useRef<CameraControls>(null);
   const current = useRef(build);
   current.current = build;

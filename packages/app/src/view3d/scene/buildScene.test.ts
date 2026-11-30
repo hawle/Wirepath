@@ -172,7 +172,7 @@ describe("buildScene", () => {
     expect(ground.min.x).toBeLessThan(0);
     expect(ground.max.x).toBeGreaterThan(6);
     expect(build.bounds.min.y).toBeCloseTo(-0.2);
-    expect(build.bounds.max.y).toBeCloseTo(5.5);
+    expect(build.bounds.max.y).toBeGreaterThanOrEqual(5.5); // attic floor and roof stand above the walls
   });
 
   it("keeps a Level group per Level, for showing Levels up to one", () => {

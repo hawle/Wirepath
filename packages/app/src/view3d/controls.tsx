@@ -1,5 +1,6 @@
 import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
+import { useSession } from "../session/store.ts";
 import { useView3d, view3dStore, type Preset } from "./view3dStore.ts";
 import styles from "./view3d.module.css";
 
@@ -77,12 +78,54 @@ export function FrameButton() {
  */
 export function Header3D() {
   const show2d = useView3d((s) => s.show2d);
-  if (!show2d) return null;
   return (
     <div className={styles.header} role="toolbar" aria-label={t("view3d.cameraToolbar")}>
-      <PresetButtons />
-      <FrameButton />
+      {show2d && (
+        <>
+          <PresetButtons />
+          <FrameButton />
+        </>
+      )}
+      <LevelsUpTo />
+      <RoofSwitch />
     </div>
+  );
+}
+
+/** Show Levels up to …: independent of the 2D active Level and of Floor / Attic mode. */
+function LevelsUpTo() {
+  const levels = useSession((s) => s.plan?.levels);
+  const upTo = useView3d((s) => s.upTo);
+  const sorted = [...(levels ?? [])].sort((a, b) => a.elevationMm - b.elevationMm);
+  // A removed Level reads as All (the scene does the same).
+  const value = sorted.some((l) => l.id === upTo) ? upTo! : "";
+  return (
+    <label className={styles.levelsUpTo}>
+      {t("view3d.showLevels")}
+      <select value={value} onChange={(e) => view3dStore.getState().setUpTo(e.target.value || null)}>
+        <option value="">{t("view3d.allLevels")}</option>
+        {sorted.map((l) => (
+          <option key={l.id} value={l.id}>
+            {l.name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+function RoofSwitch() {
+  const roof = useView3d((s) => s.roof);
+  return (
+    <button
+      type="button"
+      className={styles.chip}
+      aria-pressed={roof}
+      title={t("view3d.roofTitle")}
+      onClick={() => view3dStore.getState().setRoof(!roof)}
+    >
+      {t("view3d.roof")}
+    </button>
   );
 }
 

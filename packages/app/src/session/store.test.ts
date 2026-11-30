@@ -6,6 +6,7 @@ import {
   type Project,
 } from "@wirepath/engine";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { sortedLevels } from "./levels.ts";
 import { createSessionStore } from "./store.ts";
 
 let sample: Project;
@@ -148,6 +149,66 @@ describe("tools and mode", () => {
     get().select([{ kind: "face", id: "wall-face-1" }]);
     get().setTool("pan");
     expect(get().selection).toEqual([]);
+  });
+});
+
+describe("applying an edit", () => {
+  beforeEach(() => get().openProject(sample));
+
+  it("goes through the engine and is one undo step", () => {
+    expect(get().applyEdit({ type: "setPreferences", preferences: { lengthUnit: "cm" } })).toBeNull();
+    expect(get().plan?.preferences.lengthUnit).toBe("cm");
+    get().undo();
+    expect(get().plan?.preferences.lengthUnit).toBe(sample.plan.preferences.lengthUnit);
+  });
+
+  it("returns the reason and leaves the Plan and the history alone when the engine refuses", () => {
+    const before = get().plan;
+    expect(get().applyEdit({ type: "removeLevel", levelId: "level-9" })).toBe("level level-9 does not exist");
+    expect(get().plan).toBe(before);
+    expect(get().canUndo).toBe(false);
+  });
+});
+
+describe("adding a Level above", () => {
+  beforeEach(() => get().openProject(sample));
+
+  it("puts a Level on top of the top Level, makes it the active one, in one undo step", () => {
+    const top = sample.plan.levels[0]!;
+    get().addLevelAbove();
+    const levels = sortedLevels(get().plan!);
+    expect(levels).toHaveLength(2);
+    expect(levels[1]).toMatchObject({
+      name: "Level 2",
+      elevationMm: top.elevationMm + top.ceilingHeightMm,
+      ceilingHeightMm: top.ceilingHeightMm,
+    });
+    expect(get().activeLevelId).toBe(levels[1]!.id);
+    expect(get().mode).toBe("floor");
+    get().undo();
+    expect(get().plan?.levels).toHaveLength(1);
+  });
+
+  it("leaves the attic mode, as the roof now belongs to the new top Level", () => {
+    get().setMode("attic");
+    get().addLevelAbove();
+    expect(get().mode).toBe("floor");
+    expect(
+      get()
+        .plan!.levels.filter((l) => l.roof !== undefined)
+        .map((l) => l.id),
+    ).toEqual([get().activeLevelId]);
+  });
+});
+
+describe("removing a Level", () => {
+  it("falls back to the lowest Level when the active one is removed, in one undo step", () => {
+    get().openProject({ ...sample, plan: twoLevels() });
+    get().setActiveLevel("level-2");
+    expect(get().applyEdit({ type: "removeLevel", levelId: "level-2" })).toBeNull();
+    expect(get().activeLevelId).toBe("level-1");
+    get().undo();
+    expect(get().plan?.levels).toHaveLength(2);
   });
 });
 

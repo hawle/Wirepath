@@ -54,6 +54,7 @@
   color: var(--color-ink);
 }
 
-.panel > button[aria-current="true"] {
+.panel > button[aria-current="true"],
+.panel > button[aria-checked="true"] {
   color: var(--color-accent);
 }

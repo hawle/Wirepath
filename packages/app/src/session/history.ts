@@ -1,4 +1,4 @@
-import type { Plan } from "@wirepath/engine";
+import { restorePlan, type Plan } from "@wirepath/engine";
 
 /**
  * Undo and redo over Plan values: pure functions, no store. One step per finished gesture, at
@@ -21,18 +21,8 @@ export interface History {
 export function createHistory(plan: Plan): History {
   return { past: [], present: plan, future: [], gestureBase: null };
 }
-
 export const canUndo = (h: History) => h.past.length > 0;
 export const canRedo = (h: History) => h.future.length > 0;
-
-/** ID counters never go back: restoring an older Plan keeps the larger counter of each type. */
-function restoreWith(target: Plan, current: Plan): Plan {
-  const counters = { ...target.counters };
-  for (const [type, n] of Object.entries(current.counters)) {
-    counters[type] = Math.max(n, counters[type] ?? 0);
-  }
-  return { ...target, counters };
-}
 
 function push(past: readonly Plan[], plan: Plan): Plan[] {
   const next = [...past, plan];
@@ -73,7 +63,7 @@ export function undo(h: History): History {
   if (previous === undefined || h.gestureBase !== null) return h;
   return {
     past: h.past.slice(0, -1),
-    present: restoreWith(previous, h.present),
+    present: restorePlan(h.present, previous),
     future: [h.present, ...h.future],
     gestureBase: null,
   };
@@ -84,7 +74,7 @@ export function redo(h: History): History {
   if (next === undefined || h.gestureBase !== null) return h;
   return {
     past: push(h.past, h.present),
-    present: restoreWith(next, h.present),
+    present: restorePlan(h.present, next),
     future: h.future.slice(1),
     gestureBase: null,
   };

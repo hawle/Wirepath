@@ -145,7 +145,7 @@ Routing runs in two stages on a 3D graph. Each stage obeys hard constraints and 
 | **Avoid area** | Crossed only when there is no other way; crossings bundled, right-angled, as few and short as possible | Walkway |
 | **Keep-out area** | Forbidden | Chimney, hatch |
 
-Drawn in the 2D editor's Attic mode with one tool per kind, as polygons or dragged rectangles that snap to other areas, Wall faces, **Headroom** band lines and a 10 cm grid. Areas may overlap; the strongest kind applies (keep-out over avoid over trunk). Adding a Level above the top Level moves the attic areas and roof up and clears the **Eave faces**.
+Drawn in the 2D editor's Attic mode with one tool per kind, as polygons or dragged rectangles that snap to other areas, Wall faces, **Headroom** band lines and a 10 cm grid. Areas may overlap; the strongest kind applies (keep-out over avoid over trunk). Adding a Level above the top Level, or raising a Level above it, moves the attic areas and roof up and clears the **Eave faces**.
 
 A **Crossing** is a proposal: drag it, or dismiss it. Dismissing makes its avoid area act as a keep-out area; the router goes around or warns when no route exists.
 

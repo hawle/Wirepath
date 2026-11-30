@@ -25,6 +25,14 @@ export const en = {
   "bar.redo": "Redo",
   "bar.shortcuts": "Shortcuts",
 
+  "bar.units": "Units",
+  "bar.unitsHint": "Lengths are shown in this unit. A number typed without a unit is read in it.",
+  "bar.addLevel": "Add Level above",
+  "bar.addLevelHint": "moves the attic",
+
+  // Levels
+  "level.newName": "Level {n}",
+
   // Canvas
   "canvas.label": "{level} plan",
   "canvas.floor": "Floor",
@@ -40,6 +48,11 @@ export const en = {
   "inspector.label": "Inspector",
   "inspector.tool": "tool",
   "inspector.level": "Level",
+  "inspector.name": "Name",
+  "inspector.removeLevel": "Remove Level",
+  "inspector.removeLevelWarning": "Remove {level} and everything on it? Undo brings it back.",
+  "inspector.removeLevelConfirm": "Remove",
+  "inspector.removeLevelKeep": "Keep",
   "inspector.elevation": "Elevation",
   "inspector.ceilingHeight": "Ceiling height",
 

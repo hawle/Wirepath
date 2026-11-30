@@ -15,7 +15,8 @@ import type { Plan } from "./schema.ts";
  *
  * `retraceRooms` runs inside every edit that adds, moves or removes Wall faces or Room dividers,
  * after the Walls are paired (`pairWalls`): every room traces its loop again from a point inside
- * its old polygon.
+ * its old polygon, and a room cut into several loops splits. Rooms that come to share one loop
+ * wait for `mergeRooms` (see `roomMerges`).
  */
 
 type Space = Plan["spaces"][number];

@@ -1,8 +1,11 @@
 import { distanceAlongFace, openingPlacement, type Edit, type Plan } from "@wirepath/engine";
 import { faceAt, openingAt } from "../canvas/hitTest.ts";
+import { snapJamb, type SnapResult } from "../canvas/snapping.ts";
 import type { KeyEventLike } from "../keymap/registry.ts";
 import { sessionStore } from "../session/store.ts";
 import { cancelEdit, commitEdit, previewEdit } from "./gesture.ts";
+import { DragSnapOverlay } from "./opening/DragSnapOverlay.tsx";
+import { dragSnap, jambContext, jambSnapResult, showJambSnap, snapStretch } from "./opening/jambSnap.ts";
 import { toolStatus } from "./status.ts";
 import type { CanvasTool, ToolPointer } from "./types.ts";
 
@@ -45,20 +48,35 @@ export function jambHandles(plan: Plan, selection: ReturnType<typeof session>["s
   return own === null || own === undefined ? null : { id, start: own.start, end: own.end };
 }
 
-/** The edit a drag makes with the pointer at `point`, or null when the Opening is gone. */
-function dragEdit(plan: Plan, d: Drag, point: Point, scale: number): Edit | null {
+/**
+ * The edit a drag makes with the pointer at `pointer`, or null when the Opening is gone, and the
+ * snap it took. Jambs snap to face ends, other jambs, wall gaps in the image and 5 cm steps (Alt: off).
+ */
+function dragEdit(plan: Plan, d: Drag, pointer: ToolPointer): { edit: Edit | null; snap: SnapResult | null } {
+  const { point, scale, alt } = pointer;
   const opening = plan.openings.find((o) => o.id === d.id);
   const face = plan.wallFaces.find((f) => f.id === opening?.wallFaceId);
-  if (opening === undefined || face === undefined) return null;
+  if (opening === undefined || face === undefined) return { edit: null, snap: null };
+  const options = { scale, alt, ignoreIds: [d.id] };
   if (d.kind === "jamb") {
-    const t = Math.round(distanceAlongFace(face, point));
+    const jamb = snapJamb(distanceAlongFace(face, point), jambContext(plan, face, options));
+    const t = jamb.mm;
+    const snap = jambSnapResult(face, jamb);
     if (d.end === "start") {
       const end = opening.offsetMm + opening.widthMm;
       const offsetMm = clamp(t, 0, end - MIN_OPENING_MM);
-      return { type: "updateOpening", openingId: d.id, changes: { offsetMm, widthMm: end - offsetMm } };
+      const edit: Edit = {
+        type: "updateOpening",
+        openingId: d.id,
+        changes: { offsetMm, widthMm: end - offsetMm },
+      };
+      return { edit, snap };
     }
     const end = clamp(t, opening.offsetMm + MIN_OPENING_MM, lengthOf(face));
-    return { type: "updateOpening", openingId: d.id, changes: { widthMm: end - opening.offsetMm } };
+    return {
+      edit: { type: "updateOpening", openingId: d.id, changes: { widthMm: end - opening.offsetMm } },
+      snap,
+    };
   }
   // Slide: onto the face the pointer is on, else along the one it is on.
   const levelId = face.levelId;
@@ -66,12 +84,16 @@ function dragEdit(plan: Plan, d: Drag, point: Point, scale: number): Edit | null
   const target = plan.wallFaces.find((f) => f.id === targetId) ?? face;
   const t = distanceAlongFace(target, point);
   const room = Math.max(0, lengthOf(target) - opening.widthMm);
-  if (target.id === face.id) {
-    const offsetMm = clamp(Math.round(t - d.grab), 0, room);
-    return { type: "updateOpening", openingId: d.id, changes: { offsetMm } };
-  }
-  const offsetMm = clamp(Math.round(t - opening.widthMm / 2), 0, room);
-  return { type: "updateOpening", openingId: d.id, changes: { offsetMm, wallFaceId: target.id } };
+  const same = target.id === face.id;
+  const raw = same ? t - d.grab : t - opening.widthMm / 2;
+  const snapped = snapStretch(jambContext(plan, target, options), raw, opening.widthMm);
+  const offsetMm = clamp(snapped.offsetMm, 0, room);
+  const snap = jambSnapResult(target, snapped.snap);
+  if (same) return { edit: { type: "updateOpening", openingId: d.id, changes: { offsetMm } }, snap };
+  return {
+    edit: { type: "updateOpening", openingId: d.id, changes: { offsetMm, wallFaceId: target.id } },
+    snap,
+  };
 }
 
 function startDrag(plan: Plan, levelId: string, pointer: ToolPointer): boolean {
@@ -115,16 +137,20 @@ const sameType = (plan: Plan, id: string, opening: Opening) =>
 function endDrag() {
   if (drag?.moved) cancelEdit(session());
   drag = null;
+  dragSnap.setState({ snap: null });
 }
 
-function move({ point, scale }: ToolPointer) {
+function move(pointer: ToolPointer) {
+  const { point, scale } = pointer;
   if (drag === null) return;
   if (!drag.moved) {
     if (Math.hypot(point.x - drag.origin.x, point.y - drag.origin.y) * scale <= DRAG_PX) return;
     drag = { ...drag, moved: true };
   }
   const plan = basePlan();
-  const edit = plan === null ? null : dragEdit(plan, drag, point, scale);
+  const { edit, snap } = plan === null ? { edit: null, snap: null } : dragEdit(plan, drag, pointer);
+  dragSnap.setState({ snap });
+  showJambSnap(snap, pointer.alt);
   toolStatus.getState().setRefusal(previewEdit(session(), edit));
 }
 
@@ -150,9 +176,10 @@ export const selectTool: CanvasTool = {
   pointerUp(pointer) {
     const d = drag;
     drag = null;
+    dragSnap.setState({ snap: null });
     if (d === null || !d.moved) return;
     const plan = basePlan();
-    const edit = plan === null ? null : dragEdit(plan, d, pointer.point, pointer.scale);
+    const edit = plan === null ? null : dragEdit(plan, d, pointer).edit;
     if (edit === null) return cancelEdit(session());
     toolStatus.getState().setRefusal(commitEdit(session(), edit));
   },
@@ -166,4 +193,5 @@ export const selectTool: CanvasTool = {
     endDrag();
     toolStatus.getState().clear();
   },
+  Overlay: DragSnapOverlay,
 };

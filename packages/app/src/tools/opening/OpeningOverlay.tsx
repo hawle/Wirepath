@@ -1,5 +1,6 @@
 import type { Plan } from "@wirepath/engine";
 import { useStore } from "zustand";
+import { SnapGuides } from "../../canvas/SnapGuides.tsx";
 import { OpeningGlyph } from "../../canvas/OpeningGlyph.tsx";
 import { openingShape } from "../../canvas/openingShape.ts";
 import { besideStretch, Label } from "../../canvas/marks.tsx";
@@ -53,6 +54,7 @@ export function OpeningOverlay({ scale }: { scale: number }) {
         window={opening.kind === "window"}
         tone={ghost.refusal === null ? "draft" : "refused"}
       />
+      <SnapGuides snap={ghost.snap} scale={scale} />
       {labels.map(({ span, text, side }, i) => (
         <Label
           key={i}

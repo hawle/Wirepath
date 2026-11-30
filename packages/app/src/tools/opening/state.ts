@@ -1,5 +1,6 @@
 import type { Plan } from "@wirepath/engine";
 import { createStore } from "zustand";
+import type { SnapResult } from "../../canvas/snapping.ts";
 
 export type Hinge = "left" | "right" | "none";
 export type Swing = "face" | "partner";
@@ -57,6 +58,8 @@ export interface OpeningDraft {
     readonly offsetMm: number;
     readonly widthMm: number;
     readonly refusal: string | null;
+    /** The jamb snap that put it here, for the canvas mark; null when free. */
+    readonly snap: SnapResult | null;
   } | null;
 }
 

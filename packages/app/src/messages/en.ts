@@ -188,6 +188,9 @@ export const en = {
   "snap.face": "On face",
   "snap.extension": "In line with face",
   "snap.alignment": "Aligned",
+  "snap.jamb": "Other jamb",
+  "snap.gap": "Wall gap",
+  "snap.step": "5 cm step",
   "snap.horizontal": "Horizontal",
   "snap.vertical": "Vertical",
   "snap.diagonal": "45°",
@@ -262,6 +265,9 @@ export const en = {
   "calibrate.checkFine": "{percent} % off, fine",
   "calibrate.checkOver": "{percent} % off, over 2 %: recalibrate or measure again",
   "warning.unpaired-wall-face": "Unpaired Wall face stretch",
+  "warning.opening-straddles-walls": "Opening straddles two Walls",
+  "warning.openings-overlap": "Openings overlap",
+  "warning.opening-taller-than-room": "Opening taller than the room",
   "warning.room-not-enclosed": "{name} is not enclosed",
 
   // Rooms: the Room tool and the Room type labels (docs/reference/room-types.md)

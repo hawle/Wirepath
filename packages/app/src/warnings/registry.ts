@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { underlayStore } from "../underlay/underlayStore.ts";
 import { CheckMeasurementMarker } from "./CheckMeasurementMarker.tsx";
+import { openingMarker } from "./openingMarker.tsx";
 import type { WarningUiRegistry } from "./types.ts";
 import { roomNotEnclosedMarker } from "./roomNotEnclosedMarker.tsx";
 import { unpairedMarker } from "./unpairedMarker.tsx";
@@ -31,6 +32,10 @@ export const WARNING_UI: WarningUiRegistry = {
     },
   },
   "unpaired-wall-face": { marker: unpairedMarker },
+  // The three Opening rules: the row selects the Opening(s) and pans to them; the canvas outlines them in amber.
+  "opening-straddles-walls": { marker: openingMarker },
+  "openings-overlap": { marker: openingMarker },
+  "opening-taller-than-room": { marker: openingMarker },
   // The row goes to the Level's attic and arms the Eave face tool.
   "roof-no-eaves": { mode: "attic", action: (_entry, session) => session.setTool("eave") },
   "room-not-enclosed": { marker: roomNotEnclosedMarker },

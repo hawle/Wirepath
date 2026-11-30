@@ -1,5 +1,6 @@
 import { applyEdit, distanceAlongFace, EditError, type Edit, type Plan } from "@wirepath/engine";
 import { faceAt } from "../../canvas/hitTest.ts";
+import { snapJamb, type JambSnapContext, type SnapResult } from "../../canvas/snapping.ts";
 import type { KeyEventLike } from "../../keymap/registry.ts";
 import { t } from "../../messages/t.ts";
 import { sessionStore } from "../../session/store.ts";
@@ -8,6 +9,7 @@ import { cancelEdit, commitEdit, previewEdit } from "../gesture.ts";
 import { toolStatus } from "../status.ts";
 import type { CanvasTool, ToolPointer } from "../types.ts";
 import { typeKey } from "../typing.ts";
+import { jambContext, jambSnapResult, showJambSnap, snapStretch } from "./jambSnap.ts";
 import { OpeningOverlay } from "./OpeningOverlay.tsx";
 import {
   armedType,
@@ -53,17 +55,35 @@ function faceUnder(point: ToolPointer["point"]): { face: Face; t: number } | nul
   return { face, t: clamp(distanceAlongFace(face, point), 0, lengthOf(face)) };
 }
 
-/** Where the Opening goes: centred on the pointer at `widthMm`, or the dragged stretch. */
-function stretch(face: Face, t: number, press: { t0: number; dragged: boolean } | null, widthMm: number) {
+/** What jambs can snap to along `face`, at the pointer's zoom (Alt: nothing). */
+function jambsOf(plan: Plan, face: Face): JambSnapContext {
+  return jambContext(plan, face, { scale: lastPointer.scale, alt: lastPointer.alt });
+}
+
+/**
+ * Where the Opening goes: centred on the pointer at `widthMm`, or the dragged stretch. The jambs
+ * snap to the face ends, other jambs, wall gaps in the image and 5 cm steps: a click moves the
+ * whole Opening by the best jamb snap, a drag snaps the end the pointer is dragging.
+ */
+function stretch(
+  face: Face,
+  context: JambSnapContext,
+  t: number,
+  press: { t0: number; dragged: boolean } | null,
+  widthMm: number,
+): { offsetMm: number; widthMm: number; snap: SnapResult | null } {
   const length = lengthOf(face);
   if (press !== null && press.dragged) {
-    const width = Math.max(Math.round(Math.abs(t - press.t0)), MIN_WIDTH_MM);
-    const from = Math.round(Math.min(t, press.t0));
+    const end = snapJamb(t, context);
+    const width = Math.max(Math.round(Math.abs(end.mm - press.t0)), MIN_WIDTH_MM);
+    const from = Math.round(Math.min(end.mm, press.t0));
     const offsetMm = clamp(from, 0, Math.max(0, length - width));
-    return { offsetMm, widthMm: width };
+    return { offsetMm, widthMm: width, snap: jambSnapResult(face, end) };
   }
   const width = Math.min(widthMm, length);
-  return { offsetMm: clamp(Math.round(t - width / 2), 0, Math.max(0, length - width)), widthMm: width };
+  const snapped = snapStretch(context, t - width / 2, width);
+  const offsetMm = clamp(snapped.offsetMm, 0, Math.max(0, length - width));
+  return { offsetMm, widthMm: width, snap: jambSnapResult(face, snapped.snap) };
 }
 
 /** The edit placing the armed type on a face. Null when the Plan has no Opening types. */
@@ -104,6 +124,7 @@ function refresh(point: ToolPointer["point"] | null = null) {
   if (face === undefined) {
     openingDraft.setState({ hover: null, ghost: null });
     if (draft.press === null) status().setRefusal(null);
+    showJambSnap(null, false);
     return;
   }
   const t =
@@ -113,15 +134,16 @@ function refresh(point: ToolPointer["point"] | null = null) {
     press.dragged = true;
     openingDraft.setState({ press });
   }
-  const { offsetMm, widthMm } = stretch(face, t, press, clickWidth(plan));
+  const { offsetMm, widthMm, snap } = stretch(face, jambsOf(plan, face), t, press, clickWidth(plan));
   const base = press?.dragged ? (previewBase() ?? plan) : plan;
   const edit = placeEdit(base, face.id, offsetMm, widthMm);
   const refusal = refusalOf(base, edit);
   openingDraft.setState({
     hover: { faceId: face.id, t },
-    ghost: { faceId: face.id, offsetMm, widthMm, refusal },
+    ghost: { faceId: face.id, offsetMm, widthMm, refusal, snap },
   });
   status().setRefusal(refusal);
+  showJambSnap(snap, lastPointer.alt);
   // A drag shows the engine's own result live; a hover shows the ghost only.
   if (press?.dragged) previewEdit(session(), refusal === null ? edit : null);
 }
@@ -141,7 +163,7 @@ function finishPress(point: ToolPointer["point"]) {
   openingDraft.setState({ press: null });
   if (face === undefined) return;
   const t = clamp(distanceAlongFace(face, point), 0, lengthOf(face));
-  const { offsetMm, widthMm } = stretch(face, t, press, clickWidth(base));
+  const { offsetMm, widthMm } = stretch(face, jambsOf(base, face), t, press, clickWidth(base));
   const edit = placeEdit(base, face.id, offsetMm, widthMm);
   if (edit === null) return;
   placed(commitEdit(session(), edit));
@@ -233,7 +255,9 @@ export const openingTool: CanvasTool = {
       status().setRefusal(t("status.moveOntoFace"));
       return;
     }
-    openingDraft.setState({ press: { faceId: under.face.id, t0: under.t, dragged: false } });
+    // A drag's first jamb snaps where it is pressed, like the one it drags.
+    const anchor = snapJamb(under.t, jambsOf(session().plan!, under.face)).mm;
+    openingDraft.setState({ press: { faceId: under.face.id, t0: anchor, dragged: false } });
     refresh(pointer.point);
   },
   pointerUp(pointer) {

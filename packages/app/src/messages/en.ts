@@ -345,6 +345,9 @@ export const en = {
 
   // Rooms: the Room tool and the Room type labels (docs/reference/room-types.md)
   "status.notEnclosed": "Not enclosed: close the gap or draw a Room divider",
+  "divider.about": "Splits an open-plan room. Deleting it asks before the rooms on both sides merge.",
+  "divider.length": "Length",
+  "divider.corners": "Corners",
   "status.dividerStart": "Start a Room divider on a Wall face or another divider",
   "status.dividerEnd": "A Room divider ends on a Wall face or another divider",
   "roomType.kitchen": "Kitchen",

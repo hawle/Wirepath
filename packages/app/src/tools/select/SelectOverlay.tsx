@@ -11,9 +11,9 @@ const CORNER_PX = 6;
 const LINE_REACH_PX = 60;
 
 /**
- * Select's overlay in Floor mode: a small square on every corner (face end) of the Level, which
- * a drag moves; while a corner is dragged, the face line it is stuck to and its snap guides; and
- * the jamb snap of an Opening being dragged (DragSnapOverlay).
+ * Select's overlay in Floor mode: a small square on every corner (face end, Room divider corner)
+ * of the Level, which a drag moves; while a corner is dragged, the face line it is stuck to and
+ * its snap guides; and the jamb snap of an Opening being dragged (DragSnapOverlay).
  */
 export function SelectOverlay({ scale }: { scale: number }) {
   const plan = useSession((s) => s.plan);
@@ -26,6 +26,9 @@ export function SelectOverlay({ scale }: { scale: number }) {
     for (const f of plan?.wallFaces ?? []) {
       if (f.levelId !== levelId) continue;
       for (const p of [f.a, f.b]) seen.set(`${p.x},${p.y}`, p);
+    }
+    for (const d of plan?.roomDividers ?? []) {
+      if (d.levelId === levelId) for (const p of d.polyline) seen.set(`${p.x},${p.y}`, p);
     }
     return [...seen.entries()];
   }, [plan, levelId]);

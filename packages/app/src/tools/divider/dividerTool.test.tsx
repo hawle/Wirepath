@@ -133,6 +133,54 @@ describe("Room divider tool", () => {
     expect(plan().roomDividers[0]!.polyline).toEqual([p(2000, 0), p(2000, 1500), p(0, 1500)]);
   });
 
+  it("leaves a divider selectable with Select: highlighted, named in the inspector", () => {
+    const { container } = render(<Editor />);
+    click(4000, 0);
+    click(4000, 4000);
+    act(() => state().setTool("select"));
+    click(4030, 1000);
+
+    expect(state().selection).toEqual([{ kind: "divider", id: "room-divider-1" }]);
+    expect(container.querySelector('[data-selected-divider="room-divider-1"]')).not.toBeNull();
+    expect(screen.getByRole("heading", { name: "Room divider" })).toBeInTheDocument();
+  });
+
+  it("drags a corner of the selected divider with Select; the rooms follow, one undo step", () => {
+    const { container } = render(<Editor />);
+    click(2500, 0);
+    click(2500, 2500);
+    click(6000, 2500);
+    act(() => state().setTool("select"));
+    click(2500, 1200);
+    expect(container.querySelector(`[data-corner="2500,2500"]`)).not.toBeNull();
+    const before = plan();
+
+    click(2500, 2500);
+    move(3000, 3000);
+    fireEvent.pointerUp(canvas(), { button: 0, pointerId: 1, ...client(3000, 3000) });
+
+    expect(plan().roomDividers[0]!.polyline).toEqual([p(2500, 0), p(3000, 3000), p(6000, 2500)]);
+    const smaller = plan().spaces.find((s) => s.id === "space-3");
+    expect(smaller?.kind === "room" && smaller.polygon.outline).toContainEqual(p(3000, 3000));
+    act(() => state().undo());
+    expect(plan()).toBe(before);
+  });
+
+  it("refuses to drag a divider's end off the faces", () => {
+    render(<Editor />);
+    click(3000, 0);
+    click(3000, 4000);
+    act(() => state().setTool("select"));
+    click(3000, 2000);
+    const before = plan();
+
+    click(3000, 0);
+    move(3000, 1000);
+    expect(screen.getByText("A Room divider ends on a Wall face or another divider")).toBeInTheDocument();
+    fireEvent.pointerUp(canvas(), { button: 0, pointerId: 1, ...client(3000, 1000) });
+    expect(plan()).toBe(before);
+  });
+
   it("ends on another divider", () => {
     render(<Editor />);
     click(3000, 0);

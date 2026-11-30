@@ -196,6 +196,27 @@ describe("Room divider edits", () => {
   });
 });
 
+describe("dragging a divider's corners (movePoint)", () => {
+  const split = () => addDivider(openPlan(), p(2500, 0), p(2500, 2500), p(6000, 2500));
+  const move = (plan: Plan, from: Pt, to: Pt) =>
+    applyEdit(plan, { type: "movePoint", levelId: "level-1", from, to });
+
+  it("moves a corner, and the rooms on both sides follow", () => {
+    const moved = move(split(), p(2500, 2500), p(3000, 3000));
+    expect(moved.roomDividers[0]!.polyline).toEqual([p(2500, 0), p(3000, 3000), p(6000, 2500)]);
+    expect(corners(room(moved, "space-3").polygon.outline)).toEqual(
+      corners([p(2500, 0), p(6000, 0), p(6000, 2500), p(3000, 3000)]),
+    );
+  });
+
+  it("slides an end along its face, but refuses to take it off every face and divider", () => {
+    expect(move(split(), p(2500, 0), p(2000, 0)).roomDividers[0]!.polyline[0]).toEqual(p(2000, 0));
+    expect(() => move(split(), p(2500, 0), p(2500, 1000))).toThrow(
+      new EditError("A Room divider ends on a Wall face or another divider"),
+    );
+  });
+});
+
 describe("merging rooms when the line between them goes", () => {
   const split = () => addDivider(openPlan(), p(4000, 0), p(4000, 4000));
 

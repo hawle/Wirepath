@@ -66,11 +66,11 @@
   stroke-width: 1;
 }
 
-/* The Calibrate card floats over the canvas under the Floor / Attic toggle. */
+/* The Calibrate card floats over the top right of the canvas; pan or zoom out to bring an edge clear of it. */
 .card {
   position: absolute;
-  top: 56px;
-  left: var(--space-sm);
+  top: var(--space-sm);
+  right: var(--space-sm);
   z-index: var(--z-raised);
   width: 288px;
   padding: var(--space-md);

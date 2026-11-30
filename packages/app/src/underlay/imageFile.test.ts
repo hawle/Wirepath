@@ -13,7 +13,9 @@ describe("sniffImage", () => {
   it("refuses anything else", () => {
     expect(sniffImage(new Uint8Array([0x25, 0x50, 0x44, 0x46]))).toBeNull(); // a PDF
     expect(sniffImage(new Uint8Array([]))).toBeNull();
-    expect(sniffImage(new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45]))).toBeNull();
+    expect(
+      sniffImage(new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45])),
+    ).toBeNull();
   });
 });
 

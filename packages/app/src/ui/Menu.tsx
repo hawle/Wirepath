@@ -8,10 +8,14 @@ interface Props {
   label: string;
   /** The menu items; call `close` after one is chosen. */
   children: (close: () => void) => ReactNode;
+  /** `dialog`: a popover holding a form or a list, not menu items. */
+  kind?: "menu" | "dialog";
+  /** Which edge of the trigger the panel lines up with; `end` for a trigger at the right of the bar. */
+  align?: "start" | "end";
 }
 
 /** A button with a drop-down menu that closes on a choice, an outside click or Esc. */
-export function Menu({ trigger, label, children }: Props) {
+export function Menu({ trigger, label, children, kind = "menu", align = "start" }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
@@ -41,14 +45,18 @@ export function Menu({ trigger, label, children }: Props) {
         type="button"
         className={styles.trigger}
         title={label}
-        aria-haspopup="menu"
+        aria-haspopup={kind}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
         {trigger}
       </button>
       {open && (
-        <div className={styles.panel} role="menu" aria-label={label}>
+        <div
+          className={[styles.panel, align === "end" ? styles.alignEnd : ""].filter(Boolean).join(" ")}
+          role={kind}
+          aria-label={label}
+        >
           {children(close)}
         </div>
       )}

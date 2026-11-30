@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createMemoryFolder, createProject, openProject, type Folder } from "../src/index.ts";
+import { createMemoryFolder, createProject, openProject, sameContent, type Folder } from "../src/index.ts";
 import { clock, dec } from "./helpers.ts";
 
 const level = { name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 };
@@ -16,6 +16,17 @@ const snapshotFiles = async (folder: Folder) =>
   );
 
 describe("Snapshot tree", () => {
+  it("reads a Snapshot's plan back, without its last-Snapshot pointer", async () => {
+    const { project } = await setup();
+    project.addLevel(level);
+    const id = await project.createSnapshot("a");
+    project.addLevel({ ...level, name: "First floor", elevationMm: 2700 });
+    const plan = await project.snapshotPlan(id);
+    expect(plan.levels.map((l) => l.name)).toEqual(["Ground floor"]);
+    expect(plan.lastSnapshotId).toBeUndefined();
+    expect(sameContent(plan, project.plan)).toBe(false);
+  });
+
   it("creates a named Snapshot file with a readable slug and lists it", async () => {
     const { folder, project } = await setup();
     project.addLevel(level);

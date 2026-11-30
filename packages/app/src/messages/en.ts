@@ -220,7 +220,6 @@ export const en = {
   "snap.partnerPreset": "Thickness preset",
   "snap.partnerTyped": "Typed thickness",
   "snap.partnerFree": "Free",
-  "snap.alongFace": "Along face",
 
   // The inspector for a selected Wall face or Wall band
   "selection.face": "Wall face",

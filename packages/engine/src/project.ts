@@ -1,6 +1,7 @@
 import type { Folder } from "./folder.ts";
 import { compareIds, lastIssuedId, nextId } from "./ids.ts";
-import { applyEdit, type Edit } from "./edit.ts";
+import { applyEdit, EditError, type Edit } from "./edit.ts";
+import { originOffset } from "./edits/underlays.ts";
 import type { NewLevel } from "./edits/levels.ts";
 import { newPlan } from "./defaults.ts";
 import { parseAnyPlan } from "./migrate.ts";
@@ -15,7 +16,7 @@ import {
   snapshotPath,
   type SnapshotInfo,
 } from "./snapshot.ts";
-import { SCHEMA_VERSION, type Catalog, type Plan, type Underlay } from "./schema.ts";
+import { SCHEMA_VERSION, Underlay, type Catalog, type Plan } from "./schema.ts";
 import { sampleProjectFiles } from "./sample.ts";
 import { PlanInvalidError, parseJsonText, serializePlan, validatePlan } from "./serialize.ts";
 
@@ -38,6 +39,13 @@ export interface Project {
   addLevel(level: NewLevel): string;
   /** Remove a Level with everything on it (see the removeLevel edit). */
   removeLevel(id: string): void;
+  /**
+   * Write a floor plan image into the project folder, under a name that stays inside it. The
+   * Plan's reference to it is the setUnderlay edit; the app writes the file first, then applies it.
+   */
+  storeImage(image: { name: string; bytes: Uint8Array }): Promise<void>;
+  /** The bytes of an image file in the project folder, or undefined when there is none. */
+  readImage(file: string): Promise<Uint8Array | undefined>;
   /**
    * Store a Level's floor plan image as its own file in the folder and reference it by name,
    * replacing the Level's Underlay. Calibration point A is placed on the plan origin.
@@ -144,12 +152,14 @@ function makeProject(
     removeLevel(id) {
       edit({ type: "removeLevel", levelId: id });
     },
+    async storeImage(image) {
+      const named = Underlay.shape.file.safeParse(image.name);
+      if (!named.success) throw new EditError(`invalid image file name: ${image.name}`);
+      await folder.write(image.name, image.bytes);
+    },
+    readImage: (file) => folder.read(file),
     async setUnderlay(levelId, image, calibration, opacity = 1) {
-      const { pointA, pointB, realLengthMm } = calibration;
-      const mmPerPx = realLengthMm / Math.hypot(pointB.x - pointA.x, pointB.y - pointA.y);
-      // `|| 0` turns -0 into 0.
-      const offset = { x: Math.round(-pointA.x * mmPerPx) || 0, y: Math.round(-pointA.y * mmPerPx) || 0 };
-      const underlay = { levelId, file: image.name, calibration, offset, opacity };
+      const underlay = { levelId, file: image.name, calibration, offset: originOffset(calibration), opacity };
       // Applied first so a refused Underlay writes no file; the plan changes only after the write.
       const next = applyEdit(plan, { type: "setUnderlay", underlay });
       await folder.write(underlay.file, image.bytes);

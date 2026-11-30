@@ -8,6 +8,8 @@ export {
   type ProjectOptions,
 } from "./project.ts";
 export { applyEdit, EditError, restorePlan, type BatchEdit, type Edit } from "./edit.ts";
+export { mmPerPixel, originOffset } from "./edits/underlays.ts";
+export { checkMeasurementOffPercent } from "./rules/check-measurement.ts";
 export { PlanVersionError } from "./migrate.ts";
 export { PlanInvalidError, serializePlan } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, RuleSet, SCHEMA_VERSION } from "./schema.ts";
@@ -24,6 +26,7 @@ export {
   roomJunctionBoxId,
   routeId,
   segmentId,
+  underlayId,
   wallId,
   type CableEnds,
 } from "./derived-ids.ts";

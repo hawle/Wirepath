@@ -64,3 +64,6 @@ export const conductorId = (cable: string, role: string, n = 1): string =>
 /** The nth (1-based) Joint of a Circuit at a location (a Box ID or a Device ID). */
 export const jointId = (location: string, circuitId: string, n = 1): string =>
   deriveId("joint", location, circuitId, n);
+
+/** An Underlay has no ID of its own (there is one per Level), so Warnings name it by its Level. */
+export const underlayId = (levelId: string): string => deriveId("underlay", levelId);

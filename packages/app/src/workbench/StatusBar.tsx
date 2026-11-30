@@ -1,5 +1,6 @@
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
+import { ToolStatusText } from "../tools/ToolStatusText.tsx";
 import { SaveStatus } from "./SaveStatus.tsx";
 import { WarningsStatus } from "../warnings/WarningsStatus.tsx";
 import styles from "./StatusBar.module.css";
@@ -13,6 +14,7 @@ export function StatusBar() {
   return (
     <footer className={styles.status}>
       <span className={styles.hint}>{t(panning ? "hint.pan" : `hint.${tool}`)}</span>
+      <ToolStatusText />
       <SaveStatus />
       <span className={styles.num}>{t("status.scale", { pixels: Math.round(scale * 1000) })}</span>
       <WarningsStatus />

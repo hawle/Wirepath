@@ -10,6 +10,11 @@ import { ModeToggle } from "./ModeToggle.tsx";
 import styles from "./PlanCanvas.module.css";
 import { PlanDrawing } from "./PlanDrawing.tsx";
 import { ZoomControl } from "./ZoomControl.tsx";
+import { CANVAS_TOOLS, resetToolsOnChange } from "../tools/registry.ts";
+import { ToolOverlay } from "../tools/ToolOverlay.tsx";
+import type { ToolPointer } from "../tools/types.ts";
+import { screenToPlan } from "../view/matrix.ts";
+import { SelectionLayer } from "./SelectionLayer.tsx";
 
 /** How much one wheel notch zooms: a pixel of wheel travel is this many e-folds. */
 const WHEEL_ZOOM_SPEED = 0.002;
@@ -26,6 +31,7 @@ export function PlanCanvas() {
   const calibrating = useSession((s) => s.tool === "calibrate" && s.mode === "floor");
   const view = useSession((s) => s.view);
   const panning = useSession((s) => s.tool === "pan" || s.spaceHeld);
+  const tool = useSession((s) => s.tool);
   const setViewport = useSession((s) => s.setViewport);
   const panBy = useSession((s) => s.panBy);
   const zoomAt = useSession((s) => s.zoomAt);
@@ -52,6 +58,9 @@ export function PlanCanvas() {
     return () => observer.disconnect();
   }, [setViewport]);
 
+  // A tool drops what it was drawing when the tool, Level, mode or project changes.
+  useEffect(() => resetToolsOnChange(), []);
+
   // React registers wheel listeners as passive, which cannot stop the page from scrolling.
   useEffect(() => {
     const element = svg.current;
@@ -69,16 +78,30 @@ export function PlanCanvas() {
   const level = plan?.levels.find((l) => l.id === levelId);
   if (plan === null || levelId === null || level === undefined) return null;
 
+  /** The pointer as the armed tool sees it, in plan mm. */
+  const toolPointer = (e: PointerEvent<SVGSVGElement>): ToolPointer => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const point = screenToPlan(view, { x: e.clientX - rect.left, y: e.clientY - rect.top });
+    return { point, scale: view.scale, alt: e.altKey };
+  };
+  const canvasTool = panning ? undefined : CANVAS_TOOLS[tool];
+
   const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
     if (e.button !== 0 && e.button !== 1) return;
-    if (!panning && e.button !== 1) return;
+    if (!panning && e.button === 0) {
+      canvasTool?.pointerDown?.(toolPointer(e));
+      return;
+    }
     drag.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
     e.currentTarget.setPointerCapture?.(e.pointerId);
     setDragging(true);
   };
   const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
     const d = drag.current;
-    if (d === null || d.pointerId !== e.pointerId) return;
+    if (d === null || d.pointerId !== e.pointerId) {
+      canvasTool?.pointerMove?.(toolPointer(e));
+      return;
+    }
     panBy(e.clientX - d.x, e.clientY - d.y);
     drag.current = { ...d, x: e.clientX, y: e.clientY };
   };
@@ -93,6 +116,7 @@ export function PlanCanvas() {
       <svg
         ref={svg}
         className={[styles.plan, panning ? styles.panning : "", dragging ? styles.dragging : ""].join(" ")}
+        style={canvasTool?.cursor === undefined ? undefined : { cursor: canvasTool.cursor }}
         role="img"
         aria-label={t("canvas.label", { level: level.name })}
         onPointerDown={onPointerDown}
@@ -113,6 +137,8 @@ export function PlanCanvas() {
             />
           )}
           {calibrating && <CalibrateLayer plan={plan} levelId={levelId} />}
+          <SelectionLayer levelId={levelId} />
+          <ToolOverlay scale={view.scale} />
         </g>
       </svg>
       <ModeToggle />

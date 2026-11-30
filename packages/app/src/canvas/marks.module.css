@@ -1,0 +1,35 @@
+.label {
+  pointer-events: none;
+}
+
+.labelBg {
+  fill: var(--label-bg);
+}
+
+.labelText {
+  font-family: var(--font-body);
+  font-weight: 400;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
+.plain {
+  fill: var(--color-ink);
+}
+
+.draft {
+  fill: var(--color-accent);
+}
+
+.warn {
+  fill: var(--warn);
+}
+
+.stretch {
+  stroke: var(--warn);
+  stroke-width: 2.4;
+  stroke-dasharray: 5 3;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}

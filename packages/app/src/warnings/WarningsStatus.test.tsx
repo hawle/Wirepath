@@ -7,8 +7,11 @@ import { committedPlan } from "./useWarnings.ts";
 import { WarningsStatus } from "./WarningsStatus.tsx";
 
 let sample: Project;
+/** The sample without its Walls: a Plan that breaks no rule (the sample's faces are mostly unpaired). */
+let clean: Plan;
 beforeAll(async () => {
   sample = await createProjectFromSample(createMemoryFolder());
+  clean = { ...sample.plan, walls: [] };
 });
 
 const state = () => sessionStore.getState();
@@ -22,6 +25,7 @@ const withoutBoard = (plan: Plan): Plan => ({
 beforeEach(() => {
   state().closeProject();
   state().openProject(sample);
+  state().commitPlan(clean);
 });
 
 describe("warnings count in the status bar", () => {
@@ -30,14 +34,20 @@ describe("warnings count in the status bar", () => {
     expect(screen.getByRole("button", { name: "No warnings" })).toBeInTheDocument();
   });
 
+  it("counts the sample's unpaired Wall face stretches", () => {
+    act(() => state().commitPlan(sample.plan));
+    render(<WarningsStatus />);
+    expect(screen.getByRole("button", { name: "12 warnings" })).toBeInTheDocument();
+  });
+
   it("counts a missing main board as a note", () => {
-    act(() => state().commitPlan(withoutBoard(sample.plan)));
+    act(() => state().commitPlan(withoutBoard(clean)));
     render(<WarningsStatus />);
     expect(screen.getByRole("button", { name: "1 note" })).toBeInTheDocument();
   });
 
   it("opens a list grouped by Level, and project-wide Warnings are listed under Project", async () => {
-    act(() => state().commitPlan(withoutBoard(sample.plan)));
+    act(() => state().commitPlan(withoutBoard(clean)));
     render(<WarningsStatus />);
     await userEvent.click(screen.getByRole("button", { name: "1 note" }));
     const list = screen.getByRole("dialog", { name: "Warnings" });
@@ -52,7 +62,7 @@ describe("warnings count in the status bar", () => {
   });
 
   it("a row for the missing main board arms the Device tool and closes the list", async () => {
-    act(() => state().commitPlan(withoutBoard(sample.plan)));
+    act(() => state().commitPlan(withoutBoard(clean)));
     render(<WarningsStatus />);
     await userEvent.click(screen.getByRole("button", { name: "1 note" }));
     await userEvent.click(screen.getByRole("button", { name: /No main board/ }));
@@ -71,9 +81,9 @@ describe("warnings count in the status bar", () => {
     render(<WarningsStatus />);
     act(() => {
       state().beginGesture();
-      state().previewPlan(withoutBoard(sample.plan));
+      state().previewPlan(withoutBoard(clean));
     });
-    expect(committedPlan(state())).toBe(sample.plan);
+    expect(committedPlan(state())).toBe(clean);
     expect(screen.getByRole("button", { name: "No warnings" })).toBeInTheDocument();
     act(() => state().endGesture());
     expect(screen.getByRole("button", { name: "1 note" })).toBeInTheDocument();

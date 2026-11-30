@@ -24,6 +24,8 @@ export const ROOM_TYPES: readonly Exclude<RoomType, "outdoor">[] = [
   "pantry",
   "office",
   "utility",
+  "laundry",
+  "closet",
   "workshop",
   "garage",
   "shed",

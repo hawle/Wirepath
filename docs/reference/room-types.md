@@ -17,6 +17,8 @@ The room type ID is stored in the JSON and never changes. Labels come from the t
 | `pantry` | Pantry | Kamra | IP20 |
 | `office` | Office | Dolgozószoba | IP20 |
 | `utility` | Utility room | Háztartási helyiség | IP44 |
+| `laundry` | Laundry | Mosókonyha | IP44 |
+| `closet` | Closet / wardrobe | Gardrób / beépített szekrény | IP20 |
 | `workshop` | Workshop | Műhely | IP44 |
 | `garage` | Garage | Garázs | IP44 |
 | `shed` | Shed | Tároló | IP44 |

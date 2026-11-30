@@ -74,6 +74,8 @@ export const RoomType = z.enum([
   "pantry",
   "office",
   "utility",
+  "laundry",
+  "closet",
   "workshop",
   "garage",
   "shed",

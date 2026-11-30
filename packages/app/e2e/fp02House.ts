@@ -316,6 +316,8 @@ export type RoomType =
   | "hallway"
   | "pantry"
   | "utility"
+  | "laundry"
+  | "closet"
   | "garage"
   | "other";
 
@@ -361,17 +363,17 @@ export const ROOMS: readonly (RoomSpec & { at: Px })[] = [
   { name: "WIP", roomType: "pantry", at: P(420, 680) },
   { name: "Bath", roomType: "bathroom", at: P(480, 760) },
   { name: "Bed 2", roomType: "bedroom", at: P(450, 1180) },
-  { name: "Robe (Bed 2)", roomType: "other", at: P(420, 1310) },
+  { name: "Robe (Bed 2)", roomType: "closet", at: P(420, 1310) },
   { name: "Ens", roomType: "bathroom", at: P(400, 1420) },
   { name: "WC", roomType: "wc", at: P(370, 1560) },
-  { name: "WIR", roomType: "other", at: P(600, 1570) },
+  { name: "WIR", roomType: "closet", at: P(600, 1570) },
   { name: "Bed 1", roomType: "bedroom", at: P(500, 1900) },
   { name: "Bed 3", roomType: "bedroom", at: P(870, 700) },
-  { name: "Robe (Bed 3)", roomType: "other", at: P(920, 830) },
-  { name: "Ldry", roomType: "utility", at: P(900, 900) },
-  { name: "Linen", roomType: "other", at: P(770, 1000) },
+  { name: "Robe (Bed 3)", roomType: "closet", at: P(920, 830) },
+  { name: "Ldry", roomType: "laundry", at: P(900, 900) },
+  { name: "Linen", roomType: "closet", at: P(770, 1000) },
   { name: "Bed 4", roomType: "bedroom", at: P(900, 1250) },
-  { name: "Robe (Bed 4)", roomType: "other", at: P(750, 1250) },
+  { name: "Robe (Bed 4)", roomType: "closet", at: P(750, 1250) },
   { name: "Garage", roomType: "garage", at: P(950, 1600) },
 ];
 

@@ -390,6 +390,8 @@ export const en = {
   "roomType.pantry": "Pantry",
   "roomType.office": "Office",
   "roomType.utility": "Utility room",
+  "roomType.laundry": "Laundry",
+  "roomType.closet": "Closet / wardrobe",
   "roomType.workshop": "Workshop",
   "roomType.garage": "Garage",
   "roomType.shed": "Shed",

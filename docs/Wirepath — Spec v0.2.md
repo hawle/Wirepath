@@ -201,7 +201,7 @@ The tool proposes circuits, RCD groups and the DIN rail layout. The user can cha
 
 | Circuit group | Room types |
 | --- | --- |
-| Lighting – Kitchen/Dining | kitchen, dining, pantry, utility |
+| Lighting – Kitchen/Dining | kitchen, dining, pantry, utility, laundry, closet |
 | Lighting – Living/Bath | living, bathroom, wc, hallway, stairs |
 | Lighting – Bedrooms | bedroom, office |
 | Lighting – Outdoor | outdoor |
@@ -210,11 +210,11 @@ The tool proposes circuits, RCD groups and the DIN rail layout. The user can cha
 | Sockets – Living/Dining | living, dining, hallway, stairs |
 | Sockets – Bedrooms | bedroom, office |
 | Sockets – Bathroom | bathroom |
-| Sockets – Utility | utility |
+| Sockets – Utility | utility, laundry |
 | Sockets – Other | garage, shed, workshop, outdoor |
 
 - New devices join their group's circuit automatically. A group over a limit (outlets, load) splits into numbered circuits, rooms kept together. Dragging a device to another circuit pins it. Grouping uses room type, never the room name.
-- Wet rooms (bathroom, utility) get their own socket circuit.
+- Wet rooms (bathroom, utility, laundry) get their own socket circuit.
 - Each catalog appliance type sets default `dedicated`, `direct` and ending (socket or hardwired connection box), all overridable per device. No power threshold.
 - Default protection: sockets B16 + 2.5 mm², lights B10 + 1.5 mm². Editable defaults, checked by the validator.
 
@@ -265,7 +265,7 @@ The tool warns about rule violations but never blocks a change. Each change star
 | Phase balance, total load vs. main fuse | — | Move circuits between phases |
 | Outlets per circuit | > 6 per general B16 circuit, > 4 per kitchen counter circuit | Split circuit |
 | 30 mA RCD | Socket circuits ≤ 32 A and dwelling lighting circuits (MSZ HD 60364-4-41:2018, clause 411.3.3/411.3.4 — verify). Outdoor: HU allows 100 mA, not as sole protection | Assign to an RCD group |
-| IP rating by room type | IP44: outdoor, bathroom, utility, garage, workshop, shed. IP20: all others (common practice, `verify`) | Set device to the minimum IP rating |
+| IP rating by room type | IP44: outdoor, bathroom, utility, laundry, garage, workshop, shed. IP20: all others (common practice, `verify`) | Set device to the minimum IP rating |
 | Topology | Box in the attic; route through an opening or keep-out area; no route found; feeder core overflow | Move box; dismiss/drag crossing |
 
 **Later:** terminal capacity, bathroom zones (MSZ HD 60364-7-701), pure DIN 18015 rule set.

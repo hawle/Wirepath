@@ -141,7 +141,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "id": "space-3",
       "levelId": "level-1",
       "kind": "room",
-      "roomType": "utility",
+      "roomType": "laundry",
       "name": "Laundry",
       "polygon": {
         "outline": [

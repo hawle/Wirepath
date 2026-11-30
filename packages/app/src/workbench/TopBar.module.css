@@ -33,3 +33,16 @@
   gap: var(--space-md);
   align-items: center;
 }
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+.menuNote {
+  padding: var(--space-2xs) var(--space-xs);
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}

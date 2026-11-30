@@ -15,6 +15,7 @@ const HANDLERS: Record<string, (s: Session) => void> = {
   "view.fit": (s) => s.fit(),
   "view.zoomIn": (s) => s.zoomBy(ZOOM_STEP),
   "view.zoomOut": (s) => s.zoomBy(1 / ZOOM_STEP),
+  "project.download": (s) => void s.saveProject(),
   "help.shortcuts": (s) => s.setShortcutsOpen(!s.shortcutsOpen),
   "drawing.cancel": (s) => s.cancel(),
 };
@@ -37,7 +38,9 @@ const isTyping = (target: EventTarget | null) =>
 export function useGlobalKeys() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isTyping(e.target)) return;
+      // Save works from inside a field too; the browser's own "save page" never makes sense here.
+      const isSave = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s";
+      if (isTyping(e.target) && !isSave) return;
       const session = sessionStore.getState();
       if (session.plan === null) return;
       if (session.shortcutsOpen) {

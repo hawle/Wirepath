@@ -9,16 +9,33 @@ export const en = {
 
   // Start screen
   "start.newProject": "New project",
-  "start.newProjectHint": "Starts in this tab.",
+  "start.newProjectHint": "Starts in this tab. Download it as a .zip to keep it.",
   "start.empty": "Empty",
   "start.fromSample": "From the sample house",
   "start.emptyName": "Untitled project",
   "start.level": "Ground floor",
+  "start.openProject": "Open project",
+  "start.openZip": "Open .zip",
+  "start.openZipLabel": "Choose a .zip file",
+  "start.openZipHint": "A project you downloaded from Wirepath.",
   "start.error": "This project could not be created: {reason}",
+
+  // A project that would not open
+  "openError.title": "This project could not be opened",
+  "openError.file": "File: {file}",
+  "openError.invalid":
+    "plan.json is not a valid plan. Each line starts with where the problem is in the file.",
+  "openError.newer":
+    "This project was saved by a newer Wirepath (plan version {fileVersion}; this Wirepath reads up to version {supportedVersion}). Open it with a newer Wirepath.",
+  "openError.back": "Back to start",
 
   // Top bar
   "bar.projectMenu": "Project menu",
   "bar.closeProject": "Close project",
+  "bar.downloadZip": "Download .zip",
+  "bar.zipMode": "Zip project, kept in this tab",
+  "bar.unsaved": "Unsaved changes",
+  "bar.closeUnsaved": "This project has changes you have not downloaded. Close it anyway?",
   "bar.levelMenu": "Level",
   "bar.levelAttic": "{level}, attic",
   "bar.undo": "Undo",
@@ -58,6 +75,11 @@ export const en = {
 
   // Status bar
   "status.scale": "1 m = {pixels} px",
+  "status.notSaved": "Not saved: {reason}",
+
+  // Notices above the canvas
+  "notice.upgraded": "Upgraded. The original is kept as a Snapshot.",
+  "notice.dismiss": "Dismiss",
 
   // Warnings: the status-bar count, the list, and the text of each rule (`warning.<ruleId>`)
   "warnings.none": "No warnings",

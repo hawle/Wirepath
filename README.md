@@ -18,13 +18,15 @@ Requires Node 24+ and pnpm 10. If pnpm isn't installed, prefix the commands with
 pnpm install
 pnpm dev               # the app, on http://localhost:5173
 pnpm test              # unit tests (vitest)
+pnpm e2e:install       # once: the Chromium that the end-to-end tests use
+pnpm e2e               # end-to-end tests (Playwright, packages/app/e2e)
 pnpm typecheck
 pnpm format            # prettier
 pnpm generate:schema   # regenerate the JSON Schema after schema changes
 pnpm generate:sample   # regenerate the sample project from prototypes/route-model.js
 ```
 
-CI runs format, typecheck and tests on every pull request.
+CI runs format, typecheck, unit tests and the end-to-end tests on every pull request.
 
 ## Docs
 

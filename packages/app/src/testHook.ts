@@ -1,0 +1,30 @@
+import { applyEdit, type Edit, type Plan } from "@wirepath/engine";
+import { sessionStore } from "./session/store.ts";
+
+/**
+ * What end-to-end tests can reach on `window.__wirepath`. Installed by the dev server only, never
+ * in a build. A test drives the app through the real UI wherever the UI can do the job; this hook
+ * is for the rest (an edit no tool makes yet, or reading the Plan back to check it).
+ */
+export interface WirepathTestHook {
+  /** Apply an engine edit to the Plan on screen as one undo step, as a tool would. */
+  edit(edit: Edit): void;
+  /** The Plan on screen, or null on the start screen. */
+  plan(): Plan | null;
+}
+
+declare global {
+  interface Window {
+    __wirepath?: WirepathTestHook;
+  }
+}
+
+export function installTestHook(): void {
+  window.__wirepath = {
+    edit(edit) {
+      const { plan, commitPlan } = sessionStore.getState();
+      if (plan !== null) commitPlan(applyEdit(plan, edit));
+    },
+    plan: () => sessionStore.getState().plan,
+  };
+}

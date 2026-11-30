@@ -5,9 +5,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import sampleV1 from "../../../engine/test/fixtures/sample-v1.json?raw";
 import { isDirty, sessionStore } from "../session/store.ts";
 import { createZipFolder } from "../storage/zipFolder.ts";
+import { resetView3d, view3dStore } from "../view3d/view3dStore.ts";
 import { StartScreen } from "./StartScreen.tsx";
 
-beforeEach(() => sessionStore.getState().closeProject());
+beforeEach(() => {
+  resetView3d();
+  sessionStore.getState().closeProject();
+});
 
 describe("start screen", () => {
   it("offers a new project, empty or from the sample house", () => {
@@ -38,6 +42,20 @@ describe("start screen", () => {
     expect(plan.wallFaces).toHaveLength(0);
     expect(plan.spaces.filter((s) => s.kind === "room")).toHaveLength(0);
     expect(sessionStore.getState().activeLevelId).toBe(plan.levels[0]!.id);
+  });
+
+  it("opens an empty project with only the 2D panel on", async () => {
+    render(<StartScreen />);
+    await userEvent.click(screen.getByRole("button", { name: "Empty" }));
+    await waitFor(() => expect(sessionStore.getState().plan).not.toBeNull());
+    expect(view3dStore.getState()).toMatchObject({ show2d: true, show3d: false });
+  });
+
+  it("opens the sample house with the panels as they were", async () => {
+    render(<StartScreen />);
+    await userEvent.click(screen.getByRole("button", { name: "From the sample house" }));
+    await waitFor(() => expect(sessionStore.getState().plan).not.toBeNull());
+    expect(view3dStore.getState()).toMatchObject({ show2d: true, show3d: true });
   });
 });
 

@@ -33,6 +33,8 @@ export interface View3dState {
   /** Turn a panel on or off. Turning off the last one on switches to the other. */
   toggle(panel: Panel): void;
   show(panel: Panel): void;
+  /** Turn this panel on and the other off. */
+  showOnly(panel: Panel): void;
   setSplit(split: number): void;
   preset(preset: Preset): void;
   /** Frame the selection (or the building); with a Level's ID, frame that Level's roof. */
@@ -60,6 +62,7 @@ export const view3dStore = createStore<View3dState>()((set, get) => ({
     else set(show3d && !show2d ? { show3d: false, show2d: true } : { show3d: !show3d });
   },
   show: (panel) => set(panel === "2d" ? { show2d: true } : { show3d: true }),
+  showOnly: (panel) => set({ show2d: panel === "2d", show3d: panel === "3d" }),
   setSplit: (split) => set({ split: Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, split)) }),
   preset: (preset) => set({ presetRequest: { preset, n: (get().presetRequest?.n ?? 0) + 1 } }),
   setUpTo: (upTo) => set({ upTo }),

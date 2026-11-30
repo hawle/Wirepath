@@ -114,7 +114,7 @@ describe("Rectangle room tool", () => {
     state().applyEdit({
       type: "addWallFaces",
       levelId: "level-1",
-      faces: [{ a: { x: 0, y: 0 }, b: { x: 0, y: 5000 } }],
+      faces: [{ a: { x: 0, y: 0 }, b: { x: 0, y: -5000 } }],
     });
     render(<Editor />);
     down(30, 20);
@@ -122,6 +122,45 @@ describe("Rectangle room tool", () => {
     up(3000, 3000);
     const faces = plan().wallFaces.filter((f) => f.id !== "wall-face-1");
     expect(faces[0]!.a).toEqual({ x: 0, y: 0 });
+  });
+
+  it("refuses a rectangle drawn over existing faces, with a hint, and changes nothing", () => {
+    state().applyEdit({
+      type: "addWallFaces",
+      levelId: "level-1",
+      faces: [
+        { a: { x: 0, y: 0 }, b: { x: 4000, y: 0 } },
+        { a: { x: 4000, y: 0 }, b: { x: 4000, y: 3000 } },
+        { a: { x: 4000, y: 3000 }, b: { x: 0, y: 3000 } },
+        { a: { x: 0, y: 3000 }, b: { x: 0, y: 0 } },
+      ],
+    });
+    render(<Editor />);
+    down(0, 0);
+    move(4000, 3000);
+    expect(screen.getByText(/The rectangle lies on existing Wall faces/)).toBeInTheDocument();
+    up(4000, 3000);
+    expect(plan().wallFaces).toHaveLength(4);
+    expect(rooms()).toEqual([]);
+    expect(screen.getByText(/Use Room \(M\)/)).toBeInTheDocument();
+  });
+
+  it("refuses a rectangle with a single edge on an existing face, but not one that only touches a corner", () => {
+    state().applyEdit({
+      type: "addWallFaces",
+      levelId: "level-1",
+      faces: [{ a: { x: 0, y: 0 }, b: { x: 0, y: 5000 } }],
+    });
+    render(<Editor />);
+    down(0, 500);
+    move(3000, 3000);
+    up(3000, 3000);
+    expect(plan().wallFaces).toHaveLength(1);
+
+    down(0, -3000);
+    move(3000, 0);
+    up(3000, 0);
+    expect(plan().wallFaces).toHaveLength(5);
   });
 
   it("pairs a new face with an existing parallel face as a Wall", () => {

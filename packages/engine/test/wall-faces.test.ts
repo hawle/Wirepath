@@ -316,3 +316,32 @@ describe("Warning: unpaired Wall face stretch", () => {
     expect(unpaired(next).map((w) => w.params)).toEqual([{ lengthMm: 2000 }, { lengthMm: 2000 }]);
   });
 });
+
+describe("addWallFaces refuseOnFaces", () => {
+  const rect = [h(0, 0, 4000), v(4000, 0, 3000), h(3000, 4000, 0), v(0, 3000, 0)] as Seg[];
+  const guarded = (plan: Plan, ...faces: Seg[]): Plan =>
+    applyEdit(plan, {
+      type: "addWallFaces",
+      levelId: "level-1",
+      refuseOnFaces: true,
+      faces: faces.map(([a, b]) => ({ a, b })),
+    });
+
+  it("refuses faces lying on an existing face and changes nothing", () => {
+    const room = add(base, ...rect);
+    expect(() => guarded(room, ...rect)).toThrow(EditError);
+    expect(() => guarded(add(base, v(0, 0, 5000)), ...rect)).toThrow(EditError);
+    expect(() => guarded(add(base, h(3, 1000, 2000)), ...rect)).toThrow(EditError);
+  });
+
+  it("allows corner touches, crossings, parallel faces and empty space", () => {
+    expect(guarded(add(base, v(0, 0, -5000)), ...rect).wallFaces).toHaveLength(5);
+    expect(guarded(add(base, v(2000, -1000, 5000)), ...rect).wallFaces).toHaveLength(5);
+    expect(guarded(add(base, h(100, 0, 4000)), ...rect).wallFaces).toHaveLength(5);
+    expect(guarded(base, ...rect).wallFaces).toHaveLength(4);
+  });
+
+  it("is off by default", () => {
+    expect(add(add(base, ...rect), ...rect).wallFaces).toHaveLength(8);
+  });
+});

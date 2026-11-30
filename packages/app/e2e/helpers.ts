@@ -72,7 +72,7 @@ const HOUSE_IMAGES = { fp01: "fp-01.png", fp02: "fp-02.jpg", fp03: "fp-03.png" }
  * opening upgrades them) with its floor plan image from docs/.
  */
 export async function openHouse(page: Page, house: House) {
-  if (house === "sample") await newSampleProject(page);
+  if (house === "sample") await newSampleProject(page, { with3d: true });
   else {
     await openStartScreen(page);
     const image = HOUSE_IMAGES[house];

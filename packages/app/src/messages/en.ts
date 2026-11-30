@@ -110,6 +110,19 @@ export const en = {
   "roof.add": "Add roof",
   "roof.pitchNotAngle": "{value} is not an angle from 0 to 90°",
   "warning.roof-no-eaves": "Roof has no eaves",
+  "warning.attic-area-outside-building": "Attic area outside the building",
+
+  // Attic areas (Trunk, Avoid and Keep-out)
+  "area.trunk": "Trunk",
+  "area.avoid": "Avoid",
+  "area.keep-out": "Keep-out",
+  "area.title": "Attic area",
+  "area.kind": "Kind",
+  "area.size": "Area",
+  "area.sizeValue": "{area} m²",
+  "area.corners": "Corners",
+  "area.delete": "Delete area",
+  "area.keepCorners": "An area needs at least 3 corners.",
 
   // Tool rail and inspector
   "rail.label": "Tools",
@@ -194,6 +207,12 @@ export const en = {
   "snap.horizontal": "Horizontal",
   "snap.vertical": "Vertical",
   "snap.diagonal": "45°",
+  "snap.areaCorner": "Area corner",
+  "snap.areaEdge": "On area edge",
+  "snap.band": "Headroom line",
+  "snap.grid": "10 cm grid",
+  "snap.alongFace": "Along face",
+  "snap.squareToFace": "Square to face",
   "snap.both": "{first} · {second}",
   "snap.typed": "Typed length",
   "snap.off": "Snapping off",

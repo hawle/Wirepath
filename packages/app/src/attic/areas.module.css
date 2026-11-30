@@ -1,0 +1,99 @@
+/* Attic areas: an outline plus a hatch over the Headroom shading, never a solid fill. */
+
+.outline {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.trunk {
+  stroke: var(--color-accent);
+}
+
+.avoid {
+  stroke: var(--warn);
+  stroke-dasharray: 6 4;
+}
+
+.keepOut {
+  stroke: var(--keepout);
+}
+
+.selected {
+  stroke-width: 3;
+}
+
+/* Overlaps are allowed: the kinds are drawn weakest first, so the strongest one shows on top. */
+.hatchTrunk {
+  stroke: var(--color-accent);
+  stroke-width: 0.8;
+  opacity: 0.5;
+}
+
+.hatchAvoid {
+  stroke: var(--warn);
+  stroke-width: 0.7;
+  opacity: 0.45;
+}
+
+.hatchKeepOut {
+  stroke: var(--keepout);
+  stroke-width: 0.7;
+  opacity: 0.7;
+}
+
+.draft {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 5 4;
+}
+
+.handle {
+  fill: var(--color-paper);
+  stroke: var(--color-accent);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.handleActive {
+  fill: var(--color-accent);
+}
+
+.closing {
+  fill: var(--color-accent);
+}
+
+.layer {
+  pointer-events: none;
+}
+
+.label {
+  fill: var(--color-ink-2);
+  font-family: var(--font-body);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.badge {
+  fill: var(--warn);
+}
+
+.badgeText {
+  fill: var(--warn-ink);
+  font-family: var(--font-body);
+  font-weight: 500;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.warned {
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 2.4;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+}

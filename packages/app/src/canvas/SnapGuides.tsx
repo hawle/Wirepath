@@ -23,10 +23,10 @@ export function SnapGuides({ snap, scale }: { snap: SnapResult | null; scale: nu
           y2={g.b.y}
         />
       ))}
-      {snap.kind === "endpoint" ? (
+      {snap.kind === "endpoint" || snap.kind === "areaCorner" ? (
         <rect
           className={styles.mark}
-          data-snap="endpoint"
+          data-snap={snap.kind}
           x={x - size / 2}
           y={y - size / 2}
           width={size}

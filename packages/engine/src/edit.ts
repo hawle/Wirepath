@@ -1,5 +1,6 @@
 import type { Plan } from "./schema.ts";
 import { EditError, type EditHandler, type EditHandlers } from "./edits/common.ts";
+import { atticAreaEdits } from "./edits/attic-areas.ts";
 import { catalogEdits } from "./edits/catalog.ts";
 import { levelEdits } from "./edits/levels.ts";
 import { openingEdits } from "./edits/openings.ts";
@@ -29,6 +30,7 @@ const EDITS = {
   ...wallFaceEdits,
   ...roofEdits,
   ...openingEdits,
+  ...atticAreaEdits,
 } satisfies EditHandlers;
 
 type Handlers = typeof EDITS;

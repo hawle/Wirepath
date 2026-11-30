@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { areaOutsideMarker } from "../attic/areaOutsideMarker.tsx";
 import { underlayStore } from "../underlay/underlayStore.ts";
 import { CheckMeasurementMarker } from "./CheckMeasurementMarker.tsx";
 import { openingMarker } from "./openingMarker.tsx";
@@ -39,4 +40,6 @@ export const WARNING_UI: WarningUiRegistry = {
   // The row goes to the Level's attic and arms the Eave face tool.
   "roof-no-eaves": { mode: "attic", action: (_entry, session) => session.setTool("eave") },
   "room-not-enclosed": { marker: roomNotEnclosedMarker },
+  // The row selects the area (it is an Attic area, so it shows in Attic mode) and the area is outlined.
+  "attic-area-outside-building": { mode: "attic", marker: areaOutsideMarker },
 };

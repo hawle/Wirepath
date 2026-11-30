@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useAtticView } from "../attic/atticStore.ts";
+import { AtticAreaLayer } from "../attic/AtticAreaLayer.tsx";
 import { HeadroomLayer } from "../attic/HeadroomLayer.tsx";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
@@ -84,7 +85,7 @@ export function PlanCanvas() {
   if (plan === null || levelId === null || level === undefined) return null;
 
   /** The pointer as the armed tool sees it, in plan mm. */
-  const toolPointer = (e: PointerEvent<SVGSVGElement>): ToolPointer => {
+  const toolPointer = (e: MouseEvent<SVGSVGElement>): ToolPointer => {
     const rect = e.currentTarget.getBoundingClientRect();
     const point = screenToPlan(view, { x: e.clientX - rect.left, y: e.clientY - rect.top });
     return { point, scale: view.scale, alt: e.altKey, shift: e.shiftKey };
@@ -133,12 +134,16 @@ export function PlanCanvas() {
         onPointerMove={onPointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
+        onDoubleClick={(e) => {
+          if (!panning) canvasTool?.doubleClick?.(toolPointer(e));
+        }}
       >
         <g transform={`matrix(${view.scale} 0 0 ${view.scale} ${view.x} ${view.y})`}>
           {mode === "floor" && <UnderlayLayer plan={plan} levelId={levelId} />}
           {mode === "attic" && headroomShown && <HeadroomLayer plan={plan} levelId={levelId} />}
           <PlanDrawing plan={plan} levelId={levelId} mode={mode} scale={view.scale} />
           {mode === "floor" && <OpeningsLayer plan={plan} levelId={levelId} scale={view.scale} />}
+          {mode === "attic" && <AtticAreaLayer plan={plan} levelId={levelId} scale={view.scale} />}
           {warningPlan !== null && (
             <WarningMarkers
               plan={warningPlan}

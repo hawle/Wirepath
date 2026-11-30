@@ -440,6 +440,7 @@ export const Plan = z.object({
 export type Roof = z.infer<typeof Roof>;
 export type Level = z.infer<typeof Level>;
 export type Underlay = z.infer<typeof Underlay>;
+export type AtticArea = z.infer<typeof AtticArea>;
 export type Catalog = z.infer<typeof Catalog>;
 export type OpeningType = z.infer<typeof OpeningType>;
 export type RuleSet = z.infer<typeof RuleSet>;

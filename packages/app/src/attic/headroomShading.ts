@@ -1,4 +1,5 @@
 import {
+  buildingFootprint,
   CRAWL_BELOW_MM,
   NO_ACCESS_BELOW_MM,
   eaveSegments,
@@ -6,7 +7,6 @@ import {
   type HeadroomBand,
   type Plan,
 } from "@wirepath/engine";
-import { wallBandPolygon } from "../canvas/geometry.ts";
 import type { Bounds, Point } from "../view/matrix.ts";
 
 /**
@@ -33,22 +33,6 @@ export type HeadroomShading = {
     }
 );
 
-/**
- * The area under the roof, as far as the Plan says: room outlines and Wall bands. (When the
- * building outline exists as its own thing, this is where it replaces them.)
- */
-function footprintOf(plan: Plan, levelId: string): Point[][] {
-  const faces = new Map(plan.wallFaces.filter((f) => f.levelId === levelId).map((f) => [f.id, f]));
-  const rooms = plan.spaces.flatMap((s) =>
-    s.levelId === levelId && s.kind !== "outdoor" ? [s.polygon.outline] : [],
-  );
-  const bands = plan.walls.flatMap((wall) => {
-    const band = faces.has(wall.faceIds[0] ?? "") ? wallBandPolygon(wall, faces) : null;
-    return band === null ? [] : [band];
-  });
-  return [...rooms, ...bands];
-}
-
 function boundsOf(polygons: readonly (readonly Point[])[]): Bounds {
   const points = polygons.flat();
   return {
@@ -72,7 +56,8 @@ function distanceFor(heightMm: number, kneeWallMm: number, pitchDegrees: number)
 export function headroomShading(plan: Plan, levelId: string): HeadroomShading | null {
   const roof = plan.levels.find((l) => l.id === levelId)?.roof;
   if (roof === undefined) return null;
-  const footprint = footprintOf(plan, levelId);
+  // The building: the engine owns it (rooms and paired Wall bands), as the Attic area Warning needs it too.
+  const footprint = buildingFootprint(plan, levelId);
   if (footprint.length === 0) return null;
   const bounds = boundsOf(footprint);
   // A flat pitch: the roof does not rise, so the knee wall height holds everywhere.

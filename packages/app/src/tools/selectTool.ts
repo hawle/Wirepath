@@ -3,6 +3,7 @@ import { faceAt, openingAt } from "../canvas/hitTest.ts";
 import { snapJamb, type SnapResult } from "../canvas/snapping.ts";
 import type { KeyEventLike } from "../keymap/registry.ts";
 import { sessionStore } from "../session/store.ts";
+import { atticAreaSelect } from "./atticAreas/areaSelect.ts";
 import { cancelEdit, commitEdit, previewEdit } from "./gesture.ts";
 import { DragSnapOverlay } from "./opening/DragSnapOverlay.tsx";
 import { dragSnap, jambContext, jambSnapResult, showJambSnap, snapStretch } from "./opening/jambSnap.ts";
@@ -166,14 +167,24 @@ export const selectTool: CanvasTool = {
     const { plan, activeLevelId } = session();
     if (plan === null || activeLevelId === null) return;
     toolStatus.getState().clear();
+    // Attic mode: the Attic areas are what Select works on (Wall faces are dimmed references there).
+    // They hang off this small hook until the Select ticket's hit-test list takes them in.
+    if (session().mode === "attic") return atticAreaSelect.pointerDown(pointer);
     if (startDrag(plan, activeLevelId, pointer)) return;
     if (pointer.shift === true) return;
     const id = faceAt(plan.wallFaces, activeLevelId, pointer.point, PICK_RADIUS_PX / pointer.scale);
     if (id === null) session().clearSelection();
     else session().select([{ kind: "face", id }]);
   },
-  pointerMove: move,
+  pointerMove(pointer) {
+    if (session().mode === "attic") return atticAreaSelect.pointerMove(pointer);
+    move(pointer);
+  },
+  doubleClick(pointer) {
+    if (session().mode === "attic") atticAreaSelect.doubleClick(pointer);
+  },
   pointerUp(pointer) {
+    if (session().mode === "attic") return atticAreaSelect.pointerUp();
     const d = drag;
     drag = null;
     dragSnap.setState({ snap: null });
@@ -191,6 +202,7 @@ export const selectTool: CanvasTool = {
   },
   reset() {
     endDrag();
+    atticAreaSelect.reset();
     toolStatus.getState().clear();
   },
   Overlay: DragSnapOverlay,

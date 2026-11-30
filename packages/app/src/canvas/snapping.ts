@@ -30,7 +30,12 @@ export type SnapKind =
   // image, and a 5 cm step. A face end is an "endpoint".
   | "jamb"
   | "gap"
-  | "step";
+  | "step"
+  // Named by the attic area tools (`attic/areaSnap.ts`), which rank their own targets.
+  | "areaCorner"
+  | "areaEdge"
+  | "band"
+  | "grid";
 
 /** A line drawn to show why a point snapped: an extension, an alignment, an angle. */
 export interface SnapGuide {
@@ -48,6 +53,8 @@ export interface SnapResult {
   readonly angle: 0 | 45 | 90 | null;
   /** Lines that show the snap; empty when none needs one. */
   readonly guides: readonly SnapGuide[];
+  /** For an angle snap counted from a face rather than from the plan's axes: "face". */
+  readonly relativeTo?: "face";
 }
 
 export interface SnapContext {
@@ -60,6 +67,8 @@ export interface SnapContext {
   readonly points?: readonly Point[];
   /** The point the segment being drawn starts from, for the angle snap. */
   readonly from?: Point;
+  /** The direction the angle snap counts 0, 45 and 90° from, in radians; the plan's x axis when absent. */
+  readonly angleBase?: number;
   /** Faces to leave out as targets, e.g. the ones being moved. */
   readonly ignoreFaceIds?: readonly string[];
   /** The snaps this tool uses; all of them when absent. */
@@ -159,9 +168,9 @@ const alignmentLines: Snapper = (_cursor, context) =>
     },
   ]);
 
-const angleLine: Snapper = (cursor, { from, radiusMm }) => {
+const angleLine: Snapper = (cursor, { from, radiusMm, angleBase = 0 }) => {
   if (from === undefined || distance(cursor, from) < 1) return [];
-  const heading = Math.atan2(cursor.y - from.y, cursor.x - from.x);
+  const heading = Math.atan2(cursor.y - from.y, cursor.x - from.x) - angleBase;
   const step = Math.PI / 4;
   const k = Math.round(heading / step);
   if (Math.abs(heading - k * step) > ANGLE_TOLERANCE) return [];
@@ -171,7 +180,7 @@ const angleLine: Snapper = (cursor, { from, radiusMm }) => {
       type: "line",
       kind: "angle",
       origin: from,
-      dir: { x: Math.cos(k * step), y: Math.sin(k * step) },
+      dir: { x: Math.cos(k * step + angleBase), y: Math.sin(k * step + angleBase) },
       reach: radiusMm * ANGLE_REACH,
       angle: direction === 0 ? 0 : direction === 90 ? 90 : 45,
       guideFrom: () => from,
@@ -219,6 +228,11 @@ const RANK: Record<SnapKind, number> = {
   jamb: 1,
   gap: 2,
   step: 3,
+  // Not proposed here: the attic area tools rank these themselves.
+  areaCorner: 0,
+  areaEdge: 2,
+  band: 2,
+  grid: 9,
 };
 const PAIR_RANK = 1;
 
@@ -327,6 +341,9 @@ export function snapPoint(cursor: Point, context: SnapContext): SnapResult {
         kind: best.kinds[0]!,
         also: best.kinds[1] ?? null,
         angle: best.kinds.includes("angle") ? best.angle : null,
+        ...(best.kinds.includes("angle") && context.angleBase !== undefined
+          ? { relativeTo: "face" as const }
+          : {}),
         // Guides end on the point as placed (whole mm), not on the exact intersection.
         guides: best.guides.map((g) => ({ a: g.a, b: point })),
       };

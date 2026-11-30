@@ -10,7 +10,7 @@ export interface ToolPointer {
   readonly scale: number;
   /** Alt is held: snapping is off. */
   readonly alt: boolean;
-  /** Shift is held (Shift-click adds to the selection). */
+  /** Shift is held (Shift-click adds to the selection; the attic area tools free the angle). */
   readonly shift?: boolean;
 }
 
@@ -30,6 +30,8 @@ export interface CanvasTool {
    * keeps receiving the pointer while it is held, even outside the canvas.
    */
   pointerUp?(pointer: ToolPointer): void;
+  /** A double click on the canvas (after its two pointer downs). */
+  doubleClick?(pointer: ToolPointer): void;
   /** A key press while the tool is armed, before the keymap; true when the tool used it. */
   key?(event: KeyEventLike): boolean;
   /** Drop what is being drawn: the tool was switched, or the Level, mode or project changed. */

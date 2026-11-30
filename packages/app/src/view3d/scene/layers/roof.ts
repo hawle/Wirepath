@@ -116,6 +116,7 @@ function buildAreas(roof: RoofModel, m: RoofMaterials, p: PartContents): void {
     mesh.name = `attic-area:${area.atticAreaId}`;
     mesh.renderOrder = ROOF_ORDER.atticArea;
     p.group.add(mesh);
+    p.pickables.push(mesh);
     p.boxes.set(area.atticAreaId, new THREE.Box3().setFromObject(mesh));
   }
 }

@@ -5,11 +5,15 @@ import * as THREE from "three";
 import { t } from "../messages/t.ts";
 import { sessionStore, useSession } from "../session/store.ts";
 import { cameraMemory, MAX_POLAR_ANGLE, prefersReducedMotion, presetPose } from "./camera.ts";
+import { PickMenu } from "./PickMenu.tsx";
+import { Picking } from "./Picking.tsx";
+import { WarningMarkers3D } from "./WarningMarkers3D.tsx";
 import type { SceneBuild } from "./scene/buildScene.ts";
 import { materialsFor, type Materials } from "./scene/materials.ts";
 import { createSceneUpdater } from "./scene/sceneUpdater.ts";
 import { readPalette } from "./scene/palette.ts";
 import { tagOf } from "./scene/tags.ts";
+import { boxOfObject, roofBox } from "./scene/warningMarkers.ts";
 import { applyVisibility } from "./scene/visibility.ts";
 import { recordSceneBuild, sceneBuilds, setView3dTestApi, type View3dObject } from "./testHandle.ts";
 import { useView3d, view3dStore, type Preset } from "./view3dStore.ts";
@@ -25,18 +29,22 @@ export function Scene3D() {
   const open = useSession((s) => s.plan !== null);
   const palette = useMemo(readPalette, []);
   const materials = materialsFor(palette);
+  const box = useRef<HTMLDivElement>(null);
   if (!open) return null;
   return (
-    <Canvas
-      className={styles.canvas}
-      frameloop="demand"
-      camera={{ fov: 38, near: 0.1, far: 1000 }}
-      dpr={[1, 2]}
-      scene={{ background: palette.paper }}
-      aria-label={t("view3d.label")}
-    >
-      <Live materials={materials} />
-    </Canvas>
+    <div ref={box} className={styles.sceneBox}>
+      <Canvas
+        className={styles.canvas}
+        frameloop="demand"
+        camera={{ fov: 38, near: 0.1, far: 1000 }}
+        dpr={[1, 2]}
+        scene={{ background: palette.paper }}
+        aria-label={t("view3d.label")}
+      >
+        <Live materials={materials} />
+      </Canvas>
+      <PickMenu within={box} />
+    </div>
   );
 }
 
@@ -76,12 +84,12 @@ function Live({ materials }: { materials: Materials }) {
   return (
     <>
       <primitive object={updater.stage} />
-      {build !== null && <Contents build={build} />}
+      {build !== null && <Contents build={build} materials={materials} />}
     </>
   );
 }
 
-function Contents({ build }: { build: SceneBuild }) {
+function Contents({ build, materials }: { build: SceneBuild; materials: Materials }) {
   const { camera, gl, scene, invalidate } = useThree();
   const upTo = useView3d((s) => s.upTo);
   const roof = useView3d((s) => s.roof);
@@ -111,9 +119,16 @@ function Contents({ build }: { build: SceneBuild }) {
     };
     const frame = () => {
       const box = new THREE.Box3();
-      for (const item of sessionStore.getState().selection) {
-        const b = current.current.boxes.get(item.id);
+      const { frameRoof } = view3dStore.getState();
+      const plan = sessionStore.getState().plan;
+      if (frameRoof !== null) {
+        const b = roofBox(current.current.boxes, frameRoof);
         if (b !== undefined) box.union(b);
+      } else if (plan !== null) {
+        for (const item of sessionStore.getState().selection) {
+          const b = boxOfObject(plan, current.current.boxes, item.id);
+          if (b !== undefined) box.union(b);
+        }
       }
       if (box.isEmpty()) box.copy(current.current.bounds);
       void c.fitToBox(box.expandByScalar(FRAME_MARGIN), !prefersReducedMotion());
@@ -165,6 +180,8 @@ function Contents({ build }: { build: SceneBuild }) {
       />
       <ambientLight intensity={1.6} />
       <directionalLight position={[8, 14, 6]} intensity={1.4} />
+      <Picking build={build} materials={materials} />
+      <WarningMarkers3D build={build} materials={materials} />
     </>
   );
 }

@@ -188,5 +188,5 @@ describe("disposal", () => {
     }
     expect(geometry.live()).toBe(drawn(build));
     expect(geometry.live()).toBeLessThanOrEqual(start + 5);
-  });
+  }, 30_000); // 200 builds: about a second alone, much longer on a busy machine
 });

@@ -1,4 +1,5 @@
 import { applyEdit, type Edit, type Plan } from "@wirepath/engine";
+import type { SelectionItem } from "./session/selection.ts";
 import { sessionStore } from "./session/store.ts";
 import { view3dTestApi, type View3dTestApi } from "./view3d/testHandle.ts";
 
@@ -18,6 +19,10 @@ export interface WirepathTestHook {
   readonly gesture: { begin(): void; preview(edit: Edit): void; end(): void; cancel(): void };
   /** The Plan on screen, or null on the start screen. */
   plan(): Plan | null;
+  /** The selection, shared by 2D and 3D. */
+  selection(): readonly SelectionItem[];
+  /** Replace the selection, as a click in 2D does (3D follows, and widens Show Levels up to … for a hidden object). */
+  select(items: readonly SelectionItem[]): void;
   /** The 3D view while its scene is on screen, else null. */
   view3d(): View3dTestApi | null;
 }
@@ -45,6 +50,8 @@ export function installTestHook(): void {
       cancel: () => sessionStore.getState().cancelGesture(),
     },
     plan: () => sessionStore.getState().plan,
+    selection: () => sessionStore.getState().selection,
+    select: (items) => sessionStore.getState().select(items),
     view3d: view3dTestApi,
   };
 }

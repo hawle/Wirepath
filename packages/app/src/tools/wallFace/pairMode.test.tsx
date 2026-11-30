@@ -257,6 +257,26 @@ describe("Wall face tool, wall pair mode", () => {
     ]);
   });
 
+  it("trims the chained partners at the corner however often the partner moves before it is set", async () => {
+    render(<Editor />);
+    click(0, 0);
+    click(4000, 0);
+    click(2000, 255);
+    click(4000, 3000);
+    // Each move previews the pair again; the trim must not depend on how many there were.
+    move(3700, 1500);
+    move(3760, 1500);
+    await userEvent.keyboard("25cm{Enter}");
+
+    expect(faces()).toEqual(
+      expect.arrayContaining([
+        [0, 250, 3750, 250],
+        [3750, 250, 3750, 3000],
+      ]),
+    );
+    expect(faces()).toHaveLength(4);
+  });
+
   it("stops the chain with Esc, then disarms the tool", async () => {
     render(<Editor />);
     click(0, 0);

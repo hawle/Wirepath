@@ -12,17 +12,21 @@ const AREA_THICKNESS_MM = 10;
  * The top Level's attic and roof, in that Level's group (hiding the Level hides them). Three parts,
  * so the Roof switch can hide the roof alone: `attic-floor` (see-through slab up to the cable
  * plane), `roof` (surface and shell, faint fill with edge lines) and `attic-areas` (tinted plates
- * on the cable plane). Each part's key is the `RoofModel`, which the engine keeps while the top
- * Level's shape is unchanged.
+ * on the cable plane). The roof and attic floor's key is the `RoofModel`, which the engine keeps
+ * while the top Level's shape is unchanged; the Attic areas' is the Plan's Attic areas and the
+ * cable plane. During a drag the roof and attic floor are held (see `sceneUpdater.ts`).
  */
-export function roofLayer({ model, materials, level, part }: LayerContext): void {
+export function roofLayer({ plan, model, materials, level, part }: LayerContext): void {
   const roof = model.roof;
   if (roof === null) return;
   const parent = level(roof.levelId);
   const m = roofMaterialsFor(materials);
   part(parent, "attic-floor", [roof], (p) => buildAtticFloor(roof, m, p));
   part(parent, "roof", [roof], (p) => buildRoof(roof, m, p));
-  part(parent, "attic-areas", [roof], (p) => buildAreas(roof, m, p));
+  // The Attic areas' shapes are the Plan's areas at the cable plane: a Wall edit leaves them.
+  part(parent, "attic-areas", [plan.atticAreas, roof.levelId, roof.cablePlaneMm], (p) =>
+    buildAreas(roof, m, p),
+  );
 }
 
 function buildAtticFloor(roof: RoofModel, m: RoofMaterials, p: PartContents): void {

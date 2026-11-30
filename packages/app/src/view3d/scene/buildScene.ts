@@ -3,7 +3,6 @@ import * as THREE from "three";
 import { deviceLayer } from "./layers/devices.ts";
 import { groundLayer } from "./layers/ground.ts";
 import { roofLayer } from "./layers/roof.ts";
-import { roomLayer } from "./layers/rooms.ts";
 import { slabLayer } from "./layers/slabs.ts";
 import { wallLayer } from "./layers/walls.ts";
 import type { Materials } from "./materials.ts";
@@ -14,9 +13,11 @@ import type { Materials } from "./materials.ts";
  * result in its scene, tests read it directly.
  *
  * The scene is built in **parts**, one group per thing that can change on its own (a Level's base,
- * a Wall with its Openings, …). Each layer adds its parts through `LayerContext.part`; a part
- * names the Plan objects it reads in its `key`, so that a later slice can reuse a part whose key
- * is unchanged instead of building it again.
+ * a Wall with its Openings, a device, the roof, …). Each layer adds its parts through
+ * `LayerContext.part`; a part names the Plan objects it reads in its `key`. Given the previous
+ * build, a part whose key holds the same objects as last time is taken over as it is (its group,
+ * pickables and boxes) instead of being built again, and the parts that were not taken over have
+ * their geometry disposed. This keeps the 3D view near 60 fps while a drag previews every frame.
  */
 
 /** One piece of the scene: its objects, and where its selectable objects are. */
@@ -40,7 +41,10 @@ export interface LayerContext {
   readonly materials: Materials;
   /** The group of a Level (hidden as a whole by Show Levels up to …). */
   level(levelId: string): THREE.Group;
-  /** Make a part and add it to `parent`. */
+  /**
+   * Make a part and add it to `parent`, or take over the previous build's part of the same `id`
+   * when its key holds the same objects (compared one by one, with `===`).
+   */
   part(parent: THREE.Group, id: string, key: readonly unknown[], make: (part: PartContents) => void): Part;
   /** Every box added so far (a layer that sizes itself to the building runs last). */
   readonly boxes: ReadonlyMap<string, THREE.Box3>;
@@ -56,7 +60,6 @@ export type SceneLayer = (context: LayerContext) => void;
  */
 export const SCENE_LAYERS: readonly SceneLayer[] = [
   slabLayer,
-  roomLayer,
   wallLayer,
   deviceLayer,
   roofLayer,
@@ -72,16 +75,26 @@ export interface SceneBuild {
   readonly boxes: ReadonlyMap<string, THREE.Box3>;
   /** The building's box (or a default box when there is nothing to draw), for the camera. */
   readonly bounds: THREE.Box3;
+  /** The IDs of the parts built for this build (the others were taken over from the previous one). */
+  readonly rebuilt: readonly string[];
 }
 
 /** A box to look at when there is nothing drawn. */
 const EMPTY_BOUNDS = new THREE.Box3(new THREE.Vector3(-5, 0, -5), new THREE.Vector3(5, 3, 5));
 
-export function buildScene(
-  plan: Plan,
-  materials: Materials,
-  layers: readonly SceneLayer[] = SCENE_LAYERS,
-): SceneBuild {
+export interface BuildOptions {
+  readonly layers?: readonly SceneLayer[];
+  /**
+   * The build on screen. Its parts with unchanged keys move into the new build; the rest are
+   * disposed, so the previous build must not be drawn or disposed after this.
+   */
+  readonly previous?: SceneBuild | null;
+  /** Part IDs to take over from `previous` even though their key changed (the roof during a drag). */
+  readonly hold?: ReadonlySet<string>;
+}
+
+export function buildScene(plan: Plan, materials: Materials, options: BuildOptions = {}): SceneBuild {
+  const { layers = SCENE_LAYERS, previous = null, hold } = options;
   const model = buildingModel(plan);
   const root = new THREE.Group();
   root.name = "building";
@@ -93,6 +106,7 @@ export function buildScene(
     root.add(group);
   }
   const parts = new Map<string, Part>();
+  const rebuilt: string[] = [];
   const pickables: THREE.Object3D[] = [];
   const boxes = new Map<string, THREE.Box3>();
 
@@ -108,12 +122,18 @@ export function buildScene(
       return group;
     },
     part(parent, id, key, make) {
-      const group = new THREE.Group();
-      group.name = id;
-      const contents: PartContents = { group, pickables: [], boxes: new Map() };
-      make(contents);
-      const part: Part = { id, key, ...contents };
-      parent.add(group);
+      const old = previous?.parts.get(id);
+      let part: Part;
+      if (old !== undefined && (hold?.has(id) === true || sameKey(old.key, key))) part = old;
+      else {
+        const group = new THREE.Group();
+        group.name = id;
+        const contents: PartContents = { group, pickables: [], boxes: new Map() };
+        make(contents);
+        part = { id, key, ...contents };
+        rebuilt.push(id);
+      }
+      parent.add(part.group);
       parts.set(id, part);
       pickables.push(...part.pickables);
       for (const [objectId, box] of part.boxes) boxes.set(objectId, box);
@@ -121,9 +141,11 @@ export function buildScene(
     },
   };
   for (const layer of layers) layer(context);
+  if (previous !== null)
+    for (const old of previous.parts.values()) if (parts.get(old.id) !== old) disposeGroup(old.group);
 
   const bounds = buildingBounds(boxes);
-  return { root, levels, parts, pickables, boxes, bounds };
+  return { root, levels, parts, pickables, boxes, bounds, rebuilt };
 }
 
 /** The union of every object's box (the ground plane has none). */
@@ -135,5 +157,12 @@ function buildingBounds(boxes: ReadonlyMap<string, THREE.Box3>): THREE.Box3 {
 
 /** Free the GPU buffers of a build's geometry. Materials are shared per palette and stay. */
 export function disposeScene(build: Pick<SceneBuild, "root">): void {
-  build.root.traverse((o) => ((o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined)?.dispose());
+  disposeGroup(build.root);
+}
+
+const sameKey = (a: readonly unknown[], b: readonly unknown[]): boolean =>
+  a.length === b.length && a.every((value, i) => value === b[i]);
+
+function disposeGroup(group: THREE.Object3D): void {
+  group.traverse((o) => ((o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined)?.dispose());
 }

@@ -11,6 +11,11 @@ import { view3dTestApi, type View3dTestApi } from "./view3d/testHandle.ts";
 export interface WirepathTestHook {
   /** Apply an engine edit to the Plan on screen as one undo step, as a tool would. */
   edit(edit: Edit): void;
+  /**
+   * A gesture as a drag makes one: `begin` opens it, each `preview` shows an edit applied to the
+   * Plan it opened on (as a drag preview does), `end` commits the last preview as one undo step.
+   */
+  readonly gesture: { begin(): void; preview(edit: Edit): void; end(): void; cancel(): void };
   /** The Plan on screen, or null on the start screen. */
   plan(): Plan | null;
   /** The 3D view while its scene is on screen, else null. */
@@ -28,6 +33,16 @@ export function installTestHook(): void {
     edit(edit) {
       const { plan, commitPlan } = sessionStore.getState();
       if (plan !== null) commitPlan(applyEdit(plan, edit));
+    },
+    gesture: {
+      begin: () => sessionStore.getState().beginGesture(),
+      preview(edit) {
+        const { history, previewPlan } = sessionStore.getState();
+        const base = history?.gestureBase ?? history?.present;
+        if (base != null) previewPlan(applyEdit(base, edit));
+      },
+      end: () => sessionStore.getState().endGesture(),
+      cancel: () => sessionStore.getState().cancelGesture(),
     },
     plan: () => sessionStore.getState().plan,
     view3d: view3dTestApi,

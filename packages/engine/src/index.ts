@@ -51,6 +51,7 @@ export {
   type HeadroomBand,
 } from "./headroom.ts";
 export { buildingClosed, buildingFootprint, inBuilding, outdoorAt } from "./building.ts";
+export { floorThicknesses, type FloorThicknesses } from "./edits/floor-thickness.ts";
 export { MIN_ATTIC_AREA_MM2 } from "./edits/attic-areas.ts";
 export { DEFAULT_ROOF } from "./edits/roof.ts";
 export {

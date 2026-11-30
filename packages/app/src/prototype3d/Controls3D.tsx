@@ -71,3 +71,20 @@ export function ViewSwitch() {
     </span>
   );
 }
+
+/** Variant D: two panel toggles, like VS Code's layout buttons. Turning off the last one swaps to the other. */
+export function PanelToggles() {
+  const show2d = useView3d((s) => s.show2d);
+  const show3d = useView3d((s) => s.show3d);
+  const st = view3dStore.getState();
+  return (
+    <span className={styles.seg} role="group" aria-label="Panels">
+      <button type="button" aria-pressed={show2d} title="Show or hide the 2D plan" onClick={() => st.toggle("2d")}>
+        ▣ 2D
+      </button>
+      <button type="button" aria-pressed={show3d} title="Show or hide the 3D view" onClick={() => st.toggle("3d")}>
+        ◧ 3D
+      </button>
+    </span>
+  );
+}

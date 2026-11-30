@@ -8,7 +8,7 @@ import { Button } from "../ui/Button.tsx";
 import { Menu } from "../ui/Menu.tsx";
 import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
 import styles from "./TopBar.module.css";
-import { ViewSwitch } from "../prototype3d/Controls3D.tsx";
+import { PanelToggles, ViewSwitch } from "../prototype3d/Controls3D.tsx";
 import { variantParam } from "../prototype3d/view3dStore.ts";
 
 const DOWNLOAD_BINDING = BINDINGS.find((b) => b.id === "project.download")!;
@@ -170,7 +170,7 @@ export function TopBar() {
           </>
         )}
       </Menu>
-      {variantParam() !== "B" && <ViewSwitch />}
+      {variantParam() === "D" ? <PanelToggles /> : variantParam() !== "B" && <ViewSwitch />}
       <div className={styles.end}>
         <SnapshotsPopover />
         <Button variant="link" disabled={!canUndo} onClick={undo}>

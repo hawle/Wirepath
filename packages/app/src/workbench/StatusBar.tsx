@@ -13,7 +13,7 @@ export function StatusBar() {
   const panning = useSession((s) => s.spaceHeld);
   const scale = useSession((s) => s.view.scale);
   const hint = useToolHint();
-  const in3d = useView3d((s) => s.view === "3d") && variantParam() === "A";
+  const in3d = useView3d((s) => (variantParam() === "A" && s.view === "3d") || (variantParam() === "D" && !s.show2d));
 
   return (
     <footer className={styles.status}>

@@ -16,6 +16,7 @@ import { CANVAS_TOOLS, resetToolsOnChange } from "../tools/registry.ts";
 import { ToolOverlay } from "../tools/ToolOverlay.tsx";
 import type { ToolPointer } from "../tools/types.ts";
 import { screenToPlan } from "../view/matrix.ts";
+import { OpeningsLayer } from "./OpeningsLayer.tsx";
 import { SelectionLayer } from "./SelectionLayer.tsx";
 
 /** How much one wheel notch zooms: a pixel of wheel travel is this many e-folds. */
@@ -85,7 +86,7 @@ export function PlanCanvas() {
   const toolPointer = (e: PointerEvent<SVGSVGElement>): ToolPointer => {
     const rect = e.currentTarget.getBoundingClientRect();
     const point = screenToPlan(view, { x: e.clientX - rect.left, y: e.clientY - rect.top });
-    return { point, scale: view.scale, alt: e.altKey };
+    return { point, scale: view.scale, alt: e.altKey, shift: e.shiftKey };
   };
   const canvasTool = panning ? undefined : CANVAS_TOOLS[tool];
 
@@ -93,6 +94,8 @@ export function PlanCanvas() {
     if (e.button !== 0 && e.button !== 1) return;
     if (!panning && e.button === 0) {
       canvasTool?.pointerDown?.(toolPointer(e));
+      // A tool that finishes on release keeps the pointer even when it leaves the canvas.
+      if (canvasTool?.pointerUp !== undefined) e.currentTarget.setPointerCapture?.(e.pointerId);
       return;
     }
     drag.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
@@ -109,7 +112,10 @@ export function PlanCanvas() {
     drag.current = { ...d, x: e.clientX, y: e.clientY };
   };
   const endDrag = (e: PointerEvent<SVGSVGElement>) => {
-    if (drag.current?.pointerId !== e.pointerId) return;
+    if (drag.current?.pointerId !== e.pointerId) {
+      if (e.type === "pointerup") canvasTool?.pointerUp?.(toolPointer(e));
+      return;
+    }
     drag.current = null;
     setDragging(false);
   };
@@ -131,6 +137,7 @@ export function PlanCanvas() {
           {mode === "floor" && <UnderlayLayer plan={plan} levelId={levelId} />}
           {mode === "attic" && headroomShown && <HeadroomLayer plan={plan} levelId={levelId} />}
           <PlanDrawing plan={plan} levelId={levelId} mode={mode} scale={view.scale} />
+          {mode === "floor" && <OpeningsLayer plan={plan} levelId={levelId} scale={view.scale} />}
           {warningPlan !== null && (
             <WarningMarkers
               plan={warningPlan}

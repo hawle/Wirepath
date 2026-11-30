@@ -1,0 +1,142 @@
+import type { Plan } from "./schema.ts";
+
+/*
+ * Where an Opening is, from the Wall face it is stored on. An Opening is an offset and a width
+ * along its face (measured from the face's `a`), never plan coordinates: whatever moves or
+ * reshapes the face carries the Opening with it, and these functions read the face as it is now.
+ */
+
+type WallFace = Plan["wallFaces"][number];
+type Opening = Plan["openings"][number];
+interface Pt {
+  x: number;
+  y: number;
+}
+
+/** Overlaps shorter than this are rounding (a shared jamb, a partner projected onto a slanted face). */
+const TOUCH_MM = 1;
+
+export const faceLength = (face: WallFace): number => Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y);
+
+/** The point `mm` along a face from its `a`. */
+export function pointAlongFace(face: WallFace, mm: number): Pt {
+  const length = faceLength(face);
+  if (length === 0) return { x: face.a.x, y: face.a.y };
+  return {
+    x: face.a.x + ((face.b.x - face.a.x) * mm) / length,
+    y: face.a.y + ((face.b.y - face.a.y) * mm) / length,
+  };
+}
+
+/** The distance along `face` (from its `a`) of the foot of the perpendicular from `point`. */
+export function distanceAlongFace(face: WallFace, point: Pt): number {
+  const length = faceLength(face);
+  if (length === 0) return 0;
+  return (
+    ((point.x - face.a.x) * (face.b.x - face.a.x) + (point.y - face.a.y) * (face.b.y - face.a.y)) / length
+  );
+}
+
+/** The two-face Walls a face is part of, as the other face, with that Wall's span on `faceId`. */
+function partnersOf(plan: Plan, faceId: string) {
+  return plan.walls.flatMap((wall) => {
+    if (wall.faceIds.length !== 2) return [];
+    const i = wall.faceIds.indexOf(faceId);
+    if (i < 0) return [];
+    return [{ faceId: wall.faceIds[1 - i]!, span: wall.spans[i]! }];
+  });
+}
+
+/** The Opening's jambs on its own face, in plan mm. */
+export function openingEnds(face: WallFace, opening: Opening): { start: Pt; end: Pt } {
+  return {
+    start: pointAlongFace(face, opening.offsetMm),
+    end: pointAlongFace(face, opening.offsetMm + opening.widthMm),
+  };
+}
+
+/**
+ * The Opening in the plan: its jambs on its own face, and the cut it makes on the partner face of
+ * the Wall it lies in (the same stretch, taken straight across), or null on an unpaired stretch.
+ * When it lies in several Walls (a corner), the Wall it overlaps most gives the partner. Null when
+ * the face is gone.
+ */
+export function openingPlacement(
+  plan: Plan,
+  opening: Opening,
+): { own: { start: Pt; end: Pt }; partner: { faceId: string; start: Pt; end: Pt } | null } | null {
+  const face = plan.wallFaces.find((f) => f.id === opening.wallFaceId);
+  if (face === undefined) return null;
+  const lo = opening.offsetMm;
+  const hi = lo + opening.widthMm;
+  let best: { faceId: string; overlap: number } | null = null;
+  for (const p of partnersOf(plan, face.id)) {
+    const overlap = Math.min(hi, p.span.toMm) - Math.max(lo, p.span.fromMm);
+    if (overlap > TOUCH_MM && (best === null || overlap > best.overlap)) best = { faceId: p.faceId, overlap };
+  }
+  const own = openingEnds(face, opening);
+  const partnerFace = best === null ? undefined : plan.wallFaces.find((f) => f.id === best.faceId);
+  if (partnerFace === undefined) return { own, partner: null };
+  // The partner face is parallel: the cut is the Opening's ends dropped onto its line.
+  const foot = (p: Pt): Pt => pointAlongFace(partnerFace, distanceAlongFace(partnerFace, p));
+  return { own, partner: { faceId: partnerFace.id, start: foot(own.start), end: foot(own.end) } };
+}
+
+/**
+ * The first other Opening that overlaps the stretch `[offsetMm, offsetMm + widthMm]` of a face,
+ * on that face or on a partner face of a Wall it lies in (the cut goes through the whole Wall).
+ * Openings that only touch at a jamb do not overlap.
+ */
+export function overlappingOpening(
+  plan: Plan,
+  faceId: string,
+  offsetMm: number,
+  widthMm: number,
+  ignoreId?: string,
+): Opening | undefined {
+  const face = plan.wallFaces.find((f) => f.id === faceId);
+  if (face === undefined) return undefined;
+  const partners = new Set(partnersOf(plan, faceId).map((p) => p.faceId));
+  const lo = offsetMm;
+  const hi = offsetMm + widthMm;
+  return plan.openings.find((other) => {
+    if (other.id === ignoreId) return false;
+    let from = other.offsetMm;
+    let to = other.offsetMm + other.widthMm;
+    if (other.wallFaceId !== faceId) {
+      if (!partners.has(other.wallFaceId)) return false;
+      const otherFace = plan.wallFaces.find((f) => f.id === other.wallFaceId);
+      if (otherFace === undefined) return false;
+      const ends = openingEnds(otherFace, other);
+      const a = distanceAlongFace(face, ends.start);
+      const b = distanceAlongFace(face, ends.end);
+      [from, to] = [Math.min(a, b), Math.max(a, b)];
+    }
+    return Math.min(hi, to) - Math.max(lo, from) > TOUCH_MM;
+  });
+}
+
+/**
+ * The Plan with the Openings of the given faces pulled back onto them: an Opening that runs past
+ * the end of its face moves back along it, and is narrowed when it is wider than the face. Returns
+ * the same Plan when nothing needs it.
+ *
+ * Hook for the edits that shorten a face (the move / set-length edits of the Wall face tickets):
+ * call it with the faces they changed. Clamping is quiet: the app tells the user once in the
+ * status bar, and it is not a Warning.
+ */
+export function clampOpenings(plan: Plan, faceIds: readonly string[]): Plan {
+  let changed = false;
+  const openings = plan.openings.map((opening) => {
+    if (!faceIds.includes(opening.wallFaceId)) return opening;
+    const face = plan.wallFaces.find((f) => f.id === opening.wallFaceId);
+    if (face === undefined) return opening;
+    const length = Math.floor(faceLength(face));
+    const widthMm = Math.min(opening.widthMm, Math.max(length, 1));
+    const offsetMm = Math.max(0, Math.min(opening.offsetMm, length - widthMm));
+    if (widthMm === opening.widthMm && offsetMm === opening.offsetMm) return opening;
+    changed = true;
+    return { ...opening, widthMm, offsetMm };
+  });
+  return changed ? { ...plan, openings } : plan;
+}

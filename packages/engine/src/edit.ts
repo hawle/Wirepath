@@ -2,6 +2,7 @@ import type { Plan } from "./schema.ts";
 import { EditError, type EditHandler, type EditHandlers } from "./edits/common.ts";
 import { catalogEdits } from "./edits/catalog.ts";
 import { levelEdits } from "./edits/levels.ts";
+import { openingEdits } from "./edits/openings.ts";
 import { projectSettingsEdits } from "./edits/project-settings.ts";
 import { roofEdits } from "./edits/roof.ts";
 import { spaceEdits } from "./edits/spaces.ts";
@@ -27,6 +28,7 @@ const EDITS = {
   ...spaceEdits,
   ...wallFaceEdits,
   ...roofEdits,
+  ...openingEdits,
 } satisfies EditHandlers;
 
 type Handlers = typeof EDITS;

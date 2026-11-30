@@ -61,7 +61,7 @@ export function ringProblem(ring: Ring): string | null {
   return null;
 }
 
-function pointInRing(p: Point, ring: Ring): boolean {
+export function pointInRing(p: Point, ring: Ring): boolean {
   let inside = false;
   for (const [a, b] of edges(ring)) {
     if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;

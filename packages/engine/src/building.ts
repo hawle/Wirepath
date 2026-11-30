@@ -1,4 +1,4 @@
-import type { Ring } from "./geometry.ts";
+import { pointInRing, type Ring } from "./geometry.ts";
 import { MAX_WALL_THICKNESS_MM } from "./pairing.ts";
 import type { Plan } from "./schema.ts";
 
@@ -54,4 +54,27 @@ export function buildingFootprint(plan: Plan, levelId: string): Ring[] {
     return band === null ? [] : [band];
   });
   return [...rooms, ...bands];
+}
+
+/**
+ * Whether the building's outline closes on the Level: it has a room, and rooms exist only where
+ * a loop of faces (and Room dividers) encloses ground. Until then there is no outside to speak
+ * of, so the Outdoor area is not shown or picked.
+ */
+export function buildingClosed(plan: Plan, levelId: string): boolean {
+  return plan.spaces.some((s) => s.levelId === levelId && s.kind !== "outdoor");
+}
+
+/** Whether a point on the Level lies in the building (a room or a Wall band; see `buildingFootprint`). */
+export function inBuilding(plan: Plan, levelId: string, point: Point): boolean {
+  return buildingFootprint(plan, levelId).some((ring) => pointInRing(point, ring));
+}
+
+/**
+ * The Level's Outdoor area under a point: its Outdoor Space when the building's outline is closed
+ * and the point is outside the building, else null.
+ */
+export function outdoorAt(plan: Plan, levelId: string, point: Point): string | null {
+  if (!buildingClosed(plan, levelId) || inBuilding(plan, levelId, point)) return null;
+  return plan.spaces.find((s) => s.levelId === levelId && s.kind === "outdoor")?.id ?? null;
 }

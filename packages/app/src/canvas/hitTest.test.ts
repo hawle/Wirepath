@@ -95,9 +95,15 @@ describe("what a click selects", () => {
     expect(at(1000, 100)).toEqual({ kind: "wall", id: plan.walls[0]!.id });
   });
 
-  it("picks the room inside its outline, and nothing outside everything", () => {
+  it("picks the room inside its outline", () => {
     expect(at(1000, 1500)).toEqual({ kind: "space", id: "space-2" });
-    expect(at(1000, 5000)).toBeNull();
     expect(hitAt(plan, "level-2", { x: 1000, y: 1500 }, 60)).toBeNull();
+  });
+
+  it("picks the Outdoor area last: outside the closed building, and not on a Level without one", () => {
+    const outdoor = plan.spaces.find((s) => s.kind === "outdoor" && s.levelId === "level-1")!;
+    expect(at(1000, 5000)).toEqual({ kind: "space", id: outdoor.id });
+    expect(at(-3000, 1500)).toEqual({ kind: "space", id: outdoor.id });
+    expect(hitAt(plan, "level-2", { x: 1000, y: 5000 }, 60)).toBeNull();
   });
 });

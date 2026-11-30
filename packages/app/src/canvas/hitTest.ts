@@ -1,4 +1,4 @@
-import { roomAt, type Plan } from "@wirepath/engine";
+import { outdoorAt, roomAt, type Plan } from "@wirepath/engine";
 import { devicePose, devicesOnLevel } from "../devices/geometry.ts";
 import type { SelectionItem } from "../session/selection.ts";
 import type { Point } from "../view/matrix.ts";
@@ -162,12 +162,15 @@ const wallBand: HitTest = {
 /** A room: inside its outline and outside its holes (so a room inside it is picked instead). */
 const room: HitTest = { kind: "space", at: (plan, levelId, point) => roomAt(plan, levelId, point) };
 
+/** The Level's Outdoor area: outside the building, once its outline closes. */
+const outdoor: HitTest = { kind: "space", at: (plan, levelId, point) => outdoorAt(plan, levelId, point) };
+
 /**
  * What a click selects, in this order: the first kind with an object under the point wins.
  * The order is device, opening, divider, face, Wall band, room, Outdoor area; a kind joins here
  * with the ticket that makes it selectable (devices first, the Outdoor area last).
  */
-export const HIT_TESTS: readonly HitTest[] = [device, opening, divider, face, wallBand, room];
+export const HIT_TESTS: readonly HitTest[] = [device, opening, divider, face, wallBand, room, outdoor];
 
 /**
  * The object a click at `point` on the Level selects, or null. `radiusMm` is how near a line (a

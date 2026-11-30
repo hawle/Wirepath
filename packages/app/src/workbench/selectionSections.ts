@@ -1,6 +1,7 @@
 import type { Plan } from "@wirepath/engine";
 import { createElement, type ComponentType } from "react";
 import { AtticAreaSection } from "../attic/AtticAreaSection.tsx";
+import { OutdoorSection } from "../outdoor/OutdoorSection.tsx";
 import { RoomSection } from "../rooms/RoomSection.tsx";
 import type { SelectionItem } from "../session/selection.ts";
 import { useSession } from "../session/store.ts";
@@ -26,13 +27,21 @@ export const one =
   (selection: readonly SelectionItem[]): boolean =>
     selection.length === 1 && selection[0]!.kind === kind;
 
-/** Exactly one room is selected (not the Outdoor area, whose section comes with its ticket). */
+/** Exactly one room is selected (not the Outdoor area, which has its own section). */
 const oneRoom = (selection: readonly SelectionItem[], plan: Plan): boolean =>
   one("space")(selection) && plan.spaces.some((s) => s.id === selection[0]!.id && s.kind === "room");
 
 function SelectedRoom() {
   const id = useSession((s) => s.selection[0]?.id);
   return id === undefined ? null : createElement(RoomSection, { spaceId: id });
+}
+
+const oneOutdoor = (selection: readonly SelectionItem[], plan: Plan): boolean =>
+  one("space")(selection) && plan.spaces.some((s) => s.id === selection[0]!.id && s.kind === "outdoor");
+
+function SelectedOutdoor() {
+  const id = useSession((s) => s.selection[0]?.id);
+  return id === undefined ? null : createElement(OutdoorSection, { spaceId: id });
 }
 
 function SelectedAtticArea() {
@@ -50,6 +59,7 @@ export const SELECTION_SECTIONS: readonly SelectionSection[] = [
   { id: "device", matches: isDeviceSelection, Component: DeviceSection },
   { id: "openings", matches: isOpeningSelection, Component: OpeningSection },
   { id: "room", matches: oneRoom, Component: SelectedRoom },
+  { id: "outdoor", matches: oneOutdoor, Component: SelectedOutdoor },
   { id: "face", matches: one("face"), Component: FaceSection },
   { id: "wall", matches: one("wall"), Component: WallSection },
   { id: "divider", matches: one("divider"), Component: DividerSection },

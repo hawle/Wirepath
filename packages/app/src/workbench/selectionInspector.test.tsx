@@ -177,3 +177,19 @@ describe("typing exact sizes in the inspector", () => {
     expect(screen.getByRole("contentinfo")).toHaveTextContent("moved back onto");
   });
 });
+
+describe("the inspector with the Outdoor area selected", () => {
+  const outdoor = () => state().plan!.spaces.find((s) => s.kind === "outdoor")!;
+
+  it("renames it as one undo step, keeping the room type, and lists no devices yet", async () => {
+    render(<Inspector />);
+    act(() => state().select([{ kind: "space", id: outdoor().id }]));
+    const panel = screen.getByRole("region", { name: "Outdoor area" });
+    expect(panel).toHaveTextContent("No devices outside.");
+    await type(within(panel).getByRole("textbox", { name: "Name" }), "Garden");
+    expect(outdoor().name).toBe("Garden");
+    expect(outdoor().roomType).toBe("outdoor");
+    act(() => state().undo());
+    expect(outdoor().name).not.toBe("Garden");
+  });
+});

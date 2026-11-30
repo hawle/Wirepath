@@ -18,6 +18,14 @@ const draw = (plan: Plan, mode: "floor" | "attic" = "floor", scale = 0.05) =>
 const faceIds = (container: HTMLElement) =>
   [...container.querySelectorAll("[data-face]")].map((el) => el.getAttribute("data-face"));
 
+describe("PlanDrawing: the Outdoor area", () => {
+  it("is hatched once the building closes, and not before", () => {
+    expect(draw(sample).container.querySelector("[data-outdoor]")).not.toBeNull();
+    const open: Plan = { ...sample, spaces: sample.spaces.filter((s) => s.kind === "outdoor") };
+    expect(draw(open).container.querySelector("[data-outdoor]")).toBeNull();
+  });
+});
+
 describe("PlanDrawing", () => {
   it("draws every Wall face of the Level", () => {
     const { container } = draw(sample);

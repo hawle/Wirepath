@@ -48,7 +48,7 @@ export {
   headroomBand,
   type HeadroomBand,
 } from "./headroom.ts";
-export { buildingFootprint } from "./building.ts";
+export { buildingClosed, buildingFootprint, inBuilding, outdoorAt } from "./building.ts";
 export { MIN_ATTIC_AREA_MM2 } from "./edits/attic-areas.ts";
 export { DEFAULT_ROOF } from "./edits/roof.ts";
 export {

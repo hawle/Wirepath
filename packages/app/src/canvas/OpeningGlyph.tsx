@@ -7,7 +7,7 @@ const line = (s: Segment, className: string | undefined, key?: string) => (
 );
 const points = (ring: readonly Point[]) => ring.map((p) => `${p.x},${p.y}`).join(" ");
 
-export type OpeningTone = "normal" | "selected" | "draft" | "refused";
+export type OpeningTone = "normal" | "selected" | "draft" | "refused" | "warning";
 
 /**
  * One Opening drawn from its shape: the cut through the Wall (paper over the band and the face

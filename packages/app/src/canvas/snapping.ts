@@ -20,7 +20,17 @@ import type { Point } from "../view/matrix.ts";
  * so corner drag, openings and attic areas reuse it as they are.
  */
 
-export type SnapKind = "endpoint" | "face" | "extension" | "alignment" | "angle";
+export type SnapKind =
+  | "endpoint"
+  | "face"
+  | "extension"
+  | "alignment"
+  | "angle"
+  // Along one face (`snapJamb`): another Opening's jamb, the edge of a wall gap in the Underlay
+  // image, and a 5 cm step. A face end is an "endpoint".
+  | "jamb"
+  | "gap"
+  | "step";
 
 /** A line drawn to show why a point snapped: an extension, an alignment, an angle. */
 export interface SnapGuide {
@@ -178,7 +188,16 @@ const SNAPPERS: readonly { readonly snapper: Snapper; readonly serves: readonly 
 ];
 
 /** Which kind to name first when several hold at once, and the tie-break between equal snaps. */
-const PRIMACY: readonly SnapKind[] = ["endpoint", "face", "extension", "alignment", "angle"];
+const PRIMACY: readonly SnapKind[] = [
+  "endpoint",
+  "face",
+  "extension",
+  "alignment",
+  "angle",
+  "jamb",
+  "gap",
+  "step",
+];
 
 /** A snap that can be taken: a point, with the kinds that hold there. Lower `rank` wins. */
 interface Candidate {
@@ -190,7 +209,17 @@ interface Candidate {
   readonly d: number;
 }
 
-const RANK: Record<SnapKind, number> = { endpoint: 0, face: 2, angle: 3, extension: 4, alignment: 5 };
+const RANK: Record<SnapKind, number> = {
+  endpoint: 0,
+  face: 2,
+  angle: 3,
+  extension: 4,
+  alignment: 5,
+  // Not used by `snapPoint`; `snapJamb` ranks its own.
+  jamb: 1,
+  gap: 2,
+  step: 3,
+};
 const PAIR_RANK = 1;
 
 /** What a line target is at a point: a face is an extension beyond its ends. */
@@ -304,4 +333,94 @@ export function snapPoint(cursor: Point, context: SnapContext): SnapResult {
     }
   }
   return { point: round(cursor), kind: null, also: null, angle: null, guides: [] };
+}
+
+/** What a jamb may snap to along one face, all as distances along it from its start `a`, in mm. */
+export interface JambSnapContext {
+  readonly faceLengthMm: number;
+  /** How near a target must be, in mm (a fixed number of pixels at the current zoom). */
+  readonly radiusMm: number;
+  /** The jambs of other Openings on this face (or the Wall it is part of). */
+  readonly jambsMm?: readonly number[];
+  /** The edges of wall gaps found in the Underlay image along this face. */
+  readonly gapsMm?: readonly number[];
+  /** The step snap's grid; 50 mm (5 cm) unless given. */
+  readonly stepMm?: number;
+  /** The snaps this tool uses; all of them when absent. */
+  readonly snaps?: readonly SnapKind[];
+  /** Alt is held: no snapping. */
+  readonly off?: boolean;
+}
+
+export interface JambSnap {
+  /** Where the jamb lands, in whole mm along the face. */
+  readonly mm: number;
+  /** "endpoint" for a face end; null when the jamb is free. */
+  readonly kind: SnapKind | null;
+}
+
+export const JAMB_STEP_MM = 50;
+
+/** Best first: the face's ends, other jambs, wall gaps, then the 5 cm grid. */
+const JAMB_ORDER = ["endpoint", "jamb", "gap", "step"] as const;
+type JambKind = (typeof JAMB_ORDER)[number];
+
+/**
+ * Where a jamb at `mm` along a face lands: the best target within `radiusMm`, else the whole
+ * millimetre. Kinds rank face end, other jamb, wall gap, 5 cm step (not by nearness: a step is
+ * always near); the nearest of the same kind wins. Pure.
+ */
+export function snapJamb(mm: number, context: JambSnapContext): JambSnap {
+  const free: JambSnap = { mm: Math.round(mm), kind: null };
+  if (context.off === true) return free;
+  const enabled = (kind: SnapKind) => context.snaps === undefined || context.snaps.includes(kind);
+  const step = context.stepMm ?? JAMB_STEP_MM;
+  const targets: Record<JambKind, readonly number[]> = {
+    endpoint: [0, context.faceLengthMm],
+    jamb: context.jambsMm ?? [],
+    gap: context.gapsMm ?? [],
+    step: [Math.round(mm / step) * step],
+  };
+  for (const kind of JAMB_ORDER) {
+    if (!enabled(kind)) continue;
+    let best: number | null = null;
+    for (const target of targets[kind]) {
+      if (Math.abs(target - mm) > context.radiusMm) continue;
+      if (best === null || Math.abs(target - mm) < Math.abs(best - mm)) best = target;
+    }
+    if (best !== null) return { mm: Math.round(best), kind };
+  }
+  return free;
+}
+
+/** A snap of an Opening's jambs together: how far to shift them all, and what snapped. */
+export interface JambsSnap extends JambSnap {
+  /** Add this to every jamb position. */
+  readonly shiftMm: number;
+  /** Which jamb (index in the given positions) snapped. */
+  readonly jamb: number;
+}
+
+/**
+ * Snap a stretch that moves as one (an Opening slid along its face, or placed centred on the
+ * cursor): each jamb looks for a target, the best snap of the lot wins (nearest on a tie) and
+ * every jamb shifts by its amount. With nothing in reach, the shift is zero.
+ */
+export function snapJambs(positionsMm: readonly number[], context: JambSnapContext): JambsSnap {
+  let best: (JambsSnap & { rank: number }) | null = null;
+  positionsMm.forEach((position, jamb) => {
+    const snap = snapJamb(position, context);
+    if (snap.kind === null) return;
+    const rank = JAMB_ORDER.indexOf(snap.kind as JambKind);
+    const shiftMm = snap.mm - Math.round(position);
+    if (
+      best === null ||
+      rank < best.rank ||
+      (rank === best.rank && Math.abs(shiftMm) < Math.abs(best.shiftMm))
+    )
+      best = { ...snap, shiftMm, jamb, rank };
+  });
+  if (best === null) return { mm: Math.round(positionsMm[0] ?? 0), kind: null, shiftMm: 0, jamb: 0 };
+  const { rank: _rank, ...result } = best as JambsSnap & { rank: number };
+  return result;
 }

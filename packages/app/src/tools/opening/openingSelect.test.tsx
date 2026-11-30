@@ -132,7 +132,7 @@ describe("sliding and resizing Openings", () => {
     up(5000, 100);
     // Refused: it would overlap the door-80 at 3000; nothing changed.
     expect(opening("opening-1").offsetMm).toBe(1000);
-    expect(screen.getByRole("status")).toHaveTextContent("overlap opening-2");
+    expect(screen.getByText(/overlap opening-2/)).toBeInTheDocument();
   });
 
   it("is not moved by a click, and Esc during a slide cancels it", async () => {

@@ -43,7 +43,10 @@
 
 .refused .line,
 .refused .arc,
-.refused .windowArc {
+.refused .windowArc,
+.warning .line,
+.warning .arc,
+.warning .windowArc {
   stroke: var(--warn);
 }
 

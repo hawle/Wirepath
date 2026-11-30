@@ -94,12 +94,23 @@ export function overlappingOpening(
   widthMm: number,
   ignoreId?: string,
 ): Opening | undefined {
+  return openingsOverlapping(plan, faceId, offsetMm, widthMm, ignoreId)[0];
+}
+
+/** Every other Opening that overlaps the stretch (see `overlappingOpening`), in Plan order. */
+export function openingsOverlapping(
+  plan: Plan,
+  faceId: string,
+  offsetMm: number,
+  widthMm: number,
+  ignoreId?: string,
+): Opening[] {
   const face = plan.wallFaces.find((f) => f.id === faceId);
-  if (face === undefined) return undefined;
+  if (face === undefined) return [];
   const partners = new Set(partnersOf(plan, faceId).map((p) => p.faceId));
   const lo = offsetMm;
   const hi = offsetMm + widthMm;
-  return plan.openings.find((other) => {
+  return plan.openings.filter((other) => {
     if (other.id === ignoreId) return false;
     let from = other.offsetMm;
     let to = other.offsetMm + other.widthMm;

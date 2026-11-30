@@ -6,6 +6,9 @@ const KIND_KEY: Record<Exclude<SnapKind, "angle">, MessageKey> = {
   face: "snap.face",
   extension: "snap.extension",
   alignment: "snap.alignment",
+  jamb: "snap.jamb",
+  gap: "snap.gap",
+  step: "snap.step",
 };
 
 const nameOf = (kind: SnapKind, angle: SnapResult["angle"]): string =>

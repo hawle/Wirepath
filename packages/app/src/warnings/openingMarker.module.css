@@ -1,0 +1,9 @@
+/* The amber outline of an Opening with a Warning: round its cut, or along its face when unpaired. */
+.outline {
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}

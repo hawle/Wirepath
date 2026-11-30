@@ -32,11 +32,14 @@ export interface UnderlayState {
   readonly draft: { readonly calibration: Edge | null; readonly check: Edge | null };
   /** The image can be dragged (Move image). */
   readonly moveImage: boolean;
+  /** The pick for the Alignment point is armed: the next click on the image sets it. */
+  readonly aligning: boolean;
   setPending(pending: PendingImage | null): void;
   setTarget(target: CalibrateTarget): void;
   setDraft(target: CalibrateTarget, edge: Edge | null): void;
   clearDrafts(): void;
   setMoveImage(on: boolean): void;
+  setAligning(on: boolean): void;
 }
 
 const noDraft = { calibration: null, check: null } as const;
@@ -47,11 +50,13 @@ export function createUnderlayStore() {
     target: "calibration",
     draft: noDraft,
     moveImage: false,
+    aligning: false,
     setPending: (pending) => set({ pending, draft: noDraft, target: "calibration" }),
     setTarget: (target) => set({ target }),
     setDraft: (target, edge) => set({ draft: { ...get().draft, [target]: edge } }),
     clearDrafts: () => set({ draft: noDraft }),
     setMoveImage: (moveImage) => set({ moveImage }),
+    setAligning: (aligning) => set({ aligning }),
   }));
 }
 
@@ -68,4 +73,5 @@ sessionStore.subscribe((session) => {
   const state = underlayStore.getState();
   state.setPending(null);
   state.setMoveImage(false);
+  state.setAligning(false);
 });

@@ -36,18 +36,92 @@ const dot = (a: Vec, b: Vec) => a.x * b.x + a.y * b.y;
 const cross = (a: Vec, b: Vec) => a.x * b.y - a.y * b.x;
 const along = (a: Vec, u: Vec, t: number): Vec => ({ x: a.x + u.x * t, y: a.y + u.y * t });
 
+interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+const boxOf = ({ a, b }: WallFace): Box => ({
+  x0: Math.min(a.x, b.x),
+  y0: Math.min(a.y, b.y),
+  x1: Math.max(a.x, b.x),
+  y1: Math.max(a.y, b.y),
+});
+/** Whether `p` meets `q` grown by `margin` on every side. */
+const boxesMeet = (p: Box, q: Box, margin: number) =>
+  p.x1 >= q.x0 - margin && p.x0 <= q.x1 + margin && p.y1 >= q.y0 - margin && p.y0 <= q.y1 + margin;
+
 interface Geo {
   face: WallFace;
   /** Unit direction from a to b. */
   u: Vec;
   length: number;
+  box: Box;
 }
 
+/** A face object that several Plans share (the frames of a drag) is worked out once. */
+const geoCache = new WeakMap<WallFace, Geo>();
+
 function geoOf(face: WallFace): Geo {
-  const d = sub(face.b, face.a);
-  const length = Math.hypot(d.x, d.y);
-  return { face, length, u: length === 0 ? { x: 1, y: 0 } : { x: d.x / length, y: d.y / length } };
+  let geo = geoCache.get(face);
+  if (geo === undefined) {
+    const d = sub(face.b, face.a);
+    const length = Math.hypot(d.x, d.y);
+    const u = length === 0 ? { x: 1, y: 0 } : { x: d.x / length, y: d.y / length };
+    geo = { face, length, u, box: boxOf(face) };
+    geoCache.set(face, geo);
+  }
+  return geo;
 }
+
+/** A grid cell's side in mm: about a room's, so a face or a Wall's band lies in a few cells. */
+const CELL_MM = 2000;
+/** A box over more cells than this is kept aside, and every lookup looks at it. */
+const MAX_CELLS = 256;
+
+/** Things with a box, by the grid cells their box covers, to find those near a box quickly. */
+class Grid<T> {
+  private readonly cells = new Map<number, T[]>();
+  private readonly wide: T[] = [];
+
+  add(box: Box, item: T): void {
+    const [cx0, cy0, cx1, cy1] = cellsOf(box, 0);
+    if ((cx1 - cx0 + 1) * (cy1 - cy0 + 1) > MAX_CELLS) {
+      this.wide.push(item);
+      return;
+    }
+    for (let cx = cx0; cx <= cx1; cx++)
+      for (let cy = cy0; cy <= cy1; cy++) {
+        const key = cellKey(cx, cy);
+        const list = this.cells.get(key);
+        if (list === undefined) this.cells.set(key, [item]);
+        else list.push(item);
+      }
+  }
+
+  /** Adds to `out` every item whose box may meet `box` grown by `margin` (and a few that do not). */
+  near(box: Box, margin: number, out: Set<T>): void {
+    for (const item of this.wide) out.add(item);
+    const [cx0, cy0, cx1, cy1] = cellsOf(box, margin);
+    if ((cx1 - cx0 + 1) * (cy1 - cy0 + 1) > this.cells.size) {
+      for (const list of this.cells.values()) for (const item of list) out.add(item);
+      return;
+    }
+    for (let cx = cx0; cx <= cx1; cx++)
+      for (let cy = cy0; cy <= cy1; cy++)
+        for (const item of this.cells.get(cellKey(cx, cy)) ?? []) out.add(item);
+  }
+}
+
+const cellsOf = (box: Box, margin: number): [number, number, number, number] => [
+  Math.floor((box.x0 - margin) / CELL_MM),
+  Math.floor((box.y0 - margin) / CELL_MM),
+  Math.floor((box.x1 + margin) / CELL_MM),
+  Math.floor((box.y1 + margin) / CELL_MM),
+];
+/** Distinct for cells within about 65 km of the origin; beyond, cells share keys, which only finds more. */
+const cellKey = (cx: number, cy: number) => (cx + 0x8000) * 0x10000 + (cy + 0x8000);
 
 /** A parallel face in range: where it overlaps `f` (in mm along `f`) and how far away it is. */
 interface Candidate {
@@ -105,21 +179,66 @@ function runsOf(f: Geo, candidates: readonly Candidate[]): Run[] {
   return runs;
 }
 
-/** The faces of one Level, with their candidates and runs worked out on demand. */
+/**
+ * How far a candidate's box can lie from the face's box: the largest thickness, measured square
+ * to a face that may run up to PARALLEL off the candidate's direction.
+ */
+const CANDIDATE_REACH_MM = MAX_WALL_THICKNESS_MM / Math.sqrt(1 - PARALLEL ** 2) + EPS_MM;
+
+/**
+ * The faces of one Level, by a grid of their boxes, with their candidates and runs worked out on
+ * demand. A Level that differs from another in a few faces (a drag's frame from the Plan the
+ * drag started on) shares that one's grid and keeps its few changed faces aside.
+ */
 class LevelFaces {
   readonly geos: Map<string, Geo>;
+  /** The Level that owns the grid: this one, or the one it was built on. */
+  private readonly root: LevelFaces;
+  private readonly grid: Grid<Geo>;
+  /** The faces of the root's grid that are not this Level's faces (moved or removed since). */
+  private readonly hidden: ReadonlySet<string>;
+  /** This Level's faces that are not in the root's grid (added or moved since). */
+  private readonly extra: readonly Geo[];
   private readonly cands = new Map<string, Candidate[]>();
   private readonly runs = new Map<string, Run[]>();
 
-  constructor(faces: readonly WallFace[]) {
+  constructor(faces: readonly WallFace[], base?: LevelFaces) {
     this.geos = new Map(faces.map((f) => [f.id, geoOf(f)]));
+    const root = base?.root;
+    if (root !== undefined) {
+      const extra = [...this.geos.values()].filter((g) => root.geos.get(g.face.id) !== g);
+      const hidden = new Set<string>();
+      for (const [id, g] of root.geos) if (this.geos.get(id) !== g) hidden.add(id);
+      if (extra.length + hidden.size <= Math.max(32, this.geos.size / 16)) {
+        this.root = root;
+        this.grid = root.grid;
+        this.hidden = hidden;
+        this.extra = extra;
+        return;
+      }
+    }
+    this.root = this;
+    this.grid = new Grid();
+    for (const g of this.geos.values()) this.grid.add(g.box, g);
+    this.hidden = new Set();
+    this.extra = [];
+  }
+
+  /** The faces whose box meets `box` grown by `margin`. */
+  near(box: Box, margin: number): Geo[] {
+    const found = new Set<Geo>();
+    this.grid.near(box, margin, found);
+    const out: Geo[] = [];
+    for (const g of found) if (!this.hidden.has(g.face.id) && boxesMeet(g.box, box, margin)) out.push(g);
+    for (const g of this.extra) if (boxesMeet(g.box, box, margin)) out.push(g);
+    return out;
   }
 
   candidates(id: string): Candidate[] {
     let list = this.cands.get(id);
     if (list === undefined) {
       const f = this.geos.get(id)!;
-      list = [...this.geos.values()].flatMap((g) => candidate(f, g) ?? []);
+      list = this.near(f.box, CANDIDATE_REACH_MM).flatMap((g) => candidate(f, g) ?? []);
       this.cands.set(id, list);
     }
     return list;
@@ -133,6 +252,26 @@ class LevelFaces {
     }
     return list;
   }
+}
+
+/**
+ * The faces of a Level depend only on the Plan's Wall faces: the Plans of one drag (and the Plan
+ * it started on) share that array or most of its faces, and so share the work.
+ */
+const levelCache = new WeakMap<Plan["wallFaces"], Map<string, LevelFaces>>();
+
+function levelFaces(wallFaces: Plan["wallFaces"], levelId: string, base?: LevelFaces): LevelFaces {
+  let levels = levelCache.get(wallFaces);
+  if (levels === undefined) levelCache.set(wallFaces, (levels = new Map()));
+  let level = levels.get(levelId);
+  if (level === undefined) {
+    level = new LevelFaces(
+      wallFaces.filter((f) => f.levelId === levelId),
+      base,
+    );
+    levels.set(levelId, level);
+  }
+  return level;
 }
 
 /** The stretches (along `f`) where `f` and `g` are each other's nearest candidate. */
@@ -236,43 +375,65 @@ function subtract(ranges: [number, number][], cut: [number, number]): [number, n
   });
 }
 
-interface Box {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
+/**
+ * The two-face Walls of a Level, by their faces and by the box their band can reach into (the
+ * first face's box grown by the junction reach and the Wall's thickness).
+ */
+class PairIndex {
+  private readonly byFace = new Map<string, Wall[]>();
+  private readonly grid = new Grid<Wall>();
+
+  constructor(pairs: readonly Wall[], geos: ReadonlyMap<string, Geo>) {
+    for (const wall of pairs) {
+      for (const id of wall.faceIds) {
+        const list = this.byFace.get(id);
+        if (list === undefined) this.byFace.set(id, [wall]);
+        else list.push(wall);
+      }
+      // A Wall whose first face is gone has no band (insideBand); it only holds its faces' spans.
+      const p = geos.get(wall.faceIds[0]);
+      if (p !== undefined) this.grid.add(grown(p.box, JUNCTION_REACH_MM + wall.thicknessMm), wall);
+    }
+  }
+
+  /** The Walls the face is in. */
+  of(id: string): readonly Wall[] {
+    return this.byFace.get(id) ?? [];
+  }
+
+  /** The Walls whose band the face may run inside: a face nowhere near one cannot (#71). */
+  near(f: Geo): Iterable<Wall> {
+    const found = new Set<Wall>();
+    this.grid.near(f.box, 0, found);
+    return found;
+  }
 }
-const boxOf = ({ a, b }: WallFace): Box => ({
-  x0: Math.min(a.x, b.x),
-  y0: Math.min(a.y, b.y),
-  x1: Math.max(a.x, b.x),
-  y1: Math.max(a.y, b.y),
+
+const grown = (b: Box, margin: number): Box => ({
+  x0: b.x0 - margin,
+  y0: b.y0 - margin,
+  x1: b.x1 + margin,
+  y1: b.y1 + margin,
 });
-/** Whether `p` meets `q` grown by `margin` on every side. */
-const boxesMeet = (p: Box, q: Box, margin: number) =>
-  p.x1 >= q.x0 - margin && p.x0 <= q.x1 + margin && p.y1 >= q.y0 - margin && p.y0 <= q.y1 + margin;
 
 /** The one-face Walls of a face: its stretches in no two-face Wall and inside no other Wall's band. */
 function unpairedWallsOf(
   f: Geo,
-  pairWalls: readonly Wall[],
+  pairs: PairIndex,
   geos: ReadonlyMap<string, Geo>,
   defaults: WallDefaults,
 ): Wall[] {
   let gaps: [number, number][] = [[0, f.length]];
-  for (const wall of pairWalls) {
+  for (const wall of pairs.of(f.face.id)) {
     const i = wall.faceIds.indexOf(f.face.id);
-    if (i >= 0) gaps = subtract(gaps, [wall.spans[i]!.fromMm, wall.spans[i]!.toMm]);
+    gaps = subtract(gaps, [wall.spans[i]!.fromMm, wall.spans[i]!.toMm]);
   }
-  const box = boxOf(f.face);
-  for (const wall of pairWalls) {
+  for (const wall of pairs.near(f)) {
     if (gaps.length === 0) break;
     if (wall.faceIds.includes(f.face.id)) continue;
-    // A Wall's band lies within its first face's box grown by the junction reach and its
-    // thickness; a face nowhere near that box cannot run inside it. This keeps a drag over a
-    // large plan from testing every face against every Wall in full (#71).
-    const p = geos.get(wall.faceIds[0]!);
-    if (p !== undefined && !boxesMeet(box, boxOf(p.face), JUNCTION_REACH_MM + wall.thicknessMm)) continue;
+    // A Wall's band lies within its first face's box grown by the junction reach and its thickness.
+    const p = geos.get(wall.faceIds[0])!;
+    if (!boxesMeet(f.box, p.box, JUNCTION_REACH_MM + wall.thicknessMm)) continue;
     const inside = insideBand(f, wall, geos);
     if (inside !== null) gaps = subtract(gaps, inside);
   }
@@ -297,25 +458,109 @@ const sameWall = (a: Wall, b: Wall) =>
   a.faceIds.join() === b.faceIds.join() &&
   a.spans.every((s, i) => s.fromMm === b.spans[i]?.fromMm && s.toMm === b.spans[i]?.toMm);
 
+const sameStretches = (a: Wall, b: Wall | undefined) =>
+  b !== undefined &&
+  a.id === b.id &&
+  a.spans.every((s, i) => s.fromMm === b.spans[i]?.fromMm && s.toMm === b.spans[i]?.toMm);
+
+/** The one-face Walls among `walls`, by their face. */
+function oneFaceWallsByFace(walls: readonly Wall[]): Map<string, Wall[]> {
+  const byFace = new Map<string, Wall[]>();
+  for (const wall of walls) {
+    if (wall.faceIds.length !== 1) continue;
+    const list = byFace.get(wall.faceIds[0]);
+    if (list === undefined) byFace.set(wall.faceIds[0], [wall]);
+    else list.push(wall);
+  }
+  return byFace;
+}
+
+/**
+ * The Levels on which a Walls array's one-face Walls are what pairing makes of its two-face Walls
+ * and a Wall faces array, as pairWalls' own results are. Only there may an edit keep the one-face
+ * Walls of the faces it does not come near; Walls from anywhere else (a file, a migration, an edit
+ * that rewrote them) are checked once (isSettled) before an edit relies on them.
+ */
+const settled = new WeakMap<Plan["walls"], WeakMap<Plan["wallFaces"], Map<string, boolean>>>();
+
+/** Whether each Level checked so far is settled, for a Walls array and a Wall faces array. */
+function settledLevels(walls: Plan["walls"], wallFaces: Plan["wallFaces"]): Map<string, boolean> {
+  let byFaces = settled.get(walls);
+  if (byFaces === undefined) settled.set(walls, (byFaces = new WeakMap()));
+  let levels = byFaces.get(wallFaces);
+  if (levels === undefined) byFaces.set(wallFaces, (levels = new Map()));
+  return levels;
+}
+
+/** Whether a Level's one-face Walls are exactly the unpaired stretches of its faces, given its two-face Walls. */
+function isSettled(levelWalls: readonly Wall[], level: LevelFaces, defaults: WallDefaults): boolean {
+  const oneFace = oneFaceWallsByFace(levelWalls);
+  for (const id of oneFace.keys()) if (!level.geos.has(id)) return false;
+  const pairs = new PairIndex(
+    levelWalls.filter((w) => w.faceIds.length === 2),
+    level.geos,
+  );
+  for (const f of level.geos.values()) {
+    const want = unpairedWallsOf(f, pairs, level.geos, defaults);
+    const have = oneFace.get(f.face.id) ?? [];
+    if (want.length !== have.length || want.some((w, i) => !sameStretches(w, have[i]))) return false;
+  }
+  return true;
+}
+
+/**
+ * The faces whose unpaired stretches an edit may have changed: the changed faces, the faces of
+ * every two-face Wall that went or came (or moved), and every face that comes near such a Wall's
+ * band, where it was or where it is now. Every other face keeps its one-face Walls.
+ */
+function facesToRepair(
+  changed: ReadonlySet<string>,
+  gone: readonly Wall[],
+  came: readonly Wall[],
+  was: LevelFaces,
+  now: LevelFaces,
+): Set<string> {
+  const repair = new Set<string>();
+  for (const id of changed) repair.add(id);
+  const around = (walls: readonly Wall[], level: LevelFaces) => {
+    for (const wall of walls) {
+      for (const id of wall.faceIds) repair.add(id);
+      const p = level.geos.get(wall.faceIds[0]);
+      if (p === undefined) continue;
+      for (const g of now.near(p.box, JUNCTION_REACH_MM + wall.thicknessMm)) repair.add(g.face.id);
+    }
+  };
+  around(gone, was);
+  around(came, now);
+  return repair;
+}
+
 /**
  * Re-pair the Walls after an edit changed some Wall faces (added, moved or removed them). Walls
  * are Pinned: only the two-face Walls of the changed faces and of the faces whose nearest partner
- * they could change are paired again; every other Wall stays as it was. The unpaired stretches of
- * the Levels involved are worked out again. A re-paired Wall with the same ID keeps its height,
- * material and pinned flag (and, with one face, its thickness).
+ * they could change are paired again; every other Wall stays as it was. The unpaired stretches are
+ * worked out again for the faces those Walls (and the changed faces) can reach; the other faces
+ * keep their one-face Walls. A re-paired Wall with the same ID keeps its height, material and
+ * pinned flag (and, with one face, its thickness).
  *
  * `before` is the Plan the edit started from (where moved and removed faces were), `after` the
  * Plan with the faces changed; its `walls` are still those of `before`. Returns `after` with
  * its Walls updated, or `after` itself when they did not change.
+ *
+ * The Walls come out as pairing every face again from nothing would make them
+ * (test/pairing-incremental.test.ts checks it), but a drag's frames over a large plan only pay
+ * for the faces near the drag (#101).
  */
 export function pairWalls(before: Plan, after: Plan, changedFaceIds: Iterable<string>): Plan {
   const changed = new Set(changedFaceIds);
   if (changed.size === 0) return after;
   const levelOfFace = new Map<string, string>();
-  for (const f of [...before.wallFaces, ...after.wallFaces]) levelOfFace.set(f.id, f.levelId);
+  for (const f of before.wallFaces) levelOfFace.set(f.id, f.levelId);
+  for (const f of after.wallFaces) levelOfFace.set(f.id, f.levelId);
   const levels = new Set([...changed].flatMap((id) => levelOfFace.get(id) ?? []));
   const old = new Map(after.walls.map((w) => [w.id, w]));
   const levelOfWall = (w: Wall) => levelOfFace.get(w.faceIds[0]);
+  const settledBefore = settledLevels(after.walls, before.wallFaces);
 
   const next: Wall[] = after.walls.filter((w) => !levels.has(levelOfWall(w) ?? ""));
   for (const levelId of levels) {
@@ -324,8 +569,9 @@ export function pairWalls(before: Plan, after: Plan, changedFaceIds: Iterable<st
       heightMm: level?.ceilingHeightMm ?? after.defaults.ceilingHeightMm,
       thicknessMm: after.defaults.wallThicknessMm,
     };
-    const now = new LevelFaces(after.wallFaces.filter((f) => f.levelId === levelId));
-    const was = new LevelFaces(before.wallFaces.filter((f) => f.levelId === levelId));
+    const was = levelFaces(before.wallFaces, levelId);
+    const now = levelFaces(after.wallFaces, levelId, was);
+    const levelWalls = after.walls.filter((w) => levelOfWall(w) === levelId);
 
     // The faces whose nearest partners may have changed: the changed faces and their candidates,
     // where they are now and where they were.
@@ -336,11 +582,8 @@ export function pairWalls(before: Plan, after: Plan, changedFaceIds: Iterable<st
       if (was.geos.has(id)) for (const c of was.candidates(id)) touched.add(c.g.face.id);
     }
 
-    const kept = after.walls.filter(
-      (w) =>
-        w.faceIds.length === 2 &&
-        levelOfWall(w) === levelId &&
-        w.faceIds.every((id) => now.geos.has(id) && !touched.has(id)),
+    const kept = levelWalls.filter(
+      (w) => w.faceIds.length === 2 && w.faceIds.every((id) => now.geos.has(id) && !touched.has(id)),
     );
     const fresh: Wall[] = [];
     const seen = new Set<string>();
@@ -357,10 +600,38 @@ export function pairWalls(before: Plan, after: Plan, changedFaceIds: Iterable<st
         fresh.push(...pairWallsOf(now, now.geos.get(first)!, now.geos.get(second)!, defaults));
       }
     }
-    const paired = [...kept, ...fresh];
-    const unpaired = [...now.geos.values()].flatMap((f) => unpairedWallsOf(f, paired, now.geos, defaults));
+    const pairs = new PairIndex([...kept, ...fresh], now.geos);
 
-    const levelWalls = [
+    let isKnown = settledBefore.get(levelId);
+    if (isKnown === undefined) settledBefore.set(levelId, (isKnown = isSettled(levelWalls, was, defaults)));
+    let unpaired: Wall[];
+    if (isKnown) {
+      // A two-face Wall that came out the same, on faces that did not move, changes no stretch.
+      const keptSet = new Set(kept);
+      const freshById = new Map(fresh.map((w) => [w.id, w]));
+      const goneById = new Map(
+        levelWalls.filter((w) => w.faceIds.length === 2 && !keptSet.has(w)).map((w) => [w.id, w]),
+      );
+      const same = (w: Wall, other: Wall | undefined) =>
+        other !== undefined && sameWall(w, other) && !w.faceIds.some((id) => changed.has(id));
+      const repair = facesToRepair(
+        changed,
+        [...goneById.values()].filter((w) => !same(w, freshById.get(w.id))),
+        fresh.filter((w) => !same(w, goneById.get(w.id))),
+        was,
+        now,
+      );
+      const oneFace = oneFaceWallsByFace(levelWalls);
+      unpaired = [...now.geos.values()].flatMap((f) =>
+        repair.has(f.face.id)
+          ? unpairedWallsOf(f, pairs, now.geos, defaults)
+          : (oneFace.get(f.face.id) ?? []),
+      );
+    } else {
+      unpaired = [...now.geos.values()].flatMap((f) => unpairedWallsOf(f, pairs, now.geos, defaults));
+    }
+
+    const paired = [
       ...kept,
       ...[...fresh, ...unpaired].map((wall) => {
         const prior = old.get(wall.id);
@@ -371,12 +642,17 @@ export function pairWalls(before: Plan, after: Plan, changedFaceIds: Iterable<st
         return { ...wall, heightMm, material, pinned, thicknessMm };
       }),
     ];
-    next.push(...levelWalls.sort(compareWalls));
+    next.push(...paired.sort(compareWalls));
   }
 
   const unchanged = next.length === after.walls.length && next.every((w) => old.get(w.id) === w);
-  if (unchanged) return after;
-  return { ...after, walls: next };
+  const result = unchanged ? after : { ...after, walls: next };
+  // Paired here, or (on the other Levels, whose faces did not change) as settled as before.
+  const settledAfter = settledLevels(result.walls, after.wallFaces);
+  for (const [levelId, isKnown] of settledBefore)
+    if (isKnown && !levels.has(levelId)) settledAfter.set(levelId, true);
+  for (const levelId of levels) settledAfter.set(levelId, true);
+  return result;
 }
 
 function compareWalls(a: Wall, b: Wall): number {

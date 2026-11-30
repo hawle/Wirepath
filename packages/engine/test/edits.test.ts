@@ -319,6 +319,18 @@ describe("project preferences", () => {
   });
 });
 
+describe("project name", () => {
+  it("renames the project, trimmed", async () => {
+    const plan = await emptyPlan();
+    expect(applyEdit(plan, { type: "setProjectName", name: "  Cabin  " }).name).toBe("Cabin");
+  });
+
+  it("refuses an empty name", async () => {
+    const plan = await emptyPlan();
+    expect(() => applyEdit(plan, { type: "setProjectName", name: "   " })).toThrow(EditError);
+  });
+});
+
 describe("room type and name", () => {
   it("sets a room's type and name", async () => {
     const plan = deepFreeze((await createProjectFromSample(createMemoryFolder())).plan);

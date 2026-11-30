@@ -1,0 +1,222 @@
+import {
+  createMemoryFolder,
+  createProject,
+  createProjectFromSample,
+  type Plan,
+  type Project,
+} from "@wirepath/engine";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createSessionStore } from "./store.ts";
+
+let sample: Project;
+beforeAll(async () => {
+  sample = await createProjectFromSample(createMemoryFolder());
+});
+
+let store: ReturnType<typeof createSessionStore>;
+beforeEach(() => {
+  store = createSessionStore();
+});
+
+const get = () => store.getState();
+
+/** The sample with an extra Level above its only one. */
+const twoLevels = (): Plan => ({
+  ...sample.plan,
+  levels: [
+    ...sample.plan.levels,
+    { id: "level-2", name: "First floor", elevationMm: 2700, ceilingHeightMm: 2700, atticCablePlaneMm: 2950 },
+  ],
+});
+
+describe("opening a project", () => {
+  it("shows the Plan on the lowest Level, floor mode, select tool, nothing selected", () => {
+    get().openProject(sample);
+    expect(get().plan).toBe(sample.plan);
+    expect(get().activeLevelId).toBe("level-1");
+    expect(get().mode).toBe("floor");
+    expect(get().tool).toBe("select");
+    expect(get().selection).toEqual([]);
+    expect(get().canUndo).toBe(false);
+  });
+
+  it("has no Plan before one is opened, and none after closing", () => {
+    expect(get().plan).toBeNull();
+    get().openProject(sample);
+    get().closeProject();
+    expect(get().plan).toBeNull();
+    expect(get().project).toBeNull();
+  });
+
+  it("fits the view to the Level once the canvas has a size", () => {
+    get().openProject(sample);
+    get().setViewport({ width: 1000, height: 800 });
+    // 14.7 m x 9.1 m inside 1000 x 800 with 48 px padding: the width limits
+    expect(get().view.scale).toBeCloseTo((1000 - 96) / 14700);
+  });
+
+  it("starts an empty Level at the origin when it has nothing drawn", async () => {
+    const project = await createProject(createMemoryFolder(), { name: "Empty" });
+    project.addLevel({ name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 });
+    get().openProject(project);
+    get().setViewport({ width: 1000, height: 800 });
+    expect(get().view.x).toBe(500);
+    expect(get().view.y).toBe(400);
+  });
+});
+
+describe("the Plan stack", () => {
+  beforeEach(() => get().openProject(sample));
+
+  it("undoes and redoes a committed Plan", () => {
+    const edited = { ...sample.plan, name: "Edited" };
+    get().commitPlan(edited);
+    expect(get().plan?.name).toBe("Edited");
+    expect(get().canUndo).toBe(true);
+    get().undo();
+    expect(get().plan?.name).toBe("Sample house");
+    expect(get().canRedo).toBe(true);
+    get().redo();
+    expect(get().plan?.name).toBe("Edited");
+  });
+
+  it("makes one step of a whole gesture", () => {
+    get().beginGesture();
+    get().previewPlan({ ...sample.plan, name: "one" });
+    get().previewPlan({ ...sample.plan, name: "two" });
+    get().endGesture();
+    get().undo();
+    expect(get().plan?.name).toBe("Sample house");
+    expect(get().canUndo).toBe(false);
+  });
+
+  it("never undoes the view", () => {
+    get().setViewport({ width: 1000, height: 800 });
+    get().commitPlan({ ...sample.plan, name: "Edited" });
+    get().zoomBy(2);
+    const zoomed = get().view;
+    get().undo();
+    expect(get().view).toEqual(zoomed);
+  });
+
+  it("drops a selected object that an undo removes", () => {
+    const withoutDevice = { ...sample.plan, devices: sample.plan.devices.slice(1) };
+    const id = sample.plan.devices[0]!.id;
+    get().commitPlan(withoutDevice);
+    get().select([{ kind: "device", id }]);
+    get().undo();
+    expect(get().selection).toEqual([{ kind: "device", id }]);
+    get().redo();
+    expect(get().selection).toEqual([]);
+  });
+});
+
+describe("tools and mode", () => {
+  beforeEach(() => get().openProject(sample));
+
+  it("arms a tool", () => {
+    get().setTool("wallFace");
+    expect(get().tool).toBe("wallFace");
+  });
+
+  it("goes back to Select when the mode changes", () => {
+    get().setTool("wallFace");
+    get().setMode("attic");
+    expect(get().mode).toBe("attic");
+    expect(get().tool).toBe("select");
+  });
+
+  it("refuses a tool the mode does not have", () => {
+    get().setMode("attic");
+    get().setTool("wallFace");
+    expect(get().tool).toBe("select");
+    get().setTool("trunk");
+    expect(get().tool).toBe("trunk");
+  });
+
+  it("disarms on Escape, then clears the selection", () => {
+    get().setTool("opening");
+    get().select([{ kind: "face", id: "wall-face-1" }]);
+    get().cancel();
+    expect(get().tool).toBe("select");
+    expect(get().selection).toHaveLength(1);
+    get().cancel();
+    expect(get().selection).toEqual([]);
+  });
+
+  it("clears the selection when another tool is armed", () => {
+    get().select([{ kind: "face", id: "wall-face-1" }]);
+    get().setTool("pan");
+    expect(get().selection).toEqual([]);
+  });
+});
+
+describe("stepping through Levels", () => {
+  beforeEach(() => get().openProject({ ...sample, plan: twoLevels() }));
+
+  it("goes up through the Levels, then into the attic above the top one", () => {
+    get().stepLevel(1);
+    expect(get().activeLevelId).toBe("level-2");
+    expect(get().mode).toBe("floor");
+    get().stepLevel(1);
+    expect(get().activeLevelId).toBe("level-2");
+    expect(get().mode).toBe("attic");
+    get().stepLevel(1);
+    expect(get().mode).toBe("attic");
+  });
+
+  it("goes back down from the attic and stops at the lowest Level", () => {
+    get().stepLevel(1);
+    get().stepLevel(1);
+    get().stepLevel(-1);
+    expect(get().mode).toBe("floor");
+    expect(get().activeLevelId).toBe("level-2");
+    get().stepLevel(-1);
+    expect(get().activeLevelId).toBe("level-1");
+    get().stepLevel(-1);
+    expect(get().activeLevelId).toBe("level-1");
+  });
+
+  it("leaves the attic when another Level is chosen", () => {
+    get().setMode("attic");
+    get().setActiveLevel("level-1");
+    expect(get().mode).toBe("floor");
+  });
+
+  it("offers the attic only on the top Level", () => {
+    get().setActiveLevel("level-1");
+    get().setMode("attic");
+    expect(get().mode).toBe("floor");
+  });
+});
+
+describe("the view", () => {
+  beforeEach(() => {
+    get().openProject(sample);
+    get().setViewport({ width: 1000, height: 800 });
+  });
+
+  it("pans, zooms about the middle of the canvas, and fits", () => {
+    const fitted = get().view;
+    get().panBy(30, -10);
+    expect(get().view.x).toBe(fitted.x + 30);
+    get().fit();
+    expect(get().view).toEqual(fitted);
+    const centre = { x: 500, y: 400 };
+    get().zoomBy(2);
+    expect(get().view.scale).toBeCloseTo(fitted.scale * 2);
+    // the plan point at the centre has not moved
+    const before = (centre.x - fitted.x) / fitted.scale;
+    expect((centre.x - get().view.x) / get().view.scale).toBeCloseTo(before);
+  });
+
+  it("zooms about a given screen point, which stays where it is", () => {
+    const anchor = { x: 250, y: 200 };
+    const { scale, x, y } = get().view;
+    get().zoomAt(anchor, 2);
+    const after = get().view;
+    expect(after.scale).toBeCloseTo(scale * 2);
+    expect((anchor.x - after.x) / after.scale).toBeCloseTo((anchor.x - x) / scale);
+    expect((anchor.y - after.y) / after.scale).toBeCloseTo((anchor.y - y) / scale);
+  });
+});

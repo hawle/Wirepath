@@ -1,0 +1,17 @@
+import { t } from "../messages/t.ts";
+import { useSession } from "../session/store.ts";
+import styles from "./StatusBar.module.css";
+
+/** The tool hint and the scale. Snap state, typed value, save state and warnings join as their tickets land. */
+export function StatusBar() {
+  const tool = useSession((s) => s.tool);
+  const panning = useSession((s) => s.spaceHeld);
+  const scale = useSession((s) => s.view.scale);
+
+  return (
+    <footer className={styles.status}>
+      <span className={styles.hint}>{t(panning ? "hint.pan" : `hint.${tool}`)}</span>
+      <span className={styles.num}>{t("status.scale", { pixels: Math.round(scale * 1000) })}</span>
+    </footer>
+  );
+}

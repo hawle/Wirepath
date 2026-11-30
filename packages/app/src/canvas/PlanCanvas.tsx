@@ -1,0 +1,102 @@
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { t } from "../messages/t.ts";
+import { useSession } from "../session/store.ts";
+import { ModeToggle } from "./ModeToggle.tsx";
+import styles from "./PlanCanvas.module.css";
+import { PlanDrawing } from "./PlanDrawing.tsx";
+import { ZoomControl } from "./ZoomControl.tsx";
+
+/** How much one wheel notch zooms: a pixel of wheel travel is this many e-folds. */
+const WHEEL_ZOOM_SPEED = 0.002;
+const LINE_HEIGHT_PX = 16;
+
+/**
+ * The canvas: the active Level drawn read-only in SVG under the view matrix, with the Floor /
+ * Attic toggle and the zoom control. Pans while the Pan tool is armed or Space is held; the wheel zooms.
+ */
+export function PlanCanvas() {
+  const plan = useSession((s) => s.plan);
+  const levelId = useSession((s) => s.activeLevelId);
+  const mode = useSession((s) => s.mode);
+  const view = useSession((s) => s.view);
+  const panning = useSession((s) => s.tool === "pan" || s.spaceHeld);
+  const setViewport = useSession((s) => s.setViewport);
+  const panBy = useSession((s) => s.panBy);
+  const zoomAt = useSession((s) => s.zoomAt);
+
+  const stage = useRef<HTMLDivElement>(null);
+  const svg = useRef<SVGSVGElement>(null);
+  const drag = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+
+  // The canvas size drives the fit.
+  useEffect(() => {
+    const element = stage.current;
+    if (element === null || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      const box = entries[0]?.contentRect;
+      if (box !== undefined && box.width > 0 && box.height > 0) {
+        setViewport({ width: box.width, height: box.height });
+      }
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [setViewport]);
+
+  // React registers wheel listeners as passive, which cannot stop the page from scrolling.
+  useEffect(() => {
+    const element = svg.current;
+    if (element === null) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = element.getBoundingClientRect();
+      const pixels = e.deltaMode === 1 ? e.deltaY * LINE_HEIGHT_PX : e.deltaY;
+      zoomAt({ x: e.clientX - rect.left, y: e.clientY - rect.top }, Math.exp(-pixels * WHEEL_ZOOM_SPEED));
+    };
+    element.addEventListener("wheel", onWheel, { passive: false });
+    return () => element.removeEventListener("wheel", onWheel);
+  }, [zoomAt]);
+
+  const level = plan?.levels.find((l) => l.id === levelId);
+  if (plan === null || levelId === null || level === undefined) return null;
+
+  const onPointerDown = (e: PointerEvent<SVGSVGElement>) => {
+    if (e.button !== 0 && e.button !== 1) return;
+    if (!panning && e.button !== 1) return;
+    drag.current = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDragging(true);
+  };
+  const onPointerMove = (e: PointerEvent<SVGSVGElement>) => {
+    const d = drag.current;
+    if (d === null || d.pointerId !== e.pointerId) return;
+    panBy(e.clientX - d.x, e.clientY - d.y);
+    drag.current = { ...d, x: e.clientX, y: e.clientY };
+  };
+  const endDrag = (e: PointerEvent<SVGSVGElement>) => {
+    if (drag.current?.pointerId !== e.pointerId) return;
+    drag.current = null;
+    setDragging(false);
+  };
+
+  return (
+    <div ref={stage} className={styles.stage}>
+      <svg
+        ref={svg}
+        className={[styles.plan, panning ? styles.panning : "", dragging ? styles.dragging : ""].join(" ")}
+        role="img"
+        aria-label={t("canvas.label", { level: level.name })}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+      >
+        <g transform={`matrix(${view.scale} 0 0 ${view.scale} ${view.x} ${view.y})`}>
+          <PlanDrawing plan={plan} levelId={levelId} mode={mode} scale={view.scale} />
+        </g>
+      </svg>
+      <ModeToggle />
+      <ZoomControl />
+    </div>
+  );
+}

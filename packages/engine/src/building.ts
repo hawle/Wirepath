@@ -1,4 +1,5 @@
 import type { Ring } from "./geometry.ts";
+import { MAX_WALL_THICKNESS_MM } from "./pairing.ts";
 import type { Plan } from "./schema.ts";
 
 type Point = { x: number; y: number };
@@ -16,10 +17,19 @@ function wallBand(plan: Plan, wall: Plan["walls"][number]): Point[] | null {
       y: face.a.y + ((face.b.y - face.a.y) * mm) / length,
     };
   };
-  const p0 = along(first, span1.fromMm);
-  const p1 = along(first, span1.toMm);
-  const q0 = along(second, span2.fromMm);
-  const q1 = along(second, span2.toMm);
+  const lengthOf = (face: Plan["wallFaces"][number]) => Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y);
+  // A face of a corner runs on past the stretch paired with its partner, by the thickness of the
+  // Wall that meets it. Taking each span to the end of its face when that is no more than a Wall
+  // thickness away closes the corner squares, which the two bands would leave open.
+  const reach = (face: Plan["wallFaces"][number], span: { fromMm: number; toMm: number }) => ({
+    from: span.fromMm <= MAX_WALL_THICKNESS_MM ? 0 : span.fromMm,
+    to: lengthOf(face) - span.toMm <= MAX_WALL_THICKNESS_MM ? lengthOf(face) : span.toMm,
+  });
+  const [r1, r2] = [reach(first, span1), reach(second, span2)];
+  const p0 = along(first, r1.from);
+  const p1 = along(first, r1.to);
+  const q0 = along(second, r2.from);
+  const q1 = along(second, r2.to);
   const d = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
   // The second face may run the other way; join the nearer ends so the band is not twisted.
   const straight = d(p0, q0) + d(p1, q1) <= d(p0, q1) + d(p1, q0);
@@ -27,7 +37,8 @@ function wallBand(plan: Plan, wall: Plan["walls"][number]): Point[] | null {
 }
 
 /**
- * The building on a Level, as polygons: its rooms' outlines and the bands of its paired Walls.
+ * The building on a Level, as polygons: its rooms' outlines and the bands of its paired Walls
+ * (taken out to the end of their faces at the corners, so a traced house has no gaps).
  * This is what the roof covers, so the attic and its Headroom shading are measured against it;
  * when the building gets an outline of its own, this is where it comes from. Empty while the
  * Level has neither.

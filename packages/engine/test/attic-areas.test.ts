@@ -285,3 +285,40 @@ describe("Warning: attic area outside the building", () => {
     expect(outside(beyond)).toHaveLength(1);
   });
 });
+
+describe("the building of a traced room", () => {
+  /** Outer and inner faces 300 mm apart all round (10300 by 6300 outside), paired into four Walls, then a room traced inside. */
+  async function traced(): Promise<{ plan: Plan; levelId: string }> {
+    const { plan, levelId } = await bare();
+    const faces = [
+      [0, 0, 10300, 0],
+      [10300, 0, 10300, 6300],
+      [10300, 6300, 0, 6300],
+      [0, 6300, 0, 0],
+      [300, 300, 10000, 300],
+      [10000, 300, 10000, 6000],
+      [10000, 6000, 300, 6000],
+      [300, 6000, 300, 300],
+    ].map(([ax, ay, bx, by]) => ({ a: { x: ax!, y: ay! }, b: { x: bx!, y: by! } }));
+    const walled = applyEdit(plan, { type: "addWallFaces", levelId, faces });
+    const withRoom = applyEdit(walled, {
+      type: "addRoom",
+      levelId,
+      point: { x: 5000, y: 3000 },
+      name: "Hall",
+    });
+    return { plan: withRoom, levelId };
+  }
+
+  it("covers the walls and the room: an area to the outer faces is inside, one past them is outside", async () => {
+    const { plan, levelId } = await traced();
+    expect(plan.spaces.filter((s) => s.kind === "room")).toHaveLength(1);
+    expect(plan.walls.filter((w) => w.faceIds.length === 2)).toHaveLength(4);
+    const add = (kind: "trunk" | "keep-out", polygon: Pt[]) =>
+      applyEdit(plan, { type: "addAtticArea", levelId, kind, polygon });
+
+    expect(outside(add("trunk", rect(0, 0, 10300, 6300)))).toEqual([]);
+    expect(outside(add("keep-out", rect(0, 0, 1000, 1000)))).toEqual([]);
+    expect(outside(add("trunk", rect(9000, 5000, 1600, 1600)))).toHaveLength(1);
+  });
+});

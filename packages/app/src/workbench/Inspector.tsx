@@ -31,7 +31,6 @@ export function Inspector() {
         <RoomSection spaceId={selection[0]!.id} />
       ) : selection.length === 1 && selection[0]!.kind === "attic-area" ? (
         <AtticAreaSection areaId={selection[0]!.id} />
-
       ) : selection.length > 0 ? (
         <section className={styles.panel}>
           <ul className={styles.list}>

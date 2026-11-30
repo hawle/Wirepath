@@ -19,7 +19,15 @@ import {
   type Px,
   type WallChain,
 } from "./exampleHouse.ts";
-import { folderFile, installFolderStub, openStartScreen, openZip, pickFolder, statusBar } from "./helpers.ts";
+import {
+  acceptSplit,
+  folderFile,
+  installFolderStub,
+  openStartScreen,
+  openZip,
+  pickFolder,
+  statusBar,
+} from "./helpers.ts";
 
 /*
  * The Milestone 2 acceptance test (PRD #46): from an empty project, trace docs/example-floorplan.png
@@ -153,6 +161,7 @@ async function makeRooms(page: Page) {
   // The divider splits the open-plan Living room; the split-off part becomes the Kitchen.
   await tool(page, "Room divider");
   for (const at of KITCHEN_DIVIDER.polyline) await click(page, at);
+  await acceptSplit(page);
   await expect(roomType(page)).toBeFocused();
   await roomType(page).selectOption(KITCHEN_DIVIDER.room.roomType);
   await rename(page, KITCHEN_DIVIDER.room.name);

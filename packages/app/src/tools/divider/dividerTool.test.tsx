@@ -6,6 +6,7 @@ import { PlanCanvas } from "../../canvas/PlanCanvas.tsx";
 import { useGlobalKeys } from "../../keymap/useGlobalKeys.ts";
 import { sessionStore } from "../../session/store.ts";
 import { Inspector } from "../../workbench/Inspector.tsx";
+import { SplitRoomDialog } from "../../rooms/SplitRoomDialog.tsx";
 import { StatusBar } from "../../workbench/StatusBar.tsx";
 
 const p = (x: number, y: number) => ({ x, y });
@@ -49,6 +50,7 @@ function Editor() {
       <PlanCanvas />
       <Inspector />
       <StatusBar />
+      <SplitRoomDialog />
     </>
   );
 }
@@ -74,13 +76,16 @@ const click = (x: number, y: number) => {
   press(x, y);
   release(x, y);
 };
+/** Answer the split dialog with its preselected part. */
+const accept = () => fireEvent.click(screen.getByRole("button", { name: "Split" }));
 
 describe("Room divider tool", () => {
   it("runs face to face with corners, splits the room and selects the new part, as one undo step", () => {
     render(<Editor />);
     click(2500, 30); // snaps onto the top face
     click(2500, 2500);
-    click(6020, 2500); // onto the right face: finishes
+    click(6020, 2500); // onto the right face: finishes, then asks which part keeps the room
+    accept();
 
     expect(plan().roomDividers).toEqual([
       expect.objectContaining({ id: "room-divider-1", polyline: [p(2500, 0), p(2500, 2500), p(6000, 2500)] }),
@@ -125,6 +130,7 @@ describe("Room divider tool", () => {
     click(0, 2000);
     click(3000, 2000);
     click(3000, 4000);
+    accept();
     expect(plan().roomDividers).toEqual([
       expect.objectContaining({ polyline: [p(0, 2000), p(3000, 2000), p(3000, 4000)] }),
     ]);
@@ -156,6 +162,7 @@ describe("Room divider tool", () => {
     click(2500, 0);
     click(2500, 2500);
     click(6000, 2500);
+    accept();
     act(() => state().setTool("select"));
     click(2500, 1200);
     expect(container.querySelector(`[data-corner="2500,2500"]`)).not.toBeNull();
@@ -176,6 +183,7 @@ describe("Room divider tool", () => {
     render(<Editor />);
     click(3000, 0);
     click(3000, 4000);
+    accept();
     act(() => state().setTool("select"));
     click(3000, 2000);
     const before = plan();
@@ -191,12 +199,96 @@ describe("Room divider tool", () => {
     render(<Editor />);
     click(3000, 0);
     click(3000, 4000);
+    accept();
     click(0, 2000);
     click(3000, 2000);
+    accept();
     expect(plan().roomDividers.map((d) => d.polyline)).toEqual([
       [p(3000, 0), p(3000, 4000)],
       [p(0, 2000), p(3000, 2000)],
     ]);
     expect(rooms()).toHaveLength(3);
+  });
+});
+
+describe("choosing which part of a split room keeps its name and type", () => {
+  /** A divider across the kitchen: the smaller part is 3500 x 2500 at the top right. */
+  const drawDivider = () => {
+    click(2500, 30);
+    click(2500, 2500);
+    click(6020, 2500);
+  };
+  const parts = (container: HTMLElement) => ({
+    keep: container.querySelector('[data-split-part="keep"]'),
+    other: container.querySelector('[data-split-part="other"]'),
+  });
+  const outline = (id: string) => {
+    const room = plan().spaces.find((s) => s.id === id);
+    return room?.kind === "room" ? room.polygon.outline.map((q) => `${q.x},${q.y}`).sort() : [];
+  };
+  const smaller = ["2500,0", "6000,0", "6000,2500", "2500,2500"].sort();
+
+  it("asks before committing, with the larger part preselected and both parts highlighted", () => {
+    const { container } = render(<Editor />);
+    drawDivider();
+
+    expect(screen.getByRole("alertdialog", { name: "Which part is Kitchen?" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /^Larger part/ })).toBeChecked();
+    expect(screen.getByRole("radio", { name: /^Smaller part/ })).not.toBeChecked();
+    expect(parts(container).keep).not.toBeNull();
+    expect(parts(container).other).not.toBeNull();
+    expect(state().canUndo).toBe(false);
+    expect(screen.getByRole("button", { name: "Split" })).toHaveFocus();
+  });
+
+  it("keeps the larger part with Enter, and opens the Room type picker of the new room", async () => {
+    render(<Editor />);
+    drawDivider();
+    await userEvent.keyboard("{Enter}");
+
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(rooms().map((r) => [r.id, r.name])).toEqual([
+      ["space-2", "Kitchen"],
+      ["space-3", "Kitchen 2"],
+    ]);
+    expect(outline("space-3")).toEqual(smaller);
+    expect(state().selection).toEqual([{ kind: "space", id: "space-3" }]);
+    expect(screen.getByRole("combobox", { name: "Room type" })).toHaveFocus();
+  });
+
+  it("keeps the other part when it is chosen: it keeps the id and name, the larger part is the new room", async () => {
+    const { container } = render(<Editor />);
+    drawDivider();
+    const larger = parts(container).keep!.getAttribute("d");
+    await userEvent.click(screen.getByRole("radio", { name: /^Smaller part/ }));
+    expect(parts(container).keep!.getAttribute("d")).not.toBe(larger);
+
+    await userEvent.click(screen.getByRole("button", { name: "Split" }));
+
+    expect(rooms().map((r) => [r.id, r.name])).toEqual([
+      ["space-2", "Kitchen"],
+      ["space-3", "Kitchen 2"],
+    ]);
+    expect(outline("space-2")).toEqual(smaller);
+    expect(state().selection).toEqual([{ kind: "space", id: "space-3" }]);
+    expect(screen.getByRole("combobox", { name: "Room type" })).toHaveFocus();
+    act(() => state().undo());
+    expect(plan().roomDividers).toEqual([]);
+    expect(state().canUndo).toBe(false);
+  });
+
+  it("reverts the whole gesture on Cancel and on Esc", async () => {
+    render(<Editor />);
+    drawDivider();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(plan()).toBe(project.plan);
+    expect(state().canUndo).toBe(false);
+
+    drawDivider();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(plan()).toBe(project.plan);
+    expect(state().canUndo).toBe(false);
   });
 });

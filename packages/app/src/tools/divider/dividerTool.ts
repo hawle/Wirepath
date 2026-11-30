@@ -3,11 +3,11 @@ import { describeSnap } from "../../canvas/snapLabel.ts";
 import { snapPoint, type SnapResult } from "../../canvas/snapping.ts";
 import type { KeyEventLike } from "../../keymap/registry.ts";
 import { t } from "../../messages/t.ts";
-import { roomInspector } from "../../rooms/roomInspector.ts";
+import { roomSplitOf } from "../../session/roomSplit.ts";
 import { sessionStore } from "../../session/store.ts";
 import { parseLength } from "../../units/length.ts";
 import type { Point } from "../../view/matrix.ts";
-import { commitEdit } from "../gesture.ts";
+import { previewEdit } from "../gesture.ts";
 import { toolStatus } from "../status.ts";
 import type { CanvasTool, ToolPointer } from "../types.ts";
 import { typeKey } from "../typing.ts";
@@ -77,8 +77,9 @@ function reset() {
 }
 
 /**
- * Add the divider drawn so far: one undo step. When it splits a room, the part split off is
- * selected and its Room type picker takes the focus.
+ * Add the divider drawn so far: one undo step. When it splits a room, the gesture waits for the
+ * split dialog (which part keeps the room); the new room is then selected and its Room type
+ * picker takes the focus (SplitRoomDialog).
  */
 function finish() {
   const { corners } = draft();
@@ -89,25 +90,24 @@ function finish() {
     toolStatus.getState().setRefusal(t("status.dividerEnd"));
     return;
   }
-  const before = new Set(plan.spaces.map((s) => s.id));
-  const refusal = commitEdit(session(), { type: "addRoomDivider", levelId, polyline: [...corners] });
+  const edit = { levelId, polyline: [...corners] };
+  // Shown as a preview first: when it cuts a room the user is asked which part keeps the room.
+  const refusal = previewEdit(session(), { type: "addRoomDivider", ...edit });
   dividerDraft.setState({ corners: [] });
   toolStatus.getState().setTyped("");
   toolStatus.getState().setRefusal(refusal);
   refresh();
-  if (refusal !== null) return;
-  const made = session().plan?.spaces.find((s) => !before.has(s.id) && s.kind === "room");
-  if (made === undefined) return;
-  session().select([{ kind: "space", id: made.id }]);
-  // A press on the canvas moves the focus to the page after it; the picker takes it on release.
-  if (pressed) focusOnRelease = made.id;
-  else roomInspector.getState().focusTypeOf(made.id);
+  if (refusal !== null) {
+    session().cancelGesture();
+    return;
+  }
+  const split = roomSplitOf(plan, session().plan!, edit);
+  if (split !== null) {
+    session().holdSplit(split);
+    return;
+  }
+  session().endGesture();
 }
-
-/** The pointer is down on the canvas. */
-let pressed = false;
-/** The room whose Room type picker takes the focus when the pointer is released. */
-let focusOnRelease: string | null = null;
 
 function addCorner(point: Point) {
   const { corners } = draft();
@@ -176,18 +176,10 @@ export const dividerTool: CanvasTool = {
   pointerDown(pointer: ToolPointer) {
     Object.assign(last, { cursor: pointer.point, scale: pointer.scale, alt: pointer.alt });
     toolStatus.getState().setRefusal(null);
-    pressed = true;
     addCorner(nextFor(pointer.point).point);
-  },
-  pointerUp() {
-    pressed = false;
-    if (focusOnRelease !== null) roomInspector.getState().focusTypeOf(focusOnRelease);
-    focusOnRelease = null;
   },
   key,
   reset() {
-    pressed = false;
-    focusOnRelease = null;
     reset();
   },
   cursor: "crosshair",

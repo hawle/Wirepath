@@ -9,9 +9,8 @@ const roomNames = (page: Page) =>
       .map((s) => s.name),
   );
 
-test("Room divider: drawn across a room it splits it; deleting it asks before the rooms merge", async ({
-  page,
-}) => {
+/** A 6 x 4 m room on an empty plan; returns a click at plan mm from the room's top left corner. */
+async function drawRoom(page: Page) {
   await openStartScreen(page);
   await page.getByRole("button", { name: "Empty" }).click();
   const canvas = page.getByRole("img", { name: /floor plan/i });
@@ -49,13 +48,37 @@ test("Room divider: drawn across a room it splits it; deleting it asks before th
     await page.mouse.move(p.x, p.y);
     await page.mouse.click(p.x, p.y);
   };
+  return click;
+}
+
+test("Room divider: drawn across a room it splits it; deleting it asks before the rooms merge", async ({
+  page,
+}) => {
+  const click = await drawRoom(page);
 
   // D: from the top face down, a corner, then onto the right face.
   await page.getByRole("button", { name: "Room divider", exact: true }).click();
   await click(2500, 0);
   await click(2500, 2500);
   await click(6000, 2500);
-  await expect.poll(() => roomNames(page)).toEqual(["Other", "Other 2"]);
+
+  // The split dialog highlights both parts, with the larger preselected; Cancel reverts it all.
+  const split = page.getByRole("alertdialog", { name: "Which part is Other?" });
+  await expect(split).toBeVisible();
+  await expect(split.getByRole("radio", { name: /^Larger part/ })).toBeChecked();
+  await expect(page.locator('[data-split-part="keep"]')).toHaveCount(1);
+  await expect(page.locator('[data-split-part="other"]')).toHaveCount(1);
+  await page.screenshot({ path: test.info().outputPath("split-dialog.png") });
+  await page.keyboard.press("Escape");
+  await expect(split).toBeHidden();
+  expect(await roomNames(page)).toEqual(["Other"]);
+
+  // Draw it again; Enter keeps the larger part as the room.
+  await click(2500, 0);
+  await click(2500, 2500);
+  await click(6000, 2500);
+  await page.keyboard.press("Enter");
+  await expect(split).toBeHidden();
   await expect(page.getByRole("combobox", { name: "Room type" })).toBeFocused();
   await page.screenshot({ path: test.info().outputPath("split.png") });
 
@@ -76,4 +99,36 @@ test("Room divider: drawn across a room it splits it; deleting it asks before th
   await expect.poll(() => roomNames(page)).toEqual(["Other"]);
   await page.keyboard.press("ControlOrMeta+z");
   await expect.poll(() => roomNames(page)).toEqual(["Other", "Other 2"]);
+});
+
+test("Room divider: the user chooses which part keeps the room's name and type", async ({ page }) => {
+  const click = await drawRoom(page);
+  await page.getByRole("button", { name: "Room divider", exact: true }).click();
+  await click(2500, 0);
+  await click(2500, 2500);
+  await click(6000, 2500);
+
+  const split = page.getByRole("alertdialog", { name: "Which part is Other?" });
+  await expect(split.getByRole("radio", { name: /^Larger part/ })).toBeChecked();
+  // The smaller part keeps the room's id and name; the larger part becomes "Other 2".
+  await split.getByRole("radio", { name: /^Smaller part/ }).check();
+  await split.getByRole("button", { name: "Split" }).click();
+  await expect.poll(() => roomNames(page)).toEqual(["Other", "Other 2"]);
+  const areas = await page.evaluate(() => {
+    const area = (id: string) => {
+      const room = window.__wirepath!.plan()!.spaces.find((s) => s.id === id);
+      if (room === undefined || room.kind !== "room") return 0;
+      const ring = room.polygon.outline;
+      return (
+        Math.abs(
+          ring.reduce(
+            (sum, p, i) => sum + p.x * ring[(i + 1) % ring.length]!.y - ring[(i + 1) % ring.length]!.x * p.y,
+            0,
+          ),
+        ) / 2
+      );
+    };
+    return { original: area("space-2"), added: area("space-3") };
+  });
+  expect(areas.original).toBeLessThan(areas.added);
 });

@@ -30,6 +30,7 @@ export { Conductor, Joint, Warning, RouteSummary, Bom, type Derived } from "./de
 export { derive } from "./derive.ts";
 export {
   outerWallFaceIds,
+  pointInside,
   roomAt,
   roomLoopAt,
   roomMerges,

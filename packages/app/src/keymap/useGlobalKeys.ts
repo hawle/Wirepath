@@ -60,6 +60,14 @@ export function useGlobalKeys() {
         }
         return;
       }
+      // The split dialog is open: Esc cancels the divider; every other key stays with the dialog.
+      if (session.pendingSplit !== null) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          session.cancelSplit();
+        }
+        return;
+      }
       if (session.shortcutsOpen) {
         if (e.key === "Escape" || e.key === "?") {
           e.preventDefault();

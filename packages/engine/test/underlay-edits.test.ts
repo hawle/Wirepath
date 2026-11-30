@@ -5,6 +5,7 @@ import {
   createProject,
   createProjectFromSample,
   EditError,
+  mmPerPixel,
 } from "../src/index.ts";
 import { deepFreeze } from "./helpers.ts";
 
@@ -83,6 +84,81 @@ describe("Underlay edits", () => {
         measurement: { pointA: spot, pointB: spot, realLengthMm: 1000 },
       }),
     ).toThrow(new EditError("check measurement points A and B are at the same spot"));
+  });
+});
+
+describe("Alignment point", () => {
+  const cal = { pointA: { x: 0, y: 0 }, pointB: { x: 100, y: 0 }, realLengthMm: 1000 }; // 10 mm per pixel
+  const withUpper = async () => {
+    const base = await sample();
+    const upper = applyEdit(base, {
+      type: "addLevel",
+      level: { name: "Upper", elevationMm: 3000, ceilingHeightMm: 2500 },
+    });
+    const id = upper.levels.find((l) => l.name === "Upper")!.id;
+    const plan = applyEdit(upper, {
+      type: "setUnderlay",
+      underlay: { levelId: id, file: "upper.png", calibration: cal, offset: { x: 0, y: 0 }, opacity: 1 },
+    });
+    return { plan: deepFreeze(plan), upperId: id };
+  };
+  const point = (plan: any, levelId: string, px: { x: number; y: number }) => {
+    const u = plan.underlays.find((x: any) => x.levelId === levelId);
+    const s = mmPerPixel(u.calibration);
+    return { x: u.offset.x + px.x * s, y: u.offset.y + px.y * s };
+  };
+
+  it("sets and clears a Level's Alignment point", async () => {
+    const plan = await sample();
+    const set = applyEdit(plan, { type: "setAlignmentPoint", levelId: "level-1", point: { x: 40, y: 50 } });
+    expect(set.underlays[0]!.alignmentPoint).toEqual({ x: 40, y: 50 });
+    const cleared = applyEdit(set, { type: "setAlignmentPoint", levelId: "level-1", point: null });
+    expect(cleared.underlays[0]).toEqual(plan.underlays[0]);
+    expect("alignmentPoint" in cleared.underlays[0]!).toBe(false);
+    expect(() =>
+      applyEdit(plan, { type: "setAlignmentPoint", levelId: "level-7", point: { x: 1, y: 1 } }),
+    ).toThrow(EditError);
+  });
+
+  it("aligns by moving only the offset, so both points land on the same plan point", async () => {
+    const { plan, upperId } = await withUpper();
+    const g = applyEdit(plan, { type: "setAlignmentPoint", levelId: "level-1", point: { x: 300, y: 200 } });
+    const both = applyEdit(g, { type: "setAlignmentPoint", levelId: upperId, point: { x: 10, y: 20 } });
+    const aligned = applyEdit(both, { type: "alignUnderlay", levelId: upperId });
+    const a = point(aligned, "level-1", { x: 300, y: 200 });
+    const b = point(aligned, upperId, { x: 10, y: 20 });
+    expect(Math.abs(a.x - b.x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(1);
+    const { underlays: _u1, ...restBefore } = both;
+    const { underlays: _u2, ...restAfter } = aligned;
+    expect(restAfter).toEqual(restBefore);
+    expect(aligned.underlays.find((u) => u.levelId === "level-1")).toEqual(
+      both.underlays.find((u) => u.levelId === "level-1"),
+    );
+    const upper = aligned.underlays.find((u) => u.levelId === upperId)!;
+    expect({ ...upper, offset: 0 }).toEqual({
+      ...both.underlays.find((u) => u.levelId === upperId)!,
+      offset: 0,
+    });
+  });
+
+  it("refuses to align without a point on either Underlay, and the ground Level's own", async () => {
+    const { plan, upperId } = await withUpper();
+    const align = (p: typeof plan, levelId: string) => () => applyEdit(p, { type: "alignUnderlay", levelId });
+    expect(align(plan, upperId)).toThrow(/no Alignment point/);
+    const withUpperPoint = applyEdit(plan, {
+      type: "setAlignmentPoint",
+      levelId: upperId,
+      point: { x: 1, y: 1 },
+    });
+    expect(align(withUpperPoint, upperId)).toThrow(/ground Level.*no Alignment point/);
+    const g = applyEdit(withUpperPoint, {
+      type: "setAlignmentPoint",
+      levelId: "level-1",
+      point: { x: 1, y: 1 },
+    });
+    expect(align(g, "level-1")).toThrow(/ground Level/);
+    expect(align(applyEdit(g, { type: "removeUnderlay", levelId: upperId }), upperId)).toThrow(/no Underlay/);
   });
 });
 

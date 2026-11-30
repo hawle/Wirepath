@@ -352,6 +352,7 @@ test.describe("fp-01: trace a 40' x 30' imperial floor plan from an empty projec
 
     await buildHouse(page, testInfo);
     const built = await planOf(page);
+    if (process.env.PLAN_OUT) (await import("node:fs")).writeFileSync(process.env.PLAN_OUT, JSON.stringify(built));
     await page.screenshot({ path: testInfo.outputPath("fp01.png") });
     const check = built.underlays[0]!.checkMeasurement!;
     const checkPx = Math.hypot(check.pointB.x - check.pointA.x, check.pointB.y - check.pointA.y);

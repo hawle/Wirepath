@@ -353,6 +353,7 @@ test.describe.serial("fp-02: trace a second floor plan from an empty project", (
     await attic(page);
 
     const built = await planOf(page);
+    if (process.env.PLAN_OUT) (await import("node:fs")).writeFileSync(process.env.PLAN_OUT, JSON.stringify(built));
     await page.screenshot({ path: testInfo.outputPath("fp02.png") });
     testInfo.annotations.push({ type: "counts", description: JSON.stringify(summary(built)) });
     expectHouse(built);

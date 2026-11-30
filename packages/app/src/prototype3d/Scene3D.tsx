@@ -1,12 +1,13 @@
 // PROTOTYPE (throwaway): the 3D view of the Plan on screen. View only; selection is shared with 2D.
 import { CameraControls } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
+import { applyEdit } from "@wirepath/engine";
 import { useSession, sessionStore } from "../session/store.ts";
 import type { SelectionItem } from "../session/selection.ts";
 import { useWarningEntries } from "../warnings/useWarnings.ts";
-import { buildScene, M, type Built, type Palette, type Pick } from "./buildScene.ts";
+import { buildScene, lastBuild, M, type Built, type Palette, type Pick, type SceneCache } from "./buildScene.ts";
 import { cameraMemory, useView3d, view3dStore, type Preset } from "./view3dStore.ts";
 import styles from "./Scene3D.module.css";
 
@@ -97,6 +98,16 @@ function Contents({
   const frameRequest = useView3d((s) => s.frameRequest);
   const entries = useWarningEntries();
   const pal = useMemo(readPalette, []);
+
+  // PROTOTYPE (perf ticket): the perf run drives the camera and reads draw calls from here.
+  useEffect(() => {
+    perfHook.controls = controls.current;
+  });
+  useFrame(() => {
+    perfHook.calls = gl.info.render.calls;
+    perfHook.triangles = gl.info.render.triangles;
+    perfHook.geometries = gl.info.memory.geometries;
+  });
 
   // Levels up to the chosen one; the roof only with the top Level and the switch on.
   const sortedLevels = useMemo(() => [...plan.levels].sort((a, b) => a.elevationMm - b.elevationMm), [plan]);
@@ -311,19 +322,71 @@ function Contents({
   );
 }
 
-export function Scene3D({ children, compact = false }: { children?: ReactNode; compact?: boolean }) {
+/** PROTOTYPE (perf ticket): ?rebuild=full|parts and ?gesture=live|throttle pick the strategy. */
+const params = new URLSearchParams(location.search);
+export const strategy = {
+  rebuild: params.get("rebuild") === "parts" ? "parts" : "full",
+  gesture: (["throttle", "roof"] as const).find((g) => g === params.get("gesture")) ?? "live",
+} as const;
+const THROTTLE_MS = 150;
+export const perfHook: {
+  controls: CameraControls | null;
+  calls: number;
+  triangles: number;
+  geometries: number;
+  builds: { total: number; built: number; reused: number; phases: Record<string, number> }[];
+} = { controls: null, calls: 0, triangles: 0, geometries: 0, builds: [] };
+(window as unknown as { __proto3d: unknown }).__proto3d = { hook: perfHook, strategy, lastBuild, sessionStore, applyEdit };
+
+/** The Plan 3D draws: the Plan on screen, or during a gesture (throttle) at most one new one per THROTTLE_MS. */
+function useShownPlan() {
   const plan = useSession((s) => s.plan)!;
+  const gestureOpen = useSession((s) => s.history?.gestureBase != null);
+  const [shown, setShown] = useState(plan);
+  const last = useRef(0);
+  useEffect(() => {
+    if (strategy.gesture !== "throttle" || !gestureOpen) {
+      last.current = performance.now();
+      setShown(plan);
+      return;
+    }
+    const wait = THROTTLE_MS - (performance.now() - last.current);
+    const t = setTimeout(() => {
+      last.current = performance.now();
+      setShown(plan);
+    }, Math.max(0, wait));
+    return () => clearTimeout(t);
+  }, [plan, gestureOpen]);
+  return strategy.gesture !== "throttle" ? plan : shown;
+}
+
+export function Scene3D({ children, compact = false }: { children?: ReactNode; compact?: boolean }) {
+  const plan = useShownPlan();
   const pal = useMemo(readPalette, []);
-  const built = useMemo(() => buildScene(plan, pal), [plan, pal]);
+  const cache = useMemo<SceneCache | undefined>(() => (strategy.rebuild === "parts" ? new Map() : undefined), []);
+  const prevRoot = useRef<THREE.Group | null>(null);
+  // gesture=roof: during a drag everything stays live except the roof, at most one per THROTTLE_MS.
+  const gestureOpen = useSession((s) => s.history?.gestureBase != null);
+  const lastRoof = useRef(0);
+  const [roofTick, setRoofTick] = useState(0);
+  useEffect(() => {
+    if (strategy.gesture !== "roof" || !gestureOpen) return;
+    const t = setInterval(() => setRoofTick((n) => n + 1), THROTTLE_MS);
+    return () => clearInterval(t);
+  }, [gestureOpen]);
+  const built = useMemo(() => {
+    const now = performance.now();
+    const hold = strategy.gesture === "roof" && gestureOpen && now - lastRoof.current < THROTTLE_MS;
+    if (!hold) lastRoof.current = now;
+    const b = buildScene(plan, pal, cache, hold);
+    // full: the old scene's geometry is dropped (the prototype leaked it before this ticket).
+    if (!cache && prevRoot.current) prevRoot.current.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+    prevRoot.current = b.root;
+    perfHook.builds.push({ total: lastBuild.total, built: lastBuild.built, reused: lastBuild.reused, phases: { ...lastBuild.phases } });
+    return b;
+  }, [plan, pal, cache, gestureOpen, roofTick]); // eslint-disable-line react-hooks/exhaustive-deps
   const [menu, setMenu] = useState<{ x: number; y: number; hits: Hit[] } | null>(null);
   const [hover, setHover] = useState<string | null>(null);
-  const [rebuildMs, setRebuildMs] = useState(0);
-
-  useEffect(() => {
-    const t0 = performance.now();
-    buildScene(plan, pal); // measured separately for the status readout (prototype only)
-    setRebuildMs(Math.round(performance.now() - t0));
-  }, [plan, pal]);
 
   const onHits = (hits: Hit[], at: { x: number; y: number }, button: number) => {
     if (button === 2) {
@@ -374,7 +437,14 @@ export function Scene3D({ children, compact = false }: { children?: ReactNode; c
           ))}
         </div>
       )}
-      <span className={styles.perf}>rebuild {rebuildMs} ms</span>
+      <span className={styles.perf}>
+        {strategy.rebuild}/{strategy.gesture} · rebuild {lastBuild.total.toFixed(1)} ms ({lastBuild.built} built,{" "}
+        {lastBuild.reused} reused) ·{" "}
+        {Object.entries(lastBuild.phases)
+          .filter(([, v]) => v >= 0.5)
+          .map(([k, v]) => `${k} ${v.toFixed(1)}`)
+          .join(" · ")}
+      </span>
     </div>
   );
 }

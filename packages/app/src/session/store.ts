@@ -1,0 +1,222 @@
+import type { Plan, Project } from "@wirepath/engine";
+import { createStore, useStore } from "zustand";
+import { railGroups, type Mode, type ToolId } from "../keymap/registry.ts";
+import { levelBounds } from "../canvas/geometry.ts";
+import { INITIAL_VIEW, fitView, panBy, zoomAt, type Point, type Size, type View } from "../view/matrix.ts";
+import {
+  beginGesture,
+  cancelGesture,
+  canRedo,
+  canUndo,
+  commit,
+  createHistory,
+  endGesture,
+  previewGesture,
+  redo,
+  undo,
+  type History,
+} from "./history.ts";
+import { isTopLevel, sortedLevels, stepLevel } from "./levels.ts";
+import { prune, type SelectionItem } from "./selection.ts";
+
+/** Pixels kept free around the plan when it is fitted to the canvas. */
+const FIT_PADDING = 48;
+
+/**
+ * The session: the open project and its Plan stack, the selection, the active tool and the view.
+ * The view matrix is its own slice and is never part of the undo history.
+ */
+export interface Session {
+  // Project and Plan stack
+  /** The engine's Project, for saving and Snapshots; null on the start screen. */
+  readonly project: Project | null;
+  readonly history: History | null;
+  /** The Plan on screen: the top of the undo stack. */
+  readonly plan: Plan | null;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  openProject(project: Project): void;
+  closeProject(): void;
+  /** One undo step for a whole edit. */
+  commitPlan(plan: Plan): void;
+  /** A gesture (a drag, a drawn shape) is one undo step: begin, preview as often as needed, end. */
+  beginGesture(): void;
+  previewPlan(plan: Plan): void;
+  endGesture(): void;
+  cancelGesture(): void;
+  undo(): void;
+  redo(): void;
+
+  // Selection
+  readonly selection: readonly SelectionItem[];
+  select(items: readonly SelectionItem[]): void;
+  clearSelection(): void;
+
+  // Active Level, mode and tool
+  readonly activeLevelId: string | null;
+  readonly mode: Mode;
+  readonly tool: ToolId;
+  /** Space is held: the canvas pans like the Pan tool. */
+  readonly spaceHeld: boolean;
+  setActiveLevel(id: string): void;
+  setMode(mode: Mode): void;
+  stepLevel(direction: 1 | -1): void;
+  setTool(tool: ToolId): void;
+  setSpaceHeld(held: boolean): void;
+  /** Esc: disarm the tool, then clear the selection. */
+  cancel(): void;
+
+  // Shortcut sheet
+  readonly shortcutsOpen: boolean;
+  setShortcutsOpen(open: boolean): void;
+
+  // View
+  readonly view: View;
+  /** The canvas size in pixels, once it has one. */
+  readonly viewport: Size | null;
+  /** The view still has to be fitted to the Level, which waits for the canvas size. */
+  readonly needsFit: boolean;
+  setViewport(size: Size): void;
+  panBy(dx: number, dy: number): void;
+  zoomAt(anchor: Point, factor: number): void;
+  /** Zoom about the middle of the canvas. */
+  zoomBy(factor: number): void;
+  fit(): void;
+}
+
+const emptySession = {
+  project: null,
+  history: null,
+  plan: null,
+  canUndo: false,
+  canRedo: false,
+  selection: [] as readonly SelectionItem[],
+  activeLevelId: null,
+  mode: "floor" as Mode,
+  tool: "select" as ToolId,
+  spaceHeld: false,
+  shortcutsOpen: false,
+  view: INITIAL_VIEW,
+  viewport: null,
+  needsFit: false,
+};
+
+const fromHistory = (history: History) => ({
+  history,
+  plan: history.present,
+  canUndo: canUndo(history),
+  canRedo: canRedo(history),
+});
+
+const toolsOf = (mode: Mode): ToolId[] =>
+  railGroups(mode).flatMap((group) => group.flatMap((b) => (b.tool === undefined ? [] : [b.tool])));
+
+const fittedTo = (plan: Plan | null, levelId: string | null, viewport: Size): View =>
+  fitView(plan === null || levelId === null ? null : levelBounds(plan, levelId), viewport, FIT_PADDING);
+
+export function createSessionStore() {
+  return createStore<Session>()((set, get) => {
+    /** After the Plan changes: keep the selection and the position valid in the new Plan. */
+    const settle = (history: History): Partial<Session> => {
+      const plan = history.present;
+      const state = get();
+      const levelExists = plan.levels.some((l) => l.id === state.activeLevelId);
+      const activeLevelId = levelExists ? state.activeLevelId : (sortedLevels(plan)[0]?.id ?? null);
+      const mode = state.mode === "attic" && isTopLevel(plan, activeLevelId) ? "attic" : "floor";
+      return {
+        ...fromHistory(history),
+        selection: prune(plan, state.selection),
+        activeLevelId,
+        mode,
+        tool: mode === state.mode ? state.tool : "select",
+      };
+    };
+    const withHistory = (change: (h: History) => History) => () => {
+      const history = get().history;
+      if (history !== null) set(settle(change(history)));
+    };
+
+    return {
+      ...emptySession,
+
+      openProject(project) {
+        set({
+          ...emptySession,
+          project,
+          ...fromHistory(createHistory(project.plan)),
+          activeLevelId: sortedLevels(project.plan)[0]?.id ?? null,
+          needsFit: true,
+        });
+      },
+      closeProject() {
+        set(emptySession);
+      },
+      commitPlan: (plan) => withHistory((h) => commit(h, plan))(),
+      beginGesture: withHistory(beginGesture),
+      previewPlan: (plan) => withHistory((h) => previewGesture(h, plan))(),
+      endGesture: withHistory(endGesture),
+      cancelGesture: withHistory(cancelGesture),
+      undo: withHistory(undo),
+      redo: withHistory(redo),
+
+      select: (selection) => set({ selection }),
+      clearSelection: () => set({ selection: [] }),
+
+      setActiveLevel(id) {
+        const { plan } = get();
+        if (plan === null || !plan.levels.some((l) => l.id === id)) return;
+        set({ activeLevelId: id, mode: "floor", tool: "select", selection: [] });
+      },
+      setMode(mode) {
+        const { plan, activeLevelId } = get();
+        if (plan === null || mode === get().mode) return;
+        if (mode === "attic" && !isTopLevel(plan, activeLevelId)) return;
+        set({ mode, tool: "select", selection: [] });
+      },
+      stepLevel(direction) {
+        const { plan, activeLevelId, mode } = get();
+        if (plan === null) return;
+        const next = stepLevel(plan, { levelId: activeLevelId, mode }, direction);
+        if (next.levelId === activeLevelId && next.mode === mode) return;
+        set({ activeLevelId: next.levelId, mode: next.mode, tool: "select", selection: [] });
+      },
+      setTool(tool) {
+        if (!toolsOf(get().mode).includes(tool)) return;
+        set({ tool, selection: tool === get().tool ? get().selection : [] });
+      },
+      setSpaceHeld: (spaceHeld) => set({ spaceHeld }),
+      cancel() {
+        if (get().tool !== "select") set({ tool: "select" });
+        else set({ selection: [] });
+      },
+
+      setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
+
+      setViewport(viewport) {
+        const { needsFit, plan, activeLevelId } = get();
+        set(
+          needsFit
+            ? { viewport, needsFit: false, view: fittedTo(plan, activeLevelId, viewport) }
+            : { viewport },
+        );
+      },
+      panBy: (dx, dy) => set({ view: panBy(get().view, dx, dy) }),
+      zoomAt: (anchor, factor) => set({ view: zoomAt(get().view, anchor, factor) }),
+      zoomBy(factor) {
+        const { viewport, view } = get();
+        const centre = viewport === null ? { x: 0, y: 0 } : { x: viewport.width / 2, y: viewport.height / 2 };
+        set({ view: zoomAt(view, centre, factor) });
+      },
+      fit() {
+        const { viewport, plan, activeLevelId } = get();
+        if (viewport === null) set({ needsFit: true });
+        else set({ view: fittedTo(plan, activeLevelId, viewport) });
+      },
+    };
+  });
+}
+
+/** The session of the running app. */
+export const sessionStore = createSessionStore();
+
+export const useSession = <T>(selector: (state: Session) => T): T => useStore(sessionStore, selector);

@@ -1,0 +1,49 @@
+.start {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: var(--space-xl) var(--space-md);
+  overflow-y: auto;
+}
+
+.inner {
+  width: min(720px, 100%);
+  display: grid;
+  gap: var(--space-xl);
+}
+
+.head {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.wordmark {
+  font-variation-settings: "SHRP" 100;
+  font-weight: 400;
+  font-size: var(--text-2xl);
+  letter-spacing: -0.02em;
+}
+
+.tagline,
+.hint {
+  color: var(--color-muted);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-sm);
+  align-content: start;
+  padding: var(--space-lg);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs);
+}
+
+.error {
+  color: var(--color-error);
+}

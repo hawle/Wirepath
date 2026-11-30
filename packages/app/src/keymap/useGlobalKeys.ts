@@ -1,0 +1,68 @@
+import { useEffect } from "react";
+import { sessionStore, type Session } from "../session/store.ts";
+import { ZOOM_STEP } from "../view/matrix.ts";
+import { matchBinding, type Binding } from "./registry.ts";
+
+/**
+ * What each key action does. A binding in the registry without an entry here does nothing yet;
+ * the ticket that builds the behaviour adds the handler.
+ */
+const HANDLERS: Record<string, (s: Session) => void> = {
+  "history.undo": (s) => s.undo(),
+  "history.redo": (s) => s.redo(),
+  "level.up": (s) => s.stepLevel(1),
+  "level.down": (s) => s.stepLevel(-1),
+  "view.fit": (s) => s.fit(),
+  "view.zoomIn": (s) => s.zoomBy(ZOOM_STEP),
+  "view.zoomOut": (s) => s.zoomBy(1 / ZOOM_STEP),
+  "help.shortcuts": (s) => s.setShortcutsOpen(!s.shortcutsOpen),
+  "drawing.cancel": (s) => s.cancel(),
+};
+
+function run(binding: Binding, session: Session): boolean {
+  if (binding.tool !== undefined) {
+    session.setTool(binding.tool);
+    return true;
+  }
+  const handler = HANDLERS[binding.id];
+  if (handler === undefined) return false;
+  handler(session);
+  return true;
+}
+
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable]") !== null;
+
+/** Key presses on the document, through the keymap registry. */
+export function useGlobalKeys() {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isTyping(e.target)) return;
+      const session = sessionStore.getState();
+      if (session.plan === null) return;
+      if (session.shortcutsOpen) {
+        if (e.key === "Escape" || e.key === "?") {
+          e.preventDefault();
+          session.setShortcutsOpen(false);
+        }
+        return;
+      }
+      if (e.key === " ") {
+        e.preventDefault();
+        session.setSpaceHeld(true);
+        return;
+      }
+      const binding = matchBinding(e, session.mode);
+      if (binding !== undefined && run(binding, session)) e.preventDefault();
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === " ") sessionStore.getState().setSpaceHeld(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keyup", onKeyUp);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("keyup", onKeyUp);
+    };
+  }, []);
+}

@@ -1,0 +1,29 @@
+.bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  padding-inline: var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  min-width: 0;
+  position: relative;
+}
+
+.wordmark {
+  font-variation-settings: "SHRP" 100;
+  font-weight: 400;
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+
+.muted {
+  color: var(--color-muted);
+  font-size: 0.85em;
+}
+
+.end {
+  margin-left: auto;
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+}

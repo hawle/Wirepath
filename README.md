@@ -2,12 +2,13 @@
 
 A browser-based home electrical planner. It turns a floorplan and a device layout into a conductor-level wiring plan with real 3D cable routes through walls, ceilings and the attic, a suggested attic trunk layout, and an exact bill of materials.
 
-Status: milestone 1 (engine core) is done: the data model, the project folder with `plan.json` and Snapshots, schema migrations, validation, and a sample project. There is no UI yet; the 2D editor is milestone 2.
+Status: milestone 1 (engine core) is done: the data model, the project folder with `plan.json` and Snapshots, schema migrations, validation, and a sample project. Milestone 2 (the 2D editor) is under way: the app shell with a read-only canvas exists; the drawing tools come next.
 
 ## Repository
 
 - `packages/engine`: pure TypeScript engine (no DOM). Its schema, in zod, is the single source for the types, load-time validation and the generated JSON Schema in `packages/engine/schema/`.
-- `prototypes/`: throwaway milestone 0 prototype (3D route view). To view it, run `python3 -m http.server` in that folder.
+- `packages/app`: the browser app (Vite, React, Zustand, plain SVG). Run it with `pnpm dev`.
+- `prototypes/`: throwaway milestone 0 prototype (3D route view). To view it, run `python3 -m http.server` in the repo root and open `/prototypes/route-view.html`.
 
 ## Development
 
@@ -15,6 +16,7 @@ Requires Node 24+ and pnpm 10. If pnpm isn't installed, prefix the commands with
 
 ```sh
 pnpm install
+pnpm dev               # the app, on http://localhost:5173
 pnpm test              # unit tests (vitest)
 pnpm typecheck
 pnpm format            # prettier

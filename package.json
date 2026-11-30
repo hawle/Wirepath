@@ -5,6 +5,7 @@
   "scripts": {
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
+    "dev": "pnpm --filter @wirepath/app dev",
     "build": "pnpm -r build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

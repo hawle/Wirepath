@@ -272,6 +272,14 @@ export const en = {
   "selection.faces": "Faces",
   "selection.wallOf": "{thickness} thick",
   "selection.unpaired": "{length} unpaired",
+  "selection.direction": "Direction",
+  "selection.wallWith": "Wall with {face}",
+  "selection.keepFace": "Stays in place",
+  "selection.outer": "{face} (outer)",
+  "selection.sizesNote":
+    "Type 600, 60cm or 0.6m. Length and direction move the face's end b, and joined faces follow. A thickness puts the partner face parallel to this one at that distance.",
+  "selection.notADirection": "{value} is not a direction in degrees",
+  "status.clampedOnFace": "Openings or devices past the end of a shortened face moved back onto it.",
 
   // Warnings: the status-bar count, the list, and the text of each rule (`warning.<ruleId>`)
   "warnings.none": "No warnings",

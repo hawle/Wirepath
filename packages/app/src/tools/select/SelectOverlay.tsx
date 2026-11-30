@@ -3,6 +3,7 @@ import { SnapGuides } from "../../canvas/SnapGuides.tsx";
 import { useSession } from "../../session/store.ts";
 import { DragSnapOverlay } from "../opening/DragSnapOverlay.tsx";
 import { useCornerDrag } from "./cornerDrag.ts";
+import { FaceHandle } from "./FaceHandle.tsx";
 import styles from "./SelectOverlay.module.css";
 
 /** Size of a corner square, in pixels. */
@@ -13,7 +14,8 @@ const LINE_REACH_PX = 60;
 /**
  * Select's overlay in Floor mode: a small square on every corner (face end, Room divider corner)
  * of the Level, which a drag moves; while a corner is dragged, the face line it is stuck to and
- * its snap guides; and the jamb snap of an Opening being dragged (DragSnapOverlay).
+ * its snap guides; the selected face's midpoint handle (FaceHandle); and the jamb snap of an
+ * Opening being dragged (DragSnapOverlay).
  */
 export function SelectOverlay({ scale }: { scale: number }) {
   const plan = useSession((s) => s.plan);
@@ -62,6 +64,7 @@ export function SelectOverlay({ scale }: { scale: number }) {
         />
       )}
       {drag?.at != null && <SnapGuides snap={drag.at.snap} scale={scale} />}
+      <FaceHandle scale={scale} />
       <DragSnapOverlay scale={scale} />
     </g>
   );

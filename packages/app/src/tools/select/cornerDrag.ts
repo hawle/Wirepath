@@ -8,6 +8,7 @@ import type { Point } from "../../view/matrix.ts";
 import { cancelEdit, commitEdit, previewEdit } from "../gesture.ts";
 import { toolStatus } from "../status.ts";
 import type { ToolPointer } from "../types.ts";
+import { reportClamps } from "./clampHint.ts";
 
 /** A press on a corner moves it only after the pointer has gone this far, in pixels. */
 const DRAG_PX = 3;
@@ -88,7 +89,11 @@ export function endCornerDrag(): "click" | "done" | null {
   if (!drag.moved) return "click";
   const edit = editOf(drag);
   if (edit === null) cancelEdit(session());
-  else toolStatus.getState().setRefusal(commitEdit(session(), edit));
+  else {
+    const refusal = commitEdit(session(), edit);
+    toolStatus.getState().setRefusal(refusal);
+    if (refusal === null) reportClamps(drag.base, session().plan);
+  }
   return "done";
 }
 

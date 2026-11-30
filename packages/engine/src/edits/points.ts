@@ -1,4 +1,4 @@
-import { assignDeviceSpaces } from "../devices.ts";
+import { assignDeviceSpaces, clampDevices } from "../devices.ts";
 import { clampOpenings } from "../openings.ts";
 import { pairWalls } from "../pairing.ts";
 import { retraceRooms } from "../rooms.ts";
@@ -7,8 +7,9 @@ import { EditError, requireLevel, type EditHandlers } from "./common.ts";
 import { isDividerEnd } from "./room-dividers.ts";
 
 type Pt = { x: number; y: number };
+type WallFace = Plan["wallFaces"][number];
 
-const same = (p: Pt, q: Pt) => p.x === q.x && p.y === q.y;
+export const same = (p: Pt, q: Pt) => p.x === q.x && p.y === q.y;
 
 /** `next` when any item changed, else `old` itself, so unchanged collections stay shared. */
 const keep = <T>(next: T[], old: T[]): T[] => (next.every((x, i) => x === old[i]) ? old : next);
@@ -44,8 +45,8 @@ export function moveLevelPoints(
   };
 
   const changed: string[] = [];
-  /** The changed faces: how far what is on them moves along (from `a`) and their new length. */
-  const along = new Map<string, { shift: number; length: number }>();
+  /** The changed faces, as they were. */
+  const was = new Map<string, WallFace>();
   const wallFaces = keep(
     plan.wallFaces.map((f) => {
       if (f.levelId !== levelId) return f;
@@ -54,14 +55,12 @@ export function moveLevelPoints(
       if (a === f.a && b === f.b) return f;
       if (same(a, b)) throw new EditError(`Wall face ${f.id} needs two different ends`);
       changed.push(f.id);
-      const length = Math.hypot(b.x - a.x, b.y - a.y);
-      // Only `a` moved: what is on the face keeps its distance from `b`.
-      const shift = a !== f.a && b === f.b ? length - Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y) : 0;
-      along.set(f.id, { shift, length });
+      was.set(f.id, f);
       return { ...f, a, b };
     }),
     plan.wallFaces,
   );
+  const now = new Map(wallFaces.filter((f) => was.has(f.id)).map((f) => [f.id, f]));
   const roomDividers = keep(
     plan.roomDividers.map((d) => {
       if (d.levelId !== levelId) return d;
@@ -85,8 +84,8 @@ export function moveLevelPoints(
     return plan;
   /** Where something at `offsetMm` on a changed face goes: the same place, not before `a`. */
   const offset = (faceId: string, offsetMm: number): number => {
-    const face = along.get(faceId);
-    return face === undefined ? offsetMm : Math.max(0, Math.round(offsetMm + face.shift));
+    const before = was.get(faceId);
+    return before === undefined ? offsetMm : Math.max(0, heldOffset(before, now.get(faceId)!, offsetMm));
   };
   const openings = keep(
     plan.openings.map((o) => {
@@ -98,25 +97,68 @@ export function moveLevelPoints(
   const devices = keep(
     plan.devices.map((d) => {
       if (d.mount === "ceiling") return d;
-      const length = along.get(d.wallFaceId)?.length;
-      const offsetMm = Math.min(
-        offset(d.wallFaceId, d.offsetMm),
-        length === undefined ? Infinity : Math.floor(length),
-      );
+      const offsetMm = offset(d.wallFaceId, d.offsetMm);
       return offsetMm === d.offsetMm ? d : { ...d, offsetMm };
     }),
     plan.devices,
   );
-  // A shortened face pulls its Openings back onto it.
-  const next = clampOpenings({ ...plan, wallFaces, roomDividers, spaces, openings, devices }, changed);
+  // A shortened face pulls its Openings and wall devices back onto it.
+  const held = { ...plan, wallFaces, roomDividers, spaces, openings, devices };
+  const next = clampDevices(clampOpenings(held, changed), changed);
   const paired = pairWalls(plan, next, changed);
   return retrace ? assignDeviceSpaces(retraceRooms(paired, [levelId])) : paired;
 }
 
-const key = (p: Pt) => `${p.x},${p.y}`;
+const faceLength = (f: WallFace) => Math.hypot(f.b.x - f.a.x, f.b.y - f.a.y);
+
+/**
+ * Where something `offsetMm` along a face (from its `a`) is held when the face changes from `was`
+ * to `now`: at the same distance from `b` when only `a` moved, else from `a`. Whole mm; may fall
+ * off the face (below 0 or past its end), which the clamps then fix.
+ */
+function heldOffset(was: WallFace, now: WallFace, offsetMm: number): number {
+  if (same(was.a, now.a) || !same(was.b, now.b)) return offsetMm;
+  return Math.round(offsetMm + faceLength(now) - faceLength(was));
+}
+
+/**
+ * The Openings and wall devices a geometry edit (move point, move face, set length, direction or
+ * thickness) pulled back onto a Wall face that got too short for them, by ID: Openings first, in
+ * Plan order, then devices. The app tells the user once in the status bar (it is not a Warning).
+ * `before` is the Plan the edit started from, `after` its result.
+ */
+export function clampedOnFaces(before: Plan, after: Plan): string[] {
+  if (before.wallFaces === after.wallFaces) return [];
+  const was = new Map(before.wallFaces.map((f) => [f.id, f]));
+  const changed = new Map<string, WallFace>();
+  for (const f of after.wallFaces) {
+    const old = was.get(f.id);
+    if (old !== undefined && old !== f && (!same(old.a, f.a) || !same(old.b, f.b))) changed.set(f.id, f);
+  }
+  const held = (faceId: string, offsetMm: number) =>
+    heldOffset(was.get(faceId)!, changed.get(faceId)!, offsetMm);
+  const openings = new Map(before.openings.map((o) => [o.id, o]));
+  const devices = new Map(before.devices.map((d) => [d.id, d]));
+  return [
+    ...after.openings.flatMap((o) => {
+      const old = openings.get(o.id);
+      if (old === undefined || old.wallFaceId !== o.wallFaceId || !changed.has(o.wallFaceId)) return [];
+      const pulled = o.widthMm !== old.widthMm || o.offsetMm !== held(o.wallFaceId, old.offsetMm);
+      return pulled ? [o.id] : [];
+    }),
+    ...after.devices.flatMap((d) => {
+      const old = devices.get(d.id);
+      if (d.mount === "ceiling" || old === undefined || old.mount === "ceiling") return [];
+      if (old.wallFaceId !== d.wallFaceId || !changed.has(d.wallFaceId)) return [];
+      return d.offsetMm !== held(d.wallFaceId, old.offsetMm) ? [d.id] : [];
+    }),
+  ];
+}
+
+export const key = (p: Pt) => `${p.x},${p.y}`;
 
 /** Every stored point of a Level: Wall face ends, Room divider corners, room corners. */
-function levelPoints(plan: Plan, levelId: string): Pt[] {
+export function levelPoints(plan: Plan, levelId: string): Pt[] {
   return [
     ...plan.wallFaces.filter((f) => f.levelId === levelId).flatMap((f) => [f.a, f.b]),
     ...plan.roomDividers.filter((d) => d.levelId === levelId).flatMap((d) => d.polyline),
@@ -127,23 +169,25 @@ function levelPoints(plan: Plan, levelId: string): Pt[] {
 }
 
 /** How near, in mm, a point must be to a face to sit on it (a T-junction). */
-const ON_FACE_MM = 0.5;
+export const ON_FACE_MM = 0.5;
 
 /**
  * Where the T-junction ends on the faces turning about `from` go when it moves to `to`: each point
  * sitting on such a face between its ends keeps its distance from the face's end that stays (up to
- * the face's new length), so it stays on the face. By point, as `x,y`.
+ * the face's new length), so it stays on the face. `skipFaceId`: a face whose points the caller
+ * moves itself. By point, as `x,y`.
  */
-function tJunctionMoves(
+export function tJunctionMoves(
   plan: Plan,
   levelId: string,
   points: readonly Pt[],
   from: Pt,
   to: Pt,
+  skipFaceId?: string,
 ): Map<string, Pt> {
   const moves = new Map<string, Pt>();
   for (const f of plan.wallFaces) {
-    if (f.levelId !== levelId || same(f.a, f.b)) continue;
+    if (f.levelId !== levelId || same(f.a, f.b) || f.id === skipFaceId) continue;
     const fixed = same(f.a, from) ? f.b : same(f.b, from) ? f.a : null;
     if (fixed === null || same(fixed, from)) continue;
     const length = Math.hypot(from.x - fixed.x, from.y - fixed.y);

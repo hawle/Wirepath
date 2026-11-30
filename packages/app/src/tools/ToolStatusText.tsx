@@ -4,14 +4,20 @@ import styles from "./ToolStatusText.module.css";
 
 /**
  * In the status bar: the snap the cursor is on, the value typed while drawing, and why the last
- * action was refused.
+ * action was refused, or a one-time notice about it.
  */
 export function ToolStatusText() {
   const typed = useToolStatus((s) => s.typed);
   const refusal = useToolStatus((s) => s.refusal);
   const snap = useToolStatus((s) => s.snap);
+  const notice = useToolStatus((s) => s.notice);
   return (
     <>
+      {notice !== null && (
+        <span className={styles.notice} role="status">
+          {notice}
+        </span>
+      )}
       {refusal !== null && (
         <span className={styles.refusal} role="status">
           {refusal}

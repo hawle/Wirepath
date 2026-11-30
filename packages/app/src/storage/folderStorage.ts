@@ -7,6 +7,7 @@ import {
   type FsDirectoryHandle,
 } from "./directoryFolder.ts";
 import { zipFileName, type FolderStorage } from "./mode.ts";
+import { indexedDbRecent, type RecentStore } from "./recentProject.ts";
 import { zipFiles } from "./zipFolder.ts";
 
 const PLAN_PATH = "plan.json";
@@ -27,18 +28,27 @@ export async function folderStorage(
   handle: FsDirectoryHandle,
   folder: DirectoryFolder = createDirectoryFolder(handle),
   download: (bytes: Uint8Array, fileName: string) => void = downloadFile,
+  recent: RecentStore = indexedDbRecent,
 ): Promise<FolderStorage> {
   /** plan.json's last-modified time when the app last wrote or read it. */
   let known = await folder.lastModified(PLAN_PATH);
   const remember = async () => {
     known = await folder.lastModified(PLAN_PATH);
   };
+  /** The name last handed to the recent project, so that the start screen shows a rename. */
+  let recentName: string | undefined;
+  const saved = async (project: Project) => {
+    await remember();
+    if (project.plan.name === recentName) return;
+    recentName = project.plan.name;
+    void recent.save({ handle, projectName: recentName });
+  };
 
   return {
     kind: "folder",
     name: handle.name,
-    flush: remember,
-    afterSnapshotWrite: remember,
+    flush: saved,
+    afterSnapshotWrite: saved,
     keepMine: remember,
     async beforeSave() {
       if ((await folder.lastModified(PLAN_PATH)) !== known) throw new DiskChangedError();

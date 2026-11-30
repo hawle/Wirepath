@@ -7,6 +7,8 @@ import {
 } from "@wirepath/engine";
 import { t } from "../messages/t.ts";
 import { createStore, useStore } from "zustand";
+import type { MessageKey } from "../messages/t.ts";
+import type { StorageMode } from "../storage/mode.ts";
 import { railGroups, type Mode, type ToolId } from "../keymap/registry.ts";
 import { levelBounds } from "../canvas/geometry.ts";
 import {
@@ -41,6 +43,12 @@ const FIT_PADDING = 48;
 /** A point nearer than this many pixels to the canvas edge counts as off screen when revealing it. */
 const REVEAL_MARGIN = 48;
 
+export interface OpenOptions {
+  readonly storage?: StorageMode;
+  readonly notice?: MessageKey;
+  readonly unsaved?: boolean;
+}
+
 /**
  * The session: the open project and its Plan stack, the selection, the active tool and the view.
  * The view matrix is its own slice and is never part of the undo history.
@@ -54,7 +62,8 @@ export interface Session {
   readonly plan: Plan | null;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
-  openProject(project: Project): void;
+  /** `storage` says where the project is kept; `unsaved` opens it with work not yet saved (an upgraded plan). */
+  openProject(project: Project, options?: OpenOptions): void;
   closeProject(): void;
   /** One undo step for a whole edit. */
   commitPlan(plan: Plan): void;
@@ -72,6 +81,18 @@ export interface Session {
   cancelGesture(): void;
   undo(): void;
   redo(): void;
+
+  // Saving: where the project is kept, and whether the Plan on screen has been saved
+  readonly storage: StorageMode | null;
+  /** The Plan as last saved; null when the project was opened with unsaved work. */
+  readonly savedPlan: Plan | null;
+  /** Why the last save failed, shown as "Not saved: <reason>"; null when it worked. */
+  readonly saveError: string | null;
+  /** A one-off message above the canvas (e.g. "Upgraded..."), until it is dismissed. */
+  readonly notice: MessageKey | null;
+  /** Save the top of the undo stack through the storage mode: zip mode downloads the .zip. */
+  saveProject(): Promise<void>;
+  dismissNotice(): void;
 
   // Selection
   readonly selection: readonly SelectionItem[];
@@ -118,6 +139,10 @@ const emptySession = {
   plan: null,
   canUndo: false,
   canRedo: false,
+  storage: null,
+  savedPlan: null,
+  saveError: null,
+  notice: null,
   selection: [] as readonly SelectionItem[],
   activeLevelId: null,
   mode: "floor" as Mode,
@@ -167,10 +192,13 @@ export function createSessionStore() {
     return {
       ...emptySession,
 
-      openProject(project) {
+      openProject(project, options = {}) {
         set({
           ...emptySession,
           project,
+          storage: options.storage ?? null,
+          savedPlan: options.unsaved === true ? null : project.plan,
+          notice: options.notice ?? null,
           ...fromHistory(createHistory(project.plan)),
           activeLevelId: sortedLevels(project.plan)[0]?.id ?? null,
           needsFit: true,
@@ -179,6 +207,22 @@ export function createSessionStore() {
       closeProject() {
         set(emptySession);
       },
+      async saveProject() {
+        const { project, history, storage } = get();
+        if (project === null || history === null) return;
+        // The top of the undo stack; an open gesture counts as not yet done.
+        const plan = history.gestureBase ?? history.present;
+        try {
+          project.setPlan(plan);
+          await project.save();
+          await storage?.flush(project);
+          // Only if this project is still the open one: it may have been closed during the save.
+          if (get().project === project) set({ savedPlan: plan, saveError: null });
+        } catch (e) {
+          if (get().project === project) set({ saveError: e instanceof Error ? e.message : String(e) });
+        }
+      },
+      dismissNotice: () => set({ notice: null }),
       commitPlan: (plan) => withHistory((h) => commit(h, plan))(),
       applyEdit(edit) {
         const { plan } = get();
@@ -267,6 +311,10 @@ export function createSessionStore() {
     };
   });
 }
+
+/** The Plan on screen differs from the one last saved. */
+export const isDirty = (s: Pick<Session, "plan" | "savedPlan">): boolean =>
+  s.plan !== null && s.plan !== s.savedPlan;
 
 /** The session of the running app. */
 export const sessionStore = createSessionStore();

@@ -21,3 +21,7 @@ coverage/
 # Tool state
 .hallmark/
 .claude/worktrees/
+
+# Playwright
+test-results/
+playwright-report/

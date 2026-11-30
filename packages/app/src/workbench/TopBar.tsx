@@ -1,11 +1,14 @@
 import { Fragment } from "react";
+import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
 import { sortedLevels, isTopLevel } from "../session/levels.ts";
-import { useSession } from "../session/store.ts";
+import { isDirty, useSession } from "../session/store.ts";
 import { formatLength, LENGTH_UNITS } from "../units/length.ts";
 import { Button } from "../ui/Button.tsx";
 import { Menu } from "../ui/Menu.tsx";
 import styles from "./TopBar.module.css";
+
+const DOWNLOAD_BINDING = BINDINGS.find((b) => b.id === "project.download")!;
 
 /** Wordmark, project menu (with Units), Level switcher, Undo / Redo and the shortcut sheet. */
 export function TopBar() {
@@ -19,6 +22,9 @@ export function TopBar() {
   const closeProject = useSession((s) => s.closeProject);
   const applyEdit = useSession((s) => s.applyEdit);
   const addLevelAbove = useSession((s) => s.addLevelAbove);
+  const saveProject = useSession((s) => s.saveProject);
+  const storageKind = useSession((s) => s.storage?.kind);
+  const unsaved = useSession(isDirty);
   const setActiveLevel = useSession((s) => s.setActiveLevel);
   const setMode = useSession((s) => s.setMode);
   const setShortcutsOpen = useSession((s) => s.setShortcutsOpen);
@@ -27,19 +33,44 @@ export function TopBar() {
   const levels = sortedLevels(plan);
   const active = levels.find((l) => l.id === activeLevelId);
   const levelName = (name: string) => t("bar.levelAttic", { level: name });
+  /** A zip project lives in the tab: closing it with changes not downloaded asks first. */
+  const close = () => {
+    if (unsaved && storageKind === "zip" && !window.confirm(t("bar.closeUnsaved"))) return;
+    closeProject();
+  };
 
   return (
     <header className={styles.bar}>
       <span className={styles.wordmark}>{t("app.name")}</span>
-      <Menu label={t("bar.projectMenu")} trigger={plan.name}>
-        {(close) => (
+      <Menu
+        label={t("bar.projectMenu")}
+        trigger={
           <>
+            {plan.name}
+            {unsaved && <span role="img" aria-label={t("bar.unsaved")} className={styles.dot} />}
+          </>
+        }
+      >
+        {(closeMenu) => (
+          <>
+            {storageKind === "zip" && <span className={styles.menuNote}>{t("bar.zipMode")}</span>}
             <button
               type="button"
               role="menuitem"
               onClick={() => {
+                closeMenu();
+                void saveProject();
+              }}
+            >
+              {t("bar.downloadZip")}
+              <kbd>{displayKeys(DOWNLOAD_BINDING, currentPlatform())}</kbd>
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                closeMenu();
                 close();
-                closeProject();
               }}
             >
               {t("bar.closeProject")}
@@ -54,7 +85,7 @@ export function TopBar() {
                 role="menuitemradio"
                 aria-checked={unit === plan.preferences.lengthUnit}
                 onClick={() => {
-                  close();
+                  closeMenu();
                   applyEdit({ type: "setPreferences", preferences: { lengthUnit: unit } });
                 }}
               >

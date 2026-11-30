@@ -23,3 +23,7 @@
   font-variant-numeric: tabular-nums;
   font-weight: 400;
 }
+
+.error {
+  color: var(--color-error);
+}

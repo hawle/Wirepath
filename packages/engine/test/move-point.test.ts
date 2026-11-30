@@ -265,4 +265,42 @@ describe("moving a point with rooms", () => {
     // Neither loop closes on its own any more: no re-traced outline, only the moved corner.
     expect(outline(next, "space-2")).toEqual(["0,0", "0,3000", "2000,0", "2000,2500"]);
   });
+
+  it("leaves a T-junction end past a shortened face's new end where it is, so its room is not enclosed", () => {
+    // West is closed by the top face, the left face, a bottom face and wall-face-4, which ends on the
+    // top face at x = 3000; shortening the top face to 2000 leaves that end past its new end.
+    const traced = add(
+      base,
+      [p(0, 0), p(4000, 0)],
+      [p(0, 0), p(0, 3000)],
+      [p(0, 3000), p(3000, 3000)],
+      [p(3000, 0), p(3000, 3000)],
+    );
+    const plan = addRoom(traced, p(1000, 1000), "West");
+    expect(notEnclosed(plan)).toEqual([]);
+
+    const next = move(plan, p(4000, 0), p(2000, 0));
+
+    expect(face(next, "wall-face-4").a).toEqual(p(3000, 0));
+    expect(notEnclosed(next)).toEqual(["space-2"]);
+  });
+
+  it("never puts two T-junction ends past the new end on one point", () => {
+    const plan = add(base, [p(0, 0), p(4000, 0)], [p(1000, 0), p(1000, 3000)], [p(3000, 0), p(3000, 3000)]);
+
+    const next = move(plan, p(4000, 0), p(500, 0));
+
+    expect(face(next, "wall-face-2").a).toEqual(p(1000, 0));
+    expect(face(next, "wall-face-3").a).toEqual(p(3000, 0));
+  });
+
+  it("still carries the T-junction ends within the new length, also when the face turns", () => {
+    const plan = add(base, [p(0, 0), p(4000, 0)], [p(1000, 0), p(1000, 3000)], [p(3000, 0), p(3000, 3000)]);
+
+    const next = move(plan, p(4000, 0), p(2000, 1000));
+
+    // 1000 mm from the fixed end along (2000, 1000) / 2236.07; the end at 3000 mm is past the new end.
+    expect(face(next, "wall-face-2").a).toEqual(p(894, 447));
+    expect(face(next, "wall-face-3").a).toEqual(p(3000, 0));
+  });
 });

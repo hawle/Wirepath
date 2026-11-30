@@ -6,6 +6,7 @@ import {
   createProject,
   EditError,
   type Edit,
+  derive,
   type Plan,
 } from "../src/index.ts";
 import { deepFreeze } from "./helpers.ts";
@@ -49,6 +50,12 @@ const outline = (plan: Plan): string[] => {
   const room = plan.spaces.find((s) => s.kind === "room");
   return room?.kind === "room" ? room.polygon.outline.map((q) => `${q.x},${q.y}`).sort() : [];
 };
+
+const notEnclosed = (plan: Plan) =>
+  derive(plan)
+    .warnings.filter((w) => w.ruleId === "room-not-enclosed")
+    .flatMap((w) => w.objectIds)
+    .sort();
 
 const door = (id: string, wallFaceId: string, offsetMm: number, widthMm = 900) => ({
   id,
@@ -113,6 +120,33 @@ describe("moving a face across its normal", () => {
     expect(ends(next, "wall-face-2")).toEqual([p(4000, 1000), p(6000, 3000)]);
     // Still 1803 mm from the end that stayed, now on the turned face.
     expect(ends(next, "wall-face-3")).toEqual([p(4725, 1725), p(7000, 1500)]);
+  });
+
+  it("leaves the T-junction ends past a shortened joined face's new end where they are, never on one point", () => {
+    // wall-face-4 (left side) and the partitions wall-face-5 / -6 end on it at y = 3000 and 2000;
+    // moving the top face down to y = 3500 shortens it to 500 mm.
+    const plan = add(
+      base,
+      ...rect(0, 0, 4000, 4000),
+      [p(0, 3000), p(4000, 3000)],
+      [p(0, 2000), p(4000, 2000)],
+    );
+
+    const next = apply(plan, { type: "moveFace", faceId: "wall-face-1", distanceMm: 3500 });
+
+    expect(ends(next, "wall-face-4")).toEqual([p(0, 4000), p(0, 3500)]);
+    expect(ends(next, "wall-face-5")[0]).toEqual(p(0, 3000));
+    expect(ends(next, "wall-face-6")[0]).toEqual(p(0, 2000));
+  });
+
+  it("raises Room not enclosed for the room whose wall end was left behind by a move", () => {
+    const traced = add(base, ...rect(0, 0, 4000, 4000), [p(0, 3000), p(4000, 3000)]);
+    const plan = apply(traced, { type: "addRoom", levelId: "level-1", point: p(2000, 3500), name: "Store" });
+    expect(notEnclosed(plan)).toEqual([]);
+
+    const next = apply(plan, { type: "moveFace", faceId: "wall-face-1", distanceMm: 3500 });
+
+    expect(notEnclosed(next)).toEqual(["space-2"]);
   });
 
   it("keeps the Openings on the moved face, and pulls back one on a joined face the move shortens", () => {
@@ -217,6 +251,28 @@ describe("setting a face's length and direction", () => {
     expect(ends(next, "wall-face-2")).toEqual([p(2000, 0), p(4000, 4000)]);
     // Still 2000 mm from wall-face-2's end that stayed, now on the turned face.
     expect(ends(next, "wall-face-5")).toEqual([p(3106, 2211), p(6000, 2000)]);
+  });
+
+  it("raises Room not enclosed for the room whose wall end is past the new end, and keeps two ends apart", () => {
+    const traced = add(
+      base,
+      [p(0, 0), p(4000, 0)],
+      [p(0, 0), p(0, 3000)],
+      [p(0, 3000), p(3000, 3000)],
+      [p(3000, 0), p(3000, 3000)],
+    );
+    const plan = apply(traced, { type: "addRoom", levelId: "level-1", point: p(1000, 1000), name: "West" });
+    expect(notEnclosed(plan)).toEqual([]);
+
+    const next = apply(plan, { type: "setFaceLength", faceId: "wall-face-1", lengthMm: 2000 });
+
+    expect(ends(next, "wall-face-4")[0]).toEqual(p(3000, 0));
+    expect(notEnclosed(next)).toEqual(["space-2"]);
+
+    const two = add(base, [p(0, 0), p(4000, 0)], [p(1000, 0), p(1000, 3000)], [p(3000, 0), p(3000, 3000)]);
+    const short = apply(two, { type: "setFaceLength", faceId: "wall-face-1", lengthMm: 500 });
+    expect(ends(short, "wall-face-2")[0]).toEqual(p(1000, 0));
+    expect(ends(short, "wall-face-3")[0]).toEqual(p(3000, 0));
   });
 
   it("pulls back an Opening and names it when the face gets too short for it", () => {

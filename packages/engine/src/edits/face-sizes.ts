@@ -162,28 +162,15 @@ export const faceSizeEdits = {
 
 /**
  * Move the face's end `b` to `to` (whole mm), `a` staying. Everything at `b` goes with it, and the
- * T-junction ends on the faces joined at `b` stay on them, as with a corner drag. The T-junction
- * ends on the face itself keep their distance from `a` as it turns; when it gets shorter, those past
- * its new end stay where they are (pulling them onto the new end would fold the walls meeting it
- * onto one point).
+ * T-junction ends on the face and on the faces joined at `b` follow as with a corner drag (the one
+ * rule in tJunctionMoves: those past a shorter face's new end stay where they are).
  */
 function moveEnd(plan: Plan, face: WallFace, to: Pt): Plan {
   const target = round(to);
   if (same(target, face.b)) return plan;
   if (same(target, face.a)) throw new EditError("a Wall face's length must be above zero");
   const points = levelPoints(plan, face.levelId);
-  const moves = new Map<string, Pt>([[key(face.b), target]]);
-  const { u } = frameOf(face);
-  const newLength = Math.hypot(target.x - face.a.x, target.y - face.a.y);
-  const v = { x: (target.x - face.a.x) / newLength, y: (target.y - face.a.y) / newLength };
-  for (const q of pointsOnFace(points, face)) {
-    if (same(q, face.a) || same(q, face.b)) continue;
-    const t = (q.x - face.a.x) * u.x + (q.y - face.a.y) * u.y;
-    if (t >= newLength) continue;
-    moves.set(key(q), round({ x: face.a.x + v.x * t, y: face.a.y + v.y * t }));
-  }
-  for (const [k, q] of tJunctionMoves(plan, face.levelId, points, face.b, target, face.id)) {
-    if (!moves.has(k)) moves.set(k, q);
-  }
+  const moves = tJunctionMoves(plan, face.levelId, points, face.b, target);
+  moves.set(key(face.b), target);
   return moveLevelPoints(plan, face.levelId, (p) => moves.get(key(p)) ?? null);
 }

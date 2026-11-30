@@ -3,6 +3,7 @@ import { PlanCanvas } from "../canvas/PlanCanvas.tsx";
 import { t } from "../messages/t.ts";
 import { sessionStore } from "../session/store.ts";
 import { Panel3D } from "../view3d/Panel3D.tsx";
+import { useWidenOnSelect } from "../view3d/reveal.ts";
 import { SPLIT_MAX, SPLIT_MIN, useView3d, view3dStore } from "../view3d/view3dStore.ts";
 import { Notice } from "./Notice.tsx";
 import styles from "./Workbench.module.css";
@@ -29,6 +30,7 @@ export function Stage() {
   const split = useView3d((s) => s.split);
   const stage = useRef<HTMLElement>(null);
   useToolShows2d();
+  useWidenOnSelect();
   const both = show2d && show3d;
 
   const drag = (e: PointerEvent) => {

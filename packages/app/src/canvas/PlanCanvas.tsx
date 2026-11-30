@@ -6,6 +6,7 @@ import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { CalibrateCard } from "../underlay/CalibrateCard.tsx";
 import { CalibrateLayer } from "../underlay/CalibrateLayer.tsx";
+import { AlignmentLayer } from "../underlay/AlignmentLayer.tsx";
 import { UnderlayLayer } from "../underlay/UnderlayLayer.tsx";
 import { WarningMarkers } from "../warnings/WarningMarkers.tsx";
 import { committedPlan, useWarningEntries } from "../warnings/useWarnings.ts";
@@ -156,6 +157,7 @@ export function PlanCanvas() {
             />
           )}
           {calibrating && <CalibrateLayer plan={plan} levelId={levelId} />}
+          {mode === "floor" && !calibrating && <AlignmentLayer plan={plan} levelId={levelId} />}
           <SelectionLayer levelId={levelId} />
           <ToolOverlay scale={view.scale} />
         </g>

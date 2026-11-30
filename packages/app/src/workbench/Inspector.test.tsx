@@ -73,6 +73,47 @@ describe("inspector with nothing selected", () => {
     expect(field("Elevation")).toHaveValue("2700 mm");
   });
 
+  describe("Floor thickness", () => {
+    const thick = () => {
+      const p = twoLevels();
+      p.plan.levels[1]!.elevationMm = 3000; // 300 mm above the ground Level's ceiling
+      return p;
+    };
+
+    it("is not shown for the ground Level", () => {
+      state().openProject(thick());
+      render(<Inspector />);
+      expect(within(levelPanel()).queryByRole("textbox", { name: "Floor thickness" })).toBeNull();
+    });
+
+    it("shows the derived value and sets it by typing, moving the Levels above, undone in one step", async () => {
+      state().openProject(thick());
+      render(<Inspector />);
+      act(() => state().setActiveLevel("level-2"));
+      expect(field("Floor thickness")).toHaveValue("300 mm");
+      await userEvent.clear(field("Floor thickness"));
+      await userEvent.type(field("Floor thickness"), "50cm{Enter}");
+      expect(plan().levels[1]!.elevationMm).toBe(3200);
+      expect(field("Floor thickness")).toHaveValue("500 mm");
+      act(() => state().undo());
+      expect(plan().levels[1]!.elevationMm).toBe(3000);
+    });
+
+    it("shows the Attic floor thickness on the top Level and sets it", async () => {
+      state().openProject(thick());
+      render(<Inspector />);
+      act(() => state().setActiveLevel("level-2"));
+      const roof = screen.getByLabelText("Roof and attic");
+      const attic = within(roof).getByRole("textbox", { name: "Attic floor thickness" });
+      expect(attic).toHaveValue("250 mm");
+      await userEvent.clear(attic);
+      await userEvent.type(attic, "30cm{Enter}");
+      expect(plan().levels[1]!.atticCablePlaneMm).toBe(2800);
+      act(() => state().undo());
+      expect(plan().levels[1]!.atticCablePlaneMm).toBe(2750);
+    });
+  });
+
   it("renames the Level", async () => {
     render(<Inspector />);
     await userEvent.clear(field("Name"));

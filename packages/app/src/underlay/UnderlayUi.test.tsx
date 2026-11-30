@@ -341,3 +341,91 @@ describe("check measurement Warning in the UI", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("Alignment point", () => {
+  /** The sample plus an upper Level with a copy of the ground Level's image; the upper Level is active. */
+  function withUpperLevel() {
+    act(() => state().addLevelAbove());
+    const upper = state().activeLevelId!;
+    act(() => {
+      state().applyEdit({
+        type: "setUnderlay",
+        underlay: { ...underlay(), levelId: upper, offset: { x: 500, y: 0 } },
+      });
+    });
+    return upper;
+  }
+  const align = () => screen.queryByRole("button", { name: "Align to ground Level" });
+
+  it("has no Align button on the ground Level", () => {
+    render(<UnderlaySection />);
+    expect(align()).toBeNull();
+    expect(screen.getByRole("button", { name: "Set alignment point" })).toBeInTheDocument();
+  });
+
+  it("disables Align with the reason while either image has no point", () => {
+    withUpperLevel();
+    render(<UnderlaySection />);
+    expect(align()).toBeDisabled();
+    expect(screen.getByText("Set an Alignment point on this Level's image first.")).toBeInTheDocument();
+
+    act(() => {
+      state().applyEdit({
+        type: "setAlignmentPoint",
+        levelId: state().activeLevelId!,
+        point: { x: 10, y: 10 },
+      });
+    });
+    expect(align()).toBeDisabled();
+    expect(screen.getByText("Set an Alignment point on the ground Level's image first.")).toBeInTheDocument();
+  });
+
+  it("sets, clears and aligns, each undoable, and the faces stay put", async () => {
+    const upper = withUpperLevel();
+    act(() => {
+      state().applyEdit({ type: "setAlignmentPoint", levelId: "level-1", point: { x: 100, y: 100 } });
+    });
+    const { container } = render(
+      <>
+        <UnderlaySection />
+        <PlanCanvas />
+      </>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Set alignment point" }));
+    expect(underlayStore.getState().aligning).toBe(true);
+    const surface = await waitFor(() => {
+      const el = container.querySelector("[data-alignment-surface]");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    fireEvent.pointerMove(surface, { pointerId: 1, clientX: 300, clientY: 400 });
+    expect(container.querySelector("[data-loupe]")).not.toBeNull();
+    fireEvent.pointerDown(surface, { button: 0, pointerId: 1, clientX: 300, clientY: 400 });
+
+    const upperUnderlay = () => plan().underlays.find((u) => u.levelId === upper)!;
+    expect(upperUnderlay().alignmentPoint).toBeDefined();
+    expect(underlayStore.getState().aligning).toBe(false);
+    expect(container.querySelector("[data-alignment-marker]")).not.toBeNull();
+    expect(align()).toBeEnabled();
+
+    const facesBefore = plan().wallFaces;
+    const offsetBefore = upperUnderlay().offset;
+    await userEvent.click(align()!);
+    expect(upperUnderlay().offset).not.toEqual(offsetBefore);
+    expect(plan().wallFaces).toBe(facesBefore);
+    act(() => state().undo());
+    expect(upperUnderlay().offset).toEqual(offsetBefore);
+
+    await userEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(upperUnderlay().alignmentPoint).toBeUndefined();
+    act(() => state().undo());
+    expect(upperUnderlay().alignmentPoint).toBeDefined();
+  });
+
+  it("cancels the pick with Escape", async () => {
+    render(<PlanCanvas />);
+    act(() => underlayStore.getState().setAligning(true));
+    await userEvent.keyboard("{Escape}");
+    expect(underlayStore.getState().aligning).toBe(false);
+  });
+});

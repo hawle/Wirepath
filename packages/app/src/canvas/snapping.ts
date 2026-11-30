@@ -37,7 +37,10 @@ export type SnapKind =
   | "areaCorner"
   | "areaEdge"
   | "band"
-  | "grid";
+  | "grid"
+  // A ceiling device (`snapCeiling`): the middle of its room, or level with another device.
+  | "centre"
+  | "lineup";
 
 /** A line drawn to show why a point snapped: an extension, an alignment, an angle. */
 export interface SnapGuide {
@@ -240,6 +243,9 @@ const RANK: Record<SnapKind, number> = {
   areaEdge: 2,
   band: 2,
   grid: 9,
+  // Not used by `snapPoint`; `snapCeiling` picks its own.
+  centre: 1,
+  lineup: 2,
 };
 const PAIR_RANK = 1;
 

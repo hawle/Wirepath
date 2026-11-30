@@ -7,11 +7,14 @@ import { committedPlan } from "./useWarnings.ts";
 import { WarningsStatus } from "./WarningsStatus.tsx";
 
 let sample: Project;
-/** The sample without its Walls: a Plan that breaks no rule (the sample's faces are mostly unpaired). */
+/**
+ * The sample without its Walls and Openings: a Plan that breaks no rule (the sample's faces are
+ * mostly unpaired, and four of its devices stand where its doors and windows are).
+ */
 let clean: Plan;
 beforeAll(async () => {
   sample = await createProjectFromSample(createMemoryFolder());
-  clean = { ...sample.plan, walls: [] };
+  clean = { ...sample.plan, walls: [], openings: [] };
 });
 
 const state = () => sessionStore.getState();
@@ -34,10 +37,11 @@ describe("warnings count in the status bar", () => {
     expect(screen.getByRole("button", { name: "No warnings" })).toBeInTheDocument();
   });
 
-  it("counts the sample's unpaired Wall face stretches", () => {
+  it("counts the sample's unpaired Wall face stretches and devices inside Openings", () => {
     act(() => state().commitPlan(sample.plan));
     render(<WarningsStatus />);
-    expect(screen.getByRole("button", { name: "12 warnings" })).toBeInTheDocument();
+    // 12 unpaired stretches and 4 devices that stand in an Opening (#79 redraws the sample).
+    expect(screen.getByRole("button", { name: "16 warnings" })).toBeInTheDocument();
   });
 
   it("counts a missing main board as a note", () => {

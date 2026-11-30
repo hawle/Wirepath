@@ -1,6 +1,7 @@
 import type { ToolId } from "../keymap/registry.ts";
 import { sessionStore } from "../session/store.ts";
 import { areaTool } from "./atticAreas/areaTool.ts";
+import { deviceTool } from "./device/deviceTool.ts";
 import { eaveTool } from "./eave/eaveTool.ts";
 import { openingTool } from "./opening/openingTool.ts";
 import { rectangleTool } from "./rectangle/rectangleTool.ts";
@@ -23,6 +24,7 @@ export const CANVAS_TOOLS: Partial<Record<ToolId, CanvasTool>> = {
   avoid: areaTool("avoid"),
   keepOut: areaTool("keep-out"),
   rectangle: rectangleTool,
+  device: deviceTool,
 };
 
 /**

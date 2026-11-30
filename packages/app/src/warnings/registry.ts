@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { areaOutsideMarker } from "../attic/areaOutsideMarker.tsx";
 import { underlayStore } from "../underlay/underlayStore.ts";
 import { CheckMeasurementMarker } from "./CheckMeasurementMarker.tsx";
+import { deviceMarker } from "./deviceMarker.tsx";
 import { openingMarker } from "./openingMarker.tsx";
 import type { WarningUiRegistry } from "./types.ts";
 import { roomNotEnclosedMarker } from "./roomNotEnclosedMarker.tsx";
@@ -42,4 +43,7 @@ export const WARNING_UI: WarningUiRegistry = {
   "room-not-enclosed": { marker: roomNotEnclosedMarker },
   // The row selects the area (it is an Attic area, so it shows in Attic mode) and the area is outlined.
   "attic-area-outside-building": { mode: "attic", marker: areaOutsideMarker },
+  // A ring round the device; the row selects the device (and pans to it).
+  "device-outside-room": { marker: deviceMarker },
+  "device-in-opening": { marker: deviceMarker },
 };

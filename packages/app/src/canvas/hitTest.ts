@@ -1,4 +1,5 @@
 import { roomAt, type Plan } from "@wirepath/engine";
+import { devicePose, devicesOnLevel } from "../devices/geometry.ts";
 import type { SelectionItem } from "../session/selection.ts";
 import type { Point } from "../view/matrix.ts";
 import { insideRegion, wallBandPolygon } from "./geometry.ts";
@@ -59,6 +60,25 @@ export function faceAt(
   return best?.id ?? null;
 }
 
+/**
+ * The ID of the device of the Level whose symbol is under `point`: within `radiusMm` of its middle
+ * (a wall symbol stands out from its face, so its middle is a little way along its facing). The
+ * nearest wins. Null when none.
+ */
+export function deviceAt(plan: Plan, levelId: string, point: Point, radiusMm: number): string | null {
+  let best: { id: string; d: number } | null = null;
+  for (const device of devicesOnLevel(plan, levelId)) {
+    const pose = devicePose(plan, device);
+    if (pose === null) continue;
+    const radians = (pose.angleDeg * Math.PI) / 180;
+    const out = device.mount === "ceiling" ? 0 : radiusMm * (7 / 11);
+    const middle = { x: pose.at.x + Math.sin(radians) * out, y: pose.at.y - Math.cos(radians) * out };
+    const d = Math.hypot(point.x - middle.x, point.y - middle.y);
+    if (d <= radiusMm && (best === null || d < best.d)) best = { id: device.id, d };
+  }
+  return best?.id ?? null;
+}
+
 /** The Wall face end (a corner) of the Level nearest to `point` within `radiusMm`, or null. */
 export function cornerAt(
   faces: Plan["wallFaces"],
@@ -82,6 +102,14 @@ export interface HitTest {
   readonly kind: SelectionItem["kind"];
   at(plan: Plan, levelId: string, point: Point, radiusMm: number): string | null;
 }
+
+/** How much further than a line a device is hit from: its symbol is about 11 px against 6 px for a line. */
+const DEVICE_REACH = 11 / 6;
+
+const device: HitTest = {
+  kind: "device",
+  at: (plan, levelId, point, radiusMm) => deviceAt(plan, levelId, point, radiusMm * DEVICE_REACH),
+};
 
 const opening: HitTest = { kind: "opening", at: openingAt };
 
@@ -126,7 +154,7 @@ const room: HitTest = { kind: "space", at: (plan, levelId, point) => roomAt(plan
  * The order is device, opening, divider, face, Wall band, room, Outdoor area; a kind joins here
  * with the ticket that makes it selectable (devices first, the Outdoor area last).
  */
-export const HIT_TESTS: readonly HitTest[] = [opening, divider, face, wallBand, room];
+export const HIT_TESTS: readonly HitTest[] = [device, opening, divider, face, wallBand, room];
 
 /**
  * The object a click at `point` on the Level selects, or null. `radiusMm` is how near a line (a

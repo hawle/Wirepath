@@ -1,0 +1,258 @@
+import { applyEdit, createMemoryFolder, createProject, type Project } from "@wirepath/engine";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { PlanCanvas } from "../../canvas/PlanCanvas.tsx";
+import { useGlobalKeys } from "../../keymap/useGlobalKeys.ts";
+import { sessionStore } from "../../session/store.ts";
+import { Inspector } from "../../workbench/Inspector.tsx";
+import { StatusBar } from "../../workbench/StatusBar.tsx";
+import { deviceOptions } from "./state.ts";
+
+/**
+ * One Level (ceiling 2700) with the Kitchen: a room 4000 x 3000 inside paired 200 mm walls (inner
+ * faces wall-face-1..4 clockwise from the top, outer ring wall-face-5..8), and a window in the top Wall.
+ */
+let project: Project;
+beforeAll(async () => {
+  project = await createProject(createMemoryFolder(), { name: "House" });
+  project.addLevel({ name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 });
+  const ring = (x0: number, y0: number, x1: number, y1: number) => [
+    { a: { x: x0, y: y0 }, b: { x: x1, y: y0 } },
+    { a: { x: x1, y: y0 }, b: { x: x1, y: y1 } },
+    { a: { x: x1, y: y1 }, b: { x: x0, y: y1 } },
+    { a: { x: x0, y: y1 }, b: { x: x0, y: y0 } },
+  ];
+  let plan = applyEdit(project.plan, {
+    type: "addWallFaces",
+    levelId: "level-1",
+    faces: [...ring(0, 0, 4000, 3000), ...ring(-200, -200, 4200, 3200)],
+  });
+  plan = applyEdit(plan, {
+    type: "addRoom",
+    levelId: "level-1",
+    point: { x: 2000, y: 1500 },
+    name: "Kitchen",
+  });
+  project.setPlan(
+    applyEdit(plan, {
+      type: "addOpening",
+      wallFaceId: "wall-face-1",
+      openingType: "window-120",
+      offsetMm: 2500,
+    }),
+  );
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+});
+
+const state = () => sessionStore.getState();
+
+function Editor() {
+  useGlobalKeys();
+  return (
+    <>
+      <PlanCanvas />
+      <Inspector />
+      <StatusBar />
+    </>
+  );
+}
+
+beforeEach(() => {
+  state().closeProject();
+  state().openProject(project);
+  sessionStore.setState({ view: { scale: 0.1, x: 0, y: 0 }, needsFit: false });
+  deviceOptions.getState().setType("socket");
+  state().setTool("device");
+});
+
+const canvas = () => screen.getByRole("img", { name: "Ground floor plan" });
+const at = (x: number, y: number) => ({ button: 0, pointerId: 1, clientX: x / 10, clientY: y / 10 });
+const move = (x: number, y: number) => fireEvent.pointerMove(canvas(), at(x, y));
+const down = (x: number, y: number) => fireEvent.pointerDown(canvas(), at(x, y));
+const up = (x: number, y: number) => fireEvent.pointerUp(canvas(), at(x, y));
+const click = (x: number, y: number) => {
+  move(x, y);
+  down(x, y);
+  up(x, y);
+};
+const devices = () => state().plan!.devices;
+const arm = (name: RegExp) => userEvent.click(screen.getByRole("button", { name }));
+
+describe("Device tool", () => {
+  it("lists the catalog grouped by kind in the inspector", () => {
+    render(<Editor />);
+    for (const group of ["Board", "Sockets", "Switches", "Lights", "Appliances"]) {
+      expect(screen.getByRole("group", { name: group })).toBeInTheDocument();
+    }
+    expect(screen.getByRole("button", { name: /^Socket/ })).toHaveTextContent("at 300 mm");
+    expect(screen.getByRole("button", { name: /^Ceiling light/ })).toHaveTextContent("ceiling");
+  });
+
+  it("puts a socket on an inner face at the catalog height of 300 mm, as one undo step", () => {
+    render(<Editor />);
+    click(1230, 90);
+    expect(devices()).toEqual([
+      {
+        id: "device-1",
+        type: "socket",
+        spaceId: "space-2",
+        mount: "wall",
+        wallFaceId: "wall-face-1",
+        offsetMm: 1250,
+        heightMm: 300,
+      },
+    ]);
+    act(() => state().undo());
+    expect(devices()).toEqual([]);
+  });
+
+  it("puts a ceiling light inside a room, at the ceiling", async () => {
+    render(<Editor />);
+    await arm(/^Ceiling light/);
+    click(1000, 1000);
+    expect(devices()).toMatchObject([
+      { type: "light-ceiling", mount: "ceiling", position: { x: 1000, y: 1000 }, spaceId: "space-2" },
+    ]);
+    expect(state().tool).toBe("device");
+  });
+
+  it("shows the distances to both face ends while placing a wall device", () => {
+    const { container } = render(<Editor />);
+    move(1230, 90);
+    expect(container.querySelector("[data-tool-overlay='device']")).not.toBeNull();
+    expect(container.textContent).toContain("1250 mm");
+    expect(container.textContent).toContain("2750 mm");
+  });
+
+  it("refuses a mount the type does not allow, with a hint, and changes nothing", () => {
+    render(<Editor />);
+    click(2000, 1500);
+    expect(devices()).toEqual([]);
+    expect(screen.getByRole("status")).toHaveTextContent("Socket goes on a wall");
+  });
+
+  it("refuses a click inside an Opening and one outside everything", async () => {
+    render(<Editor />);
+    await arm(/^Switch/);
+    // The window spans 2500..3700 on the top face and rises from 900 mm; a switch is at 1050 mm.
+    click(3000, 90);
+    expect(devices()).toEqual([]);
+    expect(screen.getByRole("status")).toHaveTextContent("inside an Opening");
+    click(9000, 9000);
+    expect(devices()).toEqual([]);
+    expect(screen.getByRole("status")).toHaveTextContent("Click inside a room");
+    // A socket (300 mm) sits below the sill: fine.
+    await arm(/^Socket/);
+    click(3000, 90);
+    expect(devices()).toHaveLength(1);
+  });
+
+  it("refuses the outer face with a hint: exterior-wall devices come later", () => {
+    render(<Editor />);
+    click(2000, -190);
+    expect(devices()).toEqual([]);
+    expect(screen.getByRole("status")).toHaveTextContent("exterior-wall");
+  });
+});
+
+describe("Select with devices", () => {
+  const withSocketAndLight = () => {
+    let plan = applyEdit(project.plan, {
+      type: "addDevice",
+      deviceType: "socket",
+      mount: "wall",
+      wallFaceId: "wall-face-1",
+      offsetMm: 1000,
+    });
+    plan = applyEdit(plan, {
+      type: "addDevice",
+      deviceType: "light-ceiling",
+      mount: "ceiling",
+      levelId: "level-1",
+      position: { x: 1000, y: 1500 },
+    });
+    state().closeProject();
+    const next = { ...project };
+    Object.defineProperty(next, "plan", { value: plan });
+    state().openProject(next as Project);
+    sessionStore.setState({ view: { scale: 0.1, x: 0, y: 0 }, needsFit: false });
+    state().setTool("select");
+  };
+
+  it("selects a device on click and shows its fields", () => {
+    withSocketAndLight();
+    render(<Editor />);
+    click(1000, 1500);
+    expect(state().selection).toEqual([{ kind: "device", id: "device-2" }]);
+    expect(screen.getByRole("textbox", { name: "X" })).toHaveValue("1000 mm");
+    click(1000, 40);
+    expect(state().selection).toEqual([{ kind: "device", id: "device-1" }]);
+    expect(screen.getByRole("textbox", { name: "Along face" })).toHaveValue("1000 mm");
+    expect(screen.getByRole("textbox", { name: "Height above floor" })).toHaveValue("300 mm");
+  });
+
+  it("slides a wall device along its face, as one undo step", () => {
+    withSocketAndLight();
+    render(<Editor />);
+    down(1000, 40);
+    move(1500, 40);
+    move(2000, 40);
+    up(2000, 40);
+    expect(devices()[0]).toMatchObject({ wallFaceId: "wall-face-1", offsetMm: 2000 });
+    act(() => state().undo());
+    expect(devices()[0]).toMatchObject({ offsetMm: 1000 });
+  });
+
+  it("moves a ceiling device freely, and out of the room puts it in the Outdoor area", () => {
+    withSocketAndLight();
+    render(<Editor />);
+    down(1000, 1500);
+    move(1300, 1100);
+    up(1300, 1100);
+    expect(devices()[1]).toMatchObject({ position: { x: 1300, y: 1100 }, spaceId: "space-2" });
+    down(1300, 1100);
+    move(5000, 1100);
+    up(5000, 1100);
+    expect(devices()[1]).toMatchObject({ position: { x: 5000, y: 1100 }, spaceId: "space-1" });
+  });
+
+  it("edits a wall device's height in the inspector, and refuses one above the ceiling", async () => {
+    withSocketAndLight();
+    render(<Editor />);
+    click(1000, 40);
+    const height = screen.getByRole("textbox", { name: "Height above floor" });
+    await userEvent.clear(height);
+    await userEvent.type(height, "1200{Enter}");
+    expect(devices()[0]).toMatchObject({ heightMm: 1200 });
+    await userEvent.clear(height);
+    await userEvent.type(height, "3000{Enter}");
+    expect(devices()[0]).toMatchObject({ heightMm: 1200 });
+  });
+
+  it("deletes the selected device with Delete", async () => {
+    withSocketAndLight();
+    render(<Editor />);
+    click(1000, 1500);
+    await userEvent.keyboard("{Delete}");
+    expect(devices().map((d) => d.id)).toEqual(["device-1"]);
+  });
+
+  it("rings a device outside any room and clears the ring when it moves back", () => {
+    withSocketAndLight();
+    const { container } = render(<Editor />);
+    expect(container.querySelector("[data-warning-device]")).toBeNull();
+    down(1000, 1500);
+    move(5000, 1100);
+    up(5000, 1100);
+    expect(container.querySelector("[data-warning-device='device-2']")).not.toBeNull();
+    act(() => state().undo());
+    expect(container.querySelector("[data-warning-device]")).toBeNull();
+  });
+});

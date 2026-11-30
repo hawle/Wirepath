@@ -1,4 +1,5 @@
 import { nextId } from "../ids.ts";
+import { assignDeviceSpaces } from "../devices.ts";
 import { pointInside, regionContains, roomAt, roomLoopAt } from "../rooms.ts";
 import { RoomType, type Plan } from "../schema.ts";
 import { EditError, requireLevel, type EditHandlers } from "./common.ts";
@@ -71,7 +72,7 @@ export const spaceEdits = {
       name,
       polygon: loop.region,
     };
-    return { ...plan, counters, spaces: [...plan.spaces, room] };
+    return assignDeviceSpaces({ ...plan, counters, spaces: [...plan.spaces, room] });
   },
 
   /**

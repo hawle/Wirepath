@@ -1,0 +1,136 @@
+import { outerWallFaceIds, type Edit, type Plan } from "@wirepath/engine";
+import { deviceAt } from "../../canvas/hitTest.ts";
+import type { SnapResult } from "../../canvas/snapping.ts";
+import { t } from "../../messages/t.ts";
+import { sessionStore } from "../../session/store.ts";
+import { cancelEdit, commitEdit, previewEdit } from "../gesture.ts";
+import { dragSnap } from "../opening/jambSnap.ts";
+import { toolStatus } from "../status.ts";
+import type { ToolPointer } from "../types.ts";
+import { showDeviceSnap } from "./deviceTool.ts";
+import { ceilingTarget, faceTarget, inOpening, offsetOn } from "./placement.ts";
+
+type Device = Plan["devices"][number];
+
+/** How near, in pixels, a click must be to a device's symbol to take it. */
+export const DEVICE_RADIUS_PX = 11;
+/** A press moves a device only after the pointer has gone this far, in pixels. */
+const DRAG_PX = 3;
+
+/** A device being dragged: where the press went down, and whether it has moved far enough to count. */
+interface Drag {
+  readonly id: string;
+  readonly origin: { x: number; y: number };
+  readonly moved: boolean;
+}
+
+let drag: Drag | null = null;
+
+const session = () => sessionStore.getState();
+const status = () => toolStatus.getState();
+/** The Plan a drag began from: the previewed Plan already has the device moved. */
+const basePlan = (): Plan | null => session().history?.gestureBase ?? session().plan;
+
+/**
+ * The edit a drag makes with the pointer at `pointer`, the hint if it would be refused, and the
+ * snap it took. A wall device slides along its face (5 cm steps), and onto another face when the
+ * pointer is near one of the same kind (inner for a wall device); a ceiling device follows the
+ * pointer, snapping to the room centre and in line with other devices, and may leave the rooms (a
+ * Warning then). Alt turns the snaps off.
+ */
+export function deviceDragEdit(
+  plan: Plan,
+  levelId: string,
+  device: Device,
+  pointer: ToolPointer,
+): { edit: Edit | null; refusal: string | null; snap: SnapResult | null } {
+  const alt = pointer.alt;
+  if (device.mount === "ceiling") {
+    const { snap } = ceilingTarget(plan, levelId, pointer, device.id);
+    return {
+      edit: { type: "updateDevice", deviceId: device.id, changes: { position: snap.point } },
+      refusal: null,
+      snap,
+    };
+  }
+  const current = plan.wallFaces.find((f) => f.id === device.wallFaceId);
+  if (current === undefined) return { edit: null, refusal: null, snap: null };
+  const outer = outerWallFaceIds(plan, levelId);
+  const target = faceTarget(plan, levelId, { point: pointer.point, alt });
+  const sameKind = target !== null && outer.has(target.face.id) === (device.mount === "exterior-wall");
+  const face = sameKind ? target.face : current;
+  const offsetMm = sameKind ? target.offsetMm : offsetOn(current, pointer.point, alt);
+  if (inOpening(plan, face.id, offsetMm, device.heightMm)) {
+    return { edit: null, refusal: t("device.refuse.opening"), snap: null };
+  }
+  const changes = face.id === current.id ? { offsetMm } : { wallFaceId: face.id, offsetMm };
+  return { edit: { type: "updateDevice", deviceId: device.id, changes }, refusal: null, snap: null };
+}
+
+/**
+ * A press on a device's symbol (Floor mode): selects it and starts a drag that becomes a move
+ * once the pointer has gone a few pixels. Returns whether a device was under the pointer.
+ */
+export function startDeviceDrag(plan: Plan, levelId: string, pointer: ToolPointer): boolean {
+  const id = deviceAt(plan, levelId, pointer.point, DEVICE_RADIUS_PX / pointer.scale);
+  if (id === null) return false;
+  const selected = session().selection;
+  if (selected.length !== 1 || selected[0]!.id !== id) session().select([{ kind: "device", id }]);
+  drag = { id, origin: pointer.point, moved: false };
+  return true;
+}
+
+/** Move the dragged device, previewed from the engine. False when no device is being dragged. */
+export function moveDeviceDrag(pointer: ToolPointer): boolean {
+  if (drag === null) return false;
+  if (!drag.moved) {
+    const { origin } = drag;
+    if (Math.hypot(pointer.point.x - origin.x, pointer.point.y - origin.y) * pointer.scale <= DRAG_PX)
+      return true;
+    drag = { ...drag, moved: true };
+  }
+  const plan = basePlan();
+  const levelId = session().activeLevelId;
+  const device = plan?.devices.find((d) => d.id === drag!.id);
+  if (plan === null || levelId === null || device === undefined) return true;
+  const { edit, refusal, snap } = deviceDragEdit(plan, levelId, device, pointer);
+  dragSnap.setState({ snap });
+  showDeviceSnap(snap, pointer.alt);
+  const engineRefusal = previewEdit(session(), edit);
+  status().setRefusal(refusal ?? engineRefusal);
+  return true;
+}
+
+/** The button went up: commit a move as one undo step. True when a device press ended here. */
+export function endDeviceDrag(pointer: ToolPointer): boolean {
+  const d = drag;
+  drag = null;
+  dragSnap.setState({ snap: null });
+  if (d === null) return false;
+  if (!d.moved) return true;
+  const plan = basePlan();
+  const levelId = session().activeLevelId;
+  const device = plan?.devices.find((x) => x.id === d.id);
+  if (plan === null || levelId === null || device === undefined) {
+    cancelEdit(session());
+    return true;
+  }
+  const { edit, refusal } = deviceDragEdit(plan, levelId, device, pointer);
+  if (edit === null) {
+    cancelEdit(session());
+    status().setRefusal(refusal);
+    return true;
+  }
+  status().setRefusal(commitEdit(session(), edit));
+  return true;
+}
+
+/** Esc (or a tool or Level change) during a drag: back to where it began. True when one was moving. */
+export function cancelDeviceDrag(): boolean {
+  const d = drag;
+  drag = null;
+  dragSnap.setState({ snap: null });
+  if (d?.moved !== true) return false;
+  cancelEdit(session());
+  return true;
+}

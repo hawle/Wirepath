@@ -4,6 +4,7 @@ import { AtticAreaSection } from "../attic/AtticAreaSection.tsx";
 import { RoomSection } from "../rooms/RoomSection.tsx";
 import type { SelectionItem } from "../session/selection.ts";
 import { useSession } from "../session/store.ts";
+import { DeviceSection, isDeviceSelection } from "../devices/DeviceSection.tsx";
 import { isOpeningSelection, OpeningSection } from "../tools/opening/OpeningSection.tsx";
 import { FaceSection } from "./selection/FaceSection.tsx";
 import { WallSection } from "./selection/WallSection.tsx";
@@ -45,6 +46,7 @@ function SelectedAtticArea() {
  * line here.
  */
 export const SELECTION_SECTIONS: readonly SelectionSection[] = [
+  { id: "device", matches: isDeviceSelection, Component: DeviceSection },
   { id: "openings", matches: isOpeningSelection, Component: OpeningSection },
   { id: "room", matches: oneRoom, Component: SelectedRoom },
   { id: "face", matches: one("face"), Component: FaceSection },

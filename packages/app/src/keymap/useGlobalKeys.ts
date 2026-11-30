@@ -1,5 +1,7 @@
 import { useEffect } from "react";
+import { deleteEditFor } from "../session/deleteSelection.ts";
 import { sessionStore, type Session } from "../session/store.ts";
+import { CANVAS_TOOLS } from "../tools/registry.ts";
 import { ZOOM_STEP } from "../view/matrix.ts";
 import { matchBinding, type Binding } from "./registry.ts";
 
@@ -18,6 +20,10 @@ const HANDLERS: Record<string, (s: Session) => void> = {
   "project.download": (s) => void s.saveProject(),
   "help.shortcuts": (s) => s.setShortcutsOpen(!s.shortcutsOpen),
   "drawing.cancel": (s) => s.cancel(),
+  "edit.delete": (s) => {
+    const edit = deleteEditFor(s.selection);
+    if (edit !== null) s.applyEdit(edit);
+  },
 };
 
 function run(binding: Binding, session: Session): boolean {
@@ -53,6 +59,11 @@ export function useGlobalKeys() {
       if (e.key === " ") {
         e.preventDefault();
         session.setSpaceHeld(true);
+        return;
+      }
+      // The armed tool sees every key first: Enter, Backspace, Esc and typed values while drawing.
+      if (CANVAS_TOOLS[session.tool]?.key?.(e) === true) {
+        e.preventDefault();
         return;
       }
       const binding = matchBinding(e, session.mode);

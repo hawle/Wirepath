@@ -1,0 +1,10 @@
+.selection {
+  pointer-events: none;
+}
+
+.face {
+  stroke: var(--color-accent);
+  stroke-width: 2.6;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}

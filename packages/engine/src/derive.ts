@@ -13,10 +13,29 @@ const noMainBoard: WarningRule = (plan) => {
 };
 
 /**
+ * Pairing (pairing.ts) makes a Wall of one face for every stretch of a face with no partner that
+ * is not inside another Wall's band; each is a Warning. It lists the Wall, then its face.
+ */
+const unpairedWallFace: WarningRule = (plan) =>
+  plan.walls.flatMap((wall) => {
+    if (wall.faceIds.length !== 1) return [];
+    const span = wall.spans[0];
+    return [
+      {
+        ruleId: "unpaired-wall-face",
+        severity: "warning",
+        objectIds: [wall.id, wall.faceIds[0]],
+        params: { lengthMm: span.toMm - span.fromMm },
+        message: "Unpaired Wall face stretch",
+      },
+    ];
+  });
+
+/**
  * Every Warning rule. To add one, write a WarningRule (in its own module when it grows) and add
  * it here; `derive` runs them in this order.
  */
-const WARNING_RULES: readonly WarningRule[] = [noMainBoard, checkMeasurementOff];
+const WARNING_RULES: readonly WarningRule[] = [noMainBoard, checkMeasurementOff, unpairedWallFace];
 
 const cache = new WeakMap<Plan, Derived>();
 

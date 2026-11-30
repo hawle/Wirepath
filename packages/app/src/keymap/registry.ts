@@ -143,7 +143,14 @@ export const BINDINGS: readonly Binding[] = [
 
   { id: "history.undo", group: "everywhere", modes: both, chords: ["mod+z"], label: "keys.undo" },
   { id: "history.redo", group: "everywhere", modes: both, chords: ["mod+shift+z"], label: "keys.redo" },
-  { id: "edit.delete", group: "everywhere", modes: both, chords: ["Delete"], label: "keys.delete" },
+  // Mac keyboards call their delete key Backspace; while drawing, the tool takes Backspace first.
+  {
+    id: "edit.delete",
+    group: "everywhere",
+    modes: both,
+    chords: ["Delete", "Backspace"],
+    label: "keys.delete",
+  },
   { id: "level.up", group: "everywhere", modes: both, chords: ["PageUp"], label: "keys.levelUp" },
   { id: "level.down", group: "everywhere", modes: both, chords: ["PageDown"], label: "keys.levelDown" },
   { id: "view.fit", group: "everywhere", modes: both, chords: ["0"], label: "keys.fit" },

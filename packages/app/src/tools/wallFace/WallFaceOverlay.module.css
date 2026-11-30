@@ -1,0 +1,28 @@
+.overlay {
+  pointer-events: none;
+}
+
+.band {
+  fill: color-mix(in oklab, var(--color-accent) 30%, transparent);
+}
+
+.draft {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}
+
+.corner {
+  fill: var(--color-paper);
+  stroke: var(--color-accent);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+.snap {
+  fill: none;
+  stroke: var(--color-accent);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}

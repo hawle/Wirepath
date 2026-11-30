@@ -83,6 +83,7 @@ export const en = {
   "canvas.zoomOut": "Zoom out",
   "canvas.fit": "Fit the plan",
   "canvas.roomArea": "{area} m²",
+  "canvas.unpaired": "unpaired",
 
   // Tool rail and inspector
   "rail.label": "Tools",
@@ -121,6 +122,8 @@ export const en = {
   // Notices above the canvas
   "notice.upgraded": "Upgraded. The original is kept as a Snapshot.",
   "notice.dismiss": "Dismiss",
+  "status.typed": "Typed value",
+  "status.notALength": "{value} is not a length",
 
   // Warnings: the status-bar count, the list, and the text of each rule (`warning.<ruleId>`)
   "warnings.none": "No warnings",
@@ -184,6 +187,7 @@ export const en = {
   "calibrate.checkRemove": "Remove check",
   "calibrate.checkFine": "{percent} % off, fine",
   "calibrate.checkOver": "{percent} % off, over 2 %: recalibrate or measure again",
+  "warning.unpaired-wall-face": "Unpaired Wall face stretch",
 
   // Tools
   "tool.select": "Select",
@@ -204,7 +208,8 @@ export const en = {
   "hint.select": "Click anything on the plan to select it.",
   "hint.pan": "Drag to pan. Scroll to zoom. 0 fits the plan.",
   "hint.calibrate": "Drag A and B onto a known edge and type its length.",
-  "hint.wallFace": "Click along one side of a wall to trace a Wall face.",
+  "hint.wallFace":
+    "Single face: click corners along one side of a wall. Type a length. Enter finishes, Backspace removes a corner, Esc cancels.",
   "hint.rectangle": "Drag from one inner corner of a room to the opposite one.",
   "hint.divider": "Click on a Wall face or a Room divider to start an open-plan split.",
   "hint.room": "Click inside a closed loop of inner faces to make a room.",

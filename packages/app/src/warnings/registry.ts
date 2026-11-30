@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { underlayStore } from "../underlay/underlayStore.ts";
 import { CheckMeasurementMarker } from "./CheckMeasurementMarker.tsx";
 import type { WarningUiRegistry } from "./types.ts";
+import { unpairedMarker } from "./unpairedMarker.tsx";
 
 /**
  * The one place the UI learns about a Warning rule. The engine's `derive` raises Warnings by
@@ -28,4 +29,5 @@ export const WARNING_UI: WarningUiRegistry = {
       session.setTool("calibrate");
     },
   },
+  "unpaired-wall-face": { marker: unpairedMarker },
 };

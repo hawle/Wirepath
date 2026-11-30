@@ -4,11 +4,18 @@ import type { Plan } from "./schema.ts";
 /** One Warning rule: every Warning it raises for the Plan, each listing its objects in `objectIds`. */
 type WarningRule = (plan: Plan) => Warning[];
 
+/** Milestone 2 has exactly one main board, so a Plan without a device of a board type lacks it. */
+const noMainBoard: WarningRule = (plan) => {
+  const boardTypes = new Set(plan.catalog.deviceTypes.filter((d) => d.kind === "board").map((d) => d.id));
+  if (plan.devices.some((d) => boardTypes.has(d.type))) return [];
+  return [{ ruleId: "no-main-board", severity: "info", objectIds: [], message: "No main board" }];
+};
+
 /**
  * Every Warning rule. To add one, write a WarningRule (in its own module when it grows) and add
  * it here; `derive` runs them in this order.
  */
-const WARNING_RULES: readonly WarningRule[] = [];
+const WARNING_RULES: readonly WarningRule[] = [noMainBoard];
 
 const cache = new WeakMap<Plan, Derived>();
 

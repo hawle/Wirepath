@@ -1,0 +1,79 @@
+import {
+  createMemoryFolder,
+  createProjectFromSample,
+  type Plan,
+  type Project,
+  type Warning,
+} from "@wirepath/engine";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSessionStore } from "../session/store.ts";
+import { activateWarning } from "./activate.ts";
+import { warningEntries } from "./entries.ts";
+import { WARNING_UI } from "./registry.ts";
+import type { WarningUiRegistry } from "./types.ts";
+
+let sample: Project;
+beforeAll(async () => {
+  sample = await createProjectFromSample(createMemoryFolder());
+});
+
+let store: ReturnType<typeof createSessionStore>;
+beforeEach(() => {
+  store = createSessionStore();
+  store.getState().openProject(sample);
+  store.getState().setViewport({ width: 800, height: 600 });
+});
+
+const plan = (): Plan => store.getState().plan!;
+const entryOf = (objectIds: string[], ui: WarningUiRegistry = {}, ruleId = "x") => {
+  const warning: Warning = { ruleId, severity: "warning", objectIds, message: "m" };
+  return warningEntries(plan(), [warning], ui)[0]!;
+};
+
+describe("activateWarning", () => {
+  it("selects the Warning's objects and leaves the Select tool armed", () => {
+    store.getState().setTool("opening");
+    activateWarning(entryOf(["device-1"]), store);
+    expect(store.getState().tool).toBe("select");
+    expect(store.getState().selection).toEqual([{ kind: "device", id: "device-1" }]);
+  });
+
+  it("pans to the objects when they are off screen", () => {
+    const before = store.getState().view;
+    store.getState().panBy(100000, 0);
+    activateWarning(entryOf(["device-1"]), store);
+    const { view } = store.getState();
+    expect(view.scale).toBe(before.scale);
+    expect(view.x + 1600 * view.scale).toBeCloseTo(400);
+    expect(view.y + 1600 * view.scale).toBeCloseTo(300);
+  });
+
+  it("switches to Attic mode for an Attic area's Warning", () => {
+    activateWarning(entryOf(["attic-area-3"]), store);
+    expect(store.getState().mode).toBe("attic");
+    expect(store.getState().selection).toEqual([{ kind: "attic-area", id: "attic-area-3" }]);
+  });
+
+  it("goes back to Floor mode for a floor Warning raised from the attic", () => {
+    store.getState().setMode("attic");
+    activateWarning(entryOf(["device-1"]), store);
+    expect(store.getState().mode).toBe("floor");
+    expect(store.getState().selection).toEqual([{ kind: "device", id: "device-1" }]);
+  });
+
+  it("runs the rule's action instead of selecting and panning, after going to its Level and mode", () => {
+    const action = vi.fn();
+    store.getState().setMode("attic");
+    store.getState().select([]);
+    activateWarning(entryOf([], { x: { action } }), store);
+    expect(action).toHaveBeenCalledTimes(1);
+    expect(action.mock.calls[0]![1]).toBe(store.getState());
+    expect(store.getState().mode).toBe("floor");
+    expect(store.getState().selection).toEqual([]);
+  });
+
+  it("arms the Device tool for the missing main board", () => {
+    activateWarning(entryOf([], WARNING_UI, "no-main-board"), store);
+    expect(store.getState().tool).toBe("device");
+  });
+});

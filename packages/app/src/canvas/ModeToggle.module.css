@@ -34,3 +34,13 @@
   opacity: 0.4;
   cursor: not-allowed;
 }
+
+.badge {
+  margin-left: var(--space-2xs);
+  padding: 0 var(--space-2xs);
+  border-radius: var(--radius-pill);
+  background: var(--warn);
+  color: var(--warn-ink);
+  font-size: 10px;
+  font-weight: 500;
+}

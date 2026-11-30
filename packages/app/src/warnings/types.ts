@@ -1,0 +1,50 @@
+import type { Plan, Warning } from "@wirepath/engine";
+import type { ReactNode } from "react";
+import type { Mode } from "../keymap/registry.ts";
+import type { SelectionItem } from "../session/selection.ts";
+import type { Session } from "../session/store.ts";
+import type { Point } from "../view/matrix.ts";
+
+/** One Warning from `derive`, placed on the Plan: where it is, what a row selects, what the canvas shows. */
+export interface WarningEntry {
+  /** Unique within one list of entries; for React keys. */
+  readonly key: string;
+  readonly warning: Warning;
+  /** The message catalog's text for the rule, or the engine's English `message`. */
+  readonly text: string;
+  /** The Level it belongs to; null for project-wide Warnings (no main board). */
+  readonly levelId: string | null;
+  /** Floor or Attic: the view the Warning shows in. */
+  readonly mode: Mode;
+  /** What a row selects: the Warning's objects of the kind of the first one. */
+  readonly selection: readonly SelectionItem[];
+  /** Where a row pans to, in plan mm; null when the Warning has no place. */
+  readonly at: Point | null;
+  /** The rule's own row action, if any (see `WarningUi.action`). */
+  readonly action: WarningUi["action"];
+}
+
+export interface MarkerContext {
+  readonly plan: Plan;
+  readonly levelId: string;
+  /** Pixels per millimetre, to size things that must keep their size on screen. */
+  readonly scale: number;
+}
+
+/**
+ * How the UI treats one Warning rule, by `ruleId`. Everything is optional; a rule with no entry
+ * gets a row that selects its objects and pans to them, and no canvas marker.
+ */
+export interface WarningUi {
+  /** The view the Warning shows in. Default: Attic for an Attic area's Warning, else Floor. */
+  readonly mode?: Mode;
+  /** The canvas marker, drawn in plan mm inside the plan's SVG for the active Level and mode only. */
+  readonly marker?: (entry: WarningEntry, context: MarkerContext) => ReactNode;
+  /**
+   * What a row does instead of select-and-pan (arm a tool, open Calibrate). The row first goes to
+   * the Warning's Level and mode, then calls this with the session.
+   */
+  readonly action?: (entry: WarningEntry, session: Session) => void;
+}
+
+export type WarningUiRegistry = Readonly<Record<string, WarningUi>>;

@@ -1,0 +1,4 @@
+/* Markers never take pointer events: selecting what is under them keeps working. */
+.markers {
+  pointer-events: none;
+}

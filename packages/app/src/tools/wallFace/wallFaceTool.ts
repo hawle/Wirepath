@@ -1,4 +1,5 @@
 import type { Edit } from "@wirepath/engine";
+import { describeSnap } from "../../canvas/snapLabel.ts";
 import { snapPoint, type SnapResult } from "../../canvas/snapping.ts";
 import type { KeyEventLike } from "../../keymap/registry.ts";
 import { t } from "../../messages/t.ts";
@@ -43,7 +44,7 @@ function nextFor(
   const last = corners[corners.length - 1];
   const length = typedLength();
   if (last !== undefined && length !== null && length > 0)
-    return { point: alongTo(last, cursor, length), kind: null };
+    return { point: alongTo(last, cursor, length), kind: null, also: null, angle: null, guides: [] };
   const { plan, activeLevelId } = session();
   return snapPoint(cursor, {
     faces: plan?.wallFaces ?? [],
@@ -71,6 +72,10 @@ function refresh(cursor: Point | null = wallFaceDraft.getState().cursor) {
   const { corners } = wallFaceDraft.getState();
   const next = cursor === null ? null : nextFor(cursor, corners, lastPointer);
   wallFaceDraft.setState({ next, cursor });
+  const typed = next !== null && corners.length > 0 && typedLength() !== null;
+  toolStatus
+    .getState()
+    .setSnap(next === null ? null : typed ? t("snap.typed") : describeSnap(next, lastPointer.alt));
   if (corners.length === 0) return;
   const refusal = previewEdit(session(), addFaces(next === null ? corners : [...corners, next.point]));
   toolStatus.getState().setRefusal(refusal);

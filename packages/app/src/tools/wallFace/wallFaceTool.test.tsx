@@ -108,6 +108,49 @@ describe("Wall face tool, single faces", () => {
     expect(faces()[1]).toEqual([4000, 0, 4000, 3000]);
   });
 
+  it("names the active snap in the status bar", async () => {
+    render(<Editor />);
+    click(0, 0);
+    click(4000, 0);
+    await userEvent.keyboard("{Enter}");
+
+    move(4040, 30);
+    expect(screen.getByRole("status", { name: "Snap" })).toHaveTextContent("Endpoint");
+    move(2000, 40);
+    expect(screen.getByRole("status", { name: "Snap" })).toHaveTextContent("On face");
+    move(6000, -40);
+    expect(screen.getByRole("status", { name: "Snap" })).toHaveTextContent("In line with face");
+    move(2000, 2000);
+    expect(screen.queryByRole("status", { name: "Snap" })).toBeNull();
+  });
+
+  it("snaps the next corner to 90° from the previous one and draws the guide", () => {
+    const { container } = render(<Editor />);
+    click(1000, 1000);
+    move(1040, 3000);
+    expect(screen.getByRole("status", { name: "Snap" })).toHaveTextContent("Vertical");
+    expect(container.querySelector("[data-snap-guide]")).not.toBeNull();
+    click(1040, 3000);
+    expect(state().plan!.wallFaces.map((f) => [f.b.x, f.b.y])).toEqual([[1000, 3000]]);
+  });
+
+  it("places the corner exactly under the cursor while Alt is held", async () => {
+    render(<Editor />);
+    click(0, 0);
+    click(4000, 0);
+    await userEvent.keyboard("{Enter}");
+
+    const alt = (x: number, y: number) => ({ ...at(x, y), altKey: true });
+    fireEvent.pointerMove(canvas(), alt(4040, 30));
+    expect(screen.getByRole("status", { name: "Snap" })).toHaveTextContent("Snapping off");
+    fireEvent.pointerDown(canvas(), alt(4040, 30));
+    fireEvent.pointerUp(canvas(), alt(4040, 30));
+    click(4040, 3000);
+    await userEvent.keyboard("{Enter}");
+
+    expect(faces()[1]).toEqual([4040, 30, 4040, 3000]);
+  });
+
   it("removes the last corner with Backspace", async () => {
     render(<Editor />);
     click(0, 0);

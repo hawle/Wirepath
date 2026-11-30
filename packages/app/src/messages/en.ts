@@ -125,6 +125,19 @@ export const en = {
   "status.typed": "Typed value",
   "status.notALength": "{value} is not a length",
 
+  // The snap the cursor is on, named in the status bar
+  "snap.label": "Snap",
+  "snap.endpoint": "Endpoint",
+  "snap.face": "On face",
+  "snap.extension": "In line with face",
+  "snap.alignment": "Aligned",
+  "snap.horizontal": "Horizontal",
+  "snap.vertical": "Vertical",
+  "snap.diagonal": "45°",
+  "snap.both": "{first} · {second}",
+  "snap.typed": "Typed length",
+  "snap.off": "Snapping off",
+
   // Warnings: the status-bar count, the list, and the text of each rule (`warning.<ruleId>`)
   "warnings.none": "No warnings",
   "warnings.warning": "{count} warning",

@@ -19,10 +19,3 @@
   stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
 }
-
-.snap {
-  fill: none;
-  stroke: var(--color-accent);
-  stroke-width: 1.6;
-  vector-effect: non-scaling-stroke;
-}

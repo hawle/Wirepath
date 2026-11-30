@@ -6,6 +6,7 @@ import { applyEdit, type Edit } from "../src/edit.ts";
 import { newPlan } from "../src/defaults.ts";
 import { distanceAlongFace, faceLength } from "../src/openings.ts";
 import { originOffset } from "../src/edits/underlays.ts";
+import { partnerEnds, trimToLast } from "../src/wall-pair.ts";
 import type { Plan } from "../src/schema.ts";
 import {
   ATTIC_AREAS,
@@ -38,36 +39,7 @@ const mm = (px: Px): Pt => {
 };
 const same = (p: Pt, q: Pt) => p.x === q.x && p.y === q.y;
 
-/* ---------- The wall-pair tool's geometry (packages/app/src/tools/wallFace/partner.ts, pairMode.ts) ---------- */
-
-/** The partner of face a-b, `thicknessMm` away on `side` (1: the face's left, normal (-uy, ux)). */
-function partnerOf(a: Pt, b: Pt, side: 1 | -1, thicknessMm: number) {
-  const length = Math.hypot(b.x - a.x, b.y - a.y);
-  const n = { x: -(b.y - a.y) / length, y: (b.x - a.x) / length };
-  const shift = (p: Pt): Pt => ({
-    x: Math.round(p.x + n.x * side * thicknessMm),
-    y: Math.round(p.y + n.y * side * thicknessMm),
-  });
-  return { a: shift(a), b: shift(b) };
-}
-
-/** Where the lines of two faces meet on whole mm; null when (nearly) parallel. */
-function cornerOf(first: { a: Pt; b: Pt }, next: { a: Pt; b: Pt }): Pt | null {
-  const d1 = { x: first.b.x - first.a.x, y: first.b.y - first.a.y };
-  const d2 = { x: next.b.x - next.a.x, y: next.b.y - next.a.y };
-  const denominator = d1.x * d2.y - d1.y * d2.x;
-  const lengths = Math.hypot(d1.x, d1.y) * Math.hypot(d2.x, d2.y);
-  if (lengths === 0 || Math.abs(denominator) / lengths < 0.035) return null;
-  const t = ((next.a.x - first.a.x) * d2.y - (next.a.y - first.a.y) * d2.x) / denominator;
-  return { x: Math.round(first.a.x + d1.x * t), y: Math.round(first.a.y + d1.y * t) };
-}
-
-const lengthOf = (s: { a: Pt; b: Pt }) => Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
-const alongFrom = (s: { a: Pt; b: Pt }, p: Pt) =>
-  ((p.x - s.a.x) * (s.b.x - s.a.x) + (p.y - s.a.y) * (s.b.y - s.a.y)) / lengthOf(s);
-
-/** A pair's partner is trimmed to the last pair's only within this reach of the face start. */
-const MAX_CORNER_REACH_MM = 3 * 700;
+/* ---------- Wall-pair chains, as the wall-pair tool draws them (src/wall-pair.ts) ---------- */
 
 interface Last {
   partnerId: string;
@@ -85,32 +57,19 @@ function traceChain(start: Plan, chain: (typeof WALLS)[number]): Plan {
     const want = chain.sides[i - 1]!;
     const length = Math.hypot(b.x - a.x, b.y - a.y);
     const side: 1 | -1 = want.x * (-(b.y - a.y) / length) + want.y * ((b.x - a.x) / length) < 0 ? -1 : 1;
-    const partner = partnerOf(a, b, side, chain.thicknessMm[i - 1]!);
+    const partner = partnerEnds({ a, b }, side, chain.thicknessMm[i - 1]!);
 
-    const faces: { a: Pt; b: Pt }[] = [{ a, b }];
-    let ends = partner;
-    let trimmed: string | null = null;
     const before = last === null ? undefined : plan.wallFaces.find((f) => f.id === last!.partnerId);
-    const corner = last === null ? null : cornerOf(last.partner, partner);
-    if (
-      last !== null &&
-      before !== undefined &&
-      corner !== null &&
-      last.side === side &&
-      same(before.a, last.partner.a) &&
-      same(before.b, last.partner.b) &&
-      Math.hypot(corner.x - a.x, corner.y - a.y) <= MAX_CORNER_REACH_MM &&
-      alongFrom(last.partner, corner) > 0 &&
-      alongFrom(partner, corner) < lengthOf(partner)
-    ) {
-      ends = { a: corner, b: partner.b };
-      faces.push(ends, { a: before.a, b: corner });
-      trimmed = before.id;
-    } else faces.push(ends);
+    const trimmed: ReturnType<typeof trimToLast> =
+      last === null ? null : trimToLast(last, before, a, { partner, side });
+    const ends: { a: Pt; b: Pt } = trimmed === null ? partner : trimmed.ends;
+    const faces = trimmed === null ? [{ a, b }, ends] : [{ a, b }, ends, trimmed.shortened];
 
-    if (trimmed !== null) plan = applyEdit(plan, { type: "deleteWallFaces", faceIds: [trimmed] });
+    if (trimmed !== null && before !== undefined) {
+      plan = applyEdit(plan, { type: "deleteWallFaces", faceIds: [before.id] });
+    }
     plan = applyEdit(plan, { type: "addWallFaces", levelId: LEVEL, faces });
-    const added = plan.wallFaces.find((f) => same(f.a, ends.a) && same(f.b, ends.b))!;
+    const added: { id: string } = plan.wallFaces.find((f) => same(f.a, ends.a) && same(f.b, ends.b))!;
     last = { partnerId: added.id, partner: ends, side };
   }
   return plan;

@@ -1,3 +1,4 @@
+import { partnerEnds } from "@wirepath/engine";
 import type { Point } from "../../view/matrix.ts";
 
 /**
@@ -78,27 +79,9 @@ export function partnerFor(
   offsetMm = Math.round(offsetMm);
   if (offsetMm < MIN_THICKNESS_MM || offsetMm > MAX_THICKNESS_MM) return null;
 
-  const shift = (p: Point): Point => ({
-    x: Math.round(p.x + n.x * side * offsetMm),
-    y: Math.round(p.y + n.y * side * offsetMm),
-  });
-  return { side, offsetMm, kind, a: shift(face.a), b: shift(face.b) };
+  return { side, offsetMm, kind, ...partnerEnds(face, side, offsetMm) };
 }
 
 function nearest(values: readonly number[], target: number): number {
   return values.reduce((best, v) => (Math.abs(v - target) < Math.abs(best - target) ? v : best));
-}
-
-/**
- * Where the lines of two faces meet, on whole millimetres; null when they are parallel. The
- * tool uses it to trim the partners of two chained pairs to a shared corner.
- */
-export function cornerOf(first: { a: Point; b: Point }, next: { a: Point; b: Point }): Point | null {
-  const d1 = { x: first.b.x - first.a.x, y: first.b.y - first.a.y };
-  const d2 = { x: next.b.x - next.a.x, y: next.b.y - next.a.y };
-  const denominator = d1.x * d2.y - d1.y * d2.x;
-  const lengths = Math.hypot(d1.x, d1.y) * Math.hypot(d2.x, d2.y);
-  if (lengths === 0 || Math.abs(denominator) / lengths < 0.035) return null;
-  const t = ((next.a.x - first.a.x) * d2.y - (next.a.y - first.a.y) * d2.x) / denominator;
-  return { x: Math.round(first.a.x + d1.x * t), y: Math.round(first.a.y + d1.y * t) };
 }

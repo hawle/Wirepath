@@ -66,3 +66,4 @@ export {
 } from "./derived-ids.ts";
 export { compareIds } from "./ids.ts";
 export { sampleProjectFiles, type SampleFile } from "./sample.ts";
+export { cornerOf, partnerEnds, trimToLast, type FaceEnds } from "./wall-pair.ts";

@@ -24,4 +24,23 @@ describe("typing a value while drawing", () => {
     expect(typeKey("3", "x")).toBeNull();
     expect(typeKey("3", "Enter")).toBeNull();
   });
+
+  it("collects feet and inches: ' \" - / space and the letters of ft and in", () => {
+    expect(type("40'")).toBe("40'");
+    expect(type("40ft")).toBe("40ft");
+    expect(type("12'8\"")).toBe("12'8\"");
+    expect(type("9'-0\"")).toBe("9'-0\"");
+    expect(type("12' 8\"")).toBe("12' 8\"");
+    expect(type('3 1/2"')).toBe('3 1/2"');
+    expect(type("8in")).toBe("8in");
+  });
+
+  it("takes those characters only after a number and only while they can still make a length", () => {
+    for (const key of ["'", '"', "-", " ", "/", "f", "i"]) expect(typeKey("", key), key).toBeNull();
+    expect(typeKey("40'", "'")).toBeNull();
+    expect(typeKey("40'", "-")).toBe("40'-");
+    expect(typeKey("40'-", "-")).toBeNull();
+    expect(typeKey('8"', "5")).toBeNull();
+    expect(typeKey("3m", "'")).toBeNull();
+  });
 });

@@ -53,6 +53,49 @@ describe("parseLength", () => {
     }
   });
 
+  it("reads feet and inches, always as whole millimetres, whatever the project unit", () => {
+    const cases: [string, number][] = [
+      ["40'", 12192],
+      ["40ft", 12192],
+      ["40 FT", 12192],
+      ["30'", 9144],
+      ["9'-0\"", 2743],
+      ["12'8\"", 3861],
+      ["12' 8\"", 3861],
+      ["12'8in", 3861],
+      ["12' - 8\"", 3861],
+      ['8"', 203],
+      ["8in", 203],
+      ["5.5'", 1676],
+      ["5,5'", 1676],
+      ['3 1/2"', 89],
+      ['1/2"', 13],
+      ["2'3 1/2\"", 699],
+      ['-8"', -203],
+    ];
+    for (const unit of ["mm", "cm", "m"] as const) {
+      for (const [text, mm] of cases) expect(parseLength(text, unit), `${text} (${unit})`).toBe(mm);
+    }
+  });
+
+  it("refuses imperial junk", () => {
+    for (const text of [
+      "40''",
+      "'8",
+      "12'-",
+      '8""',
+      "12'8",
+      '1/0"',
+      "ft",
+      "in",
+      "12'8'",
+      "3 1/2",
+      "12\"8'",
+    ]) {
+      expect(parseLength(text, "mm"), text).toBeNull();
+    }
+  });
+
   it("round-trips what formatLength shows", () => {
     for (const unit of ["mm", "cm", "m"] as const) {
       for (const mm of [2700, 2705, -450, 0]) {

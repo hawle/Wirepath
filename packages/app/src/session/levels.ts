@@ -1,11 +1,11 @@
-import type { NewLevel, Plan } from "@wirepath/engine";
+import { levelsByElevation, type NewLevel, type Plan } from "@wirepath/engine";
 import type { Mode } from "../keymap/registry.ts";
 
 type Level = Plan["levels"][number];
 
 /** Levels from the lowest floor up. */
 export function sortedLevels(plan: Plan): Level[] {
-  return [...plan.levels].sort((a, b) => a.elevationMm - b.elevationMm);
+  return levelsByElevation(plan);
 }
 
 /** The Level that "Add Level above" adds: stacked on the top Level, with its ceiling height. */

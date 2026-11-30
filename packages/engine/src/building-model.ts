@@ -1,3 +1,4 @@
+import { levelsByElevation } from "./levels.ts";
 import { bandReach, buildingFootprint } from "./building.ts";
 import type { Ring } from "./geometry.ts";
 import { distanceAlongFace, faceLength, pointAlongFace } from "./openings.ts";
@@ -233,7 +234,7 @@ function build(plan: Plan): BuildingModel {
     if (list === undefined) wallsOn.set(level.id, [entry.band]);
     else list.push(entry.band);
   }
-  const sorted = [...plan.levels].sort((a, b) => a.elevationMm - b.elevationMm);
+  const sorted = levelsByElevation(plan);
   return {
     levels: sorted.map((level, i) => ({
       levelId: level.id,

@@ -1,3 +1,4 @@
+import { groundLevel } from "../levels.ts";
 import { Underlay, type Plan } from "../schema.ts";
 import { formatIssues } from "../serialize.ts";
 import { EditError, requireLevel, type EditHandlers } from "./common.ts";
@@ -121,7 +122,7 @@ export const underlayEdits = {
    */
   alignUnderlay(plan: Plan, { levelId }: { levelId: string }): Plan {
     const underlay = requireUnderlay(plan, levelId);
-    const ground = plan.levels.reduce((low, l) => (l.elevationMm < low.elevationMm ? l : low));
+    const ground = groundLevel(plan);
     if (ground.id === levelId)
       throw new EditError("the ground Level's Underlay is the reference; it cannot be aligned");
     if (underlay.alignmentPoint === undefined) {

@@ -1,4 +1,4 @@
-import { originOffset, type Plan } from "@wirepath/engine";
+import { groundLevel, originOffset, type Plan } from "@wirepath/engine";
 import { t } from "../messages/t.ts";
 import { sessionStore } from "../session/store.ts";
 import { imageBounds, placementOf, provisionalPlacement } from "./geometry.ts";
@@ -145,7 +145,7 @@ export function alignToGround(): string | null {
  * Alignment point (the button is disabled with that reason), null when it can run.
  */
 export function alignBlocker(plan: Plan, levelId: string): "ground" | "own" | "reference" | null {
-  const ground = plan.levels.reduce((low, l) => (l.elevationMm < low.elevationMm ? l : low));
+  const ground = groundLevel(plan);
   if (ground.id === levelId) return "ground";
   if (underlayOf(plan, levelId)?.alignmentPoint === undefined) return "own";
   if (underlayOf(plan, ground.id)?.alignmentPoint === undefined) return "reference";

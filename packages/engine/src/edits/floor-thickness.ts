@@ -1,3 +1,4 @@
+import { levelsByElevation } from "../levels.ts";
 import { Level, type Plan } from "../schema.ts";
 import { EditError, requireLevel, type EditHandlers } from "./common.ts";
 
@@ -9,16 +10,13 @@ export interface FloorThicknesses {
   atticFloorMm: number | null;
 }
 
-/** The Levels ordered from the ground up. */
-const byElevation = (plan: Plan): Level[] => [...plan.levels].sort((a, b) => a.elevationMm - b.elevationMm);
-
 /**
  * The derived Floor thickness of a Level (the build-up between the Level below's ceiling and this
  * floor; null for the ground Level) and Attic floor thickness (the top Level's ceiling to the
  * attic cable plane; null for any other Level). Neither is stored.
  */
 export function floorThicknesses(plan: Plan, levelId: string): FloorThicknesses {
-  const levels = byElevation(plan);
+  const levels = levelsByElevation(plan);
   const index = levels.findIndex((l) => l.id === levelId);
   if (index < 0) throw new EditError(`no Level ${levelId}`);
   const level = levels[index]!;

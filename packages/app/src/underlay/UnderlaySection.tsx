@@ -11,7 +11,7 @@ import { sessionStore, useSession } from "../session/store.ts";
 import { Button } from "../ui/Button.tsx";
 import fields from "../ui/Field.module.css";
 import styles from "../workbench/Inspector.module.css";
-import { discardPending, removeImage } from "./actions.ts";
+import { alignBlocker, alignToGround, discardPending, removeImage, setAlignmentPoint } from "./actions.ts";
 import { ImagePicker } from "./ImagePicker.tsx";
 import { useUnderlay, underlayStore } from "./underlayStore.ts";
 import local from "./underlay.module.css";
@@ -23,6 +23,7 @@ export function UnderlaySection() {
   const setTool = useSession((s) => s.setTool);
   const pending = useUnderlay((s) => (s.pending?.levelId === levelId ? s.pending : null));
   const moveImage = useUnderlay((s) => s.moveImage);
+  const aligning = useUnderlay((s) => s.aligning);
   const [error, setError] = useState<string | null>(null);
   const opacityBase = useRef<Plan | null>(null);
 
@@ -91,6 +92,7 @@ export function UnderlaySection() {
   }
 
   const off = checkMeasurementOffPercent(underlay);
+  const blocker = alignBlocker(plan, levelId);
   const pixelsPerMetre = 1000 / mmPerPixel(underlay.calibration);
   return (
     <section className={styles.panel} aria-label={t("underlay.title")}>
@@ -134,7 +136,37 @@ export function UnderlaySection() {
           />
         </div>
         {moveImage && <p className={styles.muted}>{t("underlay.moveHint")}</p>}
+        <div className={fields.field}>
+          <span>{t("underlay.alignment")}</span>
+          <span>
+            {underlay.alignmentPoint === undefined ? t("underlay.alignmentNone") : t("underlay.alignmentSet")}
+          </span>
+        </div>
+        {aligning && <p className={styles.muted}>{t("underlay.pickAlignment")}</p>}
       </div>
+      <div className={styles.actions}>
+        <Button
+          variant="line"
+          aria-pressed={aligning}
+          onClick={() => underlayStore.getState().setAligning(!aligning)}
+        >
+          {t("underlay.setAlignment")}
+        </Button>
+        {underlay.alignmentPoint !== undefined && (
+          <Button variant="link" onClick={() => setError(setAlignmentPoint(null))}>
+            {t("underlay.clearAlignment")}
+          </Button>
+        )}
+        {blocker !== "ground" && (
+          <Button variant="line" disabled={blocker !== null} onClick={() => setError(alignToGround())}>
+            {t("underlay.align")}
+          </Button>
+        )}
+      </div>
+      {(blocker === "own" || blocker === "no-underlay") && (
+        <p className={styles.muted}>{t("underlay.alignNoOwnPoint")}</p>
+      )}
+      {blocker === "reference" && <p className={styles.muted}>{t("underlay.alignNoGroundPoint")}</p>}
       <div className={styles.actions}>
         <Button variant="line" onClick={() => setTool("calibrate")}>
           {t("underlay.calibrate")}

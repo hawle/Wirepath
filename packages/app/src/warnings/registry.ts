@@ -1,6 +1,7 @@
 import { createElement } from "react";
 import { areaOutsideMarker } from "../attic/areaOutsideMarker.tsx";
 import { deviceOptions } from "../tools/device/state.ts";
+import { view3dStore } from "../view3d/view3dStore.ts";
 import { underlayStore } from "../underlay/underlayStore.ts";
 import { CheckMeasurementMarker } from "./CheckMeasurementMarker.tsx";
 import { deviceMarker } from "./deviceMarker.tsx";
@@ -45,6 +46,14 @@ export const WARNING_UI: WarningUiRegistry = {
   "opening-taller-than-room": { marker: openingMarker },
   // The row goes to the Level's attic and arms the Eave face tool.
   "roof-no-eaves": { mode: "attic", action: (_entry, session) => session.setTool("eave") },
+  // The roof is not drawn, so the row shows the roof (and every Level) in 3D and frames it; a Level is not selectable.
+  "roof-too-steep": {
+    action: (entry, session) => {
+      session.clearSelection();
+      const levelId = entry.warning.objectIds[0];
+      if (levelId !== undefined) view3dStore.getState().revealRoof(levelId);
+    },
+  },
   "room-not-enclosed": { marker: roomNotEnclosedMarker },
   // The row selects the area (it is an Attic area, so it shows in Attic mode) and the area is outlined.
   "attic-area-outside-building": { mode: "attic", marker: areaOutsideMarker },

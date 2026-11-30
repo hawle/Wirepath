@@ -1,5 +1,5 @@
 import type { Plan } from "@wirepath/engine";
-import { useEffect, useId, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { sessionStore, useSession } from "../session/store.ts";
 import { formatLength } from "../units/length.ts";
 import { screenToPlan, type Point } from "../view/matrix.ts";
@@ -12,6 +12,7 @@ import {
   provisionalPlacement,
   wholePixel,
 } from "./geometry.ts";
+import { Loupe } from "./Loupe.tsx";
 import { useProjectImage } from "./useProjectImage.ts";
 import { underlayStore, useUnderlay, type CalibrateTarget, type Edge } from "./underlayStore.ts";
 import styles from "./underlay.module.css";
@@ -23,10 +24,6 @@ interface Props {
 
 /** A handle is grabbed within this many screen pixels. */
 const GRAB_PX = 12;
-const LOUPE_RADIUS = 64;
-const LOUPE_ZOOM = 4;
-/** Where the loupe sits relative to the pointer, in screen pixels. */
-const LOUPE_OFFSET = 96;
 
 /**
  * The Calibrate tool on the canvas, in plan mm: drag two points onto a known edge (a loupe shows
@@ -48,7 +45,6 @@ export function CalibrateLayer({ plan, levelId }: Props) {
 
   const dragging = useRef<{ pointerId: number; fixed: Point; moves: "a" | "b" } | null>(null);
   const [cursor, setCursor] = useState<{ screen: Point; px: Point } | null>(null);
-  const clip = useId().replace(/:/g, "");
 
   // Edges are drawn only while the tool is armed; leaving it drops what was not applied.
   useEffect(() => () => underlayStore.getState().clearDrafts(), []);
@@ -157,7 +153,6 @@ export function CalibrateLayer({ plan, levelId }: Props) {
     );
   };
 
-  const loupe = cursor === null ? null : loupeAt(cursor, viewport);
   const at = cursor === null ? null : toPlan(cursor.px);
 
   return (
@@ -176,43 +171,16 @@ export function CalibrateLayer({ plan, levelId }: Props) {
       />
       {drawEdge("calibration")}
       {drawEdge("check")}
-      {cursor !== null && at !== null && loupe !== null && (
-        <g
-          className={styles.loupe}
-          data-loupe=""
-          transform={`translate(${at.x} ${at.y}) scale(${1 / view.scale})`}
-        >
-          <clipPath id={clip}>
-            <circle cx={loupe.x} cy={loupe.y} r={LOUPE_RADIUS} />
-          </clipPath>
-          <g clipPath={`url(#${clip})`}>
-            <rect
-              className={styles.loupeBack}
-              x={loupe.x - LOUPE_RADIUS}
-              y={loupe.y - LOUPE_RADIUS}
-              width={2 * LOUPE_RADIUS}
-              height={2 * LOUPE_RADIUS}
-            />
-            <image
-              href={info.url}
-              width={info.width}
-              height={info.height}
-              transform={`translate(${loupe.x - cursor.px.x * pxScale * LOUPE_ZOOM} ${loupe.y - cursor.px.y * pxScale * LOUPE_ZOOM}) scale(${pxScale * LOUPE_ZOOM})`}
-            />
-          </g>
-          <circle className={styles.loupeRing} cx={loupe.x} cy={loupe.y} r={LOUPE_RADIUS} />
-          <line className={styles.loupeCross} x1={loupe.x - 12} y1={loupe.y} x2={loupe.x + 12} y2={loupe.y} />
-          <line className={styles.loupeCross} x1={loupe.x} y1={loupe.y - 12} x2={loupe.x} y2={loupe.y + 12} />
-        </g>
+      {cursor !== null && at !== null && (
+        <Loupe
+          cursor={cursor}
+          at={at}
+          info={info}
+          pxScale={pxScale}
+          viewScale={view.scale}
+          viewport={viewport}
+        />
       )}
     </g>
   );
-}
-
-/** The loupe's centre relative to the pointer, in screen pixels: up and right, flipped near the canvas edges. */
-function loupeAt(cursor: { screen: Point }, viewport: { width: number; height: number } | null): Point {
-  const room = LOUPE_OFFSET + LOUPE_RADIUS;
-  const left = viewport !== null && cursor.screen.x > viewport.width - room;
-  const below = cursor.screen.y < room;
-  return { x: left ? -LOUPE_OFFSET : LOUPE_OFFSET, y: below ? LOUPE_OFFSET : -LOUPE_OFFSET };
 }

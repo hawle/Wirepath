@@ -16,7 +16,7 @@ export function headroomBand(headroomMm: number): HeadroomBand {
 }
 
 /** Distance from `p` to the segment `a`-`b`, in mm. */
-function distanceToSegment(p: Point, a: Point, b: Point): number {
+export function distanceToSegment(p: Point, a: Point, b: Point): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const length2 = dx * dx + dy * dy;
@@ -31,17 +31,32 @@ export function eaveSegments(plan: Plan, levelId: string): { a: Point; b: Point 
 }
 
 /**
+ * The Headroom of a Level as a function of a point, with the roof and its Eave faces read once:
+ * for a roof's many points (the 3D roof grid) instead of `headroomAt` at each. It gives exactly
+ * what `headroomAt` gives. Null where `headroomAt` is null everywhere: the Level has no roof, or
+ * a gable roof has no Eave faces.
+ */
+export function headroomFunction(plan: Plan, levelId: string): ((point: Point) => number) | null {
+  const roof = plan.levels.find((l) => l.id === levelId)?.roof;
+  if (roof === undefined) return null;
+  const knee = roof.kneeWallMm;
+  if (roof.kind === "flat") return () => knee;
+  const eaves = eaveSegments(plan, levelId);
+  if (eaves.length === 0) return null;
+  const tan = Math.tan((roof.pitchDegrees * Math.PI) / 180);
+  return (point) => {
+    let distance = Infinity;
+    for (const f of eaves) distance = Math.min(distance, distanceToSegment(point, f.a, f.b));
+    return knee + tan * distance;
+  };
+}
+
+/**
  * The Headroom at a point of a Level, in mm: the clear height between the attic cable plane and
  * the underside of the roof. A gable roof is the Knee wall height plus tan(pitch) times the
  * distance to the nearest Eave face; a flat roof is the Knee wall height everywhere. Null where
  * nothing defines it: the Level has no roof, or a gable roof has no Eave faces.
  */
 export function headroomAt(plan: Plan, levelId: string, point: Point): number | null {
-  const roof = plan.levels.find((l) => l.id === levelId)?.roof;
-  if (roof === undefined) return null;
-  if (roof.kind === "flat") return roof.kneeWallMm;
-  const eaves = eaveSegments(plan, levelId);
-  if (eaves.length === 0) return null;
-  const distance = Math.min(...eaves.map((f) => distanceToSegment(point, f.a, f.b)));
-  return roof.kneeWallMm + Math.tan((roof.pitchDegrees * Math.PI) / 180) * distance;
+  return headroomFunction(plan, levelId)?.(point) ?? null;
 }

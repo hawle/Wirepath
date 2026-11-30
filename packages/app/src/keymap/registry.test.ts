@@ -20,6 +20,18 @@ const press = (key: string, extra: Partial<KeyEventLike> = {}): KeyEventLike => 
 });
 
 describe("matchChord", () => {
+  it("reads an Alt+digit chord by the key's code, whatever symbol it types", () => {
+    expect(matchChord("alt+Digit2", press("™", { altKey: true, code: "Digit2" }))).toBe(true);
+    expect(matchChord("alt+Digit2", press("2", { altKey: true, code: "Digit2" }))).toBe(true);
+    expect(matchChord("alt+Digit2", press("2", { code: "Digit2" }))).toBe(false);
+    expect(matchChord("alt+Digit2", press("€", { altKey: true, code: "Digit3" }))).toBe(false);
+  });
+
+  it("shows an Alt chord as ⌥2 on a Mac and Alt+2 elsewhere", () => {
+    expect(formatChord("alt+Digit2", "mac")).toBe("⌥2");
+    expect(formatChord("alt+Digit3", "other")).toBe("Alt+3");
+  });
+
   it("matches a plain letter in either case, but not with Shift or a modifier", () => {
     expect(matchChord("v", press("v"))).toBe(true);
     expect(matchChord("v", press("V"))).toBe(true); // Caps Lock

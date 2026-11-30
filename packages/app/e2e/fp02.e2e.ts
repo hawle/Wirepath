@@ -24,7 +24,7 @@ import {
   type RoomSpec,
   type WallChain,
 } from "./fp02House.ts";
-import { acceptSplit, openStartScreen, openZip } from "./helpers.ts";
+import { acceptSplit, only2d, openStartScreen, openZip } from "./helpers.ts";
 
 /*
  * A second floor plan, traced the way the acceptance test traces the example house: from an empty
@@ -337,6 +337,7 @@ test.describe.serial("fp-02: trace a second floor plan from an empty project", (
     await openStartScreen(page);
     await page.getByRole("button", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await only2d(page);
 
     const verdict = await calibrate(page);
     testInfo.annotations.push({ type: "check measurement", description: verdict });

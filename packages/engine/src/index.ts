@@ -18,7 +18,7 @@ export {
 } from "./openings.ts";
 export { assignDeviceSpaces, clampDevices, deviceFacing, deviceSpaceId } from "./devices.ts";
 export { clampedOnFaces, type PointMove } from "./edits/points.ts";
-export { mmPerPixel, originOffset } from "./edits/underlays.ts";
+export { alignUnderlayBlocker, mmPerPixel, originOffset, type AlignBlocker } from "./edits/underlays.ts";
 export { checkMeasurementOffPercent } from "./rules/check-measurement.ts";
 export { PlanVersionError } from "./migrate.ts";
 export { PlanInvalidError, serializePlan } from "./serialize.ts";
@@ -34,6 +34,7 @@ export {
   roomAt,
   roomLoopAt,
   roomMerges,
+  roomsNotEnclosed,
   type RoomMerge,
   JOIN_TOLERANCE_MM,
   type Region,
@@ -51,6 +52,25 @@ export {
   type HeadroomBand,
 } from "./headroom.ts";
 export { buildingClosed, buildingFootprint, inBuilding, outdoorAt } from "./building.ts";
+export {
+  buildingModel,
+  GROUND_SLAB_MM,
+  type BuildingModel,
+  type FloorSlab,
+  type GlassPane,
+  type LevelModel,
+  type OpeningHole,
+  type WallBand,
+} from "./building-model.ts";
+export {
+  ROOF_CUTOFF_MM,
+  type AtticAreaShape,
+  type RoofModel,
+  type RoofShellWall,
+  type RoofSurface,
+} from "./roof-model.ts";
+export { groundLevel, levelsByElevation } from "./levels.ts";
+export { floorThicknesses, type FloorThicknesses } from "./edits/floor-thickness.ts";
 export { MIN_ATTIC_AREA_MM2 } from "./edits/attic-areas.ts";
 export { DEFAULT_ROOF } from "./edits/roof.ts";
 export {

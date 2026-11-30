@@ -3,7 +3,7 @@ import { z } from "zod";
 /** Lengths and positions are integer millimetres. */
 const mm = z.int();
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 /** An ID of a user-created object: `<type>-<n>`. */
 export const idOf = (type: string) => z.string().regex(new RegExp(`^${type}-[1-9]\\d*$`));
@@ -102,6 +102,8 @@ export const Underlay = z.object({
   checkMeasurement: ImageMeasurement.optional(),
   /** Where the image's top-left pixel lies in the plan, in mm. */
   offset: Point,
+  /** A pixel on the image that marks the same spot on every Level (a stair, a chimney); used to align Levels. */
+  alignmentPoint: Point.optional(),
   opacity: z.number().min(0).max(1),
 });
 

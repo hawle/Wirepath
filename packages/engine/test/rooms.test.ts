@@ -181,6 +181,23 @@ describe("making a room: the smallest closed loop around a point", () => {
     expect(roomAt(one, "level-1", p(5000, 2000))).toBeNull();
   });
 
+  it("never reaches into a Wall through its open end: the end of a Wall closes the room", () => {
+    // A box of single faces; a 90 mm Wall (faces at x = 3000 and 3090) stands on the bottom face and
+    // ends at y = 1000, where a Room divider in line with its east face runs up to the top face.
+    const traced = withDividers(
+      add(base, ...rect(0, 0, 6000, 4000), v(3000, 1000, 4000), v(3090, 1000, 4000)),
+      [p(3090, 0), p(3090, 1000)],
+    );
+    expect(traced.walls.some((w) => w.faceIds.length === 2)).toBe(true);
+
+    const west = addRoom(traced, p(1500, 2000), "West");
+    expect(outlineOf(west)).toEqual(
+      corners([p(0, 0), p(3090, 0), p(3090, 1000), p(3000, 1000), p(3000, 4000), p(0, 4000)]),
+    );
+    expect(roomAt(west, "level-1", p(3045, 2000))).toBeNull();
+    expect(roomLoopAt(west, "level-1", p(3045, 2000))).toMatchObject({ kind: "wall" });
+  });
+
   it("refuses a Level that does not exist", () => {
     expect(() =>
       applyEdit(base, { type: "addRoom", levelId: "level-9", point: p(0, 0), name: "Room" }),

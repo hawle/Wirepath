@@ -1,4 +1,5 @@
 import type { StoreApi } from "zustand";
+import { view3dStore } from "../view3d/view3dStore.ts";
 import type { Session } from "../session/store.ts";
 import type { WarningEntry } from "./types.ts";
 
@@ -18,4 +19,6 @@ export function activateWarning(entry: WarningEntry, store: StoreApi<Session>): 
   at().setTool("select");
   at().select(entry.selection);
   if (entry.at !== null) at().reveal(entry.at);
+  // With 3D on, frame the objects there (the selection has already widened Show Levels up to …).
+  if (entry.selection.length > 0 && view3dStore.getState().show3d) view3dStore.getState().frame();
 }

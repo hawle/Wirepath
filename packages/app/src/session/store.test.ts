@@ -56,6 +56,34 @@ describe("opening a project", () => {
     expect(get().view.scale).toBeCloseTo((1000 - 96) / 18097);
   });
 
+  it("keeps the zoom and the plan point at the centre when the canvas is resized", () => {
+    get().openProject(sample);
+    get().setViewport({ width: 1000, height: 800 });
+    get().zoomBy(1.5);
+    const before = get().view;
+    const centre = { x: (500 - before.x) / before.scale, y: (400 - before.y) / before.scale };
+    // The split divider moves: the 2D panel narrows to 600 px.
+    get().setViewport({ width: 600, height: 800 });
+    const after = get().view;
+    expect(after.scale).toBe(before.scale);
+    expect((300 - after.x) / after.scale).toBeCloseTo(centre.x);
+    expect((400 - after.y) / after.scale).toBeCloseTo(centre.y);
+  });
+
+  it("does not jump when the 2D panel goes away (3D only) and comes back at another width", () => {
+    get().openProject(sample);
+    get().setViewport({ width: 1000, height: 800 });
+    get().zoomBy(1.5);
+    const before = get().view;
+    // The canvas ignores a zero-width box and unmounts; on return it reports its new width.
+    get().setViewport({ width: 600, height: 800 });
+    get().setViewport({ width: 1000, height: 800 });
+    const after = get().view;
+    expect(after.scale).toBe(before.scale);
+    expect(after.x).toBeCloseTo(before.x);
+    expect(after.y).toBeCloseTo(before.y);
+  });
+
   it("starts an empty Level at the origin when it has nothing drawn", async () => {
     const project = await createProject(createMemoryFolder(), { name: "Empty" });
     project.addLevel({ name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 });

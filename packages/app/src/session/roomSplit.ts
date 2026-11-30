@@ -21,7 +21,11 @@ export interface RoomSplit {
   readonly keep: number;
 }
 
-const roomsOf = (plan: Plan) => plan.spaces.filter((s) => s.kind !== "outdoor");
+/** The rooms of one Level: another Level's room can lie in the same place. */
+const roomsOf = (plan: Plan, levelId: string) =>
+  plan.spaces
+    .filter((s): s is typeof s & { kind: "room" | "attic" } => s.kind !== "outdoor")
+    .filter((s) => s.levelId === levelId);
 
 /**
  * The room a divider edit cut into two or more parts, from the Plan before it and the Plan the
@@ -30,8 +34,8 @@ const roomsOf = (plan: Plan) => plan.spaces.filter((s) => s.kind !== "outdoor");
  */
 export function roomSplitOf(before: Plan, after: Plan, edit: RoomSplit["edit"]): RoomSplit | null {
   const known = new Set(before.spaces.map((s) => s.id));
-  const made = roomsOf(after).filter((s) => !known.has(s.id));
-  for (const old of roomsOf(before)) {
+  const made = roomsOf(after, edit.levelId).filter((s) => !known.has(s.id));
+  for (const old of roomsOf(before, edit.levelId)) {
     const kept = after.spaces.find((s) => s.id === old.id);
     if (kept === undefined || kept.kind === "outdoor") continue;
     const cut = made.filter((s) => insideRegion(old.polygon, pointInside(s.polygon)));

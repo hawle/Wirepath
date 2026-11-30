@@ -1,4 +1,4 @@
-import { originOffset, type Plan } from "@wirepath/engine";
+import { alignUnderlayBlocker, originOffset, type AlignBlocker, type Plan } from "@wirepath/engine";
 import { t } from "../messages/t.ts";
 import { sessionStore } from "../session/store.ts";
 import { imageBounds, placementOf, provisionalPlacement } from "./geometry.ts";
@@ -122,4 +122,28 @@ export function removeImage(): string | null {
   if (levelId === null) return null;
   underlay().setMoveImage(false);
   return session().applyEdit({ type: "removeUnderlay", levelId });
+}
+
+/** Set the active Level's Alignment point to an image pixel, or clear it with null. */
+export function setAlignmentPoint(point: { x: number; y: number } | null): string | null {
+  const { activeLevelId: levelId } = session();
+  if (levelId === null) return null;
+  underlay().setAligning(false);
+  return session().applyEdit({ type: "setAlignmentPoint", levelId, point });
+}
+
+/** Move the active Level's image so its Alignment point lands on the ground Level's. Only the image moves. */
+export function alignToGround(): string | null {
+  const { activeLevelId: levelId } = session();
+  if (levelId === null) return null;
+  return session().applyEdit({ type: "alignUnderlay", levelId });
+}
+
+/**
+ * What stops Align to ground Level for a Level (the engine's reason): "ground" when it is the
+ * ground Level itself (the button is absent), "own" or "reference" when that Level's or the ground
+ * Level's image has no Alignment point (the button is disabled with that reason), null when it can run.
+ */
+export function alignBlocker(plan: Plan, levelId: string): AlignBlocker | null {
+  return alignUnderlayBlocker(plan, levelId);
 }

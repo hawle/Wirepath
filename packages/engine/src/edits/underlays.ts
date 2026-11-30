@@ -1,4 +1,5 @@
-import { Underlay, type Plan } from "../schema.ts";
+import { groundLevel } from "../levels.ts";
+import { Point, Underlay, type Plan } from "../schema.ts";
 import { formatIssues } from "../serialize.ts";
 import { EditError, requireLevel, type EditHandlers } from "./common.ts";
 import { scaleLevel } from "./scale-level.ts";
@@ -20,11 +21,36 @@ export function originOffset(calibration: Calibration): Underlay["offset"] {
   };
 }
 
+/** Where a pixel of the image lies in the plan, in mm. */
+function alignmentInPlan(underlay: Underlay, px: { x: number; y: number }) {
+  const scale = mmPerPixel(underlay.calibration);
+  return { x: underlay.offset.x + px.x * scale, y: underlay.offset.y + px.y * scale };
+}
+
 function requireUnderlay(plan: Plan, levelId: string): Underlay {
   requireLevel(plan, levelId);
   const underlay = plan.underlays.find((u) => u.levelId === levelId);
   if (underlay === undefined) throw new EditError(`level ${levelId} has no Underlay`);
   return underlay;
+}
+
+/** Why Align to ground Level cannot run for a Level (null when it can). */
+export type AlignBlocker = "ground" | "no-underlay" | "own" | "reference";
+
+/**
+ * What stops `alignUnderlay` for a Level: it is the ground Level (the reference itself), it has no
+ * Underlay, its Underlay has no Alignment point ("own"), or the ground Level's Underlay has none
+ * ("reference"). Null when the align can run.
+ */
+export function alignUnderlayBlocker(plan: Plan, levelId: string): AlignBlocker | null {
+  const ground = groundLevel(plan);
+  if (ground.id === levelId) return "ground";
+  const underlay = plan.underlays.find((u) => u.levelId === levelId);
+  if (underlay === undefined) return "no-underlay";
+  if (underlay.alignmentPoint === undefined) return "own";
+  const reference = plan.underlays.find((x) => x.levelId === ground.id);
+  if (reference?.alignmentPoint === undefined) return "reference";
+  return null;
 }
 
 function replaceUnderlay(plan: Plan, next: Underlay): Plan {
@@ -94,6 +120,44 @@ export const underlayEdits = {
     const parsed = Underlay.safeParse({ ...underlay, ...changes });
     if (!parsed.success) throw new EditError(`invalid Underlay: ${formatIssues(parsed.error).join("; ")}`);
     return replaceUnderlay(plan, parsed.data);
+  },
+
+  /** Set a Level's Alignment point (a pixel on its image), or clear it with null. */
+  setAlignmentPoint(
+    plan: Plan,
+    { levelId, point }: { levelId: string; point: Underlay["alignmentPoint"] | null },
+  ): Plan {
+    const { alignmentPoint: _old, ...rest } = requireUnderlay(plan, levelId);
+    if (point === null) return replaceUnderlay(plan, rest);
+    const parsed = Point.safeParse(point);
+    if (!parsed.success)
+      throw new EditError(`invalid Alignment point: ${formatIssues(parsed.error).join("; ")}`);
+    return replaceUnderlay(plan, { ...rest, alignmentPoint: parsed.data });
+  },
+
+  /**
+   * Move a Level's Underlay (only its offset) so its Alignment point lands on the ground Level's
+   * Alignment point in plan mm. The ground Level is the lowest one. Wall faces, rooms and devices stay.
+   */
+  alignUnderlay(plan: Plan, { levelId }: { levelId: string }): Plan {
+    requireLevel(plan, levelId);
+    const blocker = alignUnderlayBlocker(plan, levelId);
+    if (blocker === "ground")
+      throw new EditError("the ground Level's Underlay is the reference; it cannot be aligned");
+    if (blocker === "no-underlay") throw new EditError(`level ${levelId} has no Underlay`);
+    if (blocker === "own") throw new EditError(`level ${levelId} has no Alignment point on its Underlay`);
+    const ground = groundLevel(plan);
+    if (blocker === "reference")
+      throw new EditError(`the ground Level (${ground.id}) has no Alignment point on its Underlay`);
+    const underlay = requireUnderlay(plan, levelId);
+    const reference = plan.underlays.find((u) => u.levelId === ground.id)!;
+    const target = alignmentInPlan(reference, reference.alignmentPoint!);
+    const scale = mmPerPixel(underlay.calibration);
+    const offset = {
+      x: Math.round(target.x - underlay.alignmentPoint!.x * scale) || 0,
+      y: Math.round(target.y - underlay.alignmentPoint!.y * scale) || 0,
+    };
+    return replaceUnderlay(plan, { ...underlay, offset });
   },
 
   /** Remove a Level's Underlay; what was traced on it stays. The image file stays in the project folder. */

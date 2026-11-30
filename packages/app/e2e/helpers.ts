@@ -33,11 +33,57 @@ export async function openStartScreen(page: Page) {
   await page.waitForFunction(() => window.__wirepath !== undefined);
 }
 
-/** A new project from the sample house, open in the Workbench. */
-export async function newSampleProject(page: Page) {
+/**
+ * Turn the 3D panel off. The Workbench opens split, with a WebGL canvas (software-rendered in
+ * headless Chromium) that rebuilds on every edit; with many specs in parallel that starves the
+ * page's timers and 5 s waits (autosave, dialogs) run out. Specs that are not about the 3D view
+ * switch it off; the 3D specs pass `with3d: true`.
+ */
+export async function hide3d(page: Page) {
+  if (await page.getByTestId("panel-3d").isVisible()) await page.keyboard.press("Alt+Digit3");
+  await expect(page.getByTestId("panel-3d")).toBeHidden();
+}
+
+/** A new project from the sample house, open in the Workbench (3D panel off unless `with3d`). */
+export async function newSampleProject(page: Page, { with3d = false }: { with3d?: boolean } = {}) {
   await openStartScreen(page);
   await page.getByRole("button", { name: "From the sample house" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  if (!with3d) await hide3d(page);
+}
+
+/**
+ * Turn the 3D panel off and fit the plan to the whole stage, for specs whose pixel distances
+ * assume the 2D plan has the stage to itself (the Workbench opens split, 2D beside 3D).
+ */
+export async function only2d(page: Page) {
+  await hide3d(page);
+  await page.keyboard.press("0");
+}
+
+/** The four houses the 3D view is measured on. */
+export const HOUSE_NAMES = ["sample", "fp01", "fp02", "fp03"] as const;
+export type House = (typeof HOUSE_NAMES)[number];
+const HOUSE_IMAGES = { fp01: "fp-01.png", fp02: "fp-02.jpg", fp03: "fp-03.png" } as const;
+
+/**
+ * One of the four houses open in the Workbench, with its 3D scene up: the sample house, or an fp
+ * house from `fixtures/houses/` (plans dumped from the fp-01/02/03 trace specs, at schema 2, so
+ * opening upgrades them) with its floor plan image from docs/.
+ */
+export async function openHouse(page: Page, house: House) {
+  if (house === "sample") await newSampleProject(page, { with3d: true });
+  else {
+    await openStartScreen(page);
+    const image = HOUSE_IMAGES[house];
+    const zip = zipSync({
+      "plan.json": readFileSync(new URL(`./fixtures/houses/${house}.plan.json`, import.meta.url)),
+      [image]: readFileSync(new URL(`../../../docs/${image}`, import.meta.url)),
+    });
+    await openZip(page, { name: `${house}.zip`, mimeType: "application/zip", buffer: Buffer.from(zip) });
+    await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  }
+  await page.waitForFunction(() => window.__wirepath?.view3d() != null);
 }
 
 /** Open a .zip from the start screen. */
@@ -149,5 +195,6 @@ export async function newFolderProject(page: Page, folder: string) {
   await pickFolder(page, folder);
   await page.getByRole("button", { name: /Sample house in a folder/ }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await hide3d(page);
   await expect(statusBar(page)).toContainText("Saved");
 }

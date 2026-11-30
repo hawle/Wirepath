@@ -9,6 +9,9 @@ import { openHouse, type House } from "./helpers.ts";
  */
 
 test("the GPU's geometry count stays flat over 100 previews of a face drag", async ({ page }) => {
+  // 100 software-rendered WebGL frames in one evaluate: about 10 s alone, over 30 s when other
+  // specs (or other agents' runs) share the CPU. The wait is real work, not a hang.
+  test.slow();
   await openHouse(page, "sample");
   const counts = await page.evaluate(async () => {
     const hook = window.__wirepath!;

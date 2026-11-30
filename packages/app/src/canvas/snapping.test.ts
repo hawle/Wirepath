@@ -252,3 +252,38 @@ describe("snapping off", () => {
     });
   });
 });
+
+describe("snapping along a line", () => {
+  // A corner at (0, 0) sliding along the line y = 0.
+  const along = { origin: { x: 0, y: 0 }, dir: { x: 1, y: 0 } };
+  const crossing = { id: "wall-face-9", levelId: "level-1", a: { x: 3000, y: 500 }, b: { x: 3000, y: 2000 } };
+  const ctx = (over: Partial<SnapContext> = {}) =>
+    context({ faces: [crossing], along, snaps: ["endpoint", "face", "extension", "alignment"], ...over });
+
+  it("keeps the point on the line, at the cursor's foot, when nothing is near", () => {
+    expect(snapPoint({ x: 1500.4, y: 240 }, ctx())).toMatchObject({ point: { x: 1500, y: 0 }, kind: null });
+  });
+
+  it("snaps where another face's line crosses it, even with the cursor off the line", () => {
+    expect(snapPoint({ x: 2950, y: 240 }, ctx())).toMatchObject({
+      point: { x: 3000, y: 0 },
+      kind: "extension",
+      guides: [{ a: { x: 3000, y: 500 }, b: { x: 3000, y: 0 } }],
+    });
+  });
+
+  it("snaps where it lines up with a corner", () => {
+    const aligned = ctx({ faces: [], points: [{ x: 1200, y: 900 }] });
+    expect(snapPoint({ x: 1250, y: 30 }, aligned)).toMatchObject({
+      point: { x: 1200, y: 0 },
+      kind: "alignment",
+    });
+  });
+
+  it("stays on the line with snapping off", () => {
+    expect(snapPoint({ x: 2950.4, y: 240 }, ctx({ off: true }))).toMatchObject({
+      point: { x: 2950, y: 0 },
+      kind: null,
+    });
+  });
+});

@@ -36,8 +36,8 @@ function centroid(ring: readonly Point[]): Point {
   return area === 0 ? ring[0]! : { x: x / (3 * area), y: y / (3 * area) };
 }
 
-/** Even-odd: the outline and the holes together decide what is inside. */
-function insideRegion(region: Region, p: Point): boolean {
+/** Whether `p` is inside the region. Even-odd: the outline and the holes together decide. */
+export function insideRegion(region: Region, p: Point): boolean {
   let inside = false;
   for (const ring of [region.outline, ...region.holes]) {
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {

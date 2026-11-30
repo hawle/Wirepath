@@ -17,7 +17,9 @@ import type { Point } from "../view/matrix.ts";
  *
  * Each snapper proposes targets (points, or lines the point may sit on); `snapPoint` ranks them.
  * A tool picks its snaps with `snaps` and its targets with `faces`, `ignoreFaceIds` and `points`,
- * so corner drag, openings and attic areas reuse it as they are.
+ * so corner drag, openings and attic areas reuse it as they are. With `along`, the point stays on
+ * one line and snaps only where targets meet it (a corner sliding along its face, a face moved
+ * across its normal).
  */
 
 export type SnapKind =
@@ -75,6 +77,11 @@ export interface SnapContext {
   readonly snaps?: readonly SnapKind[];
   /** Alt is held: no snapping. */
   readonly off?: boolean;
+  /**
+   * Keep the point on this line (a corner sliding along a face's line): it lands where a target
+   * meets the line near the cursor's foot on it, else on the foot itself. `dir` is a unit vector.
+   */
+  readonly along?: { readonly origin: Point; readonly dir: Point };
 }
 
 /** A point the cursor may land on. */
@@ -329,11 +336,54 @@ function candidates(cursor: Point, context: SnapContext): Candidate[] {
   return out;
 }
 
+/** How near, in mm, a point target must be to the `along` line to count as on it. */
+const ON_LINE_MM = 0.5;
+
+/** The snaps on the `along` line: where targets meet it near `foot` (the cursor's foot on it). */
+function alongCandidates(foot: Point, context: SnapContext, constraint: LineTarget): Candidate[] {
+  const enabled = (kind: SnapKind) => context.snaps === undefined || context.snaps.includes(kind);
+  const reach = context.radiusMm;
+  const out: Candidate[] = [];
+  const targets = SNAPPERS.filter(({ serves }) => serves.some(enabled)).flatMap(({ snapper }) =>
+    snapper(foot, context),
+  );
+  for (const target of targets) {
+    if (target.type === "point") {
+      if (!enabled(target.kind)) continue;
+      if (distance(onLine(constraint, target.point), target.point) > ON_LINE_MM) continue;
+      const d = distance(target.point, foot);
+      if (d <= reach)
+        out.push({
+          point: target.point,
+          kinds: [target.kind],
+          rank: RANK[target.kind],
+          angle: null,
+          guides: [],
+          d,
+        });
+      continue;
+    }
+    const denominator = cross(constraint.dir, target.dir);
+    if (Math.abs(denominator) < 1e-3) continue;
+    const offset = { x: target.origin.x - constraint.origin.x, y: target.origin.y - constraint.origin.y };
+    const p = at(constraint, cross(offset, target.dir) / denominator);
+    if (distance(p, foot) > reach || !enabled(kindAt(target, p))) continue;
+    out.push(lineCandidate(target, p, foot));
+  }
+  return out;
+}
+
 export function snapPoint(cursor: Point, context: SnapContext): SnapResult {
+  const constraint: LineTarget | null =
+    context.along === undefined
+      ? null
+      : { type: "line", kind: "face", ...context.along, reach: Infinity, guideFrom: (p) => p };
+  if (constraint !== null) cursor = onLine(constraint, cursor);
   if (context.off !== true) {
     let best: Candidate | null = null;
-    for (const candidate of candidates(cursor, context))
-      if (best === null || better(candidate, best)) best = candidate;
+    const found =
+      constraint === null ? candidates(cursor, context) : alongCandidates(cursor, context, constraint);
+    for (const candidate of found) if (best === null || better(candidate, best)) best = candidate;
     if (best !== null) {
       const point = round(best.point);
       return {

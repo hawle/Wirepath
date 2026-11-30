@@ -220,6 +220,18 @@ export const en = {
   "snap.partnerPreset": "Thickness preset",
   "snap.partnerTyped": "Typed thickness",
   "snap.partnerFree": "Free",
+  "snap.alongFace": "Along face",
+
+  // The inspector for a selected Wall face or Wall band
+  "selection.face": "Wall face",
+  "selection.wall": "Wall",
+  "selection.length": "Length",
+  "selection.thickness": "Thickness",
+  "selection.height": "Height",
+  "selection.walls": "Walls",
+  "selection.faces": "Faces",
+  "selection.wallOf": "{thickness} thick",
+  "selection.unpaired": "{length} unpaired",
 
   // Warnings: the status-bar count, the list, and the text of each rule (`warning.<ruleId>`)
   "warnings.none": "No warnings",
@@ -324,7 +336,8 @@ export const en = {
   "tool.keepOut": "Keep-out area",
 
   // What each tool does, shown in the status bar
-  "hint.select": "Click anything on the plan to select it.",
+  "hint.select":
+    "Click anything on the plan to select it. Drag a corner square to move it; joined faces follow.",
   "hint.pan": "Drag to pan. Scroll to zoom. 0 fits the plan.",
   "hint.calibrate": "Drag A and B onto a known edge and type its length.",
   "hint.wallFace": "Wall pair: click twice for one face, then set its partner. W switches to single faces.",

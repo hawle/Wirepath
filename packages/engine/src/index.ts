@@ -24,7 +24,14 @@ export { sameContent, type SnapshotInfo } from "./snapshot.ts";
 export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, Segment } from "./schema.ts";
 export { Conductor, Joint, Warning, RouteSummary, Bom, type Derived } from "./derived.ts";
 export { derive } from "./derive.ts";
-export { roomAt, roomLoopAt, JOIN_TOLERANCE_MM, type Region, type RoomLoop } from "./rooms.ts";
+export {
+  outerWallFaceIds,
+  roomAt,
+  roomLoopAt,
+  JOIN_TOLERANCE_MM,
+  type Region,
+  type RoomLoop,
+} from "./rooms.ts";
 export { roomNameCounter } from "./edits/spaces.ts";
 export {
   CRAWL_BELOW_MM,

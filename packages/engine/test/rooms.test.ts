@@ -5,6 +5,7 @@ import {
   createProject,
   derive,
   EditError,
+  outerWallFaceIds,
   roomAt,
   roomLoopAt,
   type Plan,
@@ -184,6 +185,31 @@ describe("making a room: the smallest closed loop around a point", () => {
     expect(() =>
       applyEdit(base, { type: "addRoom", levelId: "level-9", point: p(0, 0), name: "Room" }),
     ).toThrow(new EditError("level level-9 does not exist"));
+  });
+});
+
+describe("inner and outer Wall faces", () => {
+  it("calls the faces of the outer Walls that face the outside outer, and every other face inner", () => {
+    // Outer Wall 200 mm thick (faces 1-4 outside, 5-8 inside), a partition of two faces (9, 10).
+    const traced = add(
+      base,
+      ...rect(-200, -200, 8200, 4200),
+      ...rect(0, 0, 8000, 4000),
+      v(4000, 0, 4000),
+      v(4120, 0, 4000),
+    );
+    expect([...outerWallFaceIds(traced, "level-1")].sort()).toEqual([
+      "wall-face-1",
+      "wall-face-2",
+      "wall-face-3",
+      "wall-face-4",
+    ]);
+  });
+
+  it("calls every face of a closed single-line drawing inner, and a lone open line outer", () => {
+    const closed = add(base, ...rect(0, 0, 4000, 3000));
+    expect(outerWallFaceIds(closed, "level-1").size).toBe(0);
+    expect([...outerWallFaceIds(add(base, h(0, 0, 4000)), "level-1")]).toEqual(["wall-face-1"]);
   });
 });
 

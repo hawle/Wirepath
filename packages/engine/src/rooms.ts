@@ -417,6 +417,8 @@ interface Traced {
 
 /** The lines of one Level of a Plan, ready to find loops in. */
 class LevelRooms {
+  /** The faces of the Level that face the Outdoor area and their Wall band only. */
+  readonly outer: ReadonlySet<string>;
   private readonly loops: Graph;
   private readonly all: Graph;
   private readonly bands: { wallId: string; ring: Vec[] }[];
@@ -462,6 +464,8 @@ class LevelRooms {
         (s) => this.all.faceAround({ x: mid.x - u.y * s * PROBE_MM, y: mid.y + u.x * s * PROBE_MM }) !== null,
       );
     });
+    const innerIds = new Set(inner.map((f) => f.id));
+    this.outer = new Set(faces.filter((f) => !innerIds.has(f.id)).map((f) => f.id));
     this.loops = new Graph([...inner, ...dividers]);
   }
 
@@ -613,6 +617,15 @@ export function roomsNotEnclosed(plan: Plan): string[] {
 /** What lies around `point` on a Level, for the Room tool: a closed loop, a Wall band, or a gap. */
 export function roomLoopAt(plan: Plan, levelId: string, point: Vec): RoomLoop {
   return levelRooms(plan, levelId).loopAt(point);
+}
+
+/**
+ * The outer Wall faces of a Level: those with no side, other than their Wall partner's, that
+ * faces an enclosed region (the outside faces of the outer Walls, and lines on their own). Every
+ * other face is inner. Wall devices on outer faces are exterior-wall devices; Eave faces are outer.
+ */
+export function outerWallFaceIds(plan: Plan, levelId: string): ReadonlySet<string> {
+  return levelRooms(plan, levelId).outer;
 }
 
 /** The room of a Level whose polygon holds `point`, or null. */

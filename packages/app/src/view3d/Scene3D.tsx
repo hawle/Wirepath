@@ -8,9 +8,11 @@ import { cameraMemory, MAX_POLAR_ANGLE, prefersReducedMotion, presetPose } from 
 import { buildScene, disposeScene, type SceneBuild } from "./scene/buildScene.ts";
 import { PickMenu } from "./PickMenu.tsx";
 import { Picking } from "./Picking.tsx";
+import { WarningMarkers3D } from "./WarningMarkers3D.tsx";
 import { materialsFor, type Materials } from "./scene/materials.ts";
 import { readPalette } from "./scene/palette.ts";
 import { tagOf } from "./scene/tags.ts";
+import { boxOfObject, roofBox } from "./scene/warningMarkers.ts";
 import { applyVisibility } from "./scene/visibility.ts";
 import { setView3dTestApi, type View3dObject } from "./testHandle.ts";
 import { useView3d, view3dStore, type Preset } from "./view3dStore.ts";
@@ -83,9 +85,16 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
     };
     const frame = () => {
       const box = new THREE.Box3();
-      for (const item of sessionStore.getState().selection) {
-        const b = current.current.boxes.get(item.id);
+      const { frameRoof } = view3dStore.getState();
+      const plan = sessionStore.getState().plan;
+      if (frameRoof !== null) {
+        const b = roofBox(current.current.boxes, frameRoof);
         if (b !== undefined) box.union(b);
+      } else if (plan !== null) {
+        for (const item of sessionStore.getState().selection) {
+          const b = boxOfObject(plan, current.current.boxes, item.id);
+          if (b !== undefined) box.union(b);
+        }
       }
       if (box.isEmpty()) box.copy(current.current.bounds);
       void c.fitToBox(box.expandByScalar(FRAME_MARGIN), !prefersReducedMotion());
@@ -139,6 +148,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
       <directionalLight position={[8, 14, 6]} intensity={1.4} />
       <primitive object={build.root} />
       <Picking build={build} materials={materials} />
+      <WarningMarkers3D build={build} materials={materials} />
     </>
   );
 }

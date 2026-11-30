@@ -22,6 +22,8 @@ export interface View3dState {
   readonly presetRequest: { readonly preset: Preset; readonly n: number } | null;
   /** Bumped to ask the 3D camera to frame the selection (or the building). */
   readonly frameRequest: number;
+  /** What the last frame request is about: the roof of a Level, or (null) the selection. */
+  readonly frameRoof: string | null;
   /** Show Levels up to …: the Level whose floor and everything below it show; null is All. */
   readonly upTo: string | null;
   /** The Roof switch: off hides the roof and leaves the Attic areas. */
@@ -33,7 +35,8 @@ export interface View3dState {
   show(panel: Panel): void;
   setSplit(split: number): void;
   preset(preset: Preset): void;
-  frame(): void;
+  /** Frame the selection (or the building); with a Level's ID, frame that Level's roof. */
+  frame(roofOfLevelId?: string): void;
 }
 
 const INITIAL = {
@@ -42,6 +45,7 @@ const INITIAL = {
   split: 0.5,
   presetRequest: null,
   frameRequest: 0,
+  frameRoof: null,
   upTo: null,
   roof: true,
 } as const;
@@ -58,7 +62,7 @@ export const view3dStore = createStore<View3dState>()((set, get) => ({
   preset: (preset) => set({ presetRequest: { preset, n: (get().presetRequest?.n ?? 0) + 1 } }),
   setUpTo: (upTo) => set({ upTo }),
   setRoof: (roof) => set({ roof }),
-  frame: () => set({ frameRequest: get().frameRequest + 1 }),
+  frame: (roofOfLevelId) => set({ frameRequest: get().frameRequest + 1, frameRoof: roofOfLevelId ?? null }),
 }));
 
 export const useView3d = <T>(select: (s: View3dState) => T): T => useStore(view3dStore, select);

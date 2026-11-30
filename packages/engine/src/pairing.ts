@@ -236,6 +236,22 @@ function subtract(ranges: [number, number][], cut: [number, number]): [number, n
   });
 }
 
+interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+const boxOf = ({ a, b }: WallFace): Box => ({
+  x0: Math.min(a.x, b.x),
+  y0: Math.min(a.y, b.y),
+  x1: Math.max(a.x, b.x),
+  y1: Math.max(a.y, b.y),
+});
+/** Whether `p` meets `q` grown by `margin` on every side. */
+const boxesMeet = (p: Box, q: Box, margin: number) =>
+  p.x1 >= q.x0 - margin && p.x0 <= q.x1 + margin && p.y1 >= q.y0 - margin && p.y0 <= q.y1 + margin;
+
 /** The one-face Walls of a face: its stretches in no two-face Wall and inside no other Wall's band. */
 function unpairedWallsOf(
   f: Geo,
@@ -248,9 +264,15 @@ function unpairedWallsOf(
     const i = wall.faceIds.indexOf(f.face.id);
     if (i >= 0) gaps = subtract(gaps, [wall.spans[i]!.fromMm, wall.spans[i]!.toMm]);
   }
+  const box = boxOf(f.face);
   for (const wall of pairWalls) {
     if (gaps.length === 0) break;
     if (wall.faceIds.includes(f.face.id)) continue;
+    // A Wall's band lies within its first face's box grown by the junction reach and its
+    // thickness; a face nowhere near that box cannot run inside it. This keeps a drag over a
+    // large plan from testing every face against every Wall in full (#71).
+    const p = geos.get(wall.faceIds[0]!);
+    if (p !== undefined && !boxesMeet(box, boxOf(p.face), JUNCTION_REACH_MM + wall.thicknessMm)) continue;
     const inside = insideBand(f, wall, geos);
     if (inside !== null) gaps = subtract(gaps, inside);
   }

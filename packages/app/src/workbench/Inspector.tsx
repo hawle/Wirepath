@@ -1,6 +1,7 @@
 import { t } from "../messages/t.ts";
 import { RoomSection } from "../rooms/RoomSection.tsx";
 import { useSession } from "../session/store.ts";
+import { AtticAreaSection } from "../attic/AtticAreaSection.tsx";
 import { isOpeningSelection, OpeningSection } from "../tools/opening/OpeningSection.tsx";
 import { SelectionWarnings } from "../warnings/SelectionWarnings.tsx";
 import { IDLE_SECTIONS } from "./idleSections.ts";
@@ -28,6 +29,8 @@ export function Inspector() {
         selection[0]!.kind === "space" &&
         plan.spaces.some((s) => s.id === selection[0]!.id && s.kind === "room") ? (
         <RoomSection spaceId={selection[0]!.id} />
+      ) : selection.length === 1 && selection[0]!.kind === "attic-area" ? (
+        <AtticAreaSection areaId={selection[0]!.id} />
       ) : selection.length > 0 ? (
         <section className={styles.panel}>
           <ul className={styles.list}>

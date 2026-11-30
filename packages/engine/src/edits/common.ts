@@ -22,3 +22,12 @@ export function requireLevel(plan: Plan, levelId: string) {
   if (level === undefined) throw new EditError(`level ${levelId} does not exist`);
   return level;
 }
+
+/** The Level, which must be the one with the highest elevation: the roof and the attic belong to the top Level. */
+export function requireTopLevel(plan: Plan, levelId: string) {
+  const level = requireLevel(plan, levelId);
+  if (plan.levels.some((l) => l.elevationMm > level.elevationMm)) {
+    throw new EditError(`${level.name} is not the top Level; only the top Level has a roof and an attic`);
+  }
+  return level;
+}

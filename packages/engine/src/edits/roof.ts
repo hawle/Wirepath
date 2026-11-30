@@ -1,18 +1,9 @@
 import { Roof, type Plan } from "../schema.ts";
 import { formatIssues } from "../serialize.ts";
-import { EditError, requireLevel, type EditHandlers } from "./common.ts";
+import { EditError, requireTopLevel, type EditHandlers } from "./common.ts";
 
 /** The roof a Level gets when the user first sets one: a gable at 35 degrees, 300 mm Knee wall height. */
 export const DEFAULT_ROOF: Roof = { kind: "gable", pitchDegrees: 35, kneeWallMm: 300, eaveWallFaceIds: [] };
-
-/** The Level, which must be the one with the highest elevation: the roof belongs to the top Level. */
-function requireTopLevel(plan: Plan, levelId: string) {
-  const level = requireLevel(plan, levelId);
-  if (plan.levels.some((l) => l.elevationMm > level.elevationMm)) {
-    throw new EditError(`${level.name} is not the top Level; only the top Level has a roof`);
-  }
-  return level;
-}
 
 function withRoof(plan: Plan, levelId: string, roof: Roof): Plan {
   return { ...plan, levels: plan.levels.map((l) => (l.id === levelId ? { ...l, roof } : l)) };

@@ -20,6 +20,7 @@ export { checkMeasurementOffPercent } from "./rules/check-measurement.ts";
 export { PlanVersionError } from "./migrate.ts";
 export { PlanInvalidError, serializePlan } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, RuleSet, SCHEMA_VERSION } from "./schema.ts";
+export type { AtticArea } from "./schema.ts";
 export { sameContent, type SnapshotInfo } from "./snapshot.ts";
 export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, Segment } from "./schema.ts";
 export { Conductor, Joint, Warning, RouteSummary, Bom, type Derived } from "./derived.ts";
@@ -41,6 +42,8 @@ export {
   headroomBand,
   type HeadroomBand,
 } from "./headroom.ts";
+export { buildingFootprint } from "./building.ts";
+export { MIN_ATTIC_AREA_MM2 } from "./edits/attic-areas.ts";
 export { DEFAULT_ROOF } from "./edits/roof.ts";
 export {
   cableId,

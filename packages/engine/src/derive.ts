@@ -1,4 +1,5 @@
 import type { Derived, Warning } from "./derived.ts";
+import { atticAreaOutsideBuilding } from "./rules/attic-area-outside-building.ts";
 import { checkMeasurementOff } from "./rules/check-measurement.ts";
 import { openingStraddlesWalls, openingsOverlap, openingTallerThanRoom } from "./rules/opening-warnings.ts";
 import { roofNoEaves } from "./rules/roof-no-eaves.ts";
@@ -47,6 +48,7 @@ const WARNING_RULES: readonly WarningRule[] = [
   openingStraddlesWalls,
   openingsOverlap,
   openingTallerThanRoom,
+  atticAreaOutsideBuilding,
 ];
 
 const cache = new WeakMap<Plan, Derived>();

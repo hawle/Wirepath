@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { Mode } from "../keymap/registry.ts";
 import { LevelSection } from "./LevelSection.tsx";
+import { UnderlaySection } from "../underlay/UnderlaySection.tsx";
 import { ToolSection } from "./ToolSection.tsx";
 
 /** One panel of the inspector shown when nothing is selected. */
@@ -22,4 +23,5 @@ export interface InspectorSection {
 export const IDLE_SECTIONS: readonly InspectorSection[] = [
   { id: "tool", Component: ToolSection },
   { id: "level", Component: LevelSection },
+  { id: "underlay", modes: ["floor"], Component: UnderlaySection },
 ];

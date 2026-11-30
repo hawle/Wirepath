@@ -2,3 +2,15 @@
 .markers {
   pointer-events: none;
 }
+
+/* The check measurement's edge: amber, drawn over the image. */
+.checkEdge line {
+  stroke: var(--warn);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.checkEdge circle {
+  fill: var(--warn);
+}

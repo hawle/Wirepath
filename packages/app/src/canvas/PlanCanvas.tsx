@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
+import { CalibrateCard } from "../underlay/CalibrateCard.tsx";
+import { CalibrateLayer } from "../underlay/CalibrateLayer.tsx";
+import { UnderlayLayer } from "../underlay/UnderlayLayer.tsx";
 import { WarningMarkers } from "../warnings/WarningMarkers.tsx";
 import { committedPlan, useWarningEntries } from "../warnings/useWarnings.ts";
 import { ModeToggle } from "./ModeToggle.tsx";
@@ -20,6 +23,7 @@ export function PlanCanvas() {
   const plan = useSession((s) => s.plan);
   const levelId = useSession((s) => s.activeLevelId);
   const mode = useSession((s) => s.mode);
+  const calibrating = useSession((s) => s.tool === "calibrate" && s.mode === "floor");
   const view = useSession((s) => s.view);
   const panning = useSession((s) => s.tool === "pan" || s.spaceHeld);
   const setViewport = useSession((s) => s.setViewport);
@@ -97,6 +101,7 @@ export function PlanCanvas() {
         onPointerCancel={endDrag}
       >
         <g transform={`matrix(${view.scale} 0 0 ${view.scale} ${view.x} ${view.y})`}>
+          {mode === "floor" && <UnderlayLayer plan={plan} levelId={levelId} />}
           <PlanDrawing plan={plan} levelId={levelId} mode={mode} scale={view.scale} />
           {warningPlan !== null && (
             <WarningMarkers
@@ -107,10 +112,12 @@ export function PlanCanvas() {
               scale={view.scale}
             />
           )}
+          {calibrating && <CalibrateLayer plan={plan} levelId={levelId} />}
         </g>
       </svg>
       <ModeToggle />
       <ZoomControl />
+      {calibrating && <CalibrateCard />}
     </div>
   );
 }

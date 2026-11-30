@@ -1,6 +1,45 @@
 import { Underlay, type Plan } from "../schema.ts";
 import { formatIssues } from "../serialize.ts";
 import { EditError, requireLevel, type EditHandlers } from "./common.ts";
+import { scaleLevel } from "./scale-level.ts";
+
+type Calibration = Underlay["calibration"];
+
+/** Millimetres per image pixel: the real length over the pixel distance from A to B. */
+export function mmPerPixel({ pointA, pointB, realLengthMm }: Calibration): number {
+  return realLengthMm / Math.hypot(pointB.x - pointA.x, pointB.y - pointA.y);
+}
+
+/** The placement that puts calibration point A on the plan origin, as a new Underlay gets on its first calibration. */
+export function originOffset(calibration: Calibration): Underlay["offset"] {
+  const scale = mmPerPixel(calibration);
+  // `|| 0` turns -0 into 0.
+  return {
+    x: Math.round(-calibration.pointA.x * scale) || 0,
+    y: Math.round(-calibration.pointA.y * scale) || 0,
+  };
+}
+
+function requireUnderlay(plan: Plan, levelId: string): Underlay {
+  requireLevel(plan, levelId);
+  const underlay = plan.underlays.find((u) => u.levelId === levelId);
+  if (underlay === undefined) throw new EditError(`level ${levelId} has no Underlay`);
+  return underlay;
+}
+
+function replaceUnderlay(plan: Plan, next: Underlay): Plan {
+  return { ...plan, underlays: plan.underlays.map((u) => (u.levelId === next.levelId ? next : u)) };
+}
+
+function checkedMeasurement(value: Calibration, name: string): Calibration {
+  const parsed = Underlay.shape.calibration.safeParse(value);
+  if (!parsed.success) throw new EditError(`invalid ${name}: ${formatIssues(parsed.error).join("; ")}`);
+  const { pointA, pointB } = parsed.data;
+  if (pointA.x === pointB.x && pointA.y === pointB.y) {
+    throw new EditError(`${name} points A and B are at the same spot`);
+  }
+  return parsed.data;
+}
 
 export const underlayEdits = {
   /**
@@ -13,5 +52,66 @@ export const underlayEdits = {
     if (!parsed.success) throw new EditError(`invalid Underlay: ${formatIssues(parsed.error).join("; ")}`);
     const others = plan.underlays.filter((u) => u.levelId !== underlay.levelId);
     return { ...plan, underlays: [...others, parsed.data] };
+  },
+
+  /**
+   * Recalibrate a Level's Underlay: two new points on a known edge and its real length. The plan
+   * origin never moves. With `scalePlan`, everything traced on the Level scales with the image;
+   * without it the plan stays and the image scales about point A, so the plan is not touched.
+   */
+  calibrateUnderlay(
+    plan: Plan,
+    { levelId, calibration, scalePlan }: { levelId: string; calibration: Calibration; scalePlan: boolean },
+  ): Plan {
+    const underlay = requireUnderlay(plan, levelId);
+    const next = checkedMeasurement(calibration, "calibration");
+    const before = mmPerPixel(underlay.calibration);
+    const after = mmPerPixel(next);
+    if (scalePlan) {
+      // The image scales about the origin, like everything on the Level, so they stay aligned.
+      const factor = after / before;
+      const scaled = scaleLevel(plan, levelId, factor);
+      const offset = {
+        x: Math.round(underlay.offset.x * factor) || 0,
+        y: Math.round(underlay.offset.y * factor) || 0,
+      };
+      return replaceUnderlay(scaled, { ...underlay, calibration: next, offset });
+    }
+    // Point A keeps the plan position it has now.
+    const offset = {
+      x: Math.round(underlay.offset.x + next.pointA.x * (before - after)) || 0,
+      y: Math.round(underlay.offset.y + next.pointA.y * (before - after)) || 0,
+    };
+    return replaceUnderlay(plan, { ...underlay, calibration: next, offset });
+  },
+
+  /** Change an Underlay's opacity or move the image on the plan (its offset); the calibration stays. */
+  updateUnderlay(
+    plan: Plan,
+    { levelId, changes }: { levelId: string; changes: Partial<Pick<Underlay, "opacity" | "offset">> },
+  ): Plan {
+    const underlay = requireUnderlay(plan, levelId);
+    const parsed = Underlay.safeParse({ ...underlay, ...changes });
+    if (!parsed.success) throw new EditError(`invalid Underlay: ${formatIssues(parsed.error).join("; ")}`);
+    return replaceUnderlay(plan, parsed.data);
+  },
+
+  /** Remove a Level's Underlay; what was traced on it stays. The image file stays in the project folder. */
+  removeUnderlay(plan: Plan, { levelId }: { levelId: string }): Plan {
+    requireUnderlay(plan, levelId);
+    return { ...plan, underlays: plan.underlays.filter((u) => u.levelId !== levelId) };
+  },
+
+  /** Set the check measurement (a second known edge), or clear it with null. */
+  setCheckMeasurement(
+    plan: Plan,
+    { levelId, measurement }: { levelId: string; measurement: Calibration | null },
+  ): Plan {
+    const { checkMeasurement: _old, ...rest } = requireUnderlay(plan, levelId);
+    if (measurement === null) return replaceUnderlay(plan, rest);
+    return replaceUnderlay(plan, {
+      ...rest,
+      checkMeasurement: checkedMeasurement(measurement, "check measurement"),
+    });
   },
 } satisfies EditHandlers;

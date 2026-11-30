@@ -1,3 +1,6 @@
+import { createElement } from "react";
+import { underlayStore } from "../underlay/underlayStore.ts";
+import { CheckMeasurementMarker } from "./CheckMeasurementMarker.tsx";
 import type { WarningUiRegistry } from "./types.ts";
 
 /**
@@ -15,5 +18,14 @@ export const WARNING_UI: WarningUiRegistry = {
   "no-main-board": {
     // The Device tool arms with the board once the Device ticket has an armed device type.
     action: (_entry, session) => session.setTool("device"),
+  },
+  "check-measurement-off": {
+    marker: (_entry, { plan, levelId, scale }) =>
+      createElement(CheckMeasurementMarker, { plan, levelId, scale }),
+    // Opens Calibrate on the check measurement.
+    action: (_entry, session) => {
+      underlayStore.getState().setTarget("check");
+      session.setTool("calibrate");
+    },
   },
 };

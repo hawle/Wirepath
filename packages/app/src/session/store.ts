@@ -19,6 +19,7 @@ import {
   panBy,
   revealPoint,
   zoomAt,
+  type Bounds,
   type Point,
   type Size,
   type View,
@@ -151,6 +152,8 @@ export interface Session {
   /** Zoom about the middle of the canvas. */
   zoomBy(factor: number): void;
   fit(): void;
+  /** Fit the view to a box in plan mm (the Underlay, which has no Wall faces to fit to yet). */
+  fitTo(bounds: Bounds): void;
 }
 
 const emptySession = {
@@ -380,6 +383,10 @@ export function createSessionStore() {
         const { viewport, plan, activeLevelId } = get();
         if (viewport === null) set({ needsFit: true });
         else set({ view: fittedTo(plan, activeLevelId, viewport) });
+      },
+      fitTo(bounds) {
+        const { viewport } = get();
+        if (viewport !== null) set({ view: fitView(bounds, viewport, FIT_PADDING) });
       },
     };
   });

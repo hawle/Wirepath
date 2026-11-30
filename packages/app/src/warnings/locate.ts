@@ -1,6 +1,7 @@
-import type { Plan } from "@wirepath/engine";
+import { underlayId, type Plan } from "@wirepath/engine";
 import { labelPoint } from "../canvas/geometry.ts";
 import type { SelectionItem } from "../session/selection.ts";
+import { imageToPlan, placementOf } from "../underlay/geometry.ts";
 import type { Point } from "../view/matrix.ts";
 
 /** Where a Plan object is: its Level, what selecting it means, and a point on it. */
@@ -88,6 +89,13 @@ export function createLocator(plan: Plan): (id: string) => Located | null {
   }
   for (const area of plan.atticAreas) {
     byId.set(area.id, { levelId: area.levelId, kind: "attic-area", at: mean(area.polygon) });
+  }
+  // An Underlay is named by its Level (`underlayId`); it is not selectable, so it has no kind.
+  for (const underlay of plan.underlays) {
+    const check = underlay.checkMeasurement;
+    const middle =
+      check === undefined ? null : imageToPlan(placementOf(underlay), mean([check.pointA, check.pointB]));
+    byId.set(underlayId(underlay.levelId), { levelId: underlay.levelId, at: middle });
   }
 
   return (id) => byId.get(id) ?? null;

@@ -313,7 +313,7 @@ export const en = {
     "Wall pair: move to the wall's other side and click. Snaps to the image edge or a preset. Type a thickness. Enter keeps a single face. Esc stops.",
   "hint.wallFace.single":
     "Single face: click corners along one side of a wall. Type a length. Enter finishes, Backspace removes a corner, Esc cancels. W switches to wall pairs.",
-  "hint.rectangle": "Drag from one inner corner of a room to the opposite one.",
+  "hint.rectangle": "Drag from one inner corner of a room to the opposite one. Type a width, Tab, a height.",
   "hint.divider": "Click on a Wall face or a Room divider to start an open-plan split.",
   "hint.room": "Click inside a closed loop of inner faces to make a room. Click a room to select it.",
   "hint.opening":

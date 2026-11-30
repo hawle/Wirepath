@@ -1,5 +1,7 @@
-import type { Plan } from "@wirepath/engine";
+import { roomAt, type Plan } from "@wirepath/engine";
+import type { SelectionItem } from "../session/selection.ts";
 import type { Point } from "../view/matrix.ts";
+import { insideRegion, wallBandPolygon } from "./geometry.ts";
 import { openingShape } from "./openingShape.ts";
 
 /** What lies under a point on the canvas. Pure; positions are plan millimetres. */
@@ -55,4 +57,85 @@ export function faceAt(
     if (d <= radiusMm && (best === null || d < best.d)) best = { id: face.id, d };
   }
   return best?.id ?? null;
+}
+
+/** The Wall face end (a corner) of the Level nearest to `point` within `radiusMm`, or null. */
+export function cornerAt(
+  faces: Plan["wallFaces"],
+  levelId: string,
+  point: Point,
+  radiusMm: number,
+): Point | null {
+  let best: { at: Point; d: number } | null = null;
+  for (const face of faces) {
+    if (face.levelId !== levelId) continue;
+    for (const end of [face.a, face.b]) {
+      const d = Math.hypot(point.x - end.x, point.y - end.y);
+      if (d <= radiusMm && (best === null || d < best.d)) best = { at: end, d };
+    }
+  }
+  return best?.at ?? null;
+}
+
+/** One kind of object a click can select: the ID of the one under `point`, or null. */
+export interface HitTest {
+  readonly kind: SelectionItem["kind"];
+  at(plan: Plan, levelId: string, point: Point, radiusMm: number): string | null;
+}
+
+const opening: HitTest = { kind: "opening", at: openingAt };
+
+const divider: HitTest = {
+  kind: "divider",
+  at(plan, levelId, point, radiusMm) {
+    let best: { id: string; d: number } | null = null;
+    for (const d of plan.roomDividers) {
+      if (d.levelId !== levelId) continue;
+      for (let i = 1; i < d.polyline.length; i++) {
+        const dist = distanceToSegment(point, d.polyline[i - 1]!, d.polyline[i]!);
+        if (dist <= radiusMm && (best === null || dist < best.d)) best = { id: d.id, d: dist };
+      }
+    }
+    return best?.id ?? null;
+  },
+};
+
+const face: HitTest = {
+  kind: "face",
+  at: (plan, levelId, point, radiusMm) => faceAt(plan.wallFaces, levelId, point, radiusMm),
+};
+
+/** A Wall band: inside the strip between a Wall's two faces (a Wall of one face has none). */
+const wallBand: HitTest = {
+  kind: "wall",
+  at(plan, levelId, point) {
+    const faces = new Map(plan.wallFaces.filter((f) => f.levelId === levelId).map((f) => [f.id, f]));
+    for (const wall of plan.walls) {
+      const band = wallBandPolygon(wall, faces);
+      if (band !== null && insideRegion({ outline: band, holes: [] }, point)) return wall.id;
+    }
+    return null;
+  },
+};
+
+/** A room: inside its outline and outside its holes (so a room inside it is picked instead). */
+const room: HitTest = { kind: "space", at: (plan, levelId, point) => roomAt(plan, levelId, point) };
+
+/**
+ * What a click selects, in this order: the first kind with an object under the point wins.
+ * The order is device, opening, divider, face, Wall band, room, Outdoor area; a kind joins here
+ * with the ticket that makes it selectable (devices first, the Outdoor area last).
+ */
+export const HIT_TESTS: readonly HitTest[] = [opening, divider, face, wallBand, room];
+
+/**
+ * The object a click at `point` on the Level selects, or null. `radiusMm` is how near a line (a
+ * face, a divider, an Opening) must be: a fixed number of pixels at the current zoom.
+ */
+export function hitAt(plan: Plan, levelId: string, point: Point, radiusMm: number): SelectionItem | null {
+  for (const test of HIT_TESTS) {
+    const id = test.at(plan, levelId, point, radiusMm);
+    if (id !== null) return { kind: test.kind, id };
+  }
+  return null;
 }

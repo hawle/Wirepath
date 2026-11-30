@@ -4,6 +4,7 @@ import { atticAreaEdits } from "./edits/attic-areas.ts";
 import { catalogEdits } from "./edits/catalog.ts";
 import { levelEdits } from "./edits/levels.ts";
 import { openingEdits } from "./edits/openings.ts";
+import { pointEdits } from "./edits/points.ts";
 import { projectSettingsEdits } from "./edits/project-settings.ts";
 import { roofEdits } from "./edits/roof.ts";
 import { spaceEdits } from "./edits/spaces.ts";
@@ -31,6 +32,7 @@ const EDITS = {
   ...roofEdits,
   ...openingEdits,
   ...atticAreaEdits,
+  ...pointEdits,
 } satisfies EditHandlers;
 
 type Handlers = typeof EDITS;

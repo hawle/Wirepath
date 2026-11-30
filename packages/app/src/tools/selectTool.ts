@@ -1,17 +1,20 @@
 import { distanceAlongFace, openingPlacement, type Edit, type Plan } from "@wirepath/engine";
-import { faceAt, openingAt } from "../canvas/hitTest.ts";
+import { cornerAt, faceAt, hitAt, openingAt } from "../canvas/hitTest.ts";
 import { snapJamb, type SnapResult } from "../canvas/snapping.ts";
 import type { KeyEventLike } from "../keymap/registry.ts";
 import { sessionStore } from "../session/store.ts";
 import { atticAreaSelect } from "./atticAreas/areaSelect.ts";
 import { cancelEdit, commitEdit, previewEdit } from "./gesture.ts";
-import { DragSnapOverlay } from "./opening/DragSnapOverlay.tsx";
 import { dragSnap, jambContext, jambSnapResult, showJambSnap, snapStretch } from "./opening/jambSnap.ts";
+import { cancelCornerDrag, endCornerDrag, moveCornerDrag, startCornerDrag } from "./select/cornerDrag.ts";
+import { SelectOverlay } from "./select/SelectOverlay.tsx";
 import { toolStatus } from "./status.ts";
 import type { CanvasTool, ToolPointer } from "./types.ts";
 
 /** How near, in pixels, a click must be to an object to select it. */
 const PICK_RADIUS_PX = 6;
+/** How near, in pixels, the pointer must be to a corner to drag it. */
+export const CORNER_RADIUS_PX = 7;
 /** How near, in pixels, the pointer must be to a jamb handle to take it. */
 export const HANDLE_RADIUS_PX = 8;
 /** A press moves an object only after the pointer has gone this far, in pixels. */
@@ -156,11 +159,23 @@ function move(pointer: ToolPointer) {
 }
 
 /**
- * Select, for now: a click selects the Opening under it, else the Wall face under it, else clears
- * the selection (the Select ticket adds devices, dividers, Wall bands and rooms to this order).
- * Shift-click adds an Opening of the same type. Dragging an Opening slides it along its face, or
- * onto another face; dragging a jamb handle of the selected Opening resizes it. The drag is
- * previewed from the engine and committed on release as one undo step; Esc cancels it.
+ * A click selects what is under it, in the order of HIT_TESTS (canvas/hitTest.ts), or clears the
+ * selection. (Attic mode goes to atticAreaSelect before this.)
+ */
+function selectAt(plan: Plan, levelId: string, { point, scale }: ToolPointer) {
+  const hit = hitAt(plan, levelId, point, PICK_RADIUS_PX / scale);
+  if (hit === null) session().clearSelection();
+  else session().select([hit]);
+}
+
+/**
+ * Select: a click selects the object under it in the order of HIT_TESTS (an Opening, a Room
+ * divider, a Wall face, a Wall band, a room), else clears the selection. Shift-click adds an
+ * Opening of the same type. Dragging an Opening slides it along its face, or onto another face;
+ * dragging a jamb handle of the selected Opening resizes it. Dragging a corner (a face end, drawn
+ * as a small square) moves that point with everything at it, sticking to the lines of the faces
+ * meeting there (canvas/cornerSnap.ts). Every drag is previewed from the engine and committed on
+ * release as one undo step; Esc cancels it.
  */
 export const selectTool: CanvasTool = {
   pointerDown(pointer) {
@@ -168,23 +183,30 @@ export const selectTool: CanvasTool = {
     if (plan === null || activeLevelId === null) return;
     toolStatus.getState().clear();
     // Attic mode: the Attic areas are what Select works on (Wall faces are dimmed references there).
-    // They hang off this small hook until the Select ticket's hit-test list takes them in.
+    // Areas drag whole, by a corner or by an edge, so they keep their own handler (areaSelect.ts)
+    // rather than an entry in HIT_TESTS.
     if (session().mode === "attic") return atticAreaSelect.pointerDown(pointer);
     if (startDrag(plan, activeLevelId, pointer)) return;
     if (pointer.shift === true) return;
-    const id = faceAt(plan.wallFaces, activeLevelId, pointer.point, PICK_RADIUS_PX / pointer.scale);
-    if (id === null) session().clearSelection();
-    else session().select([{ kind: "face", id }]);
+    const corner = cornerAt(plan.wallFaces, activeLevelId, pointer.point, CORNER_RADIUS_PX / pointer.scale);
+    if (corner !== null) return startCornerDrag(plan, activeLevelId, corner, pointer.point);
+    selectAt(plan, activeLevelId, pointer);
   },
   pointerMove(pointer) {
     if (session().mode === "attic") return atticAreaSelect.pointerMove(pointer);
-    move(pointer);
+    if (!moveCornerDrag(pointer)) move(pointer);
   },
   doubleClick(pointer) {
     if (session().mode === "attic") atticAreaSelect.doubleClick(pointer);
   },
   pointerUp(pointer) {
     if (session().mode === "attic") return atticAreaSelect.pointerUp();
+    const corner = endCornerDrag();
+    if (corner === "click") {
+      const { plan, activeLevelId } = session();
+      if (plan !== null && activeLevelId !== null) selectAt(plan, activeLevelId, pointer);
+    }
+    if (corner !== null) return;
     const d = drag;
     drag = null;
     dragSnap.setState({ snap: null });
@@ -195,15 +217,21 @@ export const selectTool: CanvasTool = {
     toolStatus.getState().setRefusal(commitEdit(session(), edit));
   },
   key(event: KeyEventLike) {
-    if (event.key !== "Escape" || drag === null || !drag.moved) return false;
+    if (event.key !== "Escape") return false;
+    if (cancelCornerDrag()) {
+      toolStatus.getState().clear();
+      return true;
+    }
+    if (drag === null || !drag.moved) return false;
     endDrag();
     toolStatus.getState().clear();
     return true;
   },
   reset() {
+    cancelCornerDrag();
     endDrag();
     atticAreaSelect.reset();
     toolStatus.getState().clear();
   },
-  Overlay: DragSnapOverlay,
+  Overlay: SelectOverlay,
 };

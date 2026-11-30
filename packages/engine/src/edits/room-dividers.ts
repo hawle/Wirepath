@@ -60,9 +60,8 @@ export const roomDividerEdits = {
     const checked = checkedPolyline(plan, levelId, polyline);
     const counters = { ...plan.counters };
     const divider = { id: nextId(counters, "room-divider"), levelId, polyline: checked };
-    return assignDeviceSpaces(
-      retraceRooms({ ...plan, counters, roomDividers: [...plan.roomDividers, divider] }, [levelId]),
-    );
+    const next = { ...plan, counters, roomDividers: [...plan.roomDividers, divider] };
+    return assignDeviceSpaces(retraceRooms(next, [levelId], { split: true }));
   },
 
   /** Give a Room divider a new polyline (its corners moved, added or removed); the rooms follow. */
@@ -70,7 +69,7 @@ export const roomDividerEdits = {
     const divider = requireDivider(plan, dividerId);
     const checked = checkedPolyline(plan, divider.levelId, polyline, dividerId);
     const roomDividers = plan.roomDividers.map((d) => (d === divider ? { ...d, polyline: checked } : d));
-    return assignDeviceSpaces(retraceRooms({ ...plan, roomDividers }, [divider.levelId]));
+    return assignDeviceSpaces(retraceRooms({ ...plan, roomDividers }, [divider.levelId], { split: true }));
   },
 
   /**

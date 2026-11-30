@@ -132,15 +132,20 @@ describe("a Room divider splits a room", () => {
     ]);
   });
 
-  it("splits a room by a partition Wall drawn across it too, the Wall band between them no room", () => {
-    // Both faces of a 120 mm partition at once; the room's middle (3000, 2000) is inside its band.
-    const split = add(openPlan(), v(2940, 0, 4000), v(3060, 0, 4000));
-    expect(
-      rooms(split)
-        .map((r) => (r.kind === "outdoor" ? [] : corners(r.polygon.outline)))
-        .sort(),
-    ).toEqual([box(0, 0, 2940, 4000), box(3060, 0, 6000, 4000)]);
-    expect(notEnclosed(split)).toEqual([]);
+  it("keeps the larger part when Wall faces cut a room, leaving the rest empty for a room of its own", () => {
+    // A partition of two faces at x = 3500..3620; the room's middle (3000, 2000) is in the larger part.
+    const cut = add(openPlan(), v(3500, 0, 4000), v(3620, 0, 4000));
+    expect(rooms(cut).map((r) => r.id)).toEqual(["space-2"]);
+    expect(corners(room(cut, "space-2").polygon.outline)).toEqual(box(0, 0, 3500, 4000));
+    expect(notEnclosed(cut)).toEqual([]);
+
+    // Its middle inside the new Wall band: the room still takes a part, not "not enclosed".
+    const band = add(openPlan(), v(2940, 0, 4000), v(3060, 0, 4000));
+    expect(rooms(band)).toHaveLength(1);
+    expect(notEnclosed(band)).toEqual([]);
+
+    // The empty part can be made a room, as the Rectangle room tool does.
+    expect(rooms(addRoom(cut, p(5000, 2000), "Pantry"))).toHaveLength(2);
   });
 
   it("leaves a closed loop drawn loose inside a room as a hole, not a new room", () => {

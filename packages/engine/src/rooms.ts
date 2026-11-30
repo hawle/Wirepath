@@ -714,13 +714,19 @@ function splitOffName(counters: Record<string, number>, room: RoomSpace): string
  * its old polygon (and `derive` raises "Room not enclosed"). The Outdoor area has no polygon and
  * is never traced.
  *
- * A room cut into several loops (a Room divider drawn across it) splits: it keeps the largest
- * part, with its ID, type and name; every other part becomes a new room of the same type, named
- * with the type's next number. The devices follow when the edit then calls `assignDeviceSpaces`
- * (devices.ts), as every edit that re-traces does. Rooms whose loops became one (the line between them is gone) are not merged here: each keeps its old
+ * A room cut into several loops keeps the largest part, with its ID, type and name. With `split`
+ * (the Room divider edits: a divider drawn across a room splits it), every other part becomes a
+ * new room of the same type, named with the type's next number; the devices follow when the edit
+ * then calls `assignDeviceSpaces` (devices.ts). Without it (Wall faces drawn or moved) the other
+ * parts stay empty regions, so a Rectangle room or the Room tool can make a room there. Rooms
+ * whose loops became one (the line between them is gone) are not merged here: each keeps its old
  * polygon until `mergeRooms` says which one stays. Returns the Plan itself when no room changed.
  */
-export function retraceRooms(plan: Plan, levelIds: Iterable<string>): Plan {
+export function retraceRooms(
+  plan: Plan,
+  levelIds: Iterable<string>,
+  { split = false }: { split?: boolean } = {},
+): Plan {
   const levels = new Set(levelIds);
   const retraced = new Map<string, Retraced>();
   for (const levelId of levels) {
@@ -733,7 +739,7 @@ export function retraceRooms(plan: Plan, levelIds: Iterable<string>): Plan {
   const spaces = plan.spaces.map((s) => {
     const r = retraced.get(s.id);
     if (!isRoom(s) || r === undefined || r.region === null) return s;
-    for (const part of r.splitOff) {
+    for (const part of split ? r.splitOff : []) {
       const id = nextId(counters, "space");
       added.push({
         id,
@@ -744,7 +750,7 @@ export function retraceRooms(plan: Plan, levelIds: Iterable<string>): Plan {
         polygon: part,
       });
     }
-    if (r.splitOff.length === 0 && sameRegion(s.polygon, r.region)) return s;
+    if ((!split || r.splitOff.length === 0) && sameRegion(s.polygon, r.region)) return s;
     changed = true;
     return { ...s, polygon: r.region };
   });

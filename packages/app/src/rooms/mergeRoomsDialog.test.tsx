@@ -29,12 +29,15 @@ beforeAll(async () => {
       { type: "addRoomDivider", levelId: "level-1", polyline: [p(4000, 0), p(4000, 4000)] },
     ],
   });
-  // Devices have no edit yet (the device ticket adds them): the fixture puts one in directly.
-  const type = split.catalog.deviceTypes[0]!.id;
-  project.setPlan({
-    ...split,
-    devices: [{ id: "device-1", type, spaceId: "space-3", mount: "ceiling", position: p(5000, 2000) }],
-  });
+  project.setPlan(
+    applyEdit(split, {
+      type: "addDevice",
+      deviceType: "light-ceiling",
+      mount: "ceiling",
+      levelId: "level-1",
+      position: p(5000, 2000),
+    }),
+  );
 });
 
 const state = () => sessionStore.getState();

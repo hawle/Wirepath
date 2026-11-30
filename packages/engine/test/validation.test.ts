@@ -173,6 +173,13 @@ describe("validation on open", () => {
     ]);
   });
 
+  it("refuses a hinged Opening without a swing", async () => {
+    const folder = await folderWith((p) => {
+      delete p.openings[0].swing;
+    });
+    expect((await refusal(folder)).map((e) => e.split(":")[0])).toEqual(["openings[0].swing"]);
+  });
+
   it("refuses a Level without an Outdoor Space, so the Outdoor Space cannot be deleted", async () => {
     const folder = await folderWith((p) => {
       p.spaces = p.spaces.filter((s: { kind: string }) => s.kind !== "outdoor");

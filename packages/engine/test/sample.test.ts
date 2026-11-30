@@ -105,7 +105,12 @@ describe("sample project, input tier", () => {
       "washing-machine": 1,
     });
     const cooktop = plan.devices.find((d) => d.type === "cooktop")!;
-    expect(cooktop).toMatchObject({ mount: "wall", wallFaceId: "wall-face-6", offsetMm: 2300, heightMm: 800 });
+    expect(cooktop).toMatchObject({
+      mount: "wall",
+      wallFaceId: "wall-face-6",
+      offsetMm: 2300,
+      heightMm: 800,
+    });
   });
 
   it("calibrates the floor plan so the underlay lines up with the prototype's coordinates", async () => {

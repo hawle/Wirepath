@@ -29,7 +29,14 @@ const V2_KIND_WALL_HEIGHT: Record<string, number> = {
   appliance: 800,
 };
 
-const hinged = (id: string, name: string, kind: string, widthMm: number, heightMm: number, sillMm: number) => ({
+const hinged = (
+  id: string,
+  name: string,
+  kind: string,
+  widthMm: number,
+  heightMm: number,
+  sillMm: number,
+) => ({
   id,
   name,
   kind,
@@ -161,11 +168,15 @@ function attachDevices(plan: any, levelOfSpace: Map<string, any>, outdoorOf: Map
     const nearest = plan.wallFaces
       .filter((f: any) => f.levelId === level.id)
       .map((f: any) => ({ face: f, ...project(position, f.a, f.b) }))
-      .reduce((best: any, c: any) => (best === undefined || c.distance < best.distance ? c : best), undefined);
+      .reduce(
+        (best: any, c: any) => (best === undefined || c.distance < best.distance ? c : best),
+        undefined,
+      );
     if (nearest === undefined) return device;
     return {
       ...rest,
-      spaceId: device.mount === "exterior-wall" ? (outdoorOf.get(level.id) ?? device.spaceId) : device.spaceId,
+      spaceId:
+        device.mount === "exterior-wall" ? (outdoorOf.get(level.id) ?? device.spaceId) : device.spaceId,
       wallFaceId: nearest.face.id,
       offsetMm: Math.round(nearest.along),
       heightMm: position.z - level.elevationMm,
@@ -200,9 +211,7 @@ function addOpeningTypes(plan: any): void {
     const type =
       candidates.find((t) => t.kind === o.kind && t.widthMm === o.widthMm) ??
       candidates.find((t) => t.kind === o.kind);
-    if (type === undefined) return o;
-    const { wallFaceId, ...rest } = o;
-    return { id: o.id, wallFaceId, type: type.id, ...rest, hinge: type.hinge, swing: type.swing };
+    return type === undefined ? o : { ...o, type: type.id, hinge: type.hinge, swing: type.swing };
   });
 }
 
@@ -220,12 +229,14 @@ function addWallSpans(plan: any, segmentsOf: Map<string, any[]>): void {
     const [first, second] = ids.map((id) => faces.get(id));
     const spanOn = (face: any, other: any) => {
       if (other === undefined) return { fromMm: 0, toMm: Math.round(length(face.a, face.b)) };
-      const [from, to] = [other.a, other.b].map((p) => project(p, face.a, face.b).along).sort((x, y) => x - y);
+      const [from, to] = [other.a, other.b]
+        .map((p) => project(p, face.a, face.b).along)
+        .sort((x, y) => x - y);
       return { fromMm: Math.round(from!), toMm: Math.round(to!) };
     };
-    const spans = second === undefined ? [spanOn(first, undefined)] : [spanOn(first, second), spanOn(second, first)];
-    const { faceIds, ...rest } = wall;
-    return [{ id: wall.id, faceIds, spans, ...rest }];
+    const spans =
+      second === undefined ? [spanOn(first, undefined)] : [spanOn(first, second), spanOn(second, first)];
+    return [{ ...wall, spans }];
   });
 }
 
@@ -249,9 +260,7 @@ function convertLevels(plan: any): void {
     const eaveWallFaceIds =
       roof.kind === "flat"
         ? []
-        : faces
-            .filter((f) => f.a[across] === f.b[across] && edges.includes(f.a[across]))
-            .map((f) => f.id);
+        : faces.filter((f) => f.a[across] === f.b[across] && edges.includes(f.a[across])).map((f) => f.id);
     return { ...level, roof: { ...roof, kneeWallMm: V2_KNEE_WALL_MM, eaveWallFaceIds }, atticCablePlaneMm };
   });
 }

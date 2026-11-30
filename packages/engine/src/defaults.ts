@@ -12,7 +12,13 @@ const door = (id: string, name: string, widthMm: number): OpeningType => ({
   swing: "face",
 });
 /** A hinged window type, hinged left, swinging toward the face it is placed on. */
-const window = (id: string, name: string, widthMm: number, heightMm: number, sillMm: number): OpeningType => ({
+const window = (
+  id: string,
+  name: string,
+  widthMm: number,
+  heightMm: number,
+  sillMm: number,
+): OpeningType => ({
   id,
   name,
   kind: "window",

@@ -5,6 +5,7 @@ import {
   createMemoryFolder,
   createProject,
   openProject,
+  sampleProjectFiles,
   type Folder,
 } from "../src/index.ts";
 import { clock, enc, text } from "./helpers.ts";
@@ -181,6 +182,18 @@ describe("schema v1 to v2", () => {
     ]);
   });
 
+  it("upgrades the Milestone 1 sample to exactly the sample project Wirepath ships now", async () => {
+    const shipped = createMemoryFolder();
+    for (const file of sampleProjectFiles()) await shipped.write(file.path, file.content);
+    // Saved and reopened, so both are in their stable form; the upgrade Snapshot is bookkeeping.
+    const folder = await folderWith({ "plan.json": sampleV1 });
+    await (await open(folder)).save();
+    const { lastSnapshotId, counters, ...upgraded } = (await open(folder)).plan;
+    const { snap, ...objectCounters } = counters;
+    expect([lastSnapshotId, snap]).toEqual(["snap-1", 1]);
+    expect({ ...upgraded, counters: objectCounters }).toEqual((await openProject(shipped)).plan);
+  });
+
   it("sets the length unit to millimetres", async () => {
     expect((await migrated()).preferences).toEqual({
       noMixingCrossSections: true,
@@ -219,7 +232,12 @@ describe("schema v1 to v2", () => {
           { x: 0, y: 0 },
         ],
       });
-      p.devices.push({ ...p.devices[13], id: "device-46", spaceId: "space-12", position: { x: 1000, y: 70, z: 3300 } });
+      p.devices.push({
+        ...p.devices[13],
+        id: "device-46",
+        spaceId: "space-12",
+        position: { x: 1000, y: 70, z: 3300 },
+      });
     });
     const device = (id: string) => devices.find((d) => d.id === id);
     // The cooktop, 80 mm in front of the kitchen's west face (x 0, from y 0 to 5600).

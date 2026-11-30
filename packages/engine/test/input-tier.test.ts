@@ -274,20 +274,25 @@ describe("Underlay", () => {
   it("rejects an image name that points outside the project folder root", async () => {
     const project = await createProject(createMemoryFolder(), { name: "House" });
     const ground = project.addLevel(level);
-    await expect(project.setUnderlay(ground, { name: "../x.png", bytes: png }, calibration)).rejects.toThrow();
+    await expect(
+      project.setUnderlay(ground, { name: "../x.png", bytes: png }, calibration),
+    ).rejects.toThrow();
   });
 
   it("refuses an Underlay for a Level that does not exist", async () => {
     const project = await createProject(createMemoryFolder(), { name: "House" });
-    await expect(
-      project.setUnderlay("level-7", { name: "x.png", bytes: png }, calibration),
-    ).rejects.toThrow(/level-7/);
+    await expect(project.setUnderlay("level-7", { name: "x.png", bytes: png }, calibration)).rejects.toThrow(
+      /level-7/,
+    );
   });
 
   it("refuses two Underlays on one Level, and one on a Level that does not exist", async () => {
     const folder = await folderWithEveryInputObject();
     await editJson(folder, "plan.json", (plan) => {
-      plan.underlays.push({ ...plan.underlays[0], file: "other.png" }, { ...plan.underlays[0], levelId: "level-9" });
+      plan.underlays.push(
+        { ...plan.underlays[0], file: "other.png" },
+        { ...plan.underlays[0], levelId: "level-9" },
+      );
     });
     expect(await planErrors(openProject(folder))).toEqual([
       "underlays[2].levelId: level-9 does not exist",
@@ -324,7 +329,12 @@ describe("catalog and rule set", () => {
       hinge: "left",
       swing: "face",
     });
-    expect(opening("window-120")).toMatchObject({ kind: "window", widthMm: 1200, heightMm: 1200, sillMm: 900 });
+    expect(opening("window-120")).toMatchObject({
+      kind: "window",
+      widthMm: 1200,
+      heightMm: 1200,
+      sillMm: 900,
+    });
     expect(opening("patio-door")).toMatchObject({ kind: "window", widthMm: 900, heightMm: 2100, sillMm: 0 });
     expect(opening("passage")).toEqual({
       id: "passage",
@@ -336,9 +346,11 @@ describe("catalog and rule set", () => {
       hinge: "none",
     });
     const device = (id: string) => plan.catalog.deviceTypes.find((t) => t.id === id)!;
-    expect([device("socket").wallHeightMm, device("switch").wallHeightMm, device("light-wall").wallHeightMm]).toEqual([
-      300, 1050, 2000,
-    ]);
+    expect([
+      device("socket").wallHeightMm,
+      device("switch").wallHeightMm,
+      device("light-wall").wallHeightMm,
+    ]).toEqual([300, 1050, 2000]);
     expect(device("light-ceiling").mounts).toEqual(["ceiling"]);
   });
 

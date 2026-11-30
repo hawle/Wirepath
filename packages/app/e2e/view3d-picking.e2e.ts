@@ -22,7 +22,7 @@ async function aDeviceOnScreen(page: Page) {
 test("clicking a device's projected position selects it, in the inspector too; empty space clears", async ({
   page,
 }) => {
-  await newSampleProject(page);
+  await newSampleProject(page, { with3d: true });
   await waitFor3d(page);
   const device = await aDeviceOnScreen(page);
   expect(device).not.toBeNull();
@@ -42,7 +42,7 @@ test("clicking a device's projected position selects it, in the inspector too; e
 test("a right-click without moving lists what is under the cursor, in rank order; clicking a row selects it; Esc closes", async ({
   page,
 }) => {
-  await newSampleProject(page);
+  await newSampleProject(page, { with3d: true });
   await waitFor3d(page);
   const device = await aDeviceOnScreen(page);
   await page.mouse.click(device!.at.x, device!.at.y, { button: "right" });
@@ -81,7 +81,7 @@ test("a right-click without moving lists what is under the cursor, in rank order
 });
 
 test("right-drag pans instead of opening the menu", async ({ page }) => {
-  await newSampleProject(page);
+  await newSampleProject(page, { with3d: true });
   await waitFor3d(page);
   const device = await aDeviceOnScreen(page);
   await page.mouse.move(device!.at.x, device!.at.y);
@@ -94,7 +94,7 @@ test("right-drag pans instead of opening the menu", async ({ page }) => {
 test("selecting a hidden upper-Level object in 2D widens Show Levels up to … and it stays", async ({
   page,
 }) => {
-  await newSampleProject(page);
+  await newSampleProject(page, { with3d: true });
   await waitFor3d(page);
   const ids = await page.evaluate(() => {
     const hook = window.__wirepath!;

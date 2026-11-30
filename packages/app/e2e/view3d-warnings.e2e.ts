@@ -4,7 +4,7 @@ import { newSampleProject } from "./helpers.ts";
 test("a Warning's object carries an amber marker in 3D; its row frames it; clearing the Warning removes the marker", async ({
   page,
 }) => {
-  await newSampleProject(page);
+  await newSampleProject(page, { with3d: true });
   await page.waitForFunction(() => window.__wirepath?.view3d() != null);
   const markers = () =>
     page.evaluate(() =>

@@ -20,7 +20,7 @@ async function settledCamera(page: Page) {
 test("the sample house opens in split view with a WebGL scene of its Walls, Openings and slab", async ({
   page,
 }) => {
-  await newSampleProject(page);
+  await newSampleProject(page, { with3d: true });
   const panels = page.getByRole("group", { name: "Panels" });
   await expect(panels.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
   await expect(panels.getByRole("button", { name: "3D" })).toHaveAttribute("aria-pressed", "true");
@@ -61,7 +61,7 @@ test("the sample house opens in split view with a WebGL scene of its Walls, Open
 });
 
 test("panel layout and camera last for the session; a reload is back to the default", async ({ page }) => {
-  await newSampleProject(page);
+  await newSampleProject(page, { with3d: true });
   await waitFor3d(page);
   const initial = await settledCamera(page);
 
@@ -102,7 +102,7 @@ test("panel layout and camera last for the session; a reload is back to the defa
 test("the Top preset looks straight down; dragging the divider keeps the 2D zoom and centre", async ({
   page,
 }) => {
-  await newSampleProject(page);
+  await newSampleProject(page, { with3d: true });
   await waitFor3d(page);
   await page.getByRole("toolbar", { name: "3D camera" }).getByRole("button", { name: "Top" }).click();
   const top = await settledCamera(page);

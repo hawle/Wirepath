@@ -3,6 +3,7 @@ import {
   failFolderWrites,
   folderFile,
   folderPermissionRequests,
+  hide3d,
   installFolderStub,
   lapseFolderPermission,
   newFolderProject,
@@ -116,6 +117,7 @@ test("after a reload the recent project reopens in one click, asking for permiss
   await expect(page.getByRole("heading", { name: "New project" })).toBeVisible();
   await page.getByRole("button", { name: "Reopen Sample house" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await hide3d(page);
   expect(await folderPermissionRequests(page)).toBe(1);
   expect(await unitInMemory(page)).toBe("cm");
 

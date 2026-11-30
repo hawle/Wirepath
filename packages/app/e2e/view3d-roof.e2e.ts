@@ -4,7 +4,7 @@ import { newSampleProject } from "./helpers.ts";
 test("both Levels stand at their elevations with the roof over the top one; Show Levels up to … and Roof", async ({
   page,
 }) => {
-  await newSampleProject(page);
+  await newSampleProject(page, { with3d: true });
   await page.waitForFunction(() => window.__wirepath?.view3d() != null);
   // The sample house has one Level: add a first floor with a box of Walls, a flat roof and an Attic area.
   await page.evaluate(() => {

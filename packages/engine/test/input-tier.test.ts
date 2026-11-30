@@ -4,20 +4,24 @@ import { z } from "zod";
 import { createMemoryFolder, createProject, openProject, Plan, type Folder } from "../src/index.ts";
 import { editJson, enc, planErrors, region, square, text } from "./helpers.ts";
 
-/** A plan.json holding one of every input-tier object, arrays deliberately out of ID order. */
+/**
+ * A plan.json holding one of every input-tier object, and every schema v2 field, arrays
+ * deliberately out of ID order.
+ */
 async function folderWithEveryInputObject(): Promise<Folder> {
   const folder = createMemoryFolder();
   await createProject(folder, { name: "Fixture house" });
   const plan = JSON.parse(await text(folder, "plan.json"));
   Object.assign(plan, {
+    preferences: { ...plan.preferences, lengthUnit: "cm" },
     counters: {
       level: 2,
       space: 4,
       "wall-face": 2,
       "room-divider": 1,
-      opening: 1,
+      opening: 2,
       "attic-area": 3,
-      device: 2,
+      device: 3,
       "circuit-group": 1,
       waypoint: 1,
     },
@@ -49,7 +53,7 @@ async function folderWithEveryInputObject(): Promise<Folder> {
         kind: "room",
         roomType: "living",
         name: "Living",
-        polygon: region(5000, 0, 4000),
+        polygon: { outline: square(5000, 0, 4000), holes: [square(6000, 1000, 1000)] },
         wallZoneMode: "vertical+upper",
       },
       {
@@ -100,6 +104,17 @@ async function folderWithEveryInputObject(): Promise<Folder> {
         hinge: "right",
         swing: "partner",
       },
+      {
+        id: "opening-2",
+        wallFaceId: "wall-face-2",
+        type: "passage",
+        kind: "door",
+        offsetMm: 2000,
+        widthMm: 800,
+        heightMm: 2000,
+        sillMm: 0,
+        hinge: "none",
+      },
     ],
     atticAreas: [
       { id: "attic-area-3", levelId: "level-2", kind: "keep-out", polygon: square(8000, 3000, 800) },
@@ -107,6 +122,15 @@ async function folderWithEveryInputObject(): Promise<Folder> {
       { id: "attic-area-2", levelId: "level-2", kind: "avoid", polygon: square(2000, 3700, 700) },
     ],
     devices: [
+      {
+        id: "device-3",
+        type: "light-wall",
+        spaceId: "space-3",
+        mount: "exterior-wall",
+        wallFaceId: "wall-face-1",
+        offsetMm: 2000,
+        heightMm: 2000,
+      },
       {
         id: "device-2",
         type: "socket",
@@ -202,7 +226,10 @@ describe("input tier", () => {
       "attic-area-2",
       "attic-area-3",
     ]);
-    expect(json.devices.map((d: { id: string }) => d.id)).toEqual(["device-1", "device-2"]);
+    expect(json.devices.map((d: { id: string }) => d.id)).toEqual(["device-1", "device-2", "device-3"]);
+    expect(json.preferences.lengthUnit).toBe("cm");
+    expect(json.openings[1]).not.toHaveProperty("swing");
+    expect(json.spaces[1].polygon.holes).toHaveLength(1);
     expect(json.spaces[0].polygon.outline[1]).toEqual({ x: 4000, y: 0 });
   });
 
@@ -210,12 +237,12 @@ describe("input tier", () => {
     const folder = await folderWithEveryInputObject();
     await editJson(folder, "plan.json", (plan) => {
       plan.spaces[0].roomType = "dungeon";
-      plan.devices[1].position.x = 1.5;
+      plan.devices[2].position.x = 1.5;
     });
 
     const errors = await planErrors(openProject(folder));
     expect(errors.some((e) => e.startsWith("spaces[0].roomType:"))).toBe(true);
-    expect(errors.some((e) => e.startsWith("devices[1].position.x:"))).toBe(true);
+    expect(errors.some((e) => e.startsWith("devices[2].position.x:"))).toBe(true);
   });
 });
 

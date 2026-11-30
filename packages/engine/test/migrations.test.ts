@@ -181,6 +181,14 @@ describe("schema v1 to v2", () => {
     ]);
   });
 
+  it("sets the length unit to millimetres", async () => {
+    expect((await migrated()).preferences).toEqual({
+      noMixingCrossSections: true,
+      neutralAtSwitch: true,
+      lengthUnit: "mm",
+    });
+  });
+
   it("gives a room its outline and no holes", async () => {
     const kitchen = (await migrated()).spaces[0]!;
     expect(kitchen).toMatchObject({ id: "space-1", kind: "room" });

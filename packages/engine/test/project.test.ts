@@ -83,6 +83,11 @@ describe("project API", () => {
     expect((await openProject(folder)).plan.spaces.map((s) => s.id)).toEqual(["space-1"]);
   });
 
+  it("starts a new project in millimetres", async () => {
+    const { plan } = await createProject(createMemoryFolder(), { name: "Test house" });
+    expect(plan.preferences.lengthUnit).toBe("mm");
+  });
+
   it("puts a new Level's attic cable plane 250 mm above its ceiling unless given", async () => {
     const project = await createProject(createMemoryFolder(), { name: "Test house" });
     project.addLevel(groundFloor);

@@ -55,6 +55,8 @@ export const Preferences = z.object({
   noMixingCrossSections: z.boolean(),
   /** Run a neutral to every switch. */
   neutralAtSwitch: z.boolean(),
+  /** How lengths are shown, and how a bare typed number is read. Lengths are always stored in mm. */
+  lengthUnit: z.enum(["mm", "cm", "m"]),
 });
 
 /** Last issued number per object type (never decreases; deleted numbers are not reused). */

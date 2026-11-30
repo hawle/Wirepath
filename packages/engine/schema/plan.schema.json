@@ -71,11 +71,20 @@
         },
         "neutralAtSwitch": {
           "type": "boolean"
+        },
+        "lengthUnit": {
+          "type": "string",
+          "enum": [
+            "mm",
+            "cm",
+            "m"
+          ]
         }
       },
       "required": [
         "noMixingCrossSections",
-        "neutralAtSwitch"
+        "neutralAtSwitch",
+        "lengthUnit"
       ],
       "additionalProperties": false
     },

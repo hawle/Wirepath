@@ -287,5 +287,6 @@ export function v1ToV2(v1: any): unknown {
   addOpeningTypes(plan);
   convertLevels(plan);
   moveUnderlay(plan);
+  plan.preferences = { ...plan.preferences, lengthUnit: "mm" };
   return { ...plan, schemaVersion: 2, counters };
 }

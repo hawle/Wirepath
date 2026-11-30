@@ -331,7 +331,7 @@ export const newPlan = (name: string): Plan => ({
   name,
   supply: { phases: 3, voltageV: 230, mainFuseA: 25 },
   defaults: { ceilingHeightMm: 2700, wallThicknessMm: 100 },
-  preferences: { noMixingCrossSections: true, neutralAtSwitch: true },
+  preferences: { noMixingCrossSections: true, neutralAtSwitch: true, lengthUnit: "mm" },
   counters: {},
   underlays: [],
   levels: [],

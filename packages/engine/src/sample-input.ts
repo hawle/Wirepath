@@ -19,7 +19,8 @@ export const SAMPLE_INPUT: SampleInput = {
   },
   "preferences": {
     "noMixingCrossSections": true,
-    "neutralAtSwitch": true
+    "neutralAtSwitch": true,
+    "lengthUnit": "mm"
   },
   "counters": {
     "level": 1,

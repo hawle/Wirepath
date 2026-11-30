@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
 import { sortedLevels, isTopLevel } from "../session/levels.ts";
-import { isDirty, useSession } from "../session/store.ts";
+import { isDirty, sessionStore, useSession } from "../session/store.ts";
 import { formatLength, LENGTH_UNITS } from "../units/length.ts";
 import { Button } from "../ui/Button.tsx";
 import { Menu } from "../ui/Menu.tsx";
@@ -24,7 +24,9 @@ export function TopBar() {
   const applyEdit = useSession((s) => s.applyEdit);
   const addLevelAbove = useSession((s) => s.addLevelAbove);
   const saveProject = useSession((s) => s.saveProject);
-  const storageKind = useSession((s) => s.storage?.kind);
+  const downloadZip = useSession((s) => s.downloadZip);
+  const storage = useSession((s) => s.storage);
+  const storageKind = storage?.kind;
   const unsaved = useSession(isDirty);
   const setActiveLevel = useSession((s) => s.setActiveLevel);
   const setMode = useSession((s) => s.setMode);
@@ -34,9 +36,16 @@ export function TopBar() {
   const levels = sortedLevels(plan);
   const active = levels.find((l) => l.id === activeLevelId);
   const levelName = (name: string) => t("bar.levelAttic", { level: name });
-  /** A zip project lives in the tab: closing it with changes not downloaded asks first. */
-  const close = () => {
+  /**
+   * A zip project lives in the tab: closing it with changes not downloaded asks first. A folder
+   * project is saved first (its autosave may still be waiting); it asks only if that did not work.
+   */
+  const close = async () => {
     if (unsaved && storageKind === "zip" && !window.confirm(t("bar.closeUnsaved"))) return;
+    if (unsaved && storageKind === "folder") {
+      await saveProject();
+      if (isDirty(sessionStore.getState()) && !window.confirm(t("bar.closeNotSaved"))) return;
+    }
     closeProject();
   };
 
@@ -48,30 +57,35 @@ export function TopBar() {
         trigger={
           <>
             {plan.name}
-            {unsaved && <span role="img" aria-label={t("bar.unsaved")} className={styles.dot} />}
+            {unsaved && storageKind === "zip" && (
+              <span role="img" aria-label={t("bar.unsaved")} className={styles.dot} />
+            )}
           </>
         }
       >
         {(closeMenu) => (
           <>
             {storageKind === "zip" && <span className={styles.menuNote}>{t("bar.zipMode")}</span>}
+            {storage?.kind === "folder" && (
+              <span className={styles.menuNote}>{t("bar.folderMode", { name: storage.name })}</span>
+            )}
             <button
               type="button"
               role="menuitem"
               onClick={() => {
                 closeMenu();
-                void saveProject();
+                void downloadZip();
               }}
             >
               {t("bar.downloadZip")}
-              <kbd>{displayKeys(DOWNLOAD_BINDING, currentPlatform())}</kbd>
+              {storageKind === "zip" && <kbd>{displayKeys(DOWNLOAD_BINDING, currentPlatform())}</kbd>}
             </button>
             <button
               type="button"
               role="menuitem"
               onClick={() => {
                 closeMenu();
-                close();
+                void close();
               }}
             >
               {t("bar.closeProject")}

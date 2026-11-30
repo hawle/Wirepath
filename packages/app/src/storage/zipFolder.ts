@@ -26,6 +26,16 @@ function unwrap(files: Map<string, Uint8Array>): Map<string, Uint8Array> {
   return new Map([...files].map(([path, content]) => [path.slice(root.length + 1), content]));
 }
 
+/** Files as one .zip: the same files always make the same zip. */
+export function zipFiles(files: ReadonlyMap<string, Uint8Array>): Uint8Array {
+  const entries: Zippable = {};
+  for (const path of [...files.keys()].sort()) {
+    // Images are compressed already; only the JSON is worth deflating.
+    entries[path] = [files.get(path)!, { level: path.endsWith(".json") ? 6 : 0, mtime: ZIP_TIME }];
+  }
+  return zipSync(entries);
+}
+
 /**
  * The Folder of a .zip: `bytes` are an opened .zip, or omitted for an empty project. Throws when
  * the bytes are not a zip.
@@ -53,13 +63,6 @@ export function createZipFolder(bytes?: Uint8Array): ZipFolder {
     async list(prefix) {
       return [...files.keys()].filter((p) => p.startsWith(prefix)).sort();
     },
-    toZip() {
-      const entries: Zippable = {};
-      for (const path of [...files.keys()].sort()) {
-        // Images are compressed already; only the JSON is worth deflating.
-        entries[path] = [files.get(path)!, { level: path.endsWith(".json") ? 6 : 0, mtime: ZIP_TIME }];
-      }
-      return zipSync(entries);
-    },
+    toZip: () => zipFiles(files),
   };
 }

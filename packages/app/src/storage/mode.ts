@@ -5,13 +5,13 @@ import type { ZipFolder } from "./zipFolder.ts";
 /**
  * Where a project is kept, and what "save" means for it. The store runs the same steps for every
  * mode: `project.setPlan` with the top of the undo stack, `project.save()` into the Folder, then
- * `flush`. A mode only decides what happens after the Folder is written.
- *
- * Folder mode (File System Access, #53) joins as a second implementation: its Folder is the disk
- * itself, so its `flush` has nothing left to do, and it adds the autosave timer beside it.
+ * `flush`. A mode only decides what happens around the Folder write.
  */
-export interface StorageMode {
-  readonly kind: "zip" | "folder";
+export type StorageMode = ZipStorage | FolderStorage;
+
+/** Zip mode: the project lives in the tab, and saving hands the whole Folder to the browser as a .zip. */
+export interface ZipStorage {
+  readonly kind: "zip";
   /** Called once the Project has written its Folder. Throw to report "Not saved: <reason>". */
   flush(project: Project): Promise<void>;
   /**
@@ -21,6 +21,30 @@ export interface StorageMode {
    * unsaved until the .zip is downloaded. Throw to report "Not saved: <reason>".
    */
   afterSnapshotWrite?(project: Project): Promise<void>;
+}
+
+/**
+ * Folder mode (File System Access): the Folder is the disk itself, so there is nothing to hand over
+ * after the write. The store autosaves, and uses the rest of this for what can go wrong.
+ */
+export interface FolderStorage {
+  readonly kind: "folder";
+  /** The picked folder's name. */
+  readonly name: string;
+  /** Called once the Project has written plan.json: remembers its last-modified time. */
+  flush(project: Project): Promise<void>;
+  /** After a Snapshot was taken or restored (plan.json was written too): the project counts as saved. */
+  afterSnapshotWrite(project: Project): Promise<void>;
+  /** Called before every write. Throws DiskChangedError when plan.json changed behind the app's back. */
+  beforeSave(): Promise<void>;
+  /** Ask for write access to the folder again (call from a click). Throws when it is refused. */
+  reauthorize(): Promise<void>;
+  /** Read the project again from disk. */
+  reload(): Promise<Project>;
+  /** Accept what is on disk as the base, so the next save overwrites it ("Keep mine"). */
+  keepMine(): Promise<void>;
+  /** Hand the browser a .zip of the folder with the Project's current Plan as plan.json. */
+  downloadZip(project: Project): Promise<void>;
 }
 
 /** The file name of a downloaded project: the project name as a slug, then `.zip`. */
@@ -34,11 +58,11 @@ export const zipFileName = (projectName: string): string => {
   return `${slug === "" ? "wirepath" : slug}.zip`;
 };
 
-/** Zip mode: the project lives in the tab, and saving hands the whole Folder to the browser as a .zip. */
+/** Zip mode storage for a ZipFolder. */
 export function zipStorage(
   folder: ZipFolder,
   download: (bytes: Uint8Array, fileName: string) => void = downloadFile,
-): StorageMode {
+): ZipStorage {
   return {
     kind: "zip",
     async flush(project) {

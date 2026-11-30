@@ -27,3 +27,9 @@
 .error {
   color: var(--color-error);
 }
+
+.save {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+}

@@ -19,6 +19,17 @@ export const en = {
   "start.openZipLabel": "Choose a .zip file",
   "start.openZipHint": "A project you downloaded from Wirepath.",
   "start.error": "This project could not be created: {reason}",
+  "start.openFolder": "Open folder",
+  "start.openFolderHint": "A project folder on this computer. Wirepath saves into it as you work.",
+  "start.openFolderError": "This folder could not be opened: {reason}",
+  "start.recent": "Recent project",
+  "start.recentOpen": "Reopen {name}",
+  "start.recentFolder": "Folder {folder}. Reopening asks for access to it again.",
+  "start.recentForget": "Forget",
+  "start.newInFolder": "New project in a folder…",
+  "start.sampleInFolder": "Sample house in a folder…",
+  "start.newInFolderHint": "Or keep a new project in an empty folder. Wirepath saves into it as you work.",
+  "start.folderNotEmpty": "That folder already has files in it. Pick an empty folder, or use Open folder.",
 
   // A project that would not open
   "openError.title": "This project could not be opened",
@@ -34,7 +45,9 @@ export const en = {
   "bar.closeProject": "Close project",
   "bar.downloadZip": "Download .zip",
   "bar.zipMode": "Zip project, kept in this tab",
+  "bar.folderMode": "Folder project “{name}”, saved as you work",
   "bar.unsaved": "Unsaved changes",
+  "bar.closeNotSaved": "This project has changes that are not saved to its folder. Close it anyway?",
   "bar.closeUnsaved": "This project has changes you have not downloaded. Close it anyway?",
   "bar.levelMenu": "Level",
   "bar.levelAttic": "{level}, attic",
@@ -87,6 +100,23 @@ export const en = {
   // Status bar
   "status.scale": "1 m = {pixels} px",
   "status.notSaved": "Not saved: {reason}",
+  "status.saved": "Saved",
+  "status.saving": "Saving…",
+  "status.retry": "Retry",
+  "status.downloadZip": "Download .zip",
+
+  // Why a save did not work
+  "save.noPermission": "Wirepath no longer has access to the folder",
+  "save.diskFull": "the disk is full",
+  "save.folderGone": "the folder or a file in it is gone",
+  "save.diskChanged": "plan.json changed on disk",
+
+  // plan.json changed on disk since the last save
+  "diskChanged.title": "plan.json changed on disk",
+  "diskChanged.body":
+    "Another program changed plan.json since Wirepath last saved it. Autosave is paused until you choose.",
+  "diskChanged.reload": "Reload from disk",
+  "diskChanged.keep": "Keep mine (overwrite)",
 
   // Notices above the canvas
   "notice.upgraded": "Upgraded. The original is kept as a Snapshot.",

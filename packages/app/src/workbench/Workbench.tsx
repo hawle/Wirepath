@@ -1,11 +1,13 @@
 import { PlanCanvas } from "../canvas/PlanCanvas.tsx";
 import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
+import { DiskChangedDialog } from "./DiskChangedDialog.tsx";
 import { Inspector } from "./Inspector.tsx";
 import { Notice } from "./Notice.tsx";
 import { ShortcutSheet } from "./ShortcutSheet.tsx";
 import { StatusBar } from "./StatusBar.tsx";
 import { ToolRail } from "./ToolRail.tsx";
 import { TopBar } from "./TopBar.tsx";
+import { useAutosave } from "./useAutosave.ts";
 import { useLeaveWarning } from "./useLeaveWarning.ts";
 import styles from "./Workbench.module.css";
 
@@ -13,6 +15,7 @@ import styles from "./Workbench.module.css";
 export function Workbench() {
   useGlobalKeys();
   useLeaveWarning();
+  useAutosave();
   return (
     <div className={styles.workbench}>
       <TopBar />
@@ -24,6 +27,7 @@ export function Workbench() {
       <Inspector />
       <StatusBar />
       <ShortcutSheet />
+      <DiskChangedDialog />
     </div>
   );
 }

@@ -10,7 +10,9 @@ import {
 import { t } from "../messages/t.ts";
 import { createStore, useStore } from "zustand";
 import type { MessageKey } from "../messages/t.ts";
+import { DiskChangedError } from "../storage/folderStorage.ts";
 import type { StorageMode } from "../storage/mode.ts";
+import { describeSaveError as reasonOf } from "../storage/saveError.ts";
 import { railGroups, type Mode, type ToolId } from "../keymap/registry.ts";
 import { levelBounds } from "../canvas/geometry.ts";
 import {
@@ -92,8 +94,23 @@ export interface Session {
   readonly saveError: string | null;
   /** A one-off message above the canvas (e.g. "Upgraded..."), until it is dismissed. */
   readonly notice: MessageKey | null;
-  /** Save the top of the undo stack through the storage mode: zip mode downloads the .zip. */
+  /** A save is under way. */
+  readonly saving: boolean;
+  /** Folder mode: plan.json changed on disk behind the app's back; autosave waits for a choice. */
+  readonly diskChanged: boolean;
+  /**
+   * Save the top of the undo stack through the storage mode: zip mode downloads the .zip, folder
+   * mode writes plan.json now (autosave calls this too). A save asked for during another one waits.
+   */
   saveProject(): Promise<void>;
+  /** After a failed save (folder mode): ask for folder access again, then save. Call from a click. */
+  retrySave(): Promise<void>;
+  /** After "changed on disk": read plan.json again. The Working state and the undo stack are replaced. */
+  reloadFromDisk(): Promise<void>;
+  /** After "changed on disk": save over what is on disk. */
+  keepMine(): Promise<void>;
+  /** Download the project as a .zip: zip mode saves it, folder mode zips the folder with the current Plan. */
+  downloadZip(): Promise<void>;
   dismissNotice(): void;
 
   // Snapshots
@@ -162,6 +179,8 @@ const emptySession = {
   storage: null,
   savedPlan: null,
   saveError: null,
+  saving: false,
+  diskChanged: false,
   notice: null,
   snapshots: [] as readonly SnapshotInfo[],
   snapshotSource: null,
@@ -206,6 +225,33 @@ export function createSessionStore() {
         tool: mode === state.mode ? state.tool : "select",
       };
     };
+    /** Saves and Snapshot writes run one at a time: a second one waits for the first. */
+    let queue: Promise<unknown> = Promise.resolve();
+    const serialized = <T>(job: () => Promise<T>): Promise<T> => {
+      const run = queue.then(job);
+      queue = run.catch(() => {});
+      return run;
+    };
+    /** The steps of a save. */
+    const writeProject = async () => {
+      const { project, history, storage } = get();
+      if (project === null || history === null) return;
+      // The top of the undo stack; an open gesture counts as not yet done.
+      const plan = history.gestureBase ?? history.present;
+      set({ saving: true });
+      try {
+        project.setPlan(plan);
+        if (storage?.kind === "folder") await storage.beforeSave();
+        await project.save();
+        await storage?.flush(project);
+        // Only if this project is still the open one: it may have been closed during the save.
+        if (get().project === project) set({ savedPlan: plan, saveError: null, saving: false });
+      } catch (e) {
+        if (get().project !== project) return;
+        if (e instanceof DiskChangedError) set({ diskChanged: true, saving: false });
+        else set({ saveError: reasonOf(e), saving: false });
+      }
+    };
     const withHistory = (change: (h: History) => History) => () => {
       const history = get().history;
       if (history !== null) set(settle(change(history)));
@@ -216,7 +262,11 @@ export function createSessionStore() {
      * Project then holds the new Working state (counters, last-Snapshot pointer), which goes onto
      * the stack without making a step; a restore clears the stack instead.
      */
-    const changeSnapshots = async (
+    const changeSnapshots = (
+      change: (project: Project) => Promise<unknown>,
+      clearsHistory: boolean,
+    ): Promise<string | null> => serialized(() => runSnapshotChange(change, clearsHistory));
+    const runSnapshotChange = async (
       change: (project: Project) => Promise<unknown>,
       clearsHistory: boolean,
     ): Promise<string | null> => {
@@ -224,9 +274,12 @@ export function createSessionStore() {
       if (project === null || history === null) return null;
       try {
         project.setPlan(history.gestureBase ?? history.present);
+        // plan.json is rewritten too: not over a change made on disk without asking.
+        if (storage?.kind === "folder") await storage.beforeSave();
         await change(project);
         await storage?.afterSnapshotWrite?.(project);
       } catch (e) {
+        if (e instanceof DiskChangedError && get().project === project) set({ diskChanged: true });
         return reasonOf(e);
       }
       // The project may have been closed, or the stack changed, while the Snapshot was written.
@@ -261,17 +314,55 @@ export function createSessionStore() {
       closeProject() {
         set(emptySession);
       },
-      async saveProject() {
+      saveProject: () => serialized(writeProject),
+      async retrySave() {
+        const { project, storage } = get();
+        if (project === null) return;
+        try {
+          if (storage?.kind === "folder") await storage.reauthorize();
+        } catch (e) {
+          if (get().project === project) set({ saveError: reasonOf(e) });
+          return;
+        }
+        await get().saveProject();
+      },
+      async reloadFromDisk() {
+        const { project, storage } = get();
+        if (project === null || storage?.kind !== "folder") return;
+        try {
+          const reloaded = await storage.reload();
+          if (get().project !== project) return;
+          set({
+            ...settle(createHistory(reloaded.plan)),
+            project: reloaded,
+            savedPlan: reloaded.plan,
+            saveError: null,
+            diskChanged: false,
+          });
+        } catch (e) {
+          if (get().project === project) set({ saveError: reasonOf(e) });
+        }
+      },
+      async keepMine() {
+        const { project, storage } = get();
+        if (project === null || storage?.kind !== "folder") return;
+        try {
+          await storage.keepMine();
+        } catch (e) {
+          if (get().project === project) set({ saveError: reasonOf(e) });
+          return;
+        }
+        if (get().project !== project) return;
+        set({ diskChanged: false });
+        await get().saveProject();
+      },
+      async downloadZip() {
         const { project, history, storage } = get();
         if (project === null || history === null) return;
-        // The top of the undo stack; an open gesture counts as not yet done.
-        const plan = history.gestureBase ?? history.present;
+        if (storage?.kind !== "folder") return get().saveProject();
         try {
-          project.setPlan(plan);
-          await project.save();
-          await storage?.flush(project);
-          // Only if this project is still the open one: it may have been closed during the save.
-          if (get().project === project) set({ savedPlan: plan, saveError: null });
+          project.setPlan(history.gestureBase ?? history.present);
+          await storage.downloadZip(project);
         } catch (e) {
           if (get().project === project) set({ saveError: reasonOf(e) });
         }
@@ -384,8 +475,6 @@ export function createSessionStore() {
     };
   });
 }
-
-const reasonOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 /** The Working state differs from the Snapshot it came from (false when it came from none). */
 export const changedSinceSnapshot = (s: Pick<Session, "plan" | "snapshotSource">): boolean =>

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
+import { WarningMarkers } from "../warnings/WarningMarkers.tsx";
+import { committedPlan, useWarningEntries } from "../warnings/useWarnings.ts";
 import { ModeToggle } from "./ModeToggle.tsx";
 import styles from "./PlanCanvas.module.css";
 import { PlanDrawing } from "./PlanDrawing.tsx";
@@ -23,6 +25,9 @@ export function PlanCanvas() {
   const setViewport = useSession((s) => s.setViewport);
   const panBy = useSession((s) => s.panBy);
   const zoomAt = useSession((s) => s.zoomAt);
+  // Markers belong to the committed Plan: they wait for a gesture to end.
+  const warningPlan = useSession(committedPlan);
+  const warnings = useWarningEntries();
 
   const stage = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -93,6 +98,15 @@ export function PlanCanvas() {
       >
         <g transform={`matrix(${view.scale} 0 0 ${view.scale} ${view.x} ${view.y})`}>
           <PlanDrawing plan={plan} levelId={levelId} mode={mode} scale={view.scale} />
+          {warningPlan !== null && (
+            <WarningMarkers
+              plan={warningPlan}
+              entries={warnings}
+              levelId={levelId}
+              mode={mode}
+              scale={view.scale}
+            />
+          )}
         </g>
       </svg>
       <ModeToggle />

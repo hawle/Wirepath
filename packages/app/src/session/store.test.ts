@@ -220,3 +220,23 @@ describe("the view", () => {
     expect((anchor.y - after.y) / after.scale).toBeCloseTo((anchor.y - y) / scale);
   });
 });
+
+describe("reveal", () => {
+  it("pans to a point that is off screen and leaves an on-screen point alone", () => {
+    get().openProject(sample);
+    get().setViewport({ width: 800, height: 600 });
+    const fitted = get().view;
+    get().reveal({ x: 7000, y: 4500 });
+    expect(get().view).toBe(fitted);
+    get().reveal({ x: 500000, y: 4500 });
+    expect(get().view.scale).toBe(fitted.scale);
+    expect(get().view.x + 500000 * fitted.scale).toBeCloseTo(400);
+  });
+
+  it("does nothing before the canvas has a size", () => {
+    get().openProject(sample);
+    const before = get().view;
+    get().reveal({ x: 500000, y: 0 });
+    expect(get().view).toBe(before);
+  });
+});

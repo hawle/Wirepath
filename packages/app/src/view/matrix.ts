@@ -62,6 +62,25 @@ export function zoomAt(view: View, anchor: Point, factor: number): View {
   return { scale, x: anchor.x - (anchor.x - view.x) * k, y: anchor.y - (anchor.y - view.y) * k };
 }
 
+/**
+ * Pan so that a plan point is on screen: unchanged (the same View) when it already is, more than
+ * `margin` pixels inside the edges; otherwise the point goes to the middle. The scale stays.
+ */
+export function revealPoint(view: View, viewport: Size, point: Point, margin: number): View {
+  const screen = planToScreen(view, point);
+  const inside =
+    screen.x >= margin &&
+    screen.x <= viewport.width - margin &&
+    screen.y >= margin &&
+    screen.y <= viewport.height - margin;
+  if (inside) return view;
+  return {
+    scale: view.scale,
+    x: viewport.width / 2 - point.x * view.scale,
+    y: viewport.height / 2 - point.y * view.scale,
+  };
+}
+
 /** Show `bounds` as large as the viewport allows, centred, with `padding` pixels around. Empty plan: origin in the middle. */
 export function fitView(bounds: Bounds | null, size: Size, padding: number): View {
   const centre = { x: size.width / 2, y: size.height / 2 };

@@ -1,0 +1,19 @@
+import type { WarningUiRegistry } from "./types.ts";
+
+/**
+ * The one place the UI learns about a Warning rule. The engine's `derive` raises Warnings by
+ * `ruleId`; a ticket that adds a rule adds here, keyed by that `ruleId`:
+ *
+ * - `marker`: the canvas marker in the rule's own style (amber stretch, dashed room outline,
+ *   device ring, amber Opening outline), drawn for the active Level and mode only.
+ * - `action`: what the row does instead of select-and-pan (arm a tool, open Calibrate).
+ * - `mode`: the view the Warning shows in, when its objects do not say (roof has no eaves: Attic).
+ *
+ * The text goes in `messages/en.ts` as `warning.<ruleId>`, filled from the Warning's `params`.
+ */
+export const WARNING_UI: WarningUiRegistry = {
+  "no-main-board": {
+    // The Device tool arms with the board once the Device ticket has an armed device type.
+    action: (_entry, session) => session.setTool("device"),
+  },
+};

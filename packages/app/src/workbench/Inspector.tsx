@@ -2,6 +2,7 @@ import { currentPlatform, displayKeys, BINDINGS } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { formatLength } from "../units/length.ts";
+import { SelectionWarnings } from "../warnings/SelectionWarnings.tsx";
 import styles from "./Inspector.module.css";
 
 /**
@@ -23,6 +24,7 @@ export function Inspector() {
 
   return (
     <aside className={styles.inspector} aria-label={t("inspector.label")}>
+      <SelectionWarnings />
       {selection.length > 0 ? (
         <section className={styles.panel}>
           <ul className={styles.list}>

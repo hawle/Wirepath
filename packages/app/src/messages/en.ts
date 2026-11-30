@@ -46,6 +46,21 @@ export const en = {
   // Status bar
   "status.scale": "1 m = {pixels} px",
 
+  // Warnings: the status-bar count, the list, and the text of each rule (`warning.<ruleId>`)
+  "warnings.none": "No warnings",
+  "warnings.warning": "{count} warning",
+  "warnings.warnings": "{count} warnings",
+  "warnings.note": "{count} note",
+  "warnings.notes": "{count} notes",
+  "warnings.open": "Warnings",
+  "warnings.empty": "No warnings. The plan breaks no rule.",
+  "warnings.project": "Project",
+  "warnings.severityWarning": "warning",
+  "warnings.severityInfo": "note",
+  "warnings.inspector": "Warnings of the selection",
+  "warnings.otherMode": "{count} in the other view",
+  "warning.no-main-board": "No main board",
+
   // Tools
   "tool.select": "Select",
   "tool.pan": "Pan",

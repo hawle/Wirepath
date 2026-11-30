@@ -2,7 +2,16 @@ import type { Plan, Project } from "@wirepath/engine";
 import { createStore, useStore } from "zustand";
 import { railGroups, type Mode, type ToolId } from "../keymap/registry.ts";
 import { levelBounds } from "../canvas/geometry.ts";
-import { INITIAL_VIEW, fitView, panBy, zoomAt, type Point, type Size, type View } from "../view/matrix.ts";
+import {
+  INITIAL_VIEW,
+  fitView,
+  panBy,
+  revealPoint,
+  zoomAt,
+  type Point,
+  type Size,
+  type View,
+} from "../view/matrix.ts";
 import {
   beginGesture,
   cancelGesture,
@@ -21,6 +30,9 @@ import { prune, type SelectionItem } from "./selection.ts";
 
 /** Pixels kept free around the plan when it is fitted to the canvas. */
 const FIT_PADDING = 48;
+
+/** A point nearer than this many pixels to the canvas edge counts as off screen when revealing it. */
+const REVEAL_MARGIN = 48;
 
 /**
  * The session: the open project and its Plan stack, the selection, the active tool and the view.
@@ -79,6 +91,8 @@ export interface Session {
   setViewport(size: Size): void;
   panBy(dx: number, dy: number): void;
   zoomAt(anchor: Point, factor: number): void;
+  /** Pan to a plan point if it is off screen (a Warning row); the zoom stays. */
+  reveal(point: Point): void;
   /** Zoom about the middle of the canvas. */
   zoomBy(factor: number): void;
   fit(): void;
@@ -202,6 +216,10 @@ export function createSessionStore() {
       },
       panBy: (dx, dy) => set({ view: panBy(get().view, dx, dy) }),
       zoomAt: (anchor, factor) => set({ view: zoomAt(get().view, anchor, factor) }),
+      reveal(point) {
+        const { viewport, view } = get();
+        if (viewport !== null) set({ view: revealPoint(view, viewport, point, REVEAL_MARGIN) });
+      },
       zoomBy(factor) {
         const { viewport, view } = get();
         const centre = viewport === null ? { x: 0, y: 0 } : { x: viewport.width / 2, y: viewport.height / 2 };

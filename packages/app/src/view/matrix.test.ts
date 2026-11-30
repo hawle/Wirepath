@@ -5,6 +5,7 @@ import {
   fitView,
   panBy,
   planToScreen,
+  revealPoint,
   screenToPlan,
   zoomAt,
   zoomPercent,
@@ -88,5 +89,25 @@ describe("view matrix", () => {
   it("shows 100% at 100 pixels per metre", () => {
     expect(zoomPercent({ scale: 0.1, x: 0, y: 0 })).toBe(100);
     expect(zoomPercent({ scale: 0.05, x: 0, y: 0 })).toBe(50);
+  });
+});
+
+describe("revealPoint", () => {
+  const view: View = { scale: 0.1, x: 0, y: 0 };
+  const viewport = { width: 800, height: 600 };
+
+  it("leaves the view alone when the point is already on screen", () => {
+    expect(revealPoint(view, viewport, { x: 3000, y: 2000 }, 40)).toBe(view);
+  });
+
+  it("centres the point, keeping the scale, when it is off screen", () => {
+    const next = revealPoint(view, viewport, { x: 20000, y: 1000 }, 40);
+    expect(next.scale).toBe(0.1);
+    expect(planToScreen(next, { x: 20000, y: 1000 })).toEqual({ x: 400, y: 300 });
+  });
+
+  it("treats a point in the margin at the edge as off screen", () => {
+    const next = revealPoint(view, viewport, { x: 7900, y: 3000 }, 40);
+    expect(planToScreen(next, { x: 7900, y: 3000 })).toEqual({ x: 400, y: 300 });
   });
 });

@@ -1,20 +1,21 @@
 import { CameraControls, CameraControlsImpl } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { t } from "../messages/t.ts";
 import { sessionStore, useSession } from "../session/store.ts";
 import { cameraMemory, MAX_POLAR_ANGLE, prefersReducedMotion, presetPose } from "./camera.ts";
-import { buildScene, disposeScene, type SceneBuild } from "./scene/buildScene.ts";
 import { PickMenu } from "./PickMenu.tsx";
 import { Picking } from "./Picking.tsx";
 import { WarningMarkers3D } from "./WarningMarkers3D.tsx";
+import type { SceneBuild } from "./scene/buildScene.ts";
 import { materialsFor, type Materials } from "./scene/materials.ts";
+import { createSceneUpdater } from "./scene/sceneUpdater.ts";
 import { readPalette } from "./scene/palette.ts";
 import { tagOf } from "./scene/tags.ts";
 import { boxOfObject, roofBox } from "./scene/warningMarkers.ts";
 import { applyVisibility } from "./scene/visibility.ts";
-import { setView3dTestApi, type View3dObject } from "./testHandle.ts";
+import { recordSceneBuild, sceneBuilds, setView3dTestApi, type View3dObject } from "./testHandle.ts";
 import { useView3d, view3dStore, type Preset } from "./view3dStore.ts";
 import styles from "./view3d.module.css";
 
@@ -25,19 +26,11 @@ const FRAME_MARGIN = 1.5;
 
 /** The 3D view of the Plan on screen. View only: editing is in 2D. */
 export function Scene3D() {
-  const plan = useSession((s) => s.plan);
+  const open = useSession((s) => s.plan !== null);
   const palette = useMemo(readPalette, []);
   const materials = materialsFor(palette);
-  const build = useMemo(() => (plan === null ? null : buildScene(plan, materials)), [plan, materials]);
-  // A replaced scene frees its geometry (three.js uploads it again if it is ever drawn again).
-  useEffect(
-    () => () => {
-      if (build !== null) disposeScene(build);
-    },
-    [build],
-  );
   const box = useRef<HTMLDivElement>(null);
-  if (build === null) return null;
+  if (!open) return null;
   return (
     <div ref={box} className={styles.sceneBox}>
       <Canvas
@@ -48,10 +41,51 @@ export function Scene3D() {
         scene={{ background: palette.paper }}
         aria-label={t("view3d.label")}
       >
-        <Contents build={build} materials={materials} />
+        <Live materials={materials} />
       </Canvas>
       <PickMenu within={box} />
     </div>
+  );
+}
+
+/**
+ * The scene of the Plan on screen. It is rebuilt from the one before, reusing every part whose
+ * Plan objects are unchanged (replaced parts free their geometry); during a drag the roof lags
+ * (see `sceneUpdater.ts`). Each build goes on the stage at once and asks for a frame.
+ */
+function Live({ materials }: { materials: Materials }) {
+  const { invalidate } = useThree();
+  const plan = useSession((s) => s.plan);
+  const gestureOpen = useSession((s) => s.history?.gestureBase != null);
+  const [build, setBuild] = useState<SceneBuild | null>(null);
+  const onBuild = useRef<(build: SceneBuild, ms: number) => void>(() => {});
+  onBuild.current = (b, ms) => {
+    // Before the frame: a rebuilt roof or Level must not show for a frame when it is hidden.
+    applyVisibility(b, view3dStore.getState());
+    const built = b.rebuilt.length;
+    recordSceneBuild({ ms, built, reused: b.parts.size - built, roof: b.rebuilt.includes("roof") });
+    setBuild(b);
+    invalidate();
+  };
+  const updater = useMemo(
+    () => createSceneUpdater(materials, (b, ms) => onBuild.current(b, ms)),
+    [materials],
+  );
+  useLayoutEffect(
+    () => () => {
+      updater.dispose();
+      setBuild(null);
+    },
+    [updater],
+  );
+  useLayoutEffect(() => {
+    if (plan !== null) updater.update(plan, gestureOpen);
+  }, [updater, plan, gestureOpen]);
+  return (
+    <>
+      <primitive object={updater.stage} />
+      {build !== null && <Contents build={build} materials={materials} />}
+    </>
   );
 }
 
@@ -146,7 +180,6 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
       />
       <ambientLight intensity={1.6} />
       <directionalLight position={[8, 14, 6]} intensity={1.4} />
-      <primitive object={build.root} />
       <Picking build={build} materials={materials} />
       <WarningMarkers3D build={build} materials={materials} />
     </>
@@ -206,7 +239,13 @@ function testApi(
       const context = gl.getContext();
       const info = context.getExtension("WEBGL_debug_renderer_info");
       const name = info === null ? "" : String(context.getParameter(info.UNMASKED_RENDERER_WEBGL));
-      return { calls: gl.info.render.calls, triangles: gl.info.render.triangles, name };
+      return {
+        calls: gl.info.render.calls,
+        triangles: gl.info.render.triangles,
+        geometries: gl.info.memory.geometries,
+        name,
+      };
     },
+    builds: sceneBuilds,
   };
 }

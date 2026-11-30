@@ -10,8 +10,10 @@ export interface View3dTestApi {
   screenPoint(name: string): { x: number; y: number } | null;
   /** The camera's position and target in metres, rounded to the millimetre. */
   camera(): { position: [number, number, number]; target: [number, number, number] };
-  /** Draw calls of the last frame and the WebGL renderer's name. */
-  renderer(): { calls: number; triangles: number; name: string };
+  /** Draw calls of the last frame, the geometries on the GPU and the WebGL renderer's name. */
+  renderer(): { calls: number; triangles: number; geometries: number; name: string };
+  /** The scene builds since the page opened (the last 1,000): how long each took, parts built and reused. */
+  builds(): readonly SceneBuildRecord[];
   /** The live scene, camera, renderer and camera controls. */
   readonly three: {
     readonly scene: unknown;
@@ -31,6 +33,24 @@ export interface View3dObject {
   readonly min: [number, number, number];
   readonly max: [number, number, number];
 }
+
+export interface SceneBuildRecord {
+  readonly ms: number;
+  readonly built: number;
+  readonly reused: number;
+  /** Whether the roof part was built again. */
+  readonly roof: boolean;
+}
+
+const buildLog: SceneBuildRecord[] = [];
+
+/** Note a scene build for `builds()`. */
+export function recordSceneBuild(record: SceneBuildRecord): void {
+  buildLog.push(record);
+  if (buildLog.length > 1000) buildLog.shift();
+}
+
+export const sceneBuilds = (): readonly SceneBuildRecord[] => buildLog.slice();
 
 let current: View3dTestApi | null = null;
 

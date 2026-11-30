@@ -621,92 +621,162 @@
     "devices": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^device-[1-9]\\d*$"
-          },
-          "type": {
-            "type": "string"
-          },
-          "spaceId": {
-            "type": "string"
-          },
-          "position": {
+        "oneOf": [
+          {
             "type": "object",
             "properties": {
-              "x": {
+              "id": {
+                "type": "string",
+                "pattern": "^device-[1-9]\\d*$"
+              },
+              "type": {
+                "type": "string"
+              },
+              "spaceId": {
+                "type": "string"
+              },
+              "mount": {
+                "type": "string",
+                "const": "ceiling"
+              },
+              "position": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "y": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false
+              },
+              "gangs": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "designLoadW": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "continuous": {
+                "type": "boolean"
+              },
+              "ipRating": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
               },
-              "y": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+              "dedicated": {
+                "type": "boolean"
               },
-              "z": {
-                "type": "integer",
-                "minimum": -9007199254740991,
-                "maximum": 9007199254740991
+              "direct": {
+                "type": "boolean"
+              },
+              "ending": {
+                "type": "string",
+                "enum": [
+                  "socket",
+                  "hardwired"
+                ]
               }
             },
             "required": [
-              "x",
-              "y",
-              "z"
+              "id",
+              "type",
+              "spaceId",
+              "mount",
+              "position"
             ],
             "additionalProperties": false
           },
-          "mount": {
-            "type": "string",
-            "enum": [
-              "wall",
-              "ceiling",
-              "exterior-wall"
-            ]
-          },
-          "gangs": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 4
-          },
-          "designLoadW": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "continuous": {
-            "type": "boolean"
-          },
-          "ipRating": {
-            "type": "integer",
-            "minimum": -9007199254740991,
-            "maximum": 9007199254740991
-          },
-          "dedicated": {
-            "type": "boolean"
-          },
-          "direct": {
-            "type": "boolean"
-          },
-          "ending": {
-            "type": "string",
-            "enum": [
-              "socket",
-              "hardwired"
-            ]
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^device-[1-9]\\d*$"
+              },
+              "type": {
+                "type": "string"
+              },
+              "spaceId": {
+                "type": "string"
+              },
+              "mount": {
+                "type": "string",
+                "enum": [
+                  "wall",
+                  "exterior-wall"
+                ]
+              },
+              "wallFaceId": {
+                "type": "string"
+              },
+              "offsetMm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "heightMm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "gangs": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "designLoadW": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "continuous": {
+                "type": "boolean"
+              },
+              "ipRating": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "dedicated": {
+                "type": "boolean"
+              },
+              "direct": {
+                "type": "boolean"
+              },
+              "ending": {
+                "type": "string",
+                "enum": [
+                  "socket",
+                  "hardwired"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "spaceId",
+              "mount",
+              "wallFaceId",
+              "offsetMm",
+              "heightMm"
+            ],
+            "additionalProperties": false
           }
-        },
-        "required": [
-          "id",
-          "type",
-          "spaceId",
-          "position",
-          "mount"
-        ],
-        "additionalProperties": false
+        ]
       }
     },
     "circuitGroups": {
@@ -937,6 +1007,23 @@
                     "const": 3
                   }
                 ]
+              },
+              "mounts": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "wall",
+                    "ceiling",
+                    "exterior-wall"
+                  ]
+                }
+              },
+              "wallHeightMm": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -950,7 +1037,8 @@
               "dedicated",
               "direct",
               "ending",
-              "phases"
+              "phases",
+              "mounts"
             ],
             "additionalProperties": false
           }

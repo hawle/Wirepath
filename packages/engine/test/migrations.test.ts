@@ -195,6 +195,67 @@ describe("schema v1 to v2", () => {
     });
   });
 
+  it("attaches wall devices to their nearest Wall face, at an offset and a height above the floor", async () => {
+    const { devices } = await migrated((p) => {
+      // On an upper Level, so the height counts from that Level's floor.
+      p.counters.level = 2;
+      p.counters["wall-face"] = 14;
+      p.counters.space = 12;
+      p.levels.push({ id: "level-2", name: "Upper", elevationMm: 3000, ceilingHeightMm: 2500 });
+      p.spaces.push({ ...p.spaces[0], id: "space-12", levelId: "level-2" });
+      p.wallFaces.push({
+        id: "wall-face-14",
+        levelId: "level-2",
+        polyline: [
+          { x: 3000, y: 0 },
+          { x: 0, y: 0 },
+        ],
+      });
+      p.devices.push({ ...p.devices[13], id: "device-46", spaceId: "space-12", position: { x: 1000, y: 70, z: 3300 } });
+    });
+    const device = (id: string) => devices.find((d) => d.id === id);
+    // The cooktop, 80 mm in front of the kitchen's west face (x 0, from y 0 to 5600).
+    expect(device("device-41")).toEqual({
+      id: "device-41",
+      type: "cooktop",
+      spaceId: "space-1",
+      mount: "wall",
+      wallFaceId: "wall-face-6",
+      offsetMm: 2300,
+      heightMm: 800,
+    });
+    // A terrace wall light on the north face, now in the Outdoor Space.
+    expect(device("device-12")).toMatchObject({
+      spaceId: "space-10",
+      mount: "exterior-wall",
+      wallFaceId: "wall-face-1",
+      offsetMm: 6000,
+      heightMm: 2200,
+    });
+    expect(device("device-46")).toMatchObject({ wallFaceId: "wall-face-14", offsetMm: 2000, heightMm: 300 });
+  });
+
+  it("keeps a ceiling device's plan position; its height is always the Level's ceiling", async () => {
+    const { devices } = await migrated();
+    expect(devices[0]).toEqual({
+      id: "device-1",
+      type: "light-ceiling",
+      spaceId: "space-1",
+      mount: "ceiling",
+      position: { x: 1600, y: 1600 },
+    });
+  });
+
+  it("gives device types their allowed mounts and default wall heights", async () => {
+    const { catalog } = await migrated();
+    const type = (id: string) => catalog.deviceTypes.find((t) => t.id === id);
+    expect(type("socket")).toMatchObject({ mounts: ["wall", "exterior-wall"], wallHeightMm: 300 });
+    expect(type("switch")).toMatchObject({ mounts: ["wall"], wallHeightMm: 1050 });
+    expect(type("light-wall")).toMatchObject({ mounts: ["wall", "exterior-wall"], wallHeightMm: 2000 });
+    expect(type("light-ceiling")!.mounts).toEqual(["ceiling"]);
+    expect(type("light-ceiling")!.wallHeightMm).toBeUndefined();
+  });
+
   it("creates an Outdoor Space on a Level that had no outdoor room", async () => {
     const plan = await migrated((p) => {
       p.counters.level = 2;

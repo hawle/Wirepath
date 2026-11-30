@@ -3,6 +3,32 @@
  * what this step cannot make sense of it leaves alone, for v2 validation to report.
  */
 
+/*
+ * The v2 catalog values this step adds. Copied here rather than read from defaults.ts, so the
+ * migration keeps giving the same result when the built-in catalog changes later.
+ */
+const ALL_MOUNTS = ["wall", "ceiling", "exterior-wall"];
+/** Built-in device type ID: allowed mounts and default wall height. */
+const V2_MOUNTS: Record<string, [string[], number | undefined]> = {
+  board: [["wall"], 1400],
+  "light-ceiling": [["ceiling"], undefined],
+  "light-wall": [["wall", "exterior-wall"], 2000],
+  socket: [["wall", "exterior-wall"], 300],
+  switch: [["wall"], 1050],
+  cooktop: [["wall"], 800],
+  oven: [["wall"], 600],
+  dishwasher: [["wall"], 300],
+  "washing-machine": [["wall"], 500],
+};
+/** Default wall height of a user-added device type, by kind. */
+const V2_KIND_WALL_HEIGHT: Record<string, number> = {
+  board: 1400,
+  light: 2000,
+  socket: 300,
+  switch: 1050,
+  appliance: 800,
+};
+
 interface P {
   x: number;
   y: number;
@@ -57,15 +83,17 @@ function splitWallFaces(plan: any, counters: Record<string, number>): Map<string
  * into it (their devices and boxes move over). A Level without one gets a new Outdoor Space.
  * Rooms get their polygon as an outline with no holes.
  */
-function makeOutdoorSpaces(plan: any, counters: Record<string, number>): void {
+function makeOutdoorSpaces(plan: any, counters: Record<string, number>): Map<string, string> {
   const spaces: any[] = plan.spaces ?? [];
   const mergedInto = new Map<string, string>();
   const outdoor: any[] = [];
+  const outdoorOf = new Map<string, string>();
   for (const level of plan.levels ?? []) {
     const [first, ...rest] = spaces.filter((s) => s.levelId === level.id && s.roomType === "outdoor");
     const id = first?.id ?? issue(counters, "space");
     for (const s of rest) mergedInto.set(s.id, id);
     outdoor.push({ id, levelId: level.id, kind: "outdoor", roomType: "outdoor", name: "Outdoor" });
+    outdoorOf.set(level.id, id);
   }
   const outdoorIds = new Set([...outdoor.map((s) => s.id), ...mergedInto.keys()]);
   plan.spaces = [
@@ -77,12 +105,67 @@ function makeOutdoorSpaces(plan: any, counters: Record<string, number>): void {
   for (const item of [...(plan.devices ?? []), ...(plan.boxes ?? [])]) {
     item.spaceId = mergedInto.get(item.spaceId) ?? item.spaceId;
   }
+  return outdoorOf;
+}
+
+/** The point of segment a–b nearest to p: its distance from p and from a. */
+function project(p: P, a: P, b: P): { distance: number; along: number } {
+  const len = length(a, b);
+  const t = len === 0 ? 0 : ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (len * len);
+  const along = Math.min(len, Math.max(0, t * len));
+  const at = { x: a.x + ((b.x - a.x) * along) / (len || 1), y: a.y + ((b.y - a.y) * along) / (len || 1) };
+  return { distance: length(p, at), along };
+}
+
+/**
+ * v1 devices stood at an absolute 3D position. A wall or exterior-wall device now hangs on the
+ * nearest Wall face of its Level, at an offset along it and a height above the Level's floor; an
+ * exterior-wall device belongs to its Level's Outdoor Space. A ceiling device keeps its plan
+ * position only: it always sits at the Level's ceiling.
+ */
+function attachDevices(plan: any, levelOfSpace: Map<string, any>, outdoorOf: Map<string, string>): void {
+  plan.devices = (plan.devices ?? []).map((device: any) => {
+    const { position, ...rest } = device;
+    const level = levelOfSpace.get(device.spaceId);
+    if (position === undefined || level === undefined) return device;
+    if (device.mount === "ceiling") return { ...rest, position: { x: position.x, y: position.y } };
+    const nearest = plan.wallFaces
+      .filter((f: any) => f.levelId === level.id)
+      .map((f: any) => ({ face: f, ...project(position, f.a, f.b) }))
+      .reduce((best: any, c: any) => (best === undefined || c.distance < best.distance ? c : best), undefined);
+    if (nearest === undefined) return device;
+    return {
+      ...rest,
+      spaceId: device.mount === "exterior-wall" ? (outdoorOf.get(level.id) ?? device.spaceId) : device.spaceId,
+      wallFaceId: nearest.face.id,
+      offsetMm: Math.round(nearest.along),
+      heightMm: position.z - level.elevationMm,
+    };
+  });
+}
+
+/**
+ * Device types gain the mounts they allow and a default wall height. A type the built-in catalog
+ * also has takes its values; a type the user added allows every mount, with the wall height of the
+ * built-in types of its kind.
+ */
+function addDeviceTypeMounts(catalog: any): void {
+  catalog.deviceTypes = catalog.deviceTypes.map((type: any) => {
+    if (type.mounts !== undefined) return type;
+    const [mounts, wallHeightMm] = V2_MOUNTS[type.id] ?? [ALL_MOUNTS, V2_KIND_WALL_HEIGHT[type.kind]];
+    return wallHeightMm === undefined ? { ...type, mounts } : { ...type, mounts, wallHeightMm };
+  });
 }
 
 export function v1ToV2(v1: any): unknown {
   const plan = structuredClone(v1);
   const counters: Record<string, number> = { ...plan.counters };
+  const levelOfSpace = new Map<string, any>(
+    (plan.spaces ?? []).map((s: any) => [s.id, plan.levels?.find((l: any) => l.id === s.levelId)]),
+  );
   splitWallFaces(plan, counters);
-  makeOutdoorSpaces(plan, counters);
+  const outdoorOf = makeOutdoorSpaces(plan, counters);
+  attachDevices(plan, levelOfSpace, outdoorOf);
+  if (Array.isArray(plan.catalog?.deviceTypes)) addDeviceTypeMounts(plan.catalog);
   return { ...plan, schemaVersion: 2, counters };
 }

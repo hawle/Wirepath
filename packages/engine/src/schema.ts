@@ -130,14 +130,10 @@ export const AtticArea = z.object({
   polygon: Polygon,
 });
 
-export const Device = z.object({
-  id: idOf("device"),
-  /** Catalog device type ID. */
-  type: z.string(),
-  spaceId: z.string(),
-  position: Point3,
-  mount: z.enum(["wall", "ceiling", "exterior-wall"]),
-  /** Overrides of the catalog type's values. */
+export const Mount = z.enum(["wall", "ceiling", "exterior-wall"]);
+
+/** Overrides of the catalog type's values. */
+const deviceOverrides = {
   gangs: z.int().min(1).max(4).optional(),
   designLoadW: z.int().nonnegative().optional(),
   continuous: z.boolean().optional(),
@@ -145,7 +141,38 @@ export const Device = z.object({
   dedicated: z.boolean().optional(),
   direct: z.boolean().optional(),
   ending: z.enum(["socket", "hardwired"]).optional(),
-});
+};
+
+/**
+ * A device, by mount. `spaceId` is derived from where it sits (an exterior-wall device belongs to
+ * its Level's Outdoor Space), never picked by the user.
+ */
+export const Device = z.discriminatedUnion("mount", [
+  /** Sits at the Level's ceiling, so only its plan position is stored. */
+  z.object({
+    id: idOf("device"),
+    /** Catalog device type ID. */
+    type: z.string(),
+    spaceId: z.string(),
+    mount: z.literal("ceiling"),
+    position: Point,
+    ...deviceOverrides,
+  }),
+  /** Attached to a Wall face, like an Opening, and moves with it. */
+  z.object({
+    id: idOf("device"),
+    /** Catalog device type ID. */
+    type: z.string(),
+    spaceId: z.string(),
+    mount: z.enum(["wall", "exterior-wall"]),
+    wallFaceId: z.string(),
+    /** Along the face, from its `a`. */
+    offsetMm: mm.nonnegative(),
+    /** Above the Level's floor. */
+    heightMm: mm.nonnegative(),
+    ...deviceOverrides,
+  }),
+]);
 
 export const Breaker = z.object({
   curve: z.enum(["B", "C"]),
@@ -180,6 +207,10 @@ export const DeviceType = z.object({
   direct: z.boolean(),
   ending: z.enum(["socket", "hardwired"]),
   phases: z.union([z.literal(1), z.literal(3)]),
+  /** Where a device of this type may be placed. */
+  mounts: z.array(Mount).min(1),
+  /** Default height above the floor for wall and exterior-wall mounts. */
+  wallHeightMm: mm.nonnegative().optional(),
 });
 
 export const CableType = z.object({

@@ -66,10 +66,18 @@ async function folderWithResults(): Promise<Folder> {
         id: "device-1",
         type: "light-ceiling",
         spaceId: "space-1",
-        position: p(500, 500, 2700),
         mount: "ceiling",
+        position: { x: 500, y: 500 },
       },
-      { id: "device-2", type: "switch", spaceId: "space-1", position: p(100, 500, 1100), mount: "wall" },
+      {
+        id: "device-2",
+        type: "switch",
+        spaceId: "space-1",
+        mount: "wall",
+        wallFaceId: "wall-face-1",
+        offsetMm: 500,
+        heightMm: 1100,
+      },
     ],
     walls: [
       {

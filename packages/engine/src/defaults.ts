@@ -18,6 +18,8 @@ const CATALOG: Catalog = {
       direct: false,
       ending: "hardwired",
       phases: 3,
+      mounts: ["wall"],
+      wallHeightMm: 1400,
     },
     {
       id: "light-ceiling",
@@ -31,6 +33,7 @@ const CATALOG: Catalog = {
       direct: false,
       ending: "hardwired",
       phases: 1,
+      mounts: ["ceiling"],
     },
     {
       id: "light-wall",
@@ -44,6 +47,8 @@ const CATALOG: Catalog = {
       direct: false,
       ending: "hardwired",
       phases: 1,
+      mounts: ["wall", "exterior-wall"],
+      wallHeightMm: 2000,
     },
     {
       id: "socket",
@@ -57,6 +62,8 @@ const CATALOG: Catalog = {
       direct: false,
       ending: "socket",
       phases: 1,
+      mounts: ["wall", "exterior-wall"],
+      wallHeightMm: 300,
     },
     {
       id: "switch",
@@ -70,6 +77,8 @@ const CATALOG: Catalog = {
       direct: false,
       ending: "hardwired",
       phases: 1,
+      mounts: ["wall"],
+      wallHeightMm: 1050,
     },
     {
       id: "cooktop",
@@ -83,6 +92,8 @@ const CATALOG: Catalog = {
       direct: true,
       ending: "hardwired",
       phases: 3,
+      mounts: ["wall"],
+      wallHeightMm: 800,
     },
     {
       id: "oven",
@@ -96,6 +107,8 @@ const CATALOG: Catalog = {
       direct: true,
       ending: "hardwired",
       phases: 1,
+      mounts: ["wall"],
+      wallHeightMm: 600,
     },
     {
       id: "dishwasher",
@@ -109,6 +122,8 @@ const CATALOG: Catalog = {
       direct: true,
       ending: "socket",
       phases: 1,
+      mounts: ["wall"],
+      wallHeightMm: 300,
     },
     {
       id: "washing-machine",
@@ -122,6 +137,8 @@ const CATALOG: Catalog = {
       direct: true,
       ending: "socket",
       phases: 1,
+      mounts: ["wall"],
+      wallHeightMm: 500,
     },
   ],
   cableTypes: [

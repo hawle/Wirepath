@@ -51,7 +51,15 @@ async function folderWith(break_: (plan: any) => void): Promise<Folder> {
     ],
     atticAreas: [{ id: "attic-area-1", levelId: "level-1", kind: "avoid", polygon: square(0, 0, 1000) }],
     devices: [
-      { id: "device-1", type: "socket", spaceId: "space-1", position: { x: 0, y: 0, z: 0 }, mount: "wall" },
+      {
+        id: "device-1",
+        type: "socket",
+        spaceId: "space-1",
+        mount: "wall",
+        wallFaceId: "wall-face-1",
+        offsetMm: 0,
+        heightMm: 300,
+      },
     ],
     circuits: [
       {
@@ -110,6 +118,7 @@ describe("validation on open", () => {
       p.atticAreas[0].levelId = "level-9";
       p.openings[0].wallFaceId = "wall-face-9";
       p.devices[0].type = "teleporter";
+      p.devices[0].wallFaceId = "wall-face-9";
       p.dismissedCrossings[0].atticAreaId = "attic-area-9";
       p.waypoints[0].cableId = "cable:nowhere";
     });
@@ -120,6 +129,7 @@ describe("validation on open", () => {
       "openings[0].wallFaceId: wall-face-9 does not exist",
       "atticAreas[0].levelId: level-9 does not exist",
       "devices[0].type: teleporter does not exist",
+      "devices[0].wallFaceId: wall-face-9 does not exist",
       "dismissedCrossings[0].atticAreaId: attic-area-9 does not exist",
       "waypoints[0].cableId: cable:nowhere does not exist",
     ]);
@@ -136,12 +146,12 @@ describe("validation on open", () => {
     const folder = await folderWith((p) => {
       p.devices[0].spaceId = "space-40";
       p.spaces[0].roomType = "dungeon";
-      p.devices[0].position.x = 1.5;
+      p.devices[0].offsetMm = 1.5;
       p.supply.phases = 2;
     });
     const errors = await refusal(folder);
     expect(errors.map((e) => e.split(":")[0]).sort()).toEqual([
-      "devices[0].position.x",
+      "devices[0].offsetMm",
       "spaces[0].roomType",
       "supply.phases",
     ]);

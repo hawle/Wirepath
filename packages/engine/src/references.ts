@@ -27,6 +27,7 @@ const REFERENCE_RULES: readonly ReferenceRule[] = [
   { from: "atticAreas", field: "levelId", to: "levels" },
   { from: "devices", field: "spaceId", to: "spaces" },
   { from: "devices", field: "type", to: "catalog.deviceTypes" },
+  { from: "devices", field: "wallFaceId", to: "wallFaces" },
   { from: "dismissedCrossings", field: "atticAreaId", to: "atticAreas" },
   { from: "waypoints", field: "cableId", to: "cables" },
   // Accepted-result tier. A field may hold one ID or an array of IDs.

@@ -100,7 +100,7 @@ describe("sample project, input tier", () => {
       "washing-machine": 1,
     });
     const cooktop = plan.devices.find((d) => d.type === "cooktop")!;
-    expect(cooktop.position).toEqual({ x: 80, y: 2300, z: 800 });
+    expect(cooktop).toMatchObject({ mount: "wall", wallFaceId: "wall-face-6", offsetMm: 2300, heightMm: 800 });
   });
 
   it("calibrates the floor plan so the underlay lines up with the prototype's coordinates", async () => {
@@ -172,7 +172,7 @@ describe("sample project, accepted-result tier", () => {
   it("starts every Feeder and Direct connection at the Board, a Device of type board on the hallway wall", async () => {
     const { devices, cables } = await sample();
     const board = devices.find((d) => d.type === "board")!;
-    expect(board.position).toEqual({ x: 3350, y: 6600, z: 1500 });
+    expect(board).toMatchObject({ mount: "wall", wallFaceId: "wall-face-9", offsetMm: 800, heightMm: 1500 });
     for (const c of cables.filter((c) => c.kind === "feeder" || c.kind === "direct"))
       expect(c.from).toBe(board.id);
   });

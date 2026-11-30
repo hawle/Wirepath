@@ -686,496 +686,417 @@ export const SAMPLE_INPUT: SampleInput = {
       "id": "device-1",
       "type": "light-ceiling",
       "spaceId": "space-1",
+      "mount": "ceiling",
       "position": {
         "x": 1600,
-        "y": 1600,
-        "z": 2700
-      },
-      "mount": "ceiling"
+        "y": 1600
+      }
     },
     {
       "id": "device-2",
       "type": "light-ceiling",
       "spaceId": "space-1",
+      "mount": "ceiling",
       "position": {
         "x": 1600,
-        "y": 4000,
-        "z": 2700
-      },
-      "mount": "ceiling"
+        "y": 4000
+      }
     },
     {
       "id": "device-3",
       "type": "light-ceiling",
       "spaceId": "space-2",
+      "mount": "ceiling",
       "position": {
         "x": 5000,
-        "y": 2900,
-        "z": 2700
-      },
-      "mount": "ceiling"
+        "y": 2900
+      }
     },
     {
       "id": "device-4",
       "type": "light-ceiling",
       "spaceId": "space-2",
+      "mount": "ceiling",
       "position": {
         "x": 7600,
-        "y": 2900,
-        "z": 2700
-      },
-      "mount": "ceiling"
+        "y": 2900
+      }
     },
     {
       "id": "device-5",
       "type": "light-ceiling",
       "spaceId": "space-7",
+      "mount": "ceiling",
       "position": {
         "x": 4350,
-        "y": 8000,
-        "z": 2700
-      },
-      "mount": "ceiling"
+        "y": 8000
+      }
     },
     {
       "id": "device-6",
       "type": "light-ceiling",
       "spaceId": "space-8",
+      "mount": "ceiling",
       "position": {
         "x": 7200,
-        "y": 7400,
-        "z": 2700
-      },
-      "mount": "ceiling"
+        "y": 7400
+      }
     },
     {
       "id": "device-7",
       "type": "light-ceiling",
       "spaceId": "space-6",
+      "mount": "ceiling",
       "position": {
         "x": 1600,
-        "y": 7400,
-        "z": 2700
-      },
-      "mount": "ceiling"
+        "y": 7400
+      }
     },
     {
       "id": "device-8",
       "type": "light-ceiling",
       "spaceId": "space-3",
+      "mount": "ceiling",
       "position": {
         "x": 10550,
-        "y": 2300,
-        "z": 2700
-      },
-      "mount": "ceiling"
+        "y": 2300
+      }
     },
     {
       "id": "device-9",
       "type": "light-ceiling",
       "spaceId": "space-4",
+      "mount": "ceiling",
       "position": {
         "x": 13350,
-        "y": 2300,
-        "z": 2700
-      },
-      "mount": "ceiling"
+        "y": 2300
+      }
     },
     {
       "id": "device-10",
       "type": "light-ceiling",
       "spaceId": "space-9",
+      "mount": "ceiling",
       "position": {
         "x": 11900,
-        "y": 7450,
-        "z": 2700
-      },
-      "mount": "ceiling"
+        "y": 7450
+      }
     },
     {
       "id": "device-11",
       "type": "light-ceiling",
       "spaceId": "space-5",
+      "mount": "ceiling",
       "position": {
         "x": 11900,
-        "y": 5200,
-        "z": 2700
-      },
-      "mount": "ceiling"
+        "y": 5200
+      }
     },
     {
       "id": "device-12",
       "type": "light-wall",
       "spaceId": "space-10",
-      "position": {
-        "x": 6000,
-        "y": 80,
-        "z": 2200
-      },
-      "mount": "exterior-wall"
+      "mount": "exterior-wall",
+      "wallFaceId": "wall-face-1",
+      "offsetMm": 6000,
+      "heightMm": 2200
     },
     {
       "id": "device-13",
       "type": "light-wall",
       "spaceId": "space-10",
-      "position": {
-        "x": 80,
-        "y": 6000,
-        "z": 2200
-      },
-      "mount": "exterior-wall"
+      "mount": "exterior-wall",
+      "wallFaceId": "wall-face-7",
+      "offsetMm": 200,
+      "heightMm": 2200
     },
     {
       "id": "device-14",
       "type": "socket",
       "spaceId": "space-1",
-      "position": {
-        "x": 60,
-        "y": 1600,
-        "z": 1100
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-6",
+      "offsetMm": 1600,
+      "heightMm": 1100
     },
     {
       "id": "device-15",
       "type": "socket",
       "spaceId": "space-1",
-      "position": {
-        "x": 60,
-        "y": 3050,
-        "z": 1100
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-6",
+      "offsetMm": 3050,
+      "heightMm": 1100
     },
     {
       "id": "device-16",
       "type": "socket",
       "spaceId": "space-1",
-      "position": {
-        "x": 60,
-        "y": 4600,
-        "z": 1100
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-6",
+      "offsetMm": 4600,
+      "heightMm": 1100
     },
     {
       "id": "device-17",
       "type": "socket",
       "spaceId": "space-2",
-      "position": {
-        "x": 3260,
-        "y": 2500,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-8",
+      "offsetMm": 2500,
+      "heightMm": 300
     },
     {
       "id": "device-18",
       "type": "socket",
       "spaceId": "space-2",
-      "position": {
-        "x": 5600,
-        "y": 60,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-1",
+      "offsetMm": 5600,
+      "heightMm": 300
     },
     {
       "id": "device-19",
       "type": "socket",
       "spaceId": "space-2",
-      "position": {
-        "x": 8000,
-        "y": 60,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-1",
+      "offsetMm": 8000,
+      "heightMm": 300
     },
     {
       "id": "device-20",
       "type": "socket",
       "spaceId": "space-2",
-      "position": {
-        "x": 9040,
-        "y": 3000,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-11",
+      "offsetMm": 3000,
+      "heightMm": 300
     },
     {
       "id": "device-21",
       "type": "socket",
       "spaceId": "space-7",
-      "position": {
-        "x": 5340,
-        "y": 8400,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-10",
+      "offsetMm": 2600,
+      "heightMm": 300
     },
     {
       "id": "device-22",
       "type": "socket",
       "spaceId": "space-3",
-      "position": {
-        "x": 9160,
-        "y": 2000,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-11",
+      "offsetMm": 2000,
+      "heightMm": 300
     },
     {
       "id": "device-23",
       "type": "socket",
       "spaceId": "space-3",
-      "position": {
-        "x": 11940,
-        "y": 1200,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-12",
+      "offsetMm": 1200,
+      "heightMm": 300
     },
     {
       "id": "device-24",
       "type": "socket",
       "spaceId": "space-4",
-      "position": {
-        "x": 12060,
-        "y": 2000,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-12",
+      "offsetMm": 2000,
+      "heightMm": 300
     },
     {
       "id": "device-25",
       "type": "socket",
       "spaceId": "space-4",
-      "position": {
-        "x": 14640,
-        "y": 1200,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-13",
+      "offsetMm": 1200,
+      "heightMm": 300
     },
     {
       "id": "device-26",
       "type": "socket",
       "spaceId": "space-9",
-      "position": {
-        "x": 9160,
-        "y": 7000,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-11",
+      "offsetMm": 7000,
+      "heightMm": 300
     },
     {
       "id": "device-27",
       "type": "socket",
       "spaceId": "space-9",
-      "position": {
-        "x": 14640,
-        "y": 7000,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-13",
+      "offsetMm": 7000,
+      "heightMm": 300
     },
     {
       "id": "device-28",
       "type": "socket",
       "spaceId": "space-9",
-      "position": {
-        "x": 12500,
-        "y": 9040,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-5",
+      "offsetMm": 12500,
+      "heightMm": 300
     },
     {
       "id": "device-29",
       "type": "socket",
       "spaceId": "space-8",
-      "position": {
-        "x": 8000,
-        "y": 5860,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-4",
+      "offsetMm": 8000,
+      "heightMm": 300
     },
     {
       "id": "device-30",
       "type": "socket",
       "spaceId": "space-8",
-      "position": {
-        "x": 9040,
-        "y": 7500,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-11",
+      "offsetMm": 7500,
+      "heightMm": 300
     },
     {
       "id": "device-31",
       "type": "socket",
       "spaceId": "space-6",
-      "position": {
-        "x": 60,
-        "y": 7000,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-7",
+      "offsetMm": 1200,
+      "heightMm": 300
     },
     {
       "id": "device-32",
       "type": "socket",
       "spaceId": "space-6",
-      "position": {
-        "x": 2000,
-        "y": 5860,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-4",
+      "offsetMm": 2000,
+      "heightMm": 300
     },
     {
       "id": "device-33",
       "type": "switch",
       "spaceId": "space-1",
-      "position": {
-        "x": 3120,
-        "y": 4900,
-        "z": 1050
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-8",
+      "offsetMm": 4900,
+      "heightMm": 1050
     },
     {
       "id": "device-34",
       "type": "switch",
       "spaceId": "space-6",
-      "position": {
-        "x": 3220,
-        "y": 8050,
-        "z": 1050
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-9",
+      "offsetMm": 2250,
+      "heightMm": 1050
     },
     {
       "id": "device-35",
       "type": "switch",
       "spaceId": "space-2",
-      "position": {
-        "x": 4600,
-        "y": 5720,
-        "z": 1050
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-4",
+      "offsetMm": 4600,
+      "heightMm": 1050
     },
     {
       "id": "device-36",
       "type": "switch",
       "spaceId": "space-7",
-      "position": {
-        "x": 3380,
-        "y": 7400,
-        "z": 1050
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-9",
+      "offsetMm": 1600,
+      "heightMm": 1050
     },
     {
       "id": "device-37",
       "type": "switch",
       "spaceId": "space-8",
-      "position": {
-        "x": 5480,
-        "y": 6300,
-        "z": 1050
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-10",
+      "offsetMm": 500,
+      "heightMm": 1050
     },
     {
       "id": "device-38",
       "type": "switch",
       "spaceId": "space-3",
-      "position": {
-        "x": 10300,
-        "y": 4520,
-        "z": 1050
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-2",
+      "offsetMm": 1200,
+      "heightMm": 1050
     },
     {
       "id": "device-39",
       "type": "switch",
       "spaceId": "space-4",
-      "position": {
-        "x": 13000,
-        "y": 4520,
-        "z": 1050
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-2",
+      "offsetMm": 3900,
+      "heightMm": 1050
     },
     {
       "id": "device-40",
       "type": "switch",
       "spaceId": "space-9",
-      "position": {
-        "x": 11000,
-        "y": 5880,
-        "z": 1050
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-4",
+      "offsetMm": 11000,
+      "heightMm": 1050
     },
     {
       "id": "device-41",
       "type": "cooktop",
       "spaceId": "space-1",
-      "position": {
-        "x": 80,
-        "y": 2300,
-        "z": 800
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-6",
+      "offsetMm": 2300,
+      "heightMm": 800
     },
     {
       "id": "device-42",
       "type": "oven",
       "spaceId": "space-1",
-      "position": {
-        "x": 80,
-        "y": 3800,
-        "z": 600
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-6",
+      "offsetMm": 3800,
+      "heightMm": 600
     },
     {
       "id": "device-43",
       "type": "dishwasher",
       "spaceId": "space-1",
-      "position": {
-        "x": 80,
-        "y": 900,
-        "z": 300
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-6",
+      "offsetMm": 900,
+      "heightMm": 300
     },
     {
       "id": "device-44",
       "type": "washing-machine",
       "spaceId": "space-6",
-      "position": {
-        "x": 1000,
-        "y": 9020,
-        "z": 500
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-5",
+      "offsetMm": 1000,
+      "heightMm": 500
     },
     {
       "id": "device-45",
       "type": "board",
       "spaceId": "space-7",
-      "position": {
-        "x": 3350,
-        "y": 6600,
-        "z": 1500
-      },
-      "mount": "wall"
+      "mount": "wall",
+      "wallFaceId": "wall-face-9",
+      "offsetMm": 800,
+      "heightMm": 1500
     }
   ],
   "circuitGroups": [],

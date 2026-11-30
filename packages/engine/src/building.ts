@@ -4,6 +4,23 @@ import type { Plan } from "./schema.ts";
 
 type Point = { x: number; y: number };
 
+/**
+ * How far a Wall's band runs along one of its faces: its span, taken on to the end of the face
+ * when that is no more than a Wall thickness away. A face of a corner runs on past the stretch
+ * paired with its partner, by the thickness of the Wall that meets it; taking the span to the
+ * face end closes the corner square, which the two bands would leave open.
+ */
+export function bandReach(
+  face: Plan["wallFaces"][number],
+  span: { fromMm: number; toMm: number },
+): { from: number; to: number } {
+  const length = Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y);
+  return {
+    from: span.fromMm <= MAX_WALL_THICKNESS_MM ? 0 : span.fromMm,
+    to: length - span.toMm <= MAX_WALL_THICKNESS_MM ? length : span.toMm,
+  };
+}
+
 /** The band of a Wall of two faces: the quadrilateral between them over their spans; null for a Wall of one face. */
 function wallBand(plan: Plan, wall: Plan["walls"][number]): Point[] | null {
   if (wall.faceIds.length !== 2) return null;
@@ -17,15 +34,7 @@ function wallBand(plan: Plan, wall: Plan["walls"][number]): Point[] | null {
       y: face.a.y + ((face.b.y - face.a.y) * mm) / length,
     };
   };
-  const lengthOf = (face: Plan["wallFaces"][number]) => Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y);
-  // A face of a corner runs on past the stretch paired with its partner, by the thickness of the
-  // Wall that meets it. Taking each span to the end of its face when that is no more than a Wall
-  // thickness away closes the corner squares, which the two bands would leave open.
-  const reach = (face: Plan["wallFaces"][number], span: { fromMm: number; toMm: number }) => ({
-    from: span.fromMm <= MAX_WALL_THICKNESS_MM ? 0 : span.fromMm,
-    to: lengthOf(face) - span.toMm <= MAX_WALL_THICKNESS_MM ? lengthOf(face) : span.toMm,
-  });
-  const [r1, r2] = [reach(first, span1), reach(second, span2)];
+  const [r1, r2] = [bandReach(first, span1), bandReach(second, span2)];
   const p0 = along(first, r1.from);
   const p1 = along(first, r1.to);
   const q0 = along(second, r2.from);

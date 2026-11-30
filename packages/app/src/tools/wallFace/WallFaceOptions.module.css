@@ -1,0 +1,35 @@
+.group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+}
+
+.group + .group {
+  padding-left: var(--space-xs);
+  border-left: var(--rule-hair) solid var(--color-rule-2);
+}
+
+.group button {
+  min-height: 30px;
+  padding: 0 var(--space-xs);
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.group button:hover {
+  color: var(--color-ink);
+}
+
+.group button[aria-pressed="true"] {
+  background: var(--color-paper-3);
+  color: var(--color-ink);
+}
+
+.caption {
+  padding: 0 var(--space-2xs);
+  white-space: nowrap;
+}

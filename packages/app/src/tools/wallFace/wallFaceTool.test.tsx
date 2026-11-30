@@ -6,6 +6,7 @@ import { PlanCanvas } from "../../canvas/PlanCanvas.tsx";
 import { useGlobalKeys } from "../../keymap/useGlobalKeys.ts";
 import { sessionStore } from "../../session/store.ts";
 import { StatusBar } from "../../workbench/StatusBar.tsx";
+import { wallFaceOptions } from "./mode.ts";
 
 /** An empty Level in a project measured in cm. */
 let empty: Project;
@@ -54,6 +55,8 @@ const move = (x: number, y: number) => fireEvent.pointerMove(canvas(), at(x, y))
 const faces = () => state().plan!.wallFaces.map((f) => [f.a.x, f.a.y, f.b.x, f.b.y]);
 
 describe("Wall face tool, single faces", () => {
+  beforeEach(() => wallFaceOptions.getState().setMode("single"));
+
   it("draws a polyline by clicks and adds one face per segment on Enter, as one undo step", async () => {
     render(<Editor />);
     click(0, 0);

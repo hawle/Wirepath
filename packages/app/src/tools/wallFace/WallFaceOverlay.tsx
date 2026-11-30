@@ -7,6 +7,8 @@ import { useSession } from "../../session/store.ts";
 import { formatLength } from "../../units/length.ts";
 import type { Point } from "../../view/matrix.ts";
 import { committedPlan } from "../../warnings/useWarnings.ts";
+import { useWallFaceOptions } from "./mode.ts";
+import type { Partner } from "./partner.ts";
 import styles from "./WallFaceOverlay.module.css";
 import { wallFaceDraft } from "./draft.ts";
 
@@ -15,6 +17,32 @@ const mean = (points: readonly Point[]): Point => ({
   y: points.reduce((s, p) => s + p.y, 0) / points.length,
 });
 
+/** Beside the partner, on its far side from the face; with no partner, under the cursor. */
+function partnerLabelAt(
+  [a, b]: [Point, Point],
+  partner: Partner | null,
+  cursor: Point | null,
+  scale: number,
+): Point {
+  if (partner === null) {
+    const c = cursor ?? mean([a, b]);
+    return { x: c.x, y: c.y + 20 / scale };
+  }
+  const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const n = { x: (-(b.y - a.y) / length) * partner.side, y: ((b.x - a.x) / length) * partner.side };
+  const mid = mean([partner.a, partner.b]);
+  return { x: mid.x + (n.x * 18) / scale, y: mid.y + (n.y * 18) / scale };
+}
+
+const partnerKindText = (kind: Partner["kind"]): string =>
+  kind === "image"
+    ? t("snap.partnerImage")
+    : kind === "preset"
+      ? t("snap.partnerPreset")
+      : kind === "typed"
+        ? t("snap.partnerTyped")
+        : t("snap.partnerFree");
+
 /**
  * What the Wall face tool draws over the plan: the faces being drawn in the accent colour with
  * their corners, the snap mark, the length of the segment to the cursor, and for the Walls the
@@ -22,7 +50,8 @@ const mean = (points: readonly Point[]): Point => ({
  * partner). The Walls themselves are in the previewed Plan the canvas draws.
  */
 export function WallFaceOverlay({ scale }: { scale: number }) {
-  const { corners, next } = useStore(wallFaceDraft);
+  const { corners, next, partner, cursor } = useStore(wallFaceDraft);
+  const pairing = useWallFaceOptions((s) => s.mode === "pair");
   const plan = useSession((s) => s.plan);
   const base = useSession(committedPlan);
   if (plan === null) return null;
@@ -79,7 +108,25 @@ export function WallFaceOverlay({ scale }: { scale: number }) {
           height={corner}
         />
       ))}
+      {pairing && corners.length === 1 && next !== null && (
+        <line
+          className={styles.draft}
+          x1={corners[0]!.x}
+          y1={corners[0]!.y}
+          x2={next.point.x}
+          y2={next.point.y}
+        />
+      )}
       <SnapGuides snap={next} scale={scale} />
+      {corners.length === 2 && (
+        // Wall pair, setting the partner: how it is placed, or why there is none.
+        <Label
+          at={partnerLabelAt(corners as [Point, Point], partner, cursor, scale)}
+          text={partner === null ? t("canvas.noPartner") : partnerKindText(partner.kind)}
+          scale={scale}
+          tone={partner === null ? "warn" : "draft"}
+        />
+      )}
       {lengthText !== null && next !== null && (
         // Beside the cursor, below and to the right, clear of the Wall's thickness label.
         <Label

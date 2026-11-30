@@ -38,4 +38,6 @@ export interface CanvasTool {
   readonly cursor?: "crosshair";
   /** Drawn over the plan, in plan mm. */
   readonly Overlay?: ComponentType<{ scale: number }>;
+  /** The tool's options, in the bar at the top centre of the canvas while it is armed. */
+  readonly Options?: ComponentType;
 }

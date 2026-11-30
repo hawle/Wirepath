@@ -237,6 +237,22 @@ describe("moving a point with rooms", () => {
     expect(half).toEqual(expect.arrayContaining(["2000,0", "2000,3000"]));
   });
 
+  it("leaves the re-trace out of a drag preview, moving only the room corners at the point", () => {
+    const traced = add(base, ...rect(0, 0, 4000, 3000), [p(2000, 3000), p(2000, 1000)]);
+    const plan = addRoom(traced, p(500, 500), "Living");
+
+    const preview = applyEdit(plan, {
+      type: "movePoint",
+      levelId: "level-1",
+      from: p(2000, 1000),
+      to: p(2000, 0),
+      preview: true,
+    });
+
+    expect(outline(preview, "space-2")).toEqual(outline(plan, "space-2"));
+    expect(preview.wallFaces).toEqual(move(plan, p(2000, 1000), p(2000, 0)).wallFaces);
+  });
+
   it("raises Room not enclosed when a face end is pulled off the face it ended on", () => {
     // wall-face-5 splits the rectangle in two: its ends sit on the top and bottom faces.
     const traced = add(base, ...rect(0, 0, 4000, 3000), [p(2000, 0), p(2000, 3000)]);

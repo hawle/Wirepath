@@ -39,10 +39,14 @@ function describe(at: CornerSnap, alt: boolean): string | null {
   return snap === null ? first : t("snap.both", { first, second: snap });
 }
 
-/** The edit moving the corner to where the drag has it, or null while it is where it was. */
-function editOf(drag: CornerDragState) {
+/**
+ * The edit moving the corner to where the drag has it, or null while it is where it was. Previews
+ * skip the room re-trace (too slow for every frame on a big plan); the commit re-traces.
+ */
+function editOf(drag: CornerDragState, preview = false) {
   if (drag.at === null || same(drag.at.snap.point, drag.hold)) return null;
-  return { type: "movePoint", levelId: drag.levelId, from: drag.hold, to: drag.at.snap.point } as const;
+  const { levelId, hold: from } = drag;
+  return { type: "movePoint", levelId, from, to: drag.at.snap.point, preview } as const;
 }
 
 export function startCornerDrag(base: Plan, levelId: string, hold: Point, origin: Point) {
@@ -68,7 +72,7 @@ export function moveCornerDrag({ point, scale, alt }: ToolPointer): boolean {
   const next = { ...drag, moved: true, at };
   cornerDrag.setState({ drag: next });
   toolStatus.getState().setSnap(describe(at, alt));
-  toolStatus.getState().setRefusal(previewEdit(session(), editOf(next)));
+  toolStatus.getState().setRefusal(previewEdit(session(), editOf(next, true)));
   return true;
 }
 

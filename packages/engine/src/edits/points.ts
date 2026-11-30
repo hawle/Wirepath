@@ -22,9 +22,15 @@ export type PointMove = (p: Pt) => Pt | null;
  * wall devices stay where they were along their face (from the end that stays when only one end
  * moves), held inside the face when it gets shorter. The geometry edits (move point, move face)
  * are built on this; it refuses only a face left with both ends on one point. Returns the Plan,
- * sharing every object that did not move (the Plan itself when nothing did).
+ * sharing every object that did not move (the Plan itself when nothing did). `retrace: false`
+ * leaves the rooms as moved (a drag preview).
  */
-export function moveLevelPoints(plan: Plan, levelId: string, moveOf: PointMove): Plan {
+export function moveLevelPoints(
+  plan: Plan,
+  levelId: string,
+  moveOf: PointMove,
+  { retrace = true }: { retrace?: boolean } = {},
+): Plan {
   const moved = (p: Pt): Pt => {
     const q = moveOf(p);
     return q === null || same(p, q) ? p : { x: q.x, y: q.y };
@@ -100,7 +106,8 @@ export function moveLevelPoints(plan: Plan, levelId: string, moveOf: PointMove):
   );
   // A shortened face pulls its Openings back onto it.
   const next = clampOpenings({ ...plan, wallFaces, roomDividers, spaces, openings, devices }, changed);
-  return retraceRooms(pairWalls(plan, next, changed), [levelId]);
+  const paired = pairWalls(plan, next, changed);
+  return retrace ? retraceRooms(paired, [levelId]) : paired;
 }
 
 const key = (p: Pt) => `${p.x},${p.y}`;
@@ -158,15 +165,23 @@ export const pointEdits = {
    * Move one point of a Level (a corner drag): everything at `from` goes to `to`: the Wall face
    * ends there (so the faces joined there follow), Room divider corners and room corners. The
    * T-junction ends on the faces that turn keep their distance from the face end that stays, so
-   * they stay on it. The Walls are paired again around the faces that changed.
+   * they stay on it. The Walls are paired again around the faces that changed, and the rooms
+   * re-trace their loops.
+   *
+   * `preview: true` is for the frames of a drag: everything moves and pairs as above, but the
+   * rooms are not re-traced (it is the slow part); the committed edit, without it, re-traces.
    */
-  movePoint(plan: Plan, { levelId, from, to }: { levelId: string; from: Pt; to: Pt }): Plan {
+  movePoint(
+    plan: Plan,
+    { levelId, from, to, preview = false }: { levelId: string; from: Pt; to: Pt; preview?: boolean },
+  ): Plan {
     requireLevel(plan, levelId);
     if (!Point.safeParse(to).success) throw new EditError("a point must be on whole millimetres");
     const points = levelPoints(plan, levelId);
     if (!points.some((p) => same(p, from)))
       throw new EditError(`nothing on ${levelId} is at ${from.x}, ${from.y}`);
     const carried = tJunctionMoves(plan, levelId, points, from, to);
-    return moveLevelPoints(plan, levelId, (p) => (same(p, from) ? to : (carried.get(key(p)) ?? null)));
+    const moveOf: PointMove = (p) => (same(p, from) ? to : (carried.get(key(p)) ?? null));
+    return moveLevelPoints(plan, levelId, moveOf, { retrace: !preview });
   },
 } satisfies EditHandlers;

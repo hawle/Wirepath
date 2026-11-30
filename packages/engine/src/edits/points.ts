@@ -173,9 +173,11 @@ export const ON_FACE_MM = 0.5;
 
 /**
  * Where the T-junction ends on the faces turning about `from` go when it moves to `to`: each point
- * sitting on such a face between its ends keeps its distance from the face's end that stays (up to
- * the face's new length), so it stays on the face. `skipFaceId`: a face whose points the caller
- * moves itself. By point, as `x,y`.
+ * sitting on such a face between its ends keeps its distance from the face's end that stays, so it
+ * stays on the face. The one rule for every edit that shortens a face (corner drag, move face, set
+ * length): an end that would fall on or past the face's new end keeps its place instead, so several
+ * ends never pile onto one point; its room then no longer closes. `skipFaceId`: a face whose
+ * points the caller moves itself. By point, as `x,y`.
  */
 export function tJunctionMoves(
   plan: Plan,
@@ -200,8 +202,8 @@ export function tJunctionMoves(
       const t = (q.x - fixed.x) * u.x + (q.y - fixed.y) * u.y;
       const off = Math.abs((q.x - fixed.x) * u.y - (q.y - fixed.y) * u.x);
       if (t <= 0 || t >= length || off > ON_FACE_MM) continue;
-      const d = Math.min(t, newLength);
-      moves.set(key(q), { x: Math.round(fixed.x + v.x * d), y: Math.round(fixed.y + v.y * d) });
+      if (t >= newLength) continue;
+      moves.set(key(q), { x: Math.round(fixed.x + v.x * t), y: Math.round(fixed.y + v.y * t) });
     }
   }
   return moves;
@@ -212,7 +214,7 @@ export const pointEdits = {
    * Move one point of a Level (a corner drag): everything at `from` goes to `to`: the Wall face
    * ends there (so the faces joined there follow), Room divider corners and room corners. The
    * T-junction ends on the faces that turn keep their distance from the face end that stays, so
-   * they stay on it. The Walls are paired again around the faces that changed, and the rooms
+   * they stay on it; those past a shortened face's new end stay where they are. The Walls are paired again around the faces that changed, and the rooms
    * re-trace their loops.
    *
    * `preview: true` is for the frames of a drag: everything moves and pairs as above, but the

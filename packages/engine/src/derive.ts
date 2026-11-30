@@ -4,6 +4,7 @@ import { checkMeasurementOff } from "./rules/check-measurement.ts";
 import { deviceInOpening, deviceOutsideRoom } from "./rules/device-warnings.ts";
 import { openingStraddlesWalls, openingsOverlap, openingTallerThanRoom } from "./rules/opening-warnings.ts";
 import { roofNoEaves } from "./rules/roof-no-eaves.ts";
+import { roofTooSteep } from "./rules/roof-too-steep.ts";
 import { roomNotEnclosed } from "./rules/room-not-enclosed.ts";
 import type { Plan } from "./schema.ts";
 
@@ -52,6 +53,7 @@ const WARNING_RULES: readonly WarningRule[] = [
   atticAreaOutsideBuilding,
   deviceOutsideRoom,
   deviceInOpening,
+  roofTooSteep,
 ];
 
 const cache = new WeakMap<Plan, Derived>();

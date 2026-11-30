@@ -138,6 +138,9 @@ export const en = {
   "inspector.ceilingHeight": "Ceiling height",
   "inspector.room": "Room",
   "inspector.roomType": "Room type",
+  "inspector.outdoor": "Outdoor area",
+  "inspector.outdoorDevices": "Devices",
+  "inspector.outdoorNoDevices": "No devices outside.",
   "inspector.area": "Area",
 
   // Status bar

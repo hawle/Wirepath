@@ -4,6 +4,7 @@ import type { Mode } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
 import type { Point } from "../view/matrix.ts";
 import { labelPoint, regionAreaM2, wallBandPolygon } from "./geometry.ts";
+import { OutdoorHatch } from "../outdoor/OutdoorHatch.tsx";
 import styles from "./PlanDrawing.module.css";
 
 interface Props {
@@ -40,6 +41,7 @@ export const PlanDrawing = memo(function PlanDrawing({ plan, levelId, mode, scal
 
   return (
     <>
+      {!attic && <OutdoorHatch plan={plan} levelId={levelId} scale={scale} />}
       {!attic && (
         <g>
           {level.rooms.map((room) => (

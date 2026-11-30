@@ -1,0 +1,11 @@
+.outdoor {
+  opacity: 0.35;
+}
+
+.outdoor[data-selected="true"] {
+  opacity: 0.8;
+}
+
+.line {
+  stroke: var(--color-accent);
+}

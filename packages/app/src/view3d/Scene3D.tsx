@@ -1,0 +1,187 @@
+import { CameraControls, CameraControlsImpl } from "@react-three/drei";
+import { Canvas, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { t } from "../messages/t.ts";
+import { sessionStore, useSession } from "../session/store.ts";
+import { cameraMemory, MAX_POLAR_ANGLE, prefersReducedMotion, presetPose } from "./camera.ts";
+import { buildScene, disposeScene, type SceneBuild } from "./scene/buildScene.ts";
+import { materialsFor } from "./scene/materials.ts";
+import { readPalette } from "./scene/palette.ts";
+import { tagOf } from "./scene/tags.ts";
+import { setView3dTestApi, type View3dObject } from "./testHandle.ts";
+import { view3dStore, type Preset } from "./view3dStore.ts";
+import styles from "./view3d.module.css";
+
+const { ACTION } = CameraControlsImpl;
+
+/** Framing leaves this much room (metres) around what it frames. */
+const FRAME_MARGIN = 1.5;
+
+/** The 3D view of the Plan on screen. View only: editing is in 2D. */
+export function Scene3D() {
+  const plan = useSession((s) => s.plan);
+  const palette = useMemo(readPalette, []);
+  const materials = materialsFor(palette);
+  const build = useMemo(() => (plan === null ? null : buildScene(plan, materials)), [plan, materials]);
+  // A replaced scene frees its geometry (three.js uploads it again if it is ever drawn again).
+  useEffect(
+    () => () => {
+      if (build !== null) disposeScene(build);
+    },
+    [build],
+  );
+  if (build === null) return null;
+  return (
+    <Canvas
+      className={styles.canvas}
+      frameloop="demand"
+      camera={{ fov: 38, near: 0.1, far: 1000 }}
+      dpr={[1, 2]}
+      scene={{ background: palette.paper }}
+      aria-label={t("view3d.label")}
+    >
+      <Contents build={build} />
+    </Canvas>
+  );
+}
+
+function Contents({ build }: { build: SceneBuild }) {
+  const { camera, gl, scene } = useThree();
+  const controls = useRef<CameraControls>(null);
+  const current = useRef(build);
+  current.current = build;
+
+  // Keep the target over the ground (with the polar limit, the camera stays above it too).
+  useEffect(() => {
+    const boundary = build.bounds.clone().expandByScalar(60);
+    boundary.min.y = 0;
+    controls.current?.setBoundary(boundary);
+  }, [build]);
+
+  // The session's camera, or Oblique the first time; requests from the header and the rail.
+  useEffect(() => {
+    const c = controls.current;
+    if (c === null) return;
+    const goTo = (preset: Preset, animate: boolean) => {
+      const { position: p, target: q } = presetPose(current.current.bounds, preset);
+      void c.setLookAt(p.x, p.y, p.z, q.x, q.y, q.z, animate && !prefersReducedMotion());
+    };
+    const frame = () => {
+      const box = new THREE.Box3();
+      for (const item of sessionStore.getState().selection) {
+        const b = current.current.boxes.get(item.id);
+        if (b !== undefined) box.union(b);
+      }
+      if (box.isEmpty()) box.copy(current.current.bounds);
+      void c.fitToBox(box.expandByScalar(FRAME_MARGIN), !prefersReducedMotion());
+    };
+    if (cameraMemory.json !== null) c.fromJSON(cameraMemory.json, false);
+    else goTo("oblique", false);
+    const unsubscribe = view3dStore.subscribe((s, prev) => {
+      if (s.presetRequest !== prev.presetRequest && s.presetRequest !== null)
+        goTo(s.presetRequest.preset, true);
+      if (s.frameRequest !== prev.frameRequest) frame();
+    });
+    return () => {
+      unsubscribe();
+      cameraMemory.json = c.toJSON();
+    };
+  }, []);
+
+  // Shift-drag pans like right-drag.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const c = controls.current;
+      if (c !== null) c.mouseButtons.left = e.shiftKey ? ACTION.TRUCK : ACTION.ROTATE;
+    };
+    const onBlur = () => controls.current && (controls.current.mouseButtons.left = ACTION.ROTATE);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKey);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKey);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, []);
+
+  useEffect(() => {
+    setView3dTestApi(testApi(scene, camera, gl, () => controls.current));
+    return () => setView3dTestApi(null);
+  }, [scene, camera, gl]);
+
+  return (
+    <>
+      <CameraControls
+        ref={controls}
+        makeDefault
+        maxPolarAngle={MAX_POLAR_ANGLE}
+        minDistance={1.5}
+        maxDistance={300}
+        smoothTime={0.25}
+      />
+      <ambientLight intensity={1.6} />
+      <directionalLight position={[8, 14, 6]} intensity={1.4} />
+      <primitive object={build.root} />
+    </>
+  );
+}
+
+const round = (v: THREE.Vector3): [number, number, number] => [
+  Math.round(v.x * 1000) / 1000,
+  Math.round(v.y * 1000) / 1000,
+  Math.round(v.z * 1000) / 1000,
+];
+
+function shownInTree(o: THREE.Object3D): boolean {
+  for (let p: THREE.Object3D | null = o; p !== null; p = p.parent) if (!p.visible) return false;
+  return true;
+}
+
+function testApi(
+  scene: THREE.Scene,
+  camera: THREE.Camera,
+  gl: THREE.WebGLRenderer,
+  controls: () => CameraControls | null,
+) {
+  return {
+    three: {
+      scene,
+      camera,
+      gl,
+      get controls() {
+        return controls();
+      },
+    },
+    objects() {
+      const out: View3dObject[] = [];
+      scene.traverse((o) => {
+        const tag = tagOf(o);
+        if (tag === undefined) return;
+        const box = new THREE.Box3().setFromObject(o);
+        out.push({ name: o.name, ...tag, visible: shownInTree(o), min: round(box.min), max: round(box.max) });
+      });
+      return out;
+    },
+    screenPoint(name: string) {
+      const o = scene.getObjectByName(name);
+      if (o === undefined) return null;
+      const centre = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(camera);
+      if (Math.abs(centre.x) > 1 || Math.abs(centre.y) > 1 || centre.z > 1) return null;
+      const r = gl.domElement.getBoundingClientRect();
+      return { x: r.left + ((centre.x + 1) / 2) * r.width, y: r.top + ((1 - centre.y) / 2) * r.height };
+    },
+    camera() {
+      const c = controls();
+      const target = c === null ? new THREE.Vector3() : c.getTarget(new THREE.Vector3());
+      return { position: round(camera.position), target: round(target) };
+    },
+    renderer() {
+      const context = gl.getContext();
+      const info = context.getExtension("WEBGL_debug_renderer_info");
+      const name = info === null ? "" : String(context.getParameter(info.UNMASKED_RENDERER_WEBGL));
+      return { calls: gl.info.render.calls, triangles: gl.info.render.triangles, name };
+    },
+  };
+}

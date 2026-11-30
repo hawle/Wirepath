@@ -544,12 +544,15 @@ export function createSessionStore() {
       setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
 
       setViewport(viewport) {
-        const { needsFit, plan, activeLevelId } = get();
-        set(
-          needsFit
-            ? { viewport, needsFit: false, view: fittedTo(plan, activeLevelId, viewport) }
-            : { viewport },
-        );
+        const { needsFit, plan, activeLevelId, view, viewport: before } = get();
+        if (needsFit) set({ viewport, needsFit: false, view: fittedTo(plan, activeLevelId, viewport) });
+        // A resize (the window, or the 2D / 3D divider) keeps the zoom and the plan point at the centre.
+        else if (before === null) set({ viewport });
+        else
+          set({
+            viewport,
+            view: panBy(view, (viewport.width - before.width) / 2, (viewport.height - before.height) / 2),
+          });
       },
       panBy: (dx, dy) => set({ view: panBy(get().view, dx, dy) }),
       zoomAt: (anchor, factor) => set({ view: zoomAt(get().view, anchor, factor) }),

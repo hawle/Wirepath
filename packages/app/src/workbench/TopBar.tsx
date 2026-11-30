@@ -7,11 +7,12 @@ import { formatLength, LENGTH_UNITS } from "../units/length.ts";
 import { Button } from "../ui/Button.tsx";
 import { Menu } from "../ui/Menu.tsx";
 import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
+import { PanelToggles } from "../view3d/controls.tsx";
 import styles from "./TopBar.module.css";
 
 const DOWNLOAD_BINDING = BINDINGS.find((b) => b.id === "project.download")!;
 
-/** Wordmark, project menu (with Units), Level switcher, Undo / Redo and the shortcut sheet. */
+/** Wordmark, project menu (with Units), Level switcher, the 2D / 3D panels, Undo / Redo and the shortcut sheet. */
 export function TopBar() {
   const plan = useSession((s) => s.plan);
   const activeLevelId = useSession((s) => s.activeLevelId);
@@ -168,6 +169,7 @@ export function TopBar() {
           </>
         )}
       </Menu>
+      <PanelToggles />
       <div className={styles.end}>
         <SnapshotsPopover />
         <Button variant="link" disabled={!canUndo} onClick={undo}>

@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { newSampleProject } from "./helpers.ts";
+import { newSampleProject, only2d } from "./helpers.ts";
 
 const openings = (page: Page) => page.evaluate(() => window.__wirepath!.plan()!.openings);
 
 test("place a door, drag a window, slide and resize one, then undo", async ({ page }) => {
   await newSampleProject(page);
+  await only2d(page);
   // Start from a house without Openings, so every one below is the one just made.
   await page.evaluate(() => {
     const plan = window.__wirepath!.plan()!;

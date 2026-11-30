@@ -17,6 +17,29 @@
   min-height: 0;
 }
 
+/* The 2D panel: the canvas with the notice over it. */
+.pane {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pane > * {
+  grid-area: 1 / 1;
+}
+
+.divider {
+  cursor: col-resize;
+  background: var(--color-rule);
+  touch-action: none;
+}
+
+.divider:hover,
+.divider:focus-visible {
+  background: var(--color-rule-2);
+}
+
 @media (max-width: 60rem) {
   .workbench {
     grid-template-columns: minmax(0, 1fr);

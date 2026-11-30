@@ -89,6 +89,7 @@ describe("warningEntries", () => {
 });
 
 describe("groupEntries and countsFor", () => {
+  // Adding a Level above moves the attic areas to it, so the attic is now Upper floor's.
   let withSecondLevel: Plan;
   beforeAll(() => {
     withSecondLevel = applyEdit(sample, {
@@ -115,8 +116,9 @@ describe("groupEntries and countsFor", () => {
     expect(groups.map((g) => [g.levelId, g.mode, g.entries.map((e) => e.warning.ruleId)])).toEqual([
       [null, "floor", ["d"]],
       ["level-1", "floor", ["b", "e"]],
-      ["level-1", "attic", ["a"]],
+
       ["level-2", "floor", ["c"]],
+      ["level-2", "attic", ["a"]],
     ]);
   });
 
@@ -125,15 +127,16 @@ describe("groupEntries and countsFor", () => {
     expect(groups.map((g) => g.title)).toEqual([
       "Project",
       "Ground floor",
-      "Ground floor, attic",
+
       "Upper floor",
+      "Upper floor, attic",
     ]);
   });
 
   it("counts warnings and notes separately, over everything or for one Level and mode", () => {
     expect(countsFor(entries())).toEqual({ warnings: 4, notes: 1 });
     expect(countsFor(entries(), { levelId: "level-1", mode: "floor" })).toEqual({ warnings: 2, notes: 0 });
-    expect(countsFor(entries(), { levelId: "level-1", mode: "attic" })).toEqual({ warnings: 1, notes: 0 });
-    expect(countsFor(entries(), { levelId: "level-2", mode: "attic" })).toEqual({ warnings: 0, notes: 0 });
+    expect(countsFor(entries(), { levelId: "level-1", mode: "attic" })).toEqual({ warnings: 0, notes: 0 });
+    expect(countsFor(entries(), { levelId: "level-2", mode: "attic" })).toEqual({ warnings: 1, notes: 0 });
   });
 });

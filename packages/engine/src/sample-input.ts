@@ -55,8 +55,11 @@ export const SAMPLE_INPUT: SampleInput = {
       "roof": {
         "kind": "gable",
         "pitchDegrees": 25,
-        "ridgeAxis": "x",
-        "ridgeOffsetMm": 4550
+        "kneeWallMm": 300,
+        "eaveWallFaceIds": [
+          "wall-face-1",
+          "wall-face-5"
+        ]
       },
       "atticCablePlaneMm": 2950
     }

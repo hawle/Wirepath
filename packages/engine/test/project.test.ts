@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { createMemoryFolder, createProject, openProject } from "../src/index.ts";
+import { createMemoryFolder, createProject, openProject, type NewLevel } from "../src/index.ts";
 import { text } from "./helpers.ts";
 
-const groundFloor = {
+const groundFloor: NewLevel = {
   name: "Ground floor",
   elevationMm: 0,
   ceilingHeightMm: 2700,
-  roof: { kind: "gable", pitchDegrees: 30, ridgeAxis: "x", ridgeOffsetMm: 4550 },
-} as const;
+  roof: { kind: "gable", pitchDegrees: 30, kneeWallMm: 300, eaveWallFaceIds: [] },
+};
 
 describe("project API", () => {
   it("saves an opened project unchanged as byte-identical files", async () => {
@@ -78,6 +78,13 @@ describe("project API", () => {
     expect(project.plan.spaces.map((s) => s.id)).toEqual(["space-1"]);
     await project.save();
     expect((await openProject(folder)).plan.spaces.map((s) => s.id)).toEqual(["space-1"]);
+  });
+
+  it("puts a new Level's attic cable plane 250 mm above its ceiling unless given", async () => {
+    const project = await createProject(createMemoryFolder(), { name: "Test house" });
+    project.addLevel(groundFloor);
+    project.addLevel({ ...groundFloor, elevationMm: 3000, atticCablePlaneMm: 3100 });
+    expect(project.plan.levels.map((l) => l.atticCablePlaneMm)).toEqual([2950, 3100]);
   });
 
   it("refuses to open a folder without plan.json", async () => {

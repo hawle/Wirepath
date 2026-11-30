@@ -70,7 +70,12 @@ describe("sample project, input tier", () => {
     const level = plan.levels[0]!;
     expect(level.ceilingHeightMm).toBe(2700);
     expect(level.atticCablePlaneMm).toBe(2950);
-    expect(level.roof).toMatchObject({ kind: "gable", ridgeAxis: "x", ridgeOffsetMm: 4550 });
+    expect(level.roof).toEqual({
+      kind: "gable",
+      pitchDegrees: 25,
+      kneeWallMm: 300,
+      eaveWallFaceIds: ["wall-face-1", "wall-face-5"],
+    });
 
     const avoid = plan.atticAreas.filter((a) => a.kind === "avoid");
     expect(avoid).toHaveLength(1);

@@ -32,9 +32,10 @@ async function folderWithEveryInputObject(): Promise<Folder> {
         name: "Attic",
         elevationMm: 2700,
         ceilingHeightMm: 2200,
-        roof: { kind: "gable", pitchDegrees: 30, ridgeAxis: "x", ridgeOffsetMm: 4550 },
+        atticCablePlaneMm: 2400,
+        roof: { kind: "gable", pitchDegrees: 30, kneeWallMm: 400, eaveWallFaceIds: ["wall-face-1"] },
       },
-      { id: "level-1", name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 },
+      { id: "level-1", name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700, atticCablePlaneMm: 2950 },
     ],
     spaces: [
       {

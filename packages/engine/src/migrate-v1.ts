@@ -206,6 +206,33 @@ function addOpeningTypes(plan: any): void {
   });
 }
 
+/** The Knee wall height a v1 roof gets; v1 had none. */
+const V2_KNEE_WALL_MM = 300;
+
+/**
+ * A v1 roof was one gable whose ridge ran along the x or y axis. Its eaves are the Level's
+ * outermost Wall faces running along the ridge: those at the smallest and the largest coordinate
+ * across it. A flat roof has no Eave faces. A missing attic cable plane goes 250 mm above the ceiling.
+ */
+function convertLevels(plan: any): void {
+  plan.levels = (plan.levels ?? []).map((level: any) => {
+    const atticCablePlaneMm = level.atticCablePlaneMm ?? level.ceilingHeightMm + 250;
+    if (level.roof === undefined) return { ...level, atticCablePlaneMm };
+    const { ridgeAxis, ridgeOffsetMm: _offset, ...roof } = level.roof;
+    const across = ridgeAxis === "y" ? "x" : "y";
+    const faces: any[] = plan.wallFaces.filter((f: any) => f.levelId === level.id);
+    const coords = faces.flatMap((f) => [f.a[across], f.b[across]]);
+    const edges = [Math.min(...coords), Math.max(...coords)];
+    const eaveWallFaceIds =
+      roof.kind === "flat"
+        ? []
+        : faces
+            .filter((f) => f.a[across] === f.b[across] && edges.includes(f.a[across]))
+            .map((f) => f.id);
+    return { ...level, roof: { ...roof, kneeWallMm: V2_KNEE_WALL_MM, eaveWallFaceIds }, atticCablePlaneMm };
+  });
+}
+
 export function v1ToV2(v1: any): unknown {
   const plan = structuredClone(v1);
   const counters: Record<string, number> = { ...plan.counters };
@@ -217,5 +244,6 @@ export function v1ToV2(v1: any): unknown {
   attachDevices(plan, levelOfSpace, outdoorOf);
   if (Array.isArray(plan.catalog?.deviceTypes)) addDeviceTypeMounts(plan.catalog);
   addOpeningTypes(plan);
+  convertLevels(plan);
   return { ...plan, schemaVersion: 2, counters };
 }

@@ -9,6 +9,7 @@ import type { Plan } from "./schema.ts";
  */
 interface ReferenceRule {
   from: string;
+  /** A dot-separated path inside each item (`roof.eaveWallFaceIds`); an absent field is no reference. */
   field: string;
   /** One collection, or several when the ID may point into any of them (a Box or a Device). */
   to: string | string[];
@@ -20,6 +21,7 @@ interface ReferenceRule {
  * `<from>[<index>].<field>: <id> does not exist` in this order.
  */
 const REFERENCE_RULES: readonly ReferenceRule[] = [
+  { from: "levels", field: "roof.eaveWallFaceIds", to: "wallFaces" },
   { from: "spaces", field: "levelId", to: "levels" },
   { from: "wallFaces", field: "levelId", to: "levels" },
   { from: "roomDividers", field: "levelId", to: "levels" },
@@ -52,9 +54,12 @@ const REFERENCE_RULES: readonly ReferenceRule[] = [
   { from: "segments", field: "trunkId", to: "atticAreas" },
 ];
 
+/** The value at a dot-separated path, or undefined where the path leads nowhere. */
+const valueAt = (node: unknown, path: string): unknown =>
+  path.split(".").reduce((n, key) => (n as Record<string, unknown> | undefined)?.[key], node);
+
 function collectionAt(plan: Plan, path: string): { id: string }[] {
-  let node: unknown = plan;
-  for (const key of path.split(".")) node = (node as Record<string, unknown> | undefined)?.[key];
+  const node = valueAt(plan, path);
   if (!Array.isArray(node)) throw new Error(`reference rule names no collection: ${path}`);
   return node;
 }
@@ -68,7 +73,7 @@ export function checkReferences(plan: Plan): string[] {
     );
     const known = new Set(targets.map((t) => t.id));
     collectionAt(plan, rule.from).forEach((item, index) => {
-      const value = (item as unknown as Record<string, string | string[] | undefined>)[rule.field];
+      const value = valueAt(item, rule.field) as string | string[] | undefined;
       const ids = Array.isArray(value) ? value : [value];
       ids.forEach((id, j) => {
         if (id === undefined || known.has(id)) return;

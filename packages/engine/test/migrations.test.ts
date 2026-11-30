@@ -291,6 +291,25 @@ describe("schema v1 to v2", () => {
     ]);
   });
 
+  it("turns the ridge axis into Eave faces: the outermost faces along the ridge", async () => {
+    const [level] = (await migrated()).levels;
+    expect(level!.roof).toEqual({
+      kind: "gable",
+      pitchDegrees: 25,
+      kneeWallMm: 300,
+      eaveWallFaceIds: ["wall-face-1", "wall-face-5"],
+    });
+    expect(level!.atticCablePlaneMm).toBe(2950);
+  });
+
+  it("puts a missing attic cable plane 250 mm above the ceiling", async () => {
+    const { levels } = await migrated((p) => {
+      p.counters.level = 2;
+      p.levels.push({ id: "level-2", name: "Upper", elevationMm: 3000, ceilingHeightMm: 2500 });
+    });
+    expect(levels[1]!.atticCablePlaneMm).toBe(2750);
+  });
+
   it("creates an Outdoor Space on a Level that had no outdoor room", async () => {
     const plan = await migrated((p) => {
       p.counters.level = 2;

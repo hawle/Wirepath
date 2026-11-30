@@ -31,7 +31,7 @@ async function folderWithResults(): Promise<Folder> {
   const route = routeId(cable);
   Object.assign(plan, {
     counters: { circuit: 3, "switched-output": 1 },
-    levels: [{ id: "level-1", name: "Ground", elevationMm: 0, ceilingHeightMm: 2700 }],
+    levels: [{ id: "level-1", name: "Ground", elevationMm: 0, ceilingHeightMm: 2700, atticCablePlaneMm: 2950 }],
     spaces: [
       ...[1, 2].map((n) => ({
         id: `space-${n}`,

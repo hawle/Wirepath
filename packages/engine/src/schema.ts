@@ -13,14 +13,18 @@ export const Point3 = z.object({ x: mm, y: mm, z: mm });
 const Polygon = z.array(Point).min(3);
 const Polyline = z.array(Point).min(2);
 
+/** One pitch and one Knee wall height for the whole roof; a flat roof uses neither pitch nor Eave faces. */
 export const Roof = z.object({
   kind: z.enum(["gable", "flat"]),
   pitchDegrees: z.number().min(0).max(90),
-  /** Axis the ridge runs along. */
-  ridgeAxis: z.enum(["x", "y"]),
-  /** Ridge position on the other axis, in mm. */
-  ridgeOffsetMm: mm,
+  /** Clear height at the Eave faces, measured from the attic cable plane. */
+  kneeWallMm: mm,
+  /** The outer Wall faces of this Level that carry a roof eave; the other outer faces are gable ends. */
+  eaveWallFaceIds: z.array(z.string()),
 });
+
+/** The attic cable plane's default height above the ceiling. */
+export const ATTIC_CABLE_PLANE_ABOVE_CEILING_MM = 250;
 
 export const Level = z.object({
   id: idOf("level"),
@@ -28,8 +32,11 @@ export const Level = z.object({
   elevationMm: mm,
   ceilingHeightMm: mm.positive(),
   roof: Roof.optional(),
-  /** Height of the attic cable plane above this Level's floor, in mm (the routers' trunk level). */
-  atticCablePlaneMm: mm.positive().optional(),
+  /**
+   * Height of the attic cable plane above this Level's floor, in mm (the routers' trunk level);
+   * by default 250 mm above the ceiling.
+   */
+  atticCablePlaneMm: mm.positive(),
 });
 
 export const Supply = z.object({

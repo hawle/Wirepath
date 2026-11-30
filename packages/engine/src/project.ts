@@ -13,7 +13,14 @@ import {
   snapshotPath,
   type SnapshotInfo,
 } from "./snapshot.ts";
-import { Catalog, SCHEMA_VERSION, Underlay, type Level, type Plan } from "./schema.ts";
+import {
+  ATTIC_CABLE_PLANE_ABOVE_CEILING_MM,
+  Catalog,
+  SCHEMA_VERSION,
+  Underlay,
+  type Level,
+  type Plan,
+} from "./schema.ts";
 import { sampleProjectFiles } from "./sample.ts";
 import { parseJsonText, serializePlan } from "./serialize.ts";
 
@@ -21,7 +28,8 @@ const PLAN_PATH = "plan.json";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-export type NewLevel = Omit<Level, "id">;
+/** A Level to add; its attic cable plane defaults to 250 mm above its ceiling. */
+export type NewLevel = Omit<Level, "id" | "atticCablePlaneMm"> & { atticCablePlaneMm?: number };
 
 export interface Project {
   /** The Working state. */
@@ -124,7 +132,14 @@ function makeProject(
       plan = {
         ...plan,
         counters,
-        levels: [...plan.levels, { id, ...level }],
+        levels: [
+          ...plan.levels,
+          {
+            id,
+            atticCablePlaneMm: level.ceilingHeightMm + ATTIC_CABLE_PLANE_ABOVE_CEILING_MM,
+            ...level,
+          },
+        ],
         spaces: [...plan.spaces, outdoor],
       };
       return id;

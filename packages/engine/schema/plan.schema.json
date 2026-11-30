@@ -210,24 +210,23 @@
                 "minimum": 0,
                 "maximum": 90
               },
-              "ridgeAxis": {
-                "type": "string",
-                "enum": [
-                  "x",
-                  "y"
-                ]
-              },
-              "ridgeOffsetMm": {
+              "kneeWallMm": {
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "eaveWallFaceIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
               }
             },
             "required": [
               "kind",
               "pitchDegrees",
-              "ridgeAxis",
-              "ridgeOffsetMm"
+              "kneeWallMm",
+              "eaveWallFaceIds"
             ],
             "additionalProperties": false
           },
@@ -241,7 +240,8 @@
           "id",
           "name",
           "elevationMm",
-          "ceilingHeightMm"
+          "ceilingHeightMm",
+          "atticCablePlaneMm"
         ],
         "additionalProperties": false
       }

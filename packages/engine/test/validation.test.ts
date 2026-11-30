@@ -8,7 +8,16 @@ async function folderWith(break_: (plan: any) => void): Promise<Folder> {
   await createProject(folder, { name: "House" });
   const plan = JSON.parse(dec.decode((await folder.read("plan.json"))!));
   Object.assign(plan, {
-    levels: [{ id: "level-1", name: "Ground", elevationMm: 0, ceilingHeightMm: 2700 }],
+    levels: [
+      {
+        id: "level-1",
+        name: "Ground",
+        elevationMm: 0,
+        ceilingHeightMm: 2700,
+        roof: { kind: "gable", pitchDegrees: 30, kneeWallMm: 300, eaveWallFaceIds: ["wall-face-1"] },
+        atticCablePlaneMm: 2950,
+      },
+    ],
     spaces: [
       {
         id: "space-1",
@@ -115,6 +124,7 @@ describe("validation on open", () => {
 
   it("checks every reference the schema holds", async () => {
     const folder = await folderWith((p) => {
+      p.levels[0].roof.eaveWallFaceIds = ["wall-face-1", "wall-face-9"];
       p.spaces[0].levelId = "level-9";
       p.wallFaces[0].levelId = "level-9";
       p.roomDividers[0].levelId = "level-9";
@@ -127,6 +137,7 @@ describe("validation on open", () => {
       p.waypoints[0].cableId = "cable:nowhere";
     });
     expect(await refusal(folder)).toEqual([
+      "levels[0].roof.eaveWallFaceIds[1]: wall-face-9 does not exist",
       "spaces[0].levelId: level-9 does not exist",
       "wallFaces[0].levelId: level-9 does not exist",
       "roomDividers[0].levelId: level-9 does not exist",

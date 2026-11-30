@@ -8,6 +8,9 @@ import type { CanvasTool, ToolPointer } from "../types.ts";
 import { RoomOverlay } from "./RoomOverlay.tsx";
 import { roomToolState } from "./roomToolState.ts";
 
+/** The room whose Room type picker takes the focus when the pointer is released. */
+let focusOnRelease: string | null = null;
+
 function clear() {
   roomToolState.setState({ freeEnds: [] });
   toolStatus.getState().setRefusal(null);
@@ -43,8 +46,16 @@ export const roomTool: CanvasTool = {
     const made = sessionStore.getState().plan?.spaces.find((s) => !before.has(s.id));
     if (made === undefined) return;
     session.select([{ kind: "space", id: made.id }]);
-    roomInspector.getState().focusTypeOf(made.id);
+    // A press on the canvas moves the focus to the page after it; the picker takes it on release.
+    focusOnRelease = made.id;
   },
-  reset: clear,
+  pointerUp() {
+    if (focusOnRelease !== null) roomInspector.getState().focusTypeOf(focusOnRelease);
+    focusOnRelease = null;
+  },
+  reset() {
+    focusOnRelease = null;
+    clear();
+  },
   Overlay: RoomOverlay,
 };

@@ -256,6 +256,61 @@ describe("a wall device belongs to its face", () => {
   });
 });
 
+describe("a wall device on a thin Wall", () => {
+  it("belongs to the room in front of its face, not the room on the far side of the Wall", () => {
+    // A box of single faces; a 90 mm Wall (x = 3000 and 3090) stands on the bottom face and ends at
+    // y = 1000, where a Room divider in line with its east face runs up to the top face.
+    const empty = base.spaces.filter((s) => s.kind === "outdoor");
+    let plan: Plan = { ...base, spaces: empty, wallFaces: [], walls: [] };
+    plan = applyEdit(plan, {
+      type: "addWallFaces",
+      levelId: "level-1",
+      faces: [
+        { a: { x: 0, y: 0 }, b: { x: 6000, y: 0 } },
+        { a: { x: 6000, y: 0 }, b: { x: 6000, y: 4000 } },
+        { a: { x: 6000, y: 4000 }, b: { x: 0, y: 4000 } },
+        { a: { x: 0, y: 4000 }, b: { x: 0, y: 0 } },
+        { a: { x: 3000, y: 1000 }, b: { x: 3000, y: 4000 } },
+        { a: { x: 3090, y: 1000 }, b: { x: 3090, y: 4000 } },
+      ],
+    });
+    plan = {
+      ...plan,
+      roomDividers: [
+        {
+          id: "room-divider-1",
+          levelId: "level-1",
+          polyline: [
+            { x: 3090, y: 0 },
+            { x: 3090, y: 1000 },
+          ],
+        },
+      ],
+    };
+    plan = applyEdit(plan, {
+      type: "addRoom",
+      levelId: "level-1",
+      point: { x: 1500, y: 2000 },
+      name: "West",
+    });
+    plan = applyEdit(plan, {
+      type: "addRoom",
+      levelId: "level-1",
+      point: { x: 4500, y: 2000 },
+      name: "East",
+    });
+    const spaceOf = (name: string) => plan.spaces.find((s) => s.kind === "room" && s.name === name)!.id;
+    const faceAt = (x: number) => plan.wallFaces.find((f) => f.a.x === x && f.b.x === x)!.id;
+
+    // Both faces run south, so each face's left is the west: the band for the east face.
+    const east = onFace(plan, faceAt(3090), 1500);
+    expect(east.devices.at(-1)!.spaceId).toBe(spaceOf("East"));
+    expect(deviceFacing(east, east.devices.at(-1)!)).toEqual({ x: 1, y: -0 });
+    const west = onFace(plan, faceAt(3000), 1500);
+    expect(west.devices.at(-1)!.spaceId).toBe(spaceOf("West"));
+  });
+});
+
 describe("devices and Openings", () => {
   const withOpening = (plan: Plan, openingType: string) =>
     applyEdit(plan, { type: "addOpening", wallFaceId: "wall-face-1", openingType, offsetMm: 1000 });

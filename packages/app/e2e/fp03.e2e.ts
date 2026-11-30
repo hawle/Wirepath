@@ -368,8 +368,7 @@ function expectHouse(plan: Plan) {
   expect(Math.abs(garage.width - 5600)).toBeLessThan(60);
   expect(Math.abs(garage.height - 5500)).toBeLessThan(150);
   const bed1 = sizeOf(plan, first.id, "Bed 1");
-  // (a room reaches over the thin Wall on its east side, 9 cm)
-  expect(Math.abs(bed1.width - 4000)).toBeLessThan(120);
+  expect(Math.abs(bed1.width - 4000)).toBeLessThan(60);
 
   // The roof and the attic areas are on the top Level only.
   expect(ground.roof).toBeUndefined();

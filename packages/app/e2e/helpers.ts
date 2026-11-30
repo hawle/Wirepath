@@ -33,11 +33,23 @@ export async function openStartScreen(page: Page) {
   await page.waitForFunction(() => window.__wirepath !== undefined);
 }
 
-/** A new project from the sample house, open in the Workbench. */
-export async function newSampleProject(page: Page) {
+/**
+ * Turn the 3D panel off. The Workbench opens split, with a WebGL canvas (software-rendered in
+ * headless Chromium) that rebuilds on every edit; with many specs in parallel that starves the
+ * page's timers and 5 s waits (autosave, dialogs) run out. Specs that are not about the 3D view
+ * switch it off; the 3D specs pass `with3d: true`.
+ */
+export async function hide3d(page: Page) {
+  if (await page.getByTestId("panel-3d").isVisible()) await page.keyboard.press("Alt+Digit3");
+  await expect(page.getByTestId("panel-3d")).toBeHidden();
+}
+
+/** A new project from the sample house, open in the Workbench (3D panel off unless `with3d`). */
+export async function newSampleProject(page: Page, { with3d = false }: { with3d?: boolean } = {}) {
   await openStartScreen(page);
   await page.getByRole("button", { name: "From the sample house" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  if (!with3d) await hide3d(page);
 }
 
 /**
@@ -45,8 +57,7 @@ export async function newSampleProject(page: Page) {
  * assume the 2D plan has the stage to itself (the Workbench opens split, 2D beside 3D).
  */
 export async function only2d(page: Page) {
-  await page.keyboard.press("Alt+Digit3");
-  await expect(page.getByTestId("panel-3d")).toBeHidden();
+  await hide3d(page);
   await page.keyboard.press("0");
 }
 
@@ -159,5 +170,6 @@ export async function newFolderProject(page: Page, folder: string) {
   await pickFolder(page, folder);
   await page.getByRole("button", { name: /Sample house in a folder/ }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await hide3d(page);
   await expect(statusBar(page)).toContainText("Saved");
 }

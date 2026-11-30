@@ -34,6 +34,25 @@ function requireUnderlay(plan: Plan, levelId: string): Underlay {
   return underlay;
 }
 
+/** Why Align to ground Level cannot run for a Level (null when it can). */
+export type AlignBlocker = "ground" | "no-underlay" | "own" | "reference";
+
+/**
+ * What stops `alignUnderlay` for a Level: it is the ground Level (the reference itself), it has no
+ * Underlay, its Underlay has no Alignment point ("own"), or the ground Level's Underlay has none
+ * ("reference"). Null when the align can run.
+ */
+export function alignUnderlayBlocker(plan: Plan, levelId: string): AlignBlocker | null {
+  const ground = groundLevel(plan);
+  if (ground.id === levelId) return "ground";
+  const underlay = plan.underlays.find((u) => u.levelId === levelId);
+  if (underlay === undefined) return "no-underlay";
+  if (underlay.alignmentPoint === undefined) return "own";
+  const reference = plan.underlays.find((x) => x.levelId === ground.id);
+  if (reference?.alignmentPoint === undefined) return "reference";
+  return null;
+}
+
 function replaceUnderlay(plan: Plan, next: Underlay): Plan {
   return { ...plan, underlays: plan.underlays.map((u) => (u.levelId === next.levelId ? next : u)) };
 }
@@ -121,22 +140,22 @@ export const underlayEdits = {
    * Alignment point in plan mm. The ground Level is the lowest one. Wall faces, rooms and devices stay.
    */
   alignUnderlay(plan: Plan, { levelId }: { levelId: string }): Plan {
-    const underlay = requireUnderlay(plan, levelId);
-    const ground = groundLevel(plan);
-    if (ground.id === levelId)
+    requireLevel(plan, levelId);
+    const blocker = alignUnderlayBlocker(plan, levelId);
+    if (blocker === "ground")
       throw new EditError("the ground Level's Underlay is the reference; it cannot be aligned");
-    if (underlay.alignmentPoint === undefined) {
-      throw new EditError(`level ${levelId} has no Alignment point on its Underlay`);
-    }
-    const reference = plan.underlays.find((u) => u.levelId === ground.id);
-    if (reference?.alignmentPoint === undefined) {
+    if (blocker === "no-underlay") throw new EditError(`level ${levelId} has no Underlay`);
+    if (blocker === "own") throw new EditError(`level ${levelId} has no Alignment point on its Underlay`);
+    const ground = groundLevel(plan);
+    if (blocker === "reference")
       throw new EditError(`the ground Level (${ground.id}) has no Alignment point on its Underlay`);
-    }
-    const target = alignmentInPlan(reference, reference.alignmentPoint);
+    const underlay = requireUnderlay(plan, levelId);
+    const reference = plan.underlays.find((u) => u.levelId === ground.id)!;
+    const target = alignmentInPlan(reference, reference.alignmentPoint!);
     const scale = mmPerPixel(underlay.calibration);
     const offset = {
-      x: Math.round(target.x - underlay.alignmentPoint.x * scale) || 0,
-      y: Math.round(target.y - underlay.alignmentPoint.y * scale) || 0,
+      x: Math.round(target.x - underlay.alignmentPoint!.x * scale) || 0,
+      y: Math.round(target.y - underlay.alignmentPoint!.y * scale) || 0,
     };
     return replaceUnderlay(plan, { ...underlay, offset });
   },

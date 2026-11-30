@@ -163,7 +163,9 @@ export function UnderlaySection() {
           </Button>
         )}
       </div>
-      {blocker === "own" && <p className={styles.muted}>{t("underlay.alignNoOwnPoint")}</p>}
+      {(blocker === "own" || blocker === "no-underlay") && (
+        <p className={styles.muted}>{t("underlay.alignNoOwnPoint")}</p>
+      )}
       {blocker === "reference" && <p className={styles.muted}>{t("underlay.alignNoGroundPoint")}</p>}
       <div className={styles.actions}>
         <Button variant="line" onClick={() => setTool("calibrate")}>

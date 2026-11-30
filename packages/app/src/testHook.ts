@@ -1,5 +1,6 @@
 import { applyEdit, type Edit, type Plan } from "@wirepath/engine";
 import { sessionStore } from "./session/store.ts";
+import { view3dTestApi, type View3dTestApi } from "./view3d/testHandle.ts";
 
 /**
  * What end-to-end tests can reach on `window.__wirepath`. Installed by the dev server only, never
@@ -12,6 +13,8 @@ export interface WirepathTestHook {
   edit(edit: Edit): void;
   /** The Plan on screen, or null on the start screen. */
   plan(): Plan | null;
+  /** The 3D view while its scene is on screen, else null. */
+  view3d(): View3dTestApi | null;
 }
 
 declare global {
@@ -27,5 +30,6 @@ export function installTestHook(): void {
       if (plan !== null) commitPlan(applyEdit(plan, edit));
     },
     plan: () => sessionStore.getState().plan,
+    view3d: view3dTestApi,
   };
 }

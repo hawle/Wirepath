@@ -112,6 +112,7 @@ export const en = {
   "roof.pitchNotAngle": "{value} is not an angle from 0 to 90°",
   "warning.roof-no-eaves": "Roof has no eaves",
   "warning.attic-area-outside-building": "Attic area outside the building",
+  "warning.roof-too-steep": "Roof too steep to draw",
 
   // Attic areas (Trunk, Avoid and Keep-out)
   "area.trunk": "Trunk",
@@ -127,6 +128,25 @@ export const en = {
 
   // Tool rail and inspector
   "rail.label": "Tools",
+  "panels.label": "Panels",
+  "panels.2d": "2D",
+  "panels.3d": "3D",
+  "panels.2dTitle": "Show or hide the 2D plan",
+  "panels.3dTitle": "Show or hide the 3D view",
+  "panels.divider": "Resize the 2D and 3D panels",
+  "view3d.label": "3D view of the plan",
+  "view3d.rail": "3D view",
+  "view3d.viewOnly": "View only. Editing is in 2D.",
+  "view3d.show2d": "Show 2D",
+  "view3d.camera": "Camera",
+  "view3d.cameraToolbar": "3D camera",
+  "view3d.oblique": "Oblique",
+  "view3d.top": "Top",
+  "view3d.front": "Front",
+  "view3d.frame": "Frame",
+  "view3d.frameTitle": "Frame the selection, or the whole building",
+  "view3d.loading": "Loading the 3D view…",
+  "hint.camera": "3D view: drag orbits, right-drag or Shift-drag pans, scroll zooms. Editing is in 2D.",
   "inspector.label": "Inspector",
   "inspector.tool": "tool",
   "inspector.level": "Level",
@@ -483,4 +503,6 @@ export const en = {
   "keys.zoomOut": "Zoom out",
   "keys.download": "Download .zip (zip mode)",
   "keys.help": "This sheet",
+  "keys.toggle2d": "Show or hide the 2D plan",
+  "keys.toggle3d": "Show or hide the 3D view",
 } as const;

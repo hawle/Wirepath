@@ -1,6 +1,7 @@
 import { bandReach, buildingFootprint } from "./building.ts";
 import type { Ring } from "./geometry.ts";
 import { distanceAlongFace, faceLength, pointAlongFace } from "./openings.ts";
+import { roofModel, type RoofModel } from "./roof-model.ts";
 import type { Plan } from "./schema.ts";
 
 /*
@@ -90,6 +91,8 @@ export interface LevelModel {
 export interface BuildingModel {
   /** Every Level, from the lowest elevation up. */
   readonly levels: readonly LevelModel[];
+  /** The top Level's attic floor, roof and Attic areas; null for a Plan with no Levels. */
+  readonly roof: RoofModel | null;
 }
 
 /**
@@ -238,6 +241,7 @@ function build(plan: Plan): BuildingModel {
       slab: slabOf(plan, level, sorted[i - 1]),
       walls: wallsOn.get(level.id) ?? [],
     })),
+    roof: roofModel(plan),
   };
 }
 
@@ -245,7 +249,8 @@ const cache = new WeakMap<Plan, BuildingModel>();
 
 /**
  * The building of a Plan as 3D shapes: per Level (lowest first) its floor slab and its Walls'
- * bands with their Openings' holes. The roof and the attic floor are not in it yet. Cached per
+ * bands with their Openings' holes, and the top Level's attic floor, roof and Attic areas (see
+ * roof-model.ts). Cached per
  * Plan value like `derive`: the same Plan gives the same model object, and a Wall whose faces,
  * Level and Openings are unchanged keeps the same band object.
  */

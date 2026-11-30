@@ -40,6 +40,16 @@ export async function newSampleProject(page: Page) {
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
 }
 
+/**
+ * Turn the 3D panel off and fit the plan to the whole stage, for specs whose pixel distances
+ * assume the 2D plan has the stage to itself (the Workbench opens split, 2D beside 3D).
+ */
+export async function only2d(page: Page) {
+  await page.keyboard.press("Alt+Digit3");
+  await expect(page.getByTestId("panel-3d")).toBeHidden();
+  await page.keyboard.press("0");
+}
+
 /** Open a .zip from the start screen. */
 export async function openZip(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }) {
   await page.getByLabel("Choose a .zip file").setInputFiles(file);

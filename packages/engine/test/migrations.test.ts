@@ -25,30 +25,30 @@ const open = (folder: Folder) => openProject(folder, { now: clock() });
 const json = (value: unknown) => JSON.stringify(value, null, 2) + "\n";
 
 describe("schema migrations", () => {
-  it("opens a v1 plan as v2 in memory and touches no file until the first save", async () => {
+  it("opens a v1 plan as v3 in memory and touches no file until the first save", async () => {
     const folder = await folderWith({ "plan.json": sampleV1 });
     const project = await open(folder);
-    expect(project.plan.schemaVersion).toBe(2);
+    expect(project.plan.schemaVersion).toBe(3);
     expect(project.plan.name).toBe("Sample house");
     expect(await text(folder, "plan.json")).toBe(sampleV1);
     expect(await folder.list("snapshots/")).toEqual([]);
   });
 
-  it("keeps the original as 'Before upgrade to schema v2' on the first save only", async () => {
+  it("keeps the original as 'Before upgrade to schema v3' on the first save only", async () => {
     const folder = await folderWith({ "plan.json": sampleV1 });
     const project = await open(folder);
     await project.save();
     expect(await project.listSnapshots()).toEqual([
       {
         id: "snap-1",
-        name: "Before upgrade to schema v2",
+        name: "Before upgrade to schema v3",
         parentId: null,
         createdAt: "2026-11-29T12:00:00.000Z",
       },
     ]);
     const [path] = (await folder.list("snapshots/")) as [string];
     expect(JSON.parse(await text(folder, path)).plan).toEqual(v1());
-    expect(JSON.parse(await text(folder, "plan.json")).schemaVersion).toBe(2);
+    expect(JSON.parse(await text(folder, "plan.json")).schemaVersion).toBe(3);
     expect(project.plan.lastSnapshotId).toBe("snap-1");
 
     await project.save();
@@ -65,7 +65,7 @@ describe("schema migrations", () => {
     project.addLevel({ name: "Upper", elevationMm: 3000, ceilingHeightMm: 2500 });
     await project.restoreSnapshot("snap-1");
     expect(project.plan.levels.map((l) => l.id)).toEqual(["level-1"]);
-    expect(project.plan.schemaVersion).toBe(2);
+    expect(project.plan.schemaVersion).toBe(3);
     expect(project.plan.counters.level).toBe(2);
   });
 
@@ -74,7 +74,7 @@ describe("schema migrations", () => {
     const project = await open(folder);
     await project.createSnapshot("mine");
     expect((await project.listSnapshots()).map((s) => [s.id, s.name, s.parentId])).toEqual([
-      ["snap-1", "Before upgrade to schema v2", null],
+      ["snap-1", "Before upgrade to schema v3", null],
       ["snap-2", "mine", "snap-1"],
     ]);
   });
@@ -105,8 +105,8 @@ describe("schema migrations", () => {
     const folder = await folderWith({ "plan.json": fixture("plan-v7.json") });
     const err = await open(folder).catch((e) => e);
     expect(err).toBeInstanceOf(PlanVersionError);
-    expect(err).toMatchObject({ fileVersion: 7, supportedVersion: 2 });
-    expect(err.message).toBe("plan is schema version 7, but this Wirepath supports up to version 2");
+    expect(err).toMatchObject({ fileVersion: 7, supportedVersion: 3 });
+    expect(err.message).toBe("plan is schema version 7, but this Wirepath supports up to version 3");
   });
 
   it("refuses a newer Snapshot when listing", async () => {
@@ -404,5 +404,34 @@ describe("schema v1 to v2", () => {
       ["space-12", "level-2", "Outdoor"],
     ]);
     expect(plan.counters.space).toBe(12);
+  });
+});
+
+describe("schema v2 to v3", () => {
+  const sampleV2 = fixture("sample-v2.json");
+
+  it("opens the v2 sample as v3, converting nothing, with the original kept as a Snapshot", async () => {
+    const folder = await folderWith({ "plan.json": sampleV2 });
+    const project = await open(folder);
+    expect(project.plan.schemaVersion).toBe(3);
+    expect({ ...project.plan, schemaVersion: 2 }).toEqual(JSON.parse(sampleV2));
+    await project.save();
+    const [snap] = await project.listSnapshots();
+    expect(snap!.name).toBe("Before upgrade to schema v3");
+    const [path] = (await folder.list("snapshots/")) as [string];
+    expect(JSON.parse(await text(folder, path)).plan).toEqual(JSON.parse(sampleV2));
+  });
+
+  it("round-trips a v3 plan with an Alignment point byte-identically", async () => {
+    const plan = JSON.parse(sampleV2);
+    plan.schemaVersion = 3;
+    plan.underlays[0].alignmentPoint = { x: 40, y: 50 };
+    const folder = await folderWith({ "plan.json": json(plan) });
+    await (await open(folder)).save();
+    const first = await text(folder, "plan.json");
+    expect(JSON.parse(first!).underlays[0].alignmentPoint).toEqual({ x: 40, y: 50 });
+    await (await open(folder)).save();
+    expect(await text(folder, "plan.json")).toBe(first);
+    expect(await folder.list("snapshots/")).toEqual([]);
   });
 });

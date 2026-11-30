@@ -6,7 +6,7 @@ import type { Plan } from "./schema.ts";
 export type SampleInput = Omit<Plan, "catalog" | "ruleSet">;
 
 export const SAMPLE_INPUT: SampleInput = {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "name": "Sample house",
   "supply": {
     "phases": 3,

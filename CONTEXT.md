@@ -106,6 +106,10 @@ _Avoid_: eave height, jamb wall
 The clear height between the attic cable plane and the underside of the roof at a point, shown in three bands (< 0.5 m, 0.5–1.2 m, > 1.2 m).
 _Avoid_: clearance, attic height
 
+**Floor thickness**:
+The height of the floor build-up between a Level's floor and the ceiling of the Level below; for the attic, from the top Level's ceiling to the attic cable plane.
+_Avoid_: slab height, floor height (reads as the elevation)
+
 **Cross-section**:
 The conductor area of a cable in mm² (e.g. 1.5, 2.5).
 _Avoid_: diameter, gauge, size

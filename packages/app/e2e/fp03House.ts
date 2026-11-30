@@ -365,9 +365,7 @@ const FIRST_WALLS: readonly WallChain[] = [
 ];
 
 const FIRST_ROOMS: readonly (RoomSpec & { at: Px })[] = [
-  // The first room is made from a point in Bed 1, but it is the Stairwell that keeps its name when the
-  // divider splits it (the divider below names Bed 1): names follow what the app does, not the plan.
-  { name: "Stairwell", roomType: "stairs", at: P(1200, 830) },
+  { name: "Bed 1", roomType: "bedroom", at: P(1200, 830) },
   { name: "Ens", roomType: "bathroom", at: P(1130, 560) },
   { name: "WIR", roomType: "closet", at: P(1280, 560) },
   { name: "Bed 4", roomType: "bedroom", at: P(1480, 560) },
@@ -381,7 +379,7 @@ const FIRST_DIVIDERS: readonly { polyline: readonly Px[]; room: RoomSpec }[] = [
   // The Stairwell and Landing are split off Bed 1 together (the part named first), then told apart.
   {
     polyline: [P(afterWall(F.wirEast), F.bedTop + I), P(afterWall(F.wirEast), F.stairsTop)],
-    room: { name: "Bed 1", roomType: "bedroom" },
+    room: { name: "Stairwell", roomType: "stairs" },
   },
   {
     polyline: [P(afterWall(F.wirEast), F.stairsTop), P(F.stepEast, F.stairsTop)],

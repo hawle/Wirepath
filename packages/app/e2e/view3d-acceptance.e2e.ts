@@ -261,3 +261,53 @@ test("fp03 has two Levels: Show Levels up to … and the Roof switch work on the
   expect(s.roof).not.toContain(false);
   expect(s.areas).not.toContain(false);
 });
+
+test("sample: dragging a device with the mouse in the 2D plan, 2D and 3D split, moves it in 3D", async ({
+  page,
+}) => {
+  await openHouse(page, "sample");
+  await expect(page.getByTestId("panel-2d")).toBeVisible();
+  await expect(page.getByTestId("panel-3d")).toBeVisible();
+  await page.keyboard.press("v");
+  // A wall device on the first Level whose 2D symbol is on screen.
+  const target = await page.evaluate(() => {
+    const plan = window.__wirepath!.plan()!;
+    const ground = plan.levels[0]!.id;
+    const panel = document.querySelector("[data-testid=panel-2d]")!.getBoundingClientRect();
+    for (const d of plan.devices) {
+      if (d.mount !== "wall") continue;
+      if (plan.wallFaces.find((f) => f.id === d.wallFaceId)?.levelId !== ground) continue;
+      const r = document.querySelector(`[data-device="${d.id}"]`)?.getBoundingClientRect();
+      if (r === undefined) continue;
+      const x = r.x + r.width / 2;
+      const y = r.y + r.height / 2;
+      if (x > panel.x + 20 && x < panel.right - 80 && y > panel.y + 20 && y < panel.bottom - 80)
+        return { id: d.id, x, y, offsetMm: d.offsetMm };
+    }
+    return null;
+  });
+  expect(target).not.toBeNull();
+  const box3d = () =>
+    page.evaluate((id) => {
+      const o = window
+        .__wirepath!.view3d()!
+        .objects()
+        .find((x) => x.kind === "device" && x.id === id)!;
+      return [...o.min, ...o.max].map((n) => +n.toFixed(4));
+    }, target!.id);
+  const before = await box3d();
+  await page.mouse.move(target!.x, target!.y);
+  await page.mouse.down();
+  await page.mouse.move(target!.x + 25, target!.y + 25, { steps: 6 });
+  await page.mouse.move(target!.x + 50, target!.y + 50, { steps: 6 });
+  await page.mouse.up();
+  await expect
+    .poll(() =>
+      page.evaluate((id) => {
+        const d = window.__wirepath!.plan()!.devices.find((x) => x.id === id)!;
+        return d.mount === "wall" ? d.offsetMm : null;
+      }, target!.id),
+    )
+    .not.toBe(target!.offsetMm);
+  await expect.poll(box3d).not.toEqual(before);
+});

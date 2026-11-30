@@ -45,8 +45,10 @@ export function DeviceGlyph({
 }
 
 /**
- * The devices of a Level, from the Plan; the selected ones in the accent colour, and a selected
- * wall device with its height above the floor. Floor mode only (attic devices are not placed yet).
+ * The devices of a Level, from the Plan; the selected ones in the accent colour, and a lone selected
+ * wall device with its height above the floor (with several selected, the inspector shows the
+ * height: labels of devices side by side would run together). Floor mode only (attic devices are
+ * not placed yet).
  */
 export function DevicesLayer({ plan, levelId, scale }: { plan: Plan; levelId: string; scale: number }) {
   const selection = useSession((s) => s.selection);
@@ -71,7 +73,7 @@ export function DevicesLayer({ plan, levelId, scale }: { plan: Plan; levelId: st
               scale={scale}
               tone={isSelected ? "selected" : "normal"}
             />
-            {isSelected && device.mount !== "ceiling" && (
+            {isSelected && selected.size === 1 && device.mount !== "ceiling" && (
               <Label at={labelAbove(pose, scale)} text={formatLength(device.heightMm, unit)} scale={scale} />
             )}
           </g>

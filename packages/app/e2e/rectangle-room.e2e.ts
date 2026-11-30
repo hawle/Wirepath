@@ -10,8 +10,10 @@ test("Rectangle room: drag, type 4m Tab 3m Enter makes a 4000 x 3000 room and fo
     rooms: window.__wirepath!.plan()!.spaces.filter((s) => s.kind === "room").length,
   }));
 
-  // The sample opens on its top Level in Attic mode; PageDown goes back to the floor.
-  await page.keyboard.press("PageDown");
+  // A project opens on its lowest Level (the sample's only one) in Floor mode, where R is a tool key.
+  await expect(
+    page.getByRole("group", { name: "Floor or attic" }).getByRole("button", { name: "Floor", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("r");
   await expect(page.getByRole("button", { name: "Rectangle room" })).toHaveAttribute("aria-pressed", "true");
   const box = (await page.getByRole("img", { name: /floor plan/i }).boundingBox())!;

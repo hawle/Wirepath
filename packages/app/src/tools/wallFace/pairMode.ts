@@ -4,6 +4,7 @@ import type { KeyEventLike } from "../../keymap/registry.ts";
 import { t } from "../../messages/t.ts";
 import { imagePixels, prepareImagePixels } from "../../underlay/pixels.ts";
 import { oppositeWallEdge } from "../../underlay/wallEdges.ts";
+import { committedPlan } from "../../warnings/useWarnings.ts";
 import type { Point } from "../../view/matrix.ts";
 import { cancelEdit, commitEdit, previewEdit } from "../gesture.ts";
 import { toolStatus } from "../status.ts";
@@ -75,7 +76,8 @@ interface Pair {
 /** The edit that adds a face and its partner, trimming the last pair's partner to meet it. */
 function pairOf(a: Point, b: Point, partner: Partner | null): Pair | null {
   const levelId = session().activeLevelId;
-  const plan = session().plan;
+  // The Plan the gesture began from: the preview may already have trimmed the last partner away.
+  const plan = committedPlan(session());
   if (levelId === null || plan === null) return null;
   const faces: { a: Point; b: Point }[] = [{ a, b }];
   if (partner === null) {

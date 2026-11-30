@@ -23,6 +23,29 @@ function floorGeometry(region: Region, heightMm: number): THREE.BufferGeometry {
   return geometry;
 }
 
+/** Pick boxes of a Room divider are this wide and this tall (mm), centred on the line. */
+const DIVIDER_PICK_WIDTH_MM = 200;
+const DIVIDER_PICK_HEIGHT_MM = 100;
+
+/** An invisible box along one divider segment, or null for a zero-length one. */
+function dividerPick(
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  elevationMm: number,
+  materials: LayerContext["materials"],
+): THREE.Mesh | null {
+  const length = Math.hypot(b.x - a.x, b.y - a.y);
+  if (length < 1) return null;
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(M(length), M(DIVIDER_PICK_HEIGHT_MM), M(DIVIDER_PICK_WIDTH_MM)),
+    materials.pick,
+  );
+  mesh.position.copy(V((a.x + b.x) / 2, (a.y + b.y) / 2, elevationMm + DIVIDER_LIFT_MM));
+  mesh.rotation.y = -Math.atan2(b.y - a.y, b.x - a.x);
+  mesh.updateMatrixWorld(true);
+  return mesh;
+}
+
 /**
  * Per Level (`rooms:<levelId>`): a floor for each enclosed room, in the 2D room colour (no labels,
  * no Room-type tint; rooms that aren't enclosed have none), and a thin line for each Room divider.
@@ -48,6 +71,7 @@ export function roomLayer({ plan, model, materials, level, part }: LayerContext)
         floor.name = `room:${room.id}`;
         floor.renderOrder = RENDER_ORDER.floor;
         p.group.add(floor);
+        p.pickables.push(floor);
         p.boxes.set(room.id, new THREE.Box3().setFromObject(floor));
       }
       for (const divider of dividers) {
@@ -64,6 +88,15 @@ export function roomLayer({ plan, model, materials, level, part }: LayerContext)
         line.renderOrder = RENDER_ORDER.floor;
         p.group.add(line);
         p.boxes.set(divider.id, new THREE.Box3().setFromPoints(points));
+        // The line itself can't be hit: an invisible box along each segment takes the click.
+        for (let i = 0; i + 1 < divider.polyline.length; i++) {
+          const pick = dividerPick(divider.polyline[i]!, divider.polyline[i + 1]!, elevationMm, materials);
+          if (pick === null) continue;
+          tag(pick, { kind: "divider", id: divider.id, levelId });
+          pick.name = `divider-pick:${divider.id}:${i}`;
+          p.group.add(pick);
+          p.pickables.push(pick);
+        }
       }
     });
   }

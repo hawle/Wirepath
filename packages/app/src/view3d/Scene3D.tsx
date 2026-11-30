@@ -6,7 +6,9 @@ import { t } from "../messages/t.ts";
 import { sessionStore, useSession } from "../session/store.ts";
 import { cameraMemory, MAX_POLAR_ANGLE, prefersReducedMotion, presetPose } from "./camera.ts";
 import { buildScene, disposeScene, type SceneBuild } from "./scene/buildScene.ts";
-import { materialsFor } from "./scene/materials.ts";
+import { PickMenu } from "./PickMenu.tsx";
+import { Picking } from "./Picking.tsx";
+import { materialsFor, type Materials } from "./scene/materials.ts";
 import { readPalette } from "./scene/palette.ts";
 import { tagOf } from "./scene/tags.ts";
 import { applyVisibility } from "./scene/visibility.ts";
@@ -32,22 +34,26 @@ export function Scene3D() {
     },
     [build],
   );
+  const box = useRef<HTMLDivElement>(null);
   if (build === null) return null;
   return (
-    <Canvas
-      className={styles.canvas}
-      frameloop="demand"
-      camera={{ fov: 38, near: 0.1, far: 1000 }}
-      dpr={[1, 2]}
-      scene={{ background: palette.paper }}
-      aria-label={t("view3d.label")}
-    >
-      <Contents build={build} />
-    </Canvas>
+    <div ref={box} className={styles.sceneBox}>
+      <Canvas
+        className={styles.canvas}
+        frameloop="demand"
+        camera={{ fov: 38, near: 0.1, far: 1000 }}
+        dpr={[1, 2]}
+        scene={{ background: palette.paper }}
+        aria-label={t("view3d.label")}
+      >
+        <Contents build={build} materials={materials} />
+      </Canvas>
+      <PickMenu within={box} />
+    </div>
   );
 }
 
-function Contents({ build }: { build: SceneBuild }) {
+function Contents({ build, materials }: { build: SceneBuild; materials: Materials }) {
   const { camera, gl, scene, invalidate } = useThree();
   const upTo = useView3d((s) => s.upTo);
   const roof = useView3d((s) => s.roof);
@@ -132,6 +138,7 @@ function Contents({ build }: { build: SceneBuild }) {
       <ambientLight intensity={1.6} />
       <directionalLight position={[8, 14, 6]} intensity={1.4} />
       <primitive object={build.root} />
+      <Picking build={build} materials={materials} />
     </>
   );
 }

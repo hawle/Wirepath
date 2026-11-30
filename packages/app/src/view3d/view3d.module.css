@@ -78,6 +78,45 @@
   inset: 0;
 }
 
+/* The 3D right-click menu: a DOM overlay over the canvas. */
+.sceneBox {
+  position: absolute;
+  inset: 0;
+}
+
+.pickMenu {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  display: grid;
+  min-width: 180px;
+  max-width: 280px;
+  max-height: 60%;
+  overflow: auto;
+  padding: var(--space-2xs);
+  background: var(--color-paper-2);
+  border-radius: var(--radius-card);
+  box-shadow:
+    inset 0 0 0 var(--rule-hair) var(--color-rule-2),
+    var(--shadow-pop);
+}
+
+.pickMenu button {
+  min-height: 28px;
+  padding: 0 var(--space-sm);
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--text-xs);
+  text-align: left;
+}
+
+.pickMenu button:hover,
+.pickMenu button:focus-visible {
+  background: var(--color-paper-3);
+}
+
 .loading {
   position: absolute;
   inset: 0;

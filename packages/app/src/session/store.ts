@@ -3,8 +3,10 @@ import {
   EditError,
   type Edit,
   type Plan,
+  roomMerges,
   sameContent,
   type Project,
+  type RoomMerge,
   type SnapshotInfo,
 } from "@wirepath/engine";
 import { t } from "../messages/t.ts";
@@ -31,7 +33,6 @@ import {
   cancelGesture,
   canRedo,
   canUndo,
-  commit,
   createHistory,
   endGesture,
   previewGesture,
@@ -84,6 +85,16 @@ export interface Session {
   previewPlan(plan: Plan): void;
   endGesture(): void;
   cancelGesture(): void;
+  /**
+   * Rooms the Plan on screen would merge (the edit or gesture took away the line between them),
+   * while the user chooses: the gesture stays open, nothing is on the undo stack yet. Committing
+   * an edit or ending a gesture that merges rooms stops here instead of making the step.
+   */
+  readonly pendingMerge: RoomMerge | null;
+  /** Merge, keeping `keepId`, and make the step: the edit and the merge are one undo step. */
+  confirmMerge(keepId: string): void;
+  /** Do not merge: the whole gesture is reverted and adds nothing to the undo stack. */
+  cancelMerge(): void;
   undo(): void;
   redo(): void;
 
@@ -193,6 +204,7 @@ const emptySession = {
   tool: "select" as ToolId,
   spaceHeld: false,
   shortcutsOpen: false,
+  pendingMerge: null,
   view: INITIAL_VIEW,
   viewport: null,
   needsFit: false,
@@ -254,6 +266,18 @@ export function createSessionStore() {
         if (e instanceof DiskChangedError) set({ diskChanged: true, saving: false });
         else set({ saveError: reasonOf(e), saving: false });
       }
+    };
+    /**
+     * End the open gesture as one step, unless it merges rooms the Plan it began from kept apart:
+     * then the gesture stays open and the merge waits for the user (`pendingMerge`).
+     */
+    const finishGesture = (history: History) => {
+      const base = history.gestureBase;
+      const merge =
+        base === null || base === history.present ? undefined : roomMerges(history.present, base)[0];
+      // The selection stays as it was: a cancel brings back what the edit removed.
+      if (merge !== undefined) set({ ...fromHistory(history), pendingMerge: merge });
+      else set({ ...settle(endGesture(history)), pendingMerge: null });
     };
     const withHistory = (change: (h: History) => History) => () => {
       const history = get().history;
@@ -390,7 +414,10 @@ export function createSessionStore() {
         return changeSnapshots((project) => project.createSnapshot(trimmed), false);
       },
       restoreSnapshot: (id) => changeSnapshots((project) => project.restoreSnapshot(id), true),
-      commitPlan: (plan) => withHistory((h) => commit(h, plan))(),
+      commitPlan(plan) {
+        const history = get().history;
+        if (history !== null) finishGesture(previewGesture(beginGesture(history), plan));
+      },
       applyEdit(edit) {
         const { plan } = get();
         if (plan === null) return null;
@@ -413,8 +440,26 @@ export function createSessionStore() {
       },
       beginGesture: withHistory(beginGesture),
       previewPlan: (plan) => withHistory((h) => previewGesture(h, plan))(),
-      endGesture: withHistory(endGesture),
+      endGesture() {
+        const history = get().history;
+        if (history !== null) finishGesture(history);
+      },
       cancelGesture: withHistory(cancelGesture),
+      confirmMerge(keepId) {
+        const { history, pendingMerge } = get();
+        if (history === null || pendingMerge === null) return;
+        const merged = engineApplyEdit(history.present, {
+          type: "mergeRooms",
+          keepId,
+          spaceIds: [...pendingMerge.spaceIds],
+        });
+        finishGesture(previewGesture(history, merged));
+      },
+      cancelMerge() {
+        const history = get().history;
+        set({ pendingMerge: null });
+        if (history !== null) set(settle(cancelGesture(history)));
+      },
       undo: withHistory(undo),
       redo: withHistory(redo),
 

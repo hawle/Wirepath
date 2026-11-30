@@ -8,6 +8,7 @@ import { openingEdits } from "./edits/openings.ts";
 import { pointEdits } from "./edits/points.ts";
 import { projectSettingsEdits } from "./edits/project-settings.ts";
 import { roofEdits } from "./edits/roof.ts";
+import { roomDividerEdits } from "./edits/room-dividers.ts";
 import { spaceEdits } from "./edits/spaces.ts";
 import { underlayEdits } from "./edits/underlays.ts";
 import { wallFaceEdits } from "./edits/wall-faces.ts";
@@ -35,6 +36,7 @@ const EDITS = {
   ...atticAreaEdits,
   ...pointEdits,
   ...deviceEdits,
+  ...roomDividerEdits,
 } satisfies EditHandlers;
 
 type Handlers = typeof EDITS;

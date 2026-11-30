@@ -42,7 +42,7 @@ const add = (plan: Plan, ...faces: Seg[]): Plan =>
   applyEdit(plan, { type: "addWallFaces", levelId: "level-1", faces: faces.map(([a, b]) => ({ a, b })) });
 const addRoom = (plan: Plan, point: Pt, name = "Room"): Plan =>
   applyEdit(plan, { type: "addRoom", levelId: "level-1", point, name });
-/** Room dividers have no edit yet (the Room divider ticket adds it): fixtures put them in directly. */
+/** Room dividers put in directly, as fixtures (room-dividers.test.ts covers the divider edits). */
 const withDividers = (plan: Plan, ...polylines: Pt[][]): Plan => ({
   ...plan,
   roomDividers: polylines.map((polyline, i) => ({
@@ -250,7 +250,7 @@ describe("re-tracing rooms inside every edit", () => {
     const two = addRoom(addRoom(square, p(1000, 1000), "Left"), p(3000, 1000), "Right");
     expect(notEnclosed(two)).toEqual([]);
 
-    // Deleting a divider merges rooms (the Room divider ticket asks first); until then neither
+    // Without its divider the two rooms share one loop: until `mergeRooms` keeps one, neither
     // room may grow over the other.
     const merged = add({ ...two, roomDividers: [] }, h(4000, 4000, 5000));
     expect(rooms(merged).map((r) => r.kind !== "outdoor" && corners(r.polygon.outline))).toEqual(

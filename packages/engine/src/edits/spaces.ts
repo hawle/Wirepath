@@ -1,17 +1,21 @@
 import { nextId } from "../ids.ts";
 import { assignDeviceSpaces } from "../devices.ts";
-import { pointInside, regionContains, roomAt, roomLoopAt } from "../rooms.ts";
+import {
+  pointInside,
+  regionContains,
+  retraceRooms,
+  roomAt,
+  roomLoopAt,
+  roomMerges,
+  roomNameCounter,
+} from "../rooms.ts";
 import { RoomType, type Plan } from "../schema.ts";
 import { EditError, requireLevel, type EditHandlers } from "./common.ts";
 
 type RoomType = Plan["spaces"][number]["roomType"];
 type Pt = { x: number; y: number };
 
-/**
- * The counter of the numbers in suggested room names, per Room type: "Bedroom 2" issued number 2
- * of `bedroom`. Like an ID counter it never goes down, so a number is never suggested twice.
- */
-export const roomNameCounter = (roomType: string) => `room-name:${roomType}`;
+export { roomNameCounter };
 
 /** The counters with a suggested name's number recorded, when one is given. */
 function countName(plan: Plan, roomType: RoomType, nameNumber: number | undefined): Plan["counters"] {
@@ -99,5 +103,26 @@ export const spaceEdits = {
     const updated = { ...space, roomType, name } as typeof space;
     const counters = countName(plan, roomType, nameNumber);
     return { ...plan, counters, spaces: plan.spaces.map((s) => (s === space ? updated : s)) };
+  },
+
+  /**
+   * Merge rooms that share one loop (see `roomMerges`: the line between them went) into the
+   * room `keepId`, one of them. The others are removed; their devices (and boxes) move to the
+   * kept room, which takes the whole loop.
+   */
+  mergeRooms(plan: Plan, { keepId, spaceIds }: { keepId: string; spaceIds: string[] }): Plan {
+    if (!spaceIds.includes(keepId)) throw new EditError(`${keepId} is not one of the rooms to merge`);
+    const group = roomMerges(plan).find((m) => spaceIds.every((id) => m.spaceIds.includes(id)));
+    if (group === undefined || spaceIds.length < 2) {
+      throw new EditError(`${spaceIds.join(" and ")} do not share one loop`);
+    }
+    const gone = new Set(spaceIds.filter((id) => id !== keepId));
+    const merged: Plan = {
+      ...plan,
+      spaces: plan.spaces.filter((s) => !gone.has(s.id)),
+      devices: plan.devices.map((d) => (gone.has(d.spaceId) ? { ...d, spaceId: keepId } : d)),
+      boxes: plan.boxes.map((b) => (gone.has(b.spaceId) ? { ...b, spaceId: keepId } : b)),
+    };
+    return assignDeviceSpaces(retraceRooms(merged, [group.levelId]));
   },
 } satisfies EditHandlers;

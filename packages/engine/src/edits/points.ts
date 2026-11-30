@@ -4,6 +4,7 @@ import { pairWalls } from "../pairing.ts";
 import { retraceRooms } from "../rooms.ts";
 import { Point, type Plan } from "../schema.ts";
 import { EditError, requireLevel, type EditHandlers } from "./common.ts";
+import { isDividerEnd } from "./room-dividers.ts";
 
 type Pt = { x: number; y: number };
 
@@ -184,6 +185,18 @@ export const pointEdits = {
       throw new EditError(`nothing on ${levelId} is at ${from.x}, ${from.y}`);
     const carried = tJunctionMoves(plan, levelId, points, from, to);
     const moveOf: PointMove = (p) => (same(p, from) ? to : (carried.get(key(p)) ?? null));
-    return moveLevelPoints(plan, levelId, moveOf, { retrace: !preview });
+    const next = moveLevelPoints(plan, levelId, moveOf, { retrace: !preview });
+    // A Room divider's end that moved must still lie on a Wall face or another divider.
+    next.roomDividers.forEach((d, i) => {
+      const old = plan.roomDividers[i];
+      if (old === undefined || d === old) return;
+      for (const end of [0, d.polyline.length - 1]) {
+        if (same(d.polyline[end]!, old.polyline[end]!)) continue;
+        if (!isDividerEnd(next, levelId, d.polyline[end]!, d.id)) {
+          throw new EditError("A Room divider ends on a Wall face or another divider");
+        }
+      }
+    });
+    return next;
   },
 } satisfies EditHandlers;

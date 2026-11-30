@@ -1,5 +1,5 @@
 import { distanceAlongFace, openingPlacement, type Edit, type Plan } from "@wirepath/engine";
-import { cornerAt, faceAt, hitAt, openingAt } from "../canvas/hitTest.ts";
+import { cornerAt, dividerCornerAt, faceAt, hitAt, openingAt } from "../canvas/hitTest.ts";
 import { snapJamb, type SnapResult } from "../canvas/snapping.ts";
 import type { KeyEventLike } from "../keymap/registry.ts";
 import { sessionStore } from "../session/store.ts";
@@ -173,9 +173,9 @@ function selectAt(plan: Plan, levelId: string, { point, scale }: ToolPointer) {
  * Select: a click selects the object under it in the order of HIT_TESTS (an Opening, a Room
  * divider, a Wall face, a Wall band, a room), else clears the selection. Shift-click adds an
  * Opening of the same type. Dragging an Opening slides it along its face, or onto another face;
- * dragging a jamb handle of the selected Opening resizes it. Dragging a corner (a face end, drawn
- * as a small square) moves that point with everything at it, sticking to the lines of the faces
- * meeting there (canvas/cornerSnap.ts). Every drag is previewed from the engine and committed on
+ * dragging a jamb handle of the selected Opening resizes it. Dragging a corner (a face end or a
+ * Room divider corner, drawn as a small square) moves that point with everything at it, sticking
+ * to the lines of the faces meeting there (canvas/cornerSnap.ts). Every drag is previewed from the engine and committed on
  * release as one undo step; Esc cancels it.
  */
 export const selectTool: CanvasTool = {
@@ -191,7 +191,10 @@ export const selectTool: CanvasTool = {
     if (startDeviceDrag(plan, activeLevelId, pointer)) return;
     if (startDrag(plan, activeLevelId, pointer)) return;
     if (pointer.shift === true) return;
-    const corner = cornerAt(plan.wallFaces, activeLevelId, pointer.point, CORNER_RADIUS_PX / pointer.scale);
+    const reach = CORNER_RADIUS_PX / pointer.scale;
+    const corner =
+      cornerAt(plan.wallFaces, activeLevelId, pointer.point, reach) ??
+      dividerCornerAt(plan, activeLevelId, pointer.point, reach);
     if (corner !== null) return startCornerDrag(plan, activeLevelId, corner, pointer.point);
     selectAt(plan, activeLevelId, pointer);
   },

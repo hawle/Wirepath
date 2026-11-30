@@ -161,6 +161,18 @@ export const en = {
   "diskChanged.reload": "Reload from disk",
   "diskChanged.keep": "Keep mine (overwrite)",
 
+  // Merging rooms: an edit took away the line between them
+  "merge.title": "Merge {names}?",
+  "merge.and": "{list} and {last}",
+  "merge.body": "The line between these rooms is gone. Keep one of them; the others become part of it.",
+  "merge.keep": "Room to keep",
+  "merge.option": "{name}, {area} m²",
+  "merge.noDevices": "No devices move",
+  "merge.oneDevice": "1 device moves to {name}",
+  "merge.devices": "{count} devices move to {name}",
+  "merge.confirm": "Merge",
+  "merge.cancel": "Cancel",
+
   // Notices above the canvas
   "notice.upgraded": "Upgraded. The original is kept as a Snapshot.",
   "notice.dismiss": "Dismiss",
@@ -333,6 +345,11 @@ export const en = {
 
   // Rooms: the Room tool and the Room type labels (docs/reference/room-types.md)
   "status.notEnclosed": "Not enclosed: close the gap or draw a Room divider",
+  "divider.about": "Splits an open-plan room. Deleting it asks before the rooms on both sides merge.",
+  "divider.length": "Length",
+  "divider.corners": "Corners",
+  "status.dividerStart": "Start a Room divider on a Wall face or another divider",
+  "status.dividerEnd": "A Room divider ends on a Wall face or another divider",
   "roomType.kitchen": "Kitchen",
   "roomType.dining": "Dining room",
   "roomType.living": "Living room",
@@ -377,6 +394,8 @@ export const en = {
     "Single face: click corners along one side of a wall. Type a length. Enter finishes, Backspace removes a corner, Esc cancels. W switches to wall pairs.",
   "hint.rectangle": "Drag from one inner corner of a room to the opposite one. Type a width, Tab, a height.",
   "hint.divider": "Click on a Wall face or a Room divider to start an open-plan split.",
+  "hint.divider.drawing":
+    "Click corners. A click on a Wall face or divider finishes. Type a length. Backspace removes a corner, Esc cancels.",
   "hint.room": "Click inside a closed loop of inner faces to make a room. Click a room to select it.",
   "hint.opening":
     "Click a Wall face to place the Opening, or drag along it to set the width. F flips the swing, G cycles the hinge.",

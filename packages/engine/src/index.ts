@@ -31,11 +31,14 @@ export {
   outerWallFaceIds,
   roomAt,
   roomLoopAt,
+  roomMerges,
+  type RoomMerge,
   JOIN_TOLERANCE_MM,
   type Region,
   type RoomLoop,
 } from "./rooms.ts";
 export { roomNameCounter } from "./edits/spaces.ts";
+export { isDividerEnd } from "./edits/room-dividers.ts";
 export {
   CRAWL_BELOW_MM,
   NO_ACCESS_BELOW_MM,

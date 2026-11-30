@@ -97,6 +97,19 @@ export function cornerAt(
   return best?.at ?? null;
 }
 
+/** The Room divider corner (ends included) of the Level nearest to `point` within `radiusMm`, or null. */
+export function dividerCornerAt(plan: Plan, levelId: string, point: Point, radiusMm: number): Point | null {
+  let best: { at: Point; d: number } | null = null;
+  for (const divider of plan.roomDividers) {
+    if (divider.levelId !== levelId) continue;
+    for (const corner of divider.polyline) {
+      const d = Math.hypot(point.x - corner.x, point.y - corner.y);
+      if (d <= radiusMm && (best === null || d < best.d)) best = { at: corner, d };
+    }
+  }
+  return best?.at ?? null;
+}
+
 /** One kind of object a click can select: the ID of the one under `point`, or null. */
 export interface HitTest {
   readonly kind: SelectionItem["kind"];

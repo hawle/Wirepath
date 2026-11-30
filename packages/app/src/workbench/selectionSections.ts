@@ -5,6 +5,7 @@ import { RoomSection } from "../rooms/RoomSection.tsx";
 import type { SelectionItem } from "../session/selection.ts";
 import { useSession } from "../session/store.ts";
 import { DeviceSection, isDeviceSelection } from "../devices/DeviceSection.tsx";
+import { DividerSection } from "../tools/divider/DividerSection.tsx";
 import { isOpeningSelection, OpeningSection } from "../tools/opening/OpeningSection.tsx";
 import { FaceSection } from "./selection/FaceSection.tsx";
 import { WallSection } from "./selection/WallSection.tsx";
@@ -51,5 +52,6 @@ export const SELECTION_SECTIONS: readonly SelectionSection[] = [
   { id: "room", matches: oneRoom, Component: SelectedRoom },
   { id: "face", matches: one("face"), Component: FaceSection },
   { id: "wall", matches: one("wall"), Component: WallSection },
+  { id: "divider", matches: one("divider"), Component: DividerSection },
   { id: "atticArea", matches: one("attic-area"), Component: SelectedAtticArea },
 ];

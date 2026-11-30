@@ -52,6 +52,14 @@ export function useGlobalKeys() {
       if (isTyping(e.target) && !isSave) return;
       const session = sessionStore.getState();
       if (session.plan === null) return;
+      // The merge dialog is open: Esc cancels the merge (and the edit that asked); nothing else.
+      if (session.pendingMerge !== null) {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          session.cancelMerge();
+        }
+        return;
+      }
       if (session.shortcutsOpen) {
         if (e.key === "Escape" || e.key === "?") {
           e.preventDefault();

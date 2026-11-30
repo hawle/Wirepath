@@ -1,4 +1,4 @@
-import type { Level } from "@wirepath/engine";
+import { floorThicknesses, type Level } from "@wirepath/engine";
 import { useState } from "react";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
@@ -18,6 +18,7 @@ export function LevelSection() {
   const level = plan?.levels.find((l) => l.id === levelId);
   if (plan === null || level === undefined) return null;
   const unit = plan.preferences.lengthUnit;
+  const { floorMm } = floorThicknesses(plan, level.id);
   const update = (changes: Partial<Pick<Level, "name" | "elevationMm" | "ceilingHeightMm">>) =>
     applyEdit({ type: "updateLevel", levelId: level.id, changes });
 
@@ -58,6 +59,20 @@ export function LevelSection() {
             onCommit={(ceilingHeightMm) => update({ ceilingHeightMm })}
           />
         </div>
+        {floorMm !== null && (
+          <div className={fields.field}>
+            <label htmlFor="level-floor-thickness">{t("inspector.floorThickness")}</label>
+            <LengthInput
+              id="level-floor-thickness"
+              label={t("inspector.floorThickness")}
+              valueMm={floorMm}
+              unit={unit}
+              onCommit={(thicknessMm) =>
+                applyEdit({ type: "setFloorThickness", levelId: level.id, thicknessMm })
+              }
+            />
+          </div>
+        )}
       </div>
       {confirmingFor === level.id ? (
         <div className={styles.stack}>

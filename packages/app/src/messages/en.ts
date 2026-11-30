@@ -84,6 +84,12 @@ export const en = {
   "canvas.fit": "Fit the plan",
   "canvas.roomArea": "{area} m²",
   "canvas.unpaired": "unpaired",
+  "canvas.noPartner": "no partner, Enter keeps a single face",
+  "wallFace.mode": "Wall face mode",
+  "wallFace.pair": "Wall pair",
+  "wallFace.single": "Single face",
+  "wallFace.presets": "Partner presets",
+  "wallFace.partnerAt": "Partner at",
 
   // Roof and attic (top Level), the Eave face tool and the Headroom shading
   "roof.title": "Roof and attic",
@@ -169,6 +175,9 @@ export const en = {
   "opening.kind.door": "door",
   "opening.kind.window": "window",
   "opening.mixedTypes": "These Openings are of different types, so only one can be edited at a time.",
+  "status.notAThickness": "{value} is not a thickness between 5 and 70 cm",
+  "status.noPartner":
+    "No partner at this distance. Go 5 to 70 cm from the face, or press Enter to keep a single face.",
 
   // The snap the cursor is on, named in the status bar
   "snap.label": "Snap",
@@ -182,6 +191,10 @@ export const en = {
   "snap.both": "{first} · {second}",
   "snap.typed": "Typed length",
   "snap.off": "Snapping off",
+  "snap.partnerImage": "Image edge",
+  "snap.partnerPreset": "Thickness preset",
+  "snap.partnerTyped": "Typed thickness",
+  "snap.partnerFree": "Free",
 
   // Warnings: the status-bar count, the list, and the text of each rule (`warning.<ruleId>`)
   "warnings.none": "No warnings",
@@ -266,8 +279,11 @@ export const en = {
   "hint.select": "Click anything on the plan to select it.",
   "hint.pan": "Drag to pan. Scroll to zoom. 0 fits the plan.",
   "hint.calibrate": "Drag A and B onto a known edge and type its length.",
-  "hint.wallFace":
-    "Single face: click corners along one side of a wall. Type a length. Enter finishes, Backspace removes a corner, Esc cancels.",
+  "hint.wallFace": "Wall pair: click twice for one face, then set its partner. W switches to single faces.",
+  "hint.wallFace.partner":
+    "Wall pair: move to the wall's other side and click. Snaps to the image edge or a preset. Type a thickness. Enter keeps a single face. Esc stops.",
+  "hint.wallFace.single":
+    "Single face: click corners along one side of a wall. Type a length. Enter finishes, Backspace removes a corner, Esc cancels. W switches to wall pairs.",
   "hint.rectangle": "Drag from one inner corner of a room to the opposite one.",
   "hint.divider": "Click on a Wall face or a Room divider to start an open-plan split.",
   "hint.room": "Click inside a closed loop of inner faces to make a room.",

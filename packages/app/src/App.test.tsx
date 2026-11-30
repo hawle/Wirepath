@@ -69,7 +69,7 @@ describe("the app", () => {
     expect(
       within(screen.getByRole("complementary")).getByRole("heading", { name: "Wall face" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("contentinfo")).toHaveTextContent("click corners along one side of a wall");
+    expect(screen.getByRole("contentinfo")).toHaveTextContent("Wall pair: click twice for one face");
   });
 
   it("goes back to the start screen when the project is closed", async () => {

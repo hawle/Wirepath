@@ -13,6 +13,7 @@ import styles from "./PlanCanvas.module.css";
 import { PlanDrawing } from "./PlanDrawing.tsx";
 import { ZoomControl } from "./ZoomControl.tsx";
 import { CANVAS_TOOLS, resetToolsOnChange } from "../tools/registry.ts";
+import { ToolOptions } from "../tools/ToolOptions.tsx";
 import { ToolOverlay } from "../tools/ToolOverlay.tsx";
 import type { ToolPointer } from "../tools/types.ts";
 import { screenToPlan } from "../view/matrix.ts";
@@ -153,6 +154,7 @@ export function PlanCanvas() {
         </g>
       </svg>
       <ModeToggle />
+      <ToolOptions />
       <ZoomControl />
       {calibrating && <CalibrateCard />}
     </div>

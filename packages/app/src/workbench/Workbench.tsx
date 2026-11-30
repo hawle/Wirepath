@@ -1,5 +1,6 @@
 import { PlanCanvas } from "../canvas/PlanCanvas.tsx";
 import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
+import { MergeRoomsDialog } from "../rooms/MergeRoomsDialog.tsx";
 import { DiskChangedDialog } from "./DiskChangedDialog.tsx";
 import { Inspector } from "./Inspector.tsx";
 import { Notice } from "./Notice.tsx";
@@ -28,6 +29,7 @@ export function Workbench() {
       <StatusBar />
       <ShortcutSheet />
       <DiskChangedDialog />
+      <MergeRoomsDialog />
     </div>
   );
 }

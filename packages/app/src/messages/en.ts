@@ -161,6 +161,18 @@ export const en = {
   "diskChanged.reload": "Reload from disk",
   "diskChanged.keep": "Keep mine (overwrite)",
 
+  // Merging rooms: an edit took away the line between them
+  "merge.title": "Merge {names}?",
+  "merge.and": "{list} and {last}",
+  "merge.body": "The line between these rooms is gone. Keep one of them; the others become part of it.",
+  "merge.keep": "Room to keep",
+  "merge.option": "{name}, {area} m²",
+  "merge.noDevices": "No devices move",
+  "merge.oneDevice": "1 device moves to {name}",
+  "merge.devices": "{count} devices move to {name}",
+  "merge.confirm": "Merge",
+  "merge.cancel": "Cancel",
+
   // Notices above the canvas
   "notice.upgraded": "Upgraded. The original is kept as a Snapshot.",
   "notice.dismiss": "Dismiss",

@@ -21,6 +21,8 @@ export function deleteEditFor(selection: readonly SelectionItem[], plan: Plan | 
   if (deviceIds.length > 0) edits.push({ type: "deleteDevices", deviceIds });
   const faceIds = ids("face");
   if (faceIds.length > 0) edits.push({ type: "deleteWallFaces", faceIds });
+  const dividerIds = ids("divider");
+  if (dividerIds.length > 0) edits.push({ type: "deleteRoomDividers", dividerIds });
 
   const areaIds = ids("attic-area");
   const corner = cornerSelection.getState();

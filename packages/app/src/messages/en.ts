@@ -111,6 +111,7 @@ export const en = {
   "roof.pitchNotAngle": "{value} is not an angle from 0 to 90°",
   "warning.roof-no-eaves": "Roof has no eaves",
   "warning.attic-area-outside-building": "Attic area outside the building",
+  "warning.roof-too-steep": "Roof too steep to draw",
 
   // Attic areas (Trunk, Avoid and Keep-out)
   "area.trunk": "Trunk",

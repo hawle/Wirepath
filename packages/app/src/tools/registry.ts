@@ -3,6 +3,7 @@ import { sessionStore } from "../session/store.ts";
 import { areaTool } from "./atticAreas/areaTool.ts";
 import { eaveTool } from "./eave/eaveTool.ts";
 import { openingTool } from "./opening/openingTool.ts";
+import { rectangleTool } from "./rectangle/rectangleTool.ts";
 import { roomTool } from "./room/roomTool.ts";
 import { selectTool } from "./selectTool.ts";
 import type { CanvasTool } from "./types.ts";
@@ -21,6 +22,7 @@ export const CANVAS_TOOLS: Partial<Record<ToolId, CanvasTool>> = {
   trunk: areaTool("trunk"),
   avoid: areaTool("avoid"),
   keepOut: areaTool("keep-out"),
+  rectangle: rectangleTool,
 };
 
 /**

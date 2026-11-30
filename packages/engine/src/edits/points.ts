@@ -1,3 +1,4 @@
+import { assignDeviceSpaces } from "../devices.ts";
 import { clampOpenings } from "../openings.ts";
 import { pairWalls } from "../pairing.ts";
 import { retraceRooms } from "../rooms.ts";
@@ -23,7 +24,8 @@ export type PointMove = (p: Pt) => Pt | null;
  * moves), held inside the face when it gets shorter. The geometry edits (move point, move face)
  * are built on this; it refuses only a face left with both ends on one point. Returns the Plan,
  * sharing every object that did not move (the Plan itself when nothing did). `retrace: false`
- * leaves the rooms as moved (a drag preview).
+ * leaves the rooms as moved (a drag preview), and the devices keep their Space (it is derived from
+ * the re-traced rooms, so only the committed edit does it).
  */
 export function moveLevelPoints(
   plan: Plan,
@@ -107,7 +109,7 @@ export function moveLevelPoints(
   // A shortened face pulls its Openings back onto it.
   const next = clampOpenings({ ...plan, wallFaces, roomDividers, spaces, openings, devices }, changed);
   const paired = pairWalls(plan, next, changed);
-  return retrace ? retraceRooms(paired, [levelId]) : paired;
+  return retrace ? assignDeviceSpaces(retraceRooms(paired, [levelId])) : paired;
 }
 
 const key = (p: Pt) => `${p.x},${p.y}`;

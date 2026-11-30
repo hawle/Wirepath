@@ -10,11 +10,13 @@ export {
 export { applyEdit, EditError, restorePlan, type BatchEdit, type Edit } from "./edit.ts";
 export {
   clampOpenings,
+  openingAt,
   distanceAlongFace,
   openingEnds,
   openingPlacement,
   pointAlongFace,
 } from "./openings.ts";
+export { assignDeviceSpaces, clampDevices, deviceFacing, deviceSpaceId } from "./devices.ts";
 export { mmPerPixel, originOffset } from "./edits/underlays.ts";
 export { checkMeasurementOffPercent } from "./rules/check-measurement.ts";
 export { PlanVersionError } from "./migrate.ts";

@@ -1,4 +1,5 @@
 import { nextId } from "../ids.ts";
+import { assignDeviceSpaces } from "../devices.ts";
 import { pairWalls } from "../pairing.ts";
 import { removeObjects } from "../references.ts";
 import { retraceRooms } from "../rooms.ts";
@@ -33,7 +34,7 @@ export const wallFaceEdits = {
       next,
       added.map((f) => f.id),
     );
-    return retraceRooms(paired, [levelId]);
+    return assignDeviceSpaces(retraceRooms(paired, [levelId]));
   },
 
   /**
@@ -48,6 +49,8 @@ export const wallFaceEdits = {
       if (!plan.wallFaces.some((f) => f.id === id)) throw new EditError(`Wall face ${id} does not exist`);
     }
     const levelIds = plan.wallFaces.filter((f) => faceIds.includes(f.id)).map((f) => f.levelId);
-    return retraceRooms(pairWalls(plan, removeObjects(plan, "wallFaces", faceIds), faceIds), levelIds);
+    return assignDeviceSpaces(
+      retraceRooms(pairWalls(plan, removeObjects(plan, "wallFaces", faceIds), faceIds), levelIds),
+    );
   },
 } satisfies EditHandlers;

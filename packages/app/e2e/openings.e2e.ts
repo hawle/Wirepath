@@ -9,6 +9,8 @@ test("place a door, drag a window, slide and resize one, then undo", async ({ pa
   await page.evaluate(() => {
     const plan = window.__wirepath!.plan()!;
     window.__wirepath!.edit({ type: "deleteOpenings", openingIds: plan.openings.map((o) => o.id) });
+    // The sample's devices stand where its doors are, and Select takes a device before an Opening.
+    window.__wirepath!.edit({ type: "deleteDevices", deviceIds: plan.devices.map((d) => d.id) });
   });
   expect(await openings(page)).toEqual([]);
 

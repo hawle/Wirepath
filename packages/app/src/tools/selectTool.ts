@@ -4,6 +4,7 @@ import { snapJamb, type SnapResult } from "../canvas/snapping.ts";
 import type { KeyEventLike } from "../keymap/registry.ts";
 import { sessionStore } from "../session/store.ts";
 import { atticAreaSelect } from "./atticAreas/areaSelect.ts";
+import { cancelDeviceDrag, endDeviceDrag, moveDeviceDrag, startDeviceDrag } from "./device/deviceDrag.ts";
 import { cancelEdit, commitEdit, previewEdit } from "./gesture.ts";
 import { dragSnap, jambContext, jambSnapResult, showJambSnap, snapStretch } from "./opening/jambSnap.ts";
 import { cancelCornerDrag, endCornerDrag, moveCornerDrag, startCornerDrag } from "./select/cornerDrag.ts";
@@ -186,6 +187,8 @@ export const selectTool: CanvasTool = {
     // Areas drag whole, by a corner or by an edge, so they keep their own handler (areaSelect.ts)
     // rather than an entry in HIT_TESTS.
     if (session().mode === "attic") return atticAreaSelect.pointerDown(pointer);
+    // A device sits over everything else and drags by its own rules (along its face, or free on the ceiling).
+    if (startDeviceDrag(plan, activeLevelId, pointer)) return;
     if (startDrag(plan, activeLevelId, pointer)) return;
     if (pointer.shift === true) return;
     const corner = cornerAt(plan.wallFaces, activeLevelId, pointer.point, CORNER_RADIUS_PX / pointer.scale);
@@ -194,6 +197,7 @@ export const selectTool: CanvasTool = {
   },
   pointerMove(pointer) {
     if (session().mode === "attic") return atticAreaSelect.pointerMove(pointer);
+    if (moveDeviceDrag(pointer)) return;
     if (!moveCornerDrag(pointer)) move(pointer);
   },
   doubleClick(pointer) {
@@ -201,6 +205,7 @@ export const selectTool: CanvasTool = {
   },
   pointerUp(pointer) {
     if (session().mode === "attic") return atticAreaSelect.pointerUp();
+    if (endDeviceDrag(pointer)) return;
     const corner = endCornerDrag();
     if (corner === "click") {
       const { plan, activeLevelId } = session();
@@ -218,7 +223,7 @@ export const selectTool: CanvasTool = {
   },
   key(event: KeyEventLike) {
     if (event.key !== "Escape") return false;
-    if (cancelCornerDrag()) {
+    if (cancelDeviceDrag() || cancelCornerDrag()) {
       toolStatus.getState().clear();
       return true;
     }
@@ -228,6 +233,7 @@ export const selectTool: CanvasTool = {
     return true;
   },
   reset() {
+    cancelDeviceDrag();
     cancelCornerDrag();
     endDrag();
     atticAreaSelect.reset();

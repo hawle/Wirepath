@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import type { Mode } from "../keymap/registry.ts";
 import { RoofSection } from "../attic/RoofSection.tsx";
+import { DeviceTypesSection } from "../tools/device/DeviceTypesSection.tsx";
 import { OpeningTypesSection } from "../tools/opening/OpeningTypesSection.tsx";
 import { LevelSection } from "./LevelSection.tsx";
 import { UnderlaySection } from "../underlay/UnderlaySection.tsx";
@@ -25,6 +26,7 @@ export interface InspectorSection {
 export const IDLE_SECTIONS: readonly InspectorSection[] = [
   { id: "tool", Component: ToolSection },
   { id: "openingTypes", modes: ["floor"], Component: OpeningTypesSection },
+  { id: "deviceTypes", modes: ["floor"], Component: DeviceTypesSection },
   { id: "level", Component: LevelSection },
   { id: "underlay", modes: ["floor"], Component: UnderlaySection },
   // Both modes, on the top Level only: open in Attic mode, collapsed on the floor.

@@ -1,0 +1,177 @@
+import {
+  distanceAlongFace,
+  openingAt,
+  outerWallFaceIds,
+  roomAt,
+  type Edit,
+  type Plan,
+} from "@wirepath/engine";
+import { snapCeiling } from "../../canvas/ceilingSnap.ts";
+import { labelPoint } from "../../canvas/geometry.ts";
+import { faceAt } from "../../canvas/hitTest.ts";
+import type { SnapResult } from "../../canvas/snapping.ts";
+import { devicePosition, devicesOnLevel } from "../../devices/geometry.ts";
+import { t } from "../../messages/t.ts";
+import type { Point } from "../../view/matrix.ts";
+
+type DeviceType = Plan["catalog"]["deviceTypes"][number];
+type Face = Plan["wallFaces"][number];
+
+/** How near a face the pointer must be, in mm, for a device to snap onto it (about 30 cm). */
+export const FACE_REACH_MM = 300;
+/** Offsets along a face move in steps of this many mm (5 cm); Alt turns it off. */
+export const OFFSET_STEP_MM = 50;
+/** How near, in pixels, the pointer must be to a ceiling snap target to take it. */
+export const CEILING_SNAP_RADIUS_PX = 10;
+
+export interface PlacementPointer {
+  readonly point: Point;
+  /** Pixels per millimetre. */
+  readonly scale: number;
+  /** Alt is held: whole millimetres, no snaps. */
+  readonly alt: boolean;
+}
+
+/** What would be placed where: a device on a face, or on the ceiling, as the canvas draws it. */
+export interface Ghost {
+  readonly mount: "wall" | "ceiling";
+  readonly deviceType: string;
+  /** Where it is in the plan, in mm. */
+  readonly point: Point;
+  /** The face and the offset along it, for a wall device. */
+  readonly faceId?: string;
+  readonly offsetMm?: number;
+  readonly heightMm?: number;
+  /** The ceiling snap that put it here, for the canvas mark; null when free. */
+  readonly snap: SnapResult | null;
+  /** Why the engine would refuse it, in the status bar's words; null when it is fine. */
+  readonly refusal: string | null;
+}
+
+export interface Placement {
+  /** The edit that places it; null when it cannot be placed here. */
+  readonly edit: Edit | null;
+  readonly ghost: Ghost | null;
+  /** Why not (the status-bar hint); null when it can be placed. */
+  readonly refusal: string | null;
+}
+
+/** The offset along `face` of the pointer, in 5 cm steps unless Alt is held, kept on the face. */
+export function offsetOn(face: Face, point: Point, alt: boolean): number {
+  const length = Math.floor(Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y));
+  const along = distanceAlongFace(face, point);
+  const stepped = alt ? Math.round(along) : Math.round(along / OFFSET_STEP_MM) * OFFSET_STEP_MM;
+  return Math.max(0, Math.min(length, stepped));
+}
+
+/** The nearest Wall face within reach and the offset along it. */
+export function faceTarget(
+  plan: Plan,
+  levelId: string,
+  { point, alt }: Pick<PlacementPointer, "point" | "alt">,
+): { face: Face; offsetMm: number } | null {
+  const id = faceAt(plan.wallFaces, levelId, point, FACE_REACH_MM);
+  const face = plan.wallFaces.find((f) => f.id === id);
+  return face === undefined ? null : { face, offsetMm: offsetOn(face, point, alt) };
+}
+
+/** The snapped ceiling position for a pointer in a room: room centre, or in line with other devices. */
+export function ceilingTarget(
+  plan: Plan,
+  levelId: string,
+  { point, scale, alt }: PlacementPointer,
+  ignoreDeviceId?: string,
+): { roomId: string | null; snap: SnapResult } {
+  const roomId = roomAt(plan, levelId, point);
+  const room = plan.spaces.find((s) => s.id === roomId);
+  const others = devicesOnLevel(plan, levelId).flatMap((d) => {
+    const at = d.id === ignoreDeviceId ? null : devicePosition(plan, d);
+    return at === null ? [] : [at];
+  });
+  const snap = snapCeiling(point, {
+    centre: room !== undefined && room.kind !== "outdoor" ? labelPoint(room.polygon) : null,
+    others,
+    radiusMm: CEILING_SNAP_RADIUS_PX / scale,
+    off: alt,
+  });
+  return { roomId, snap };
+}
+
+/** Whether a wall device of this type at this offset would stand in an Opening (height counted). */
+export const inOpening = (plan: Plan, faceId: string, offsetMm: number, heightMm: number): boolean =>
+  openingAt(plan, faceId, offsetMm, heightMm) !== undefined;
+
+/**
+ * Where a click with the armed `type` would place a device, and what the engine would say to it.
+ * The click decides the mount: near a Wall face (about 30 cm) it hangs on that face, at the
+ * catalog's height and in 5 cm steps along it; else inside a room it goes on the ceiling. A type
+ * that does not allow the mount the click asks for falls back to the ceiling when the pointer is
+ * in a room, else is refused with a hint. A spot inside an Opening is refused. Pure.
+ */
+export function placementAt(
+  plan: Plan,
+  levelId: string,
+  type: DeviceType,
+  pointer: PlacementPointer,
+): Placement {
+  const refused = (refusal: string): Placement => ({ edit: null, ghost: null, refusal });
+  const target = faceTarget(plan, levelId, pointer);
+  let wallRefusal: string | null = null;
+
+  if (target !== null) {
+    const { face, offsetMm } = target;
+    if (outerWallFaceIds(plan, levelId).has(face.id)) {
+      wallRefusal = t("device.refuse.exterior");
+    } else if (!type.mounts.includes("wall")) {
+      wallRefusal = t("device.refuse.noWall", { type: type.name });
+    } else if (type.wallHeightMm === undefined) {
+      wallRefusal = t("device.refuse.noHeight", { type: type.name });
+    } else {
+      const heightMm = type.wallHeightMm;
+      const refusal = inOpening(plan, face.id, offsetMm, heightMm) ? t("device.refuse.opening") : null;
+      const point = devicePosition(plan, {
+        id: "",
+        type: type.id,
+        spaceId: "",
+        mount: "wall",
+        wallFaceId: face.id,
+        offsetMm,
+        heightMm,
+      })!;
+      return {
+        edit:
+          refusal !== null
+            ? null
+            : {
+                type: "addDevice",
+                deviceType: type.id,
+                mount: "wall",
+                wallFaceId: face.id,
+                offsetMm,
+                heightMm,
+              },
+        ghost: {
+          mount: "wall",
+          deviceType: type.id,
+          point,
+          faceId: face.id,
+          offsetMm,
+          heightMm,
+          snap: null,
+          refusal,
+        },
+        refusal,
+      };
+    }
+  }
+
+  const { roomId, snap } = ceilingTarget(plan, levelId, pointer);
+  if (roomId === null) return refused(wallRefusal ?? t("device.refuse.outside"));
+  if (!type.mounts.includes("ceiling"))
+    return refused(wallRefusal ?? t("device.refuse.noCeiling", { type: type.name }));
+  return {
+    edit: { type: "addDevice", deviceType: type.id, mount: "ceiling", levelId, position: snap.point },
+    ghost: { mount: "ceiling", deviceType: type.id, point: snap.point, snap, refusal: null },
+    refusal: null,
+  };
+}

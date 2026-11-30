@@ -6,7 +6,8 @@ import type { SelectionItem } from "./selection.ts";
 /**
  * The edit that deletes the selection, or null when nothing in it can be deleted yet. Each kind
  * gets its delete edit with the ticket that makes it editable; Wall faces and Openings are first.
- * Openings go before faces, so an Opening selected with its own face is not deleted twice.
+ * Openings and devices go before faces, so an Opening or device selected with its own face is not
+ * deleted twice.
  * Attic areas: with one area selected and one of its corners picked (and more than 3 corners
  * left), Delete removes that corner, otherwise the area. The corner needs the Plan.
  */
@@ -16,6 +17,8 @@ export function deleteEditFor(selection: readonly SelectionItem[], plan: Plan | 
   const edits: Edit[] = [];
   const openingIds = ids("opening");
   if (openingIds.length > 0) edits.push({ type: "deleteOpenings", openingIds });
+  const deviceIds = ids("device");
+  if (deviceIds.length > 0) edits.push({ type: "deleteDevices", deviceIds });
   const faceIds = ids("face");
   if (faceIds.length > 0) edits.push({ type: "deleteWallFaces", faceIds });
 

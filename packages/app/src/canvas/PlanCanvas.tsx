@@ -18,6 +18,7 @@ import { ToolOptions } from "../tools/ToolOptions.tsx";
 import { ToolOverlay } from "../tools/ToolOverlay.tsx";
 import type { ToolPointer } from "../tools/types.ts";
 import { screenToPlan } from "../view/matrix.ts";
+import { DevicesLayer } from "../devices/DevicesLayer.tsx";
 import { OpeningsLayer } from "./OpeningsLayer.tsx";
 import { SelectionLayer } from "./SelectionLayer.tsx";
 
@@ -144,6 +145,7 @@ export function PlanCanvas() {
           <PlanDrawing plan={plan} levelId={levelId} mode={mode} scale={view.scale} />
           {mode === "floor" && <OpeningsLayer plan={plan} levelId={levelId} scale={view.scale} />}
           {mode === "attic" && <AtticAreaLayer plan={plan} levelId={levelId} scale={view.scale} />}
+          {mode === "floor" && <DevicesLayer plan={plan} levelId={levelId} scale={view.scale} />}
           {warningPlan !== null && (
             <WarningMarkers
               plan={warningPlan}

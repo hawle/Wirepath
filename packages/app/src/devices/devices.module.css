@@ -1,0 +1,47 @@
+.sym {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+.solid {
+  fill: currentColor;
+  stroke: none;
+}
+
+.device {
+  color: var(--color-ink);
+}
+
+.selected {
+  color: var(--color-accent);
+}
+
+.draft {
+  color: var(--color-accent);
+  opacity: 0.85;
+}
+
+.refused {
+  color: var(--warn);
+}
+
+.ring {
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+/* The catalog chip's picture: a symbol in a small box. */
+.chipSymbol {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+
+.chipSymbol .sym {
+  stroke-width: 1.3;
+}

@@ -1,0 +1,95 @@
+import { applyEdit, createMemoryFolder, createProject, type Plan } from "@wirepath/engine";
+import { beforeAll, describe, expect, it } from "vitest";
+import { placementAt } from "./placement.ts";
+
+/**
+ * One Level (ceiling 2700) with a Kitchen: a 4000 x 3000 room whose walls are paired two-face Walls
+ * 200 mm thick (the inner faces form the rectangle 0..4000 x 0..3000 inside the outer ring).
+ */
+let plan: Plan;
+beforeAll(async () => {
+  const empty = (await createProject(createMemoryFolder(), { name: "House" })).plan;
+  let p = applyEdit(empty, {
+    type: "addLevel",
+    level: { name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 },
+  });
+  const ring = (x0: number, y0: number, x1: number, y1: number) => [
+    { a: { x: x0, y: y0 }, b: { x: x1, y: y0 } },
+    { a: { x: x1, y: y0 }, b: { x: x1, y: y1 } },
+    { a: { x: x1, y: y1 }, b: { x: x0, y: y1 } },
+    { a: { x: x0, y: y1 }, b: { x: x0, y: y0 } },
+  ];
+  p = applyEdit(p, {
+    type: "addWallFaces",
+    levelId: "level-1",
+    faces: [...ring(0, 0, 4000, 3000), ...ring(-200, -200, 4200, 3200)],
+  });
+  plan = applyEdit(p, { type: "addRoom", levelId: "level-1", point: { x: 2000, y: 1500 }, name: "Kitchen" });
+});
+
+const type = (id: string) => plan.catalog.deviceTypes.find((d) => d.id === id)!;
+const place = (id: string, x: number, y: number, extra: { scale?: number; alt?: boolean } = {}) =>
+  placementAt(plan, "level-1", type(id), { point: { x, y }, scale: 0.1, alt: false, ...extra });
+
+describe("where a device goes", () => {
+  it("puts a socket on the inner face near the pointer, at the catalog height, in 5 cm steps", () => {
+    const { edit, ghost, refusal } = place("socket", 1230, 90);
+    expect(refusal).toBeNull();
+    expect(edit).toEqual({
+      type: "addDevice",
+      deviceType: "socket",
+      mount: "wall",
+      wallFaceId: "wall-face-1",
+      offsetMm: 1250,
+      heightMm: 300,
+    });
+    expect(ghost).toMatchObject({ mount: "wall", faceId: "wall-face-1", offsetMm: 1250 });
+  });
+
+  it("takes whole millimetres along the face with Alt held", () => {
+    expect(place("socket", 1230, 90, { alt: true }).edit).toMatchObject({ offsetMm: 1230 });
+  });
+
+  it("puts a ceiling light inside a room, at the pointer, snapping to the room centre", () => {
+    const free = place("light-ceiling", 1000, 1000);
+    expect(free.edit).toEqual({
+      type: "addDevice",
+      deviceType: "light-ceiling",
+      mount: "ceiling",
+      levelId: "level-1",
+      position: { x: 1000, y: 1000 },
+    });
+    expect(place("light-ceiling", 2010, 1480).edit).toMatchObject({ position: { x: 2000, y: 1500 } });
+    expect(place("light-ceiling", 2010, 1480).ghost?.snap?.kind).toBe("centre");
+  });
+
+  it("puts a ceiling-only device in the room even near a face", () => {
+    expect(place("light-ceiling", 1000, 120).edit).toMatchObject({ mount: "ceiling" });
+  });
+
+  it("refuses a wall-only device in the middle of a room, and anything outside", () => {
+    expect(place("socket", 2000, 1500)).toMatchObject({ edit: null, refusal: expect.any(String) });
+    expect(place("light-ceiling", 9000, 9000)).toMatchObject({ edit: null, refusal: expect.any(String) });
+    expect(place("socket", 9000, 9000)).toMatchObject({ edit: null, refusal: expect.any(String) });
+  });
+
+  it("refuses the outer face: exterior-wall devices are not placed here", () => {
+    const { edit, refusal } = place("socket", 2000, -190);
+    expect(edit).toBeNull();
+    expect(refusal).toMatch(/exterior/i);
+  });
+
+  it("refuses a spot inside an Opening, counting the sill", () => {
+    const withWindow = applyEdit(plan, {
+      type: "addOpening",
+      wallFaceId: "wall-face-1",
+      openingType: "window-120",
+      offsetMm: 1000,
+    });
+    const at = (id: string) =>
+      placementAt(withWindow, "level-1", type(id), { point: { x: 1600, y: 90 }, scale: 0.1, alt: false });
+    // A socket at 300 mm is below the 900 mm sill; a switch at 1050 mm is inside the window.
+    expect(at("socket").edit).not.toBeNull();
+    expect(at("switch")).toMatchObject({ edit: null, refusal: expect.stringMatching(/Opening/) });
+  });
+});

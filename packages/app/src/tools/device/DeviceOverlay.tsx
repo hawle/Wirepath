@@ -1,0 +1,79 @@
+import { useStore } from "zustand";
+import { pointAlongFace } from "@wirepath/engine";
+import { Label } from "../../canvas/marks.tsx";
+import { SnapGuides } from "../../canvas/SnapGuides.tsx";
+import { DeviceGlyph } from "../../devices/DevicesLayer.tsx";
+import { devicePose } from "../../devices/geometry.ts";
+import { useSession } from "../../session/store.ts";
+import { formatLength } from "../../units/length.ts";
+import { committedPlan } from "../../warnings/useWarnings.ts";
+import { deviceDraft } from "./state.ts";
+
+/**
+ * What the Device tool draws over the plan: the device that would be placed (amber when it would
+ * be refused), the snap that put it there, and for a wall device the distances from it to both
+ * ends of its face.
+ */
+export function DeviceOverlay({ scale }: { scale: number }) {
+  const ghost = useStore(deviceDraft, (s) => s.ghost);
+  const plan = useSession(committedPlan);
+  if (ghost === null || plan === null) return null;
+  const type = plan.catalog.deviceTypes.find((d) => d.id === ghost.deviceType);
+  if (type === undefined) return null;
+  const face = ghost.faceId === undefined ? undefined : plan.wallFaces.find((f) => f.id === ghost.faceId);
+  const device =
+    ghost.mount === "ceiling" || face === undefined
+      ? ({ id: "", type: type.id, spaceId: "", mount: "ceiling", position: ghost.point } as const)
+      : ({
+          id: "",
+          type: type.id,
+          spaceId: "",
+          mount: "wall",
+          wallFaceId: face.id,
+          offsetMm: ghost.offsetMm!,
+          heightMm: ghost.heightMm ?? 0,
+        } as const);
+  const pose = devicePose(plan, device);
+  if (pose === null) return null;
+  const tone = ghost.refusal === null ? "draft" : "refused";
+  const unit = plan.preferences.lengthUnit;
+
+  const length = face === undefined ? 0 : Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y);
+  const labels =
+    face === undefined || ghost.offsetMm === undefined
+      ? []
+      : [
+          { span: { fromMm: 0, toMm: ghost.offsetMm }, text: ghost.offsetMm },
+          { span: { fromMm: ghost.offsetMm, toMm: length }, text: Math.round(length - ghost.offsetMm) },
+        ].filter(({ span }) => span.toMm - span.fromMm >= 1);
+
+  return (
+    <g data-tool-overlay="device">
+      {face !== undefined &&
+        labels.map(({ span, text }, i) => (
+          <Label
+            key={i}
+            at={labelAt(face, span, pose.angleDeg, scale)}
+            text={formatLength(text, unit)}
+            scale={scale}
+            tone={tone === "draft" ? "draft" : "warn"}
+          />
+        ))}
+      <SnapGuides snap={ghost.snap} scale={scale} />
+      <DeviceGlyph type={type} at={pose.at} angleDeg={pose.angleDeg} scale={scale} tone={tone} />
+    </g>
+  );
+}
+
+/** The middle of a stretch of a face, a little out from it on the side the device faces. */
+function labelAt(
+  face: Parameters<typeof pointAlongFace>[0],
+  span: { fromMm: number; toMm: number },
+  angleDeg: number,
+  scale: number,
+) {
+  const mid = pointAlongFace(face, (span.fromMm + span.toMm) / 2);
+  const radians = (angleDeg * Math.PI) / 180;
+  const reach = 22 / scale;
+  return { x: mid.x + Math.sin(radians) * reach, y: mid.y - Math.cos(radians) * reach };
+}

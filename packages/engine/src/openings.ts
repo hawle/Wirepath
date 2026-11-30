@@ -112,18 +112,50 @@ export function openingsOverlapping(
   const hi = offsetMm + widthMm;
   return plan.openings.filter((other) => {
     if (other.id === ignoreId) return false;
-    let from = other.offsetMm;
-    let to = other.offsetMm + other.widthMm;
-    if (other.wallFaceId !== faceId) {
-      if (!partners.has(other.wallFaceId)) return false;
-      const otherFace = plan.wallFaces.find((f) => f.id === other.wallFaceId);
-      if (otherFace === undefined) return false;
-      const ends = openingEnds(otherFace, other);
-      const a = distanceAlongFace(face, ends.start);
-      const b = distanceAlongFace(face, ends.end);
-      [from, to] = [Math.min(a, b), Math.max(a, b)];
-    }
-    return Math.min(hi, to) - Math.max(lo, from) > TOUCH_MM;
+    const span = spanOnFace(plan, face, partners, other);
+    return span !== null && Math.min(hi, span[1]) - Math.max(lo, span[0]) > TOUCH_MM;
+  });
+}
+
+/**
+ * The stretch of `face` (distances from its `a`) an Opening cuts, or null when it lies on neither
+ * this face nor a partner face of a Wall (`partners`: the faces paired with `face`). An Opening on
+ * a partner face is taken straight across.
+ */
+function spanOnFace(
+  plan: Plan,
+  face: WallFace,
+  partners: ReadonlySet<string>,
+  opening: Opening,
+): [number, number] | null {
+  if (opening.wallFaceId === face.id) return [opening.offsetMm, opening.offsetMm + opening.widthMm];
+  if (!partners.has(opening.wallFaceId)) return null;
+  const otherFace = plan.wallFaces.find((f) => f.id === opening.wallFaceId);
+  if (otherFace === undefined) return null;
+  const ends = openingEnds(otherFace, opening);
+  const a = distanceAlongFace(face, ends.start);
+  const b = distanceAlongFace(face, ends.end);
+  return [Math.min(a, b), Math.max(a, b)];
+}
+
+/**
+ * The Opening a point of a Wall face lies in: strictly inside its jambs along the face (an
+ * Opening on the partner face of a Wall cuts the whole Wall, so counts too) and at a height from
+ * its sill to its head. A point under a sill or at a jamb is not in it. Undefined when none.
+ */
+export function openingAt(
+  plan: Plan,
+  faceId: string,
+  offsetMm: number,
+  heightMm: number,
+): Opening | undefined {
+  const face = plan.wallFaces.find((f) => f.id === faceId);
+  if (face === undefined) return undefined;
+  const partners = new Set(partnersOf(plan, faceId).map((p) => p.faceId));
+  return plan.openings.find((opening) => {
+    const span = spanOnFace(plan, face, partners, opening);
+    if (span === null || offsetMm <= span[0] + TOUCH_MM || offsetMm >= span[1] - TOUCH_MM) return false;
+    return heightMm >= opening.sillMm && heightMm <= opening.sillMm + opening.heightMm;
   });
 }
 

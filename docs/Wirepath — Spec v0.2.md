@@ -266,7 +266,7 @@ The tool warns about rule violations but never blocks a change. Each change star
 | Outlets per circuit | > 6 per general B16 circuit, > 4 per kitchen counter circuit | Split circuit |
 | 30 mA RCD | Socket circuits ≤ 32 A and dwelling lighting circuits (MSZ HD 60364-4-41:2018, clause 411.3.3/411.3.4 — verify). Outdoor: HU allows 100 mA, not as sole protection | Assign to an RCD group |
 | IP rating by room type | IP44: outdoor, bathroom, utility, laundry, garage, workshop, shed. IP20: all others (common practice, `verify`) | Set device to the minimum IP rating |
-| Roof too steep to draw (rule 12) | Top Level only: the roof would rise more than 10 m above the attic cable plane anywhere over the building. The roof is drawn cut off at 10 m; the pitch is never changed. The row selects the Level and frames its roof in 3D (if 3D is on) | — |
+| Roof too steep to draw (rule 12) | Top Level only: the roof would rise more than 10 m above the attic cable plane anywhere over the building. The roof is drawn cut off at 10 m; the pitch is never changed. The row selects the Level and frames its roof in 3D (if 3D is on) | Check the roof pitch on the top Level (a typo such as 450° instead of 45°) |
 | Topology | Box in the attic; route through an opening or keep-out area; no route found; feeder core overflow | Move box; dismiss/drag crossing |
 
 **Later:** terminal capacity, bathroom zones (MSZ HD 60364-7-701), pure DIN 18015 rule set.

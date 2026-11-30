@@ -65,7 +65,7 @@ describe("project API", () => {
     expect(reopened.addLevel(groundFloor)).toBe("level-4");
   });
 
-  it("creates each Level with its Outdoor Space, and removes it with the Level", async () => {
+  it("creates each Level with its Outdoor Space, and removes it and the Underlay with the Level", async () => {
     const folder = createMemoryFolder();
     const project = await createProject(folder, { name: "Test house" });
     const ground = project.addLevel(groundFloor);
@@ -74,8 +74,11 @@ describe("project API", () => {
       { id: "space-1", levelId: ground, kind: "outdoor", roomType: "outdoor", name: "Outdoor" },
       { id: "space-2", levelId: upper, kind: "outdoor", roomType: "outdoor", name: "Outdoor" },
     ]);
+    const calibration = { pointA: { x: 0, y: 0 }, pointB: { x: 100, y: 0 }, realLengthMm: 1000 };
+    await project.setUnderlay(upper, { name: "upper.png", bytes: new Uint8Array([1]) }, calibration);
     project.removeLevel(upper);
     expect(project.plan.spaces.map((s) => s.id)).toEqual(["space-1"]);
+    expect(project.plan.underlays).toEqual([]);
     await project.save();
     expect((await openProject(folder)).plan.spaces.map((s) => s.id)).toEqual(["space-1"]);
   });

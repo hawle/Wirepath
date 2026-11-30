@@ -31,21 +31,28 @@ export const SAMPLE_INPUT: SampleInput = {
     "circuit": 13,
     "switched-output": 8
   },
-  "underlay": {
-    "file": "floorplan.jpg",
-    "calibration": {
-      "pointA": {
-        "x": 148,
-        "y": 165
+  "underlays": [
+    {
+      "levelId": "level-1",
+      "file": "floorplan.jpg",
+      "calibration": {
+        "pointA": {
+          "x": 148,
+          "y": 165
+        },
+        "pointB": {
+          "x": 778,
+          "y": 165
+        },
+        "realLengthMm": 14700
       },
-      "pointB": {
-        "x": 778,
-        "y": 165
+      "offset": {
+        "x": -3453,
+        "y": -3850
       },
-      "realLengthMm": 14700
-    },
-    "opacity": 0.5
-  },
+      "opacity": 0.5
+    }
+  ],
   "levels": [
     {
       "id": "level-1",

@@ -233,6 +233,23 @@ function convertLevels(plan: any): void {
   });
 }
 
+/**
+ * v1 had one Underlay for the whole plan, and calibration point A was the plan origin. It moves
+ * onto the lowest Level (dropped when there is no Level), placed so point A stays at the origin.
+ */
+function moveUnderlay(plan: any): void {
+  const underlay = plan.underlay;
+  delete plan.underlay;
+  plan.underlays = [];
+  const lowest = [...(plan.levels ?? [])].sort((a: any, b: any) => a.elevationMm - b.elevationMm)[0];
+  if (underlay == null || lowest === undefined) return;
+  const { file, calibration, opacity } = underlay;
+  const { pointA, pointB, realLengthMm } = calibration;
+  const mmPerPx = realLengthMm / length(pointA, pointB);
+  const offset = { x: Math.round(-pointA.x * mmPerPx) || 0, y: Math.round(-pointA.y * mmPerPx) || 0 };
+  plan.underlays.push({ levelId: lowest.id, file, calibration, offset, opacity });
+}
+
 export function v1ToV2(v1: any): unknown {
   const plan = structuredClone(v1);
   const counters: Record<string, number> = { ...plan.counters };
@@ -245,5 +262,6 @@ export function v1ToV2(v1: any): unknown {
   if (Array.isArray(plan.catalog?.deviceTypes)) addDeviceTypeMounts(plan.catalog);
   addOpeningTypes(plan);
   convertLevels(plan);
+  moveUnderlay(plan);
   return { ...plan, schemaVersion: 2, counters };
 }

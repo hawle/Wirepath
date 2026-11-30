@@ -333,7 +333,7 @@ export const newPlan = (name: string): Plan => ({
   defaults: { ceilingHeightMm: 2700, wallThicknessMm: 100 },
   preferences: { noMixingCrossSections: true, neutralAtSwitch: true },
   counters: {},
-  underlay: null,
+  underlays: [],
   levels: [],
   spaces: [],
   wallFaces: [],

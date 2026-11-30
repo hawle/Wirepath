@@ -26,6 +26,6 @@ export function sampleProjectFiles(): SampleFile[] {
   const plan: Plan = { ...SAMPLE_INPUT, catalog: defaultCatalog(), ruleSet: defaultRuleSet() };
   return [
     { path: "plan.json", content: encoder.encode(serializePlan(plan)) },
-    { path: plan.underlay!.file, content: decodeBase64(FLOORPLAN_BASE64) },
+    { path: plan.underlays[0]!.file, content: decodeBase64(FLOORPLAN_BASE64) },
   ];
 }

@@ -21,6 +21,7 @@ interface ReferenceRule {
  * `<from>[<index>].<field>: <id> does not exist` in this order.
  */
 const REFERENCE_RULES: readonly ReferenceRule[] = [
+  { from: "underlays", field: "levelId", to: "levels" },
   { from: "levels", field: "roof.eaveWallFaceIds", to: "wallFaces" },
   { from: "spaces", field: "levelId", to: "levels" },
   { from: "wallFaces", field: "levelId", to: "levels" },

@@ -310,6 +310,24 @@ describe("schema v1 to v2", () => {
     expect(levels[1]!.atticCablePlaneMm).toBe(2750);
   });
 
+  it("moves the Underlay onto the lowest Level, placed so calibration point A stays at the plan origin", async () => {
+    const plan = await migrated((p) => {
+      p.counters.level = 2;
+      p.levels.unshift({ id: "level-2", name: "Basement", elevationMm: -2800, ceilingHeightMm: 2500 });
+    });
+    expect(plan).not.toHaveProperty("underlay");
+    // 14,700 mm over 630 px: 23.33 mm per px, so pixel (148, 165) is at plan (-3453, -3850) from the origin.
+    expect(plan.underlays).toEqual([
+      {
+        levelId: "level-2",
+        file: "floorplan.jpg",
+        calibration: { pointA: { x: 148, y: 165 }, pointB: { x: 778, y: 165 }, realLengthMm: 14700 },
+        offset: { x: -3453, y: -3850 },
+        opacity: 0.5,
+      },
+    ]);
+  });
+
   it("creates an Outdoor Space on a Level that had no outdoor room", async () => {
     const plan = await migrated((p) => {
       p.counters.level = 2;

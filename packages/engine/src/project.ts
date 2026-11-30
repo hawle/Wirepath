@@ -36,10 +36,14 @@ export interface Project {
   readonly plan: Plan;
   /** Add a Level with its Outdoor Space; returns the Level's new, never-reused ID. */
   addLevel(level: NewLevel): string;
-  /** Remove a Level and its Outdoor Space. */
+  /** Remove a Level with its Outdoor Space and its Underlay. */
   removeLevel(id: string): void;
-  /** Store the floor plan image as its own file in the folder and reference it by name. */
+  /**
+   * Store a Level's floor plan image as its own file in the folder and reference it by name,
+   * replacing the Level's Underlay. Calibration point A is placed on the plan origin.
+   */
   setUnderlay(
+    levelId: string,
     image: { name: string; bytes: Uint8Array },
     calibration: Underlay["calibration"],
     opacity?: number,
@@ -150,12 +154,18 @@ function makeProject(
         ...plan,
         levels: plan.levels.filter((l) => l.id !== id),
         spaces: plan.spaces.filter((s) => !(s.levelId === id && s.kind === "outdoor")),
+        underlays: plan.underlays.filter((u) => u.levelId !== id),
       };
     },
-    async setUnderlay(image, calibration, opacity = 1) {
-      const underlay = Underlay.parse({ file: image.name, calibration, opacity });
+    async setUnderlay(levelId, image, calibration, opacity = 1) {
+      if (!plan.levels.some((l) => l.id === levelId)) throw new Error(`level ${levelId} does not exist`);
+      const { pointA, pointB, realLengthMm } = calibration;
+      const mmPerPx = realLengthMm / Math.hypot(pointB.x - pointA.x, pointB.y - pointA.y);
+      // `|| 0` turns -0 into 0.
+      const offset = { x: Math.round(-pointA.x * mmPerPx) || 0, y: Math.round(-pointA.y * mmPerPx) || 0 };
+      const underlay = Underlay.parse({ levelId, file: image.name, calibration, offset, opacity });
       await folder.write(underlay.file, image.bytes);
-      plan = { ...plan, underlay };
+      plan = { ...plan, underlays: [...plan.underlays.filter((u) => u.levelId !== levelId), underlay] };
     },
     updateCatalog(update) {
       plan = { ...plan, catalog: Catalog.parse(update(structuredClone(plan.catalog))) };

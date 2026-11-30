@@ -79,14 +79,25 @@ export const RoomType = z.enum([
   "other",
 ]);
 
-/** The floor plan image: a separate file in the project folder, referenced by name. */
+/** Two points on the image, in pixels, and the real distance between them. */
+const ImageMeasurement = z.object({ pointA: Point, pointB: Point, realLengthMm: mm.positive() });
+
+/**
+ * A Level's floor plan image: a separate file in the project folder, referenced by name. At most
+ * one per Level. Placing or recalibrating it never moves the plan origin.
+ */
 export const Underlay = z.object({
+  levelId: z.string(),
   file: z
     .string()
     .regex(/^[^/\\]+$/)
     .refine((n) => n !== "." && n !== ".." && n !== "plan.json", "invalid file name"),
-  /** Two points in image pixels and the real distance between them. */
-  calibration: z.object({ pointA: Point, pointB: Point, realLengthMm: mm.positive() }),
+  /** Sets the image's scale: real length over the pixel distance from A to B. */
+  calibration: ImageMeasurement,
+  /** A second known edge that verifies the calibration; absent when skipped. */
+  checkMeasurement: ImageMeasurement.optional(),
+  /** Where the image's top-left pixel lies in the plan, in mm. */
+  offset: Point,
   opacity: z.number().min(0).max(1),
 });
 
@@ -390,7 +401,7 @@ export const Plan = z.object({
   defaults: Defaults,
   preferences: Preferences,
   counters: Counters,
-  underlay: Underlay.nullable(),
+  underlays: z.array(Underlay),
   levels: z.array(Level),
   spaces: z.array(Space),
   wallFaces: z.array(WallFace),

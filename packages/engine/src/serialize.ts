@@ -64,12 +64,16 @@ function sortCollections(value: unknown): unknown {
   return value;
 }
 
-/** The plan in its stable form: zod key order, collections sorted by ID, counters sorted by key. */
+/**
+ * The plan in its stable form: zod key order, collections sorted by ID (Underlays, which have
+ * none, by Level ID), counters sorted by key.
+ */
 export function stablePlan(plan: Plan): Plan {
   const parsed = Plan.parse(plan);
   const sorted = sortCollections(parsed) as Plan;
   return {
     ...sorted,
+    underlays: sorted.underlays.sort((a, b) => compareIds(a.levelId, b.levelId)),
     counters: Object.fromEntries(Object.entries(parsed.counters).sort(([a], [b]) => (a < b ? -1 : 1))),
   };
 }

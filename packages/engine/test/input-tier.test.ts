@@ -21,11 +21,16 @@ async function folderWithEveryInputObject(): Promise<Folder> {
       "circuit-group": 1,
       waypoint: 1,
     },
-    underlay: {
-      file: "floorplan.png",
-      calibration: { pointA: { x: 100, y: 200 }, pointB: { x: 900, y: 200 }, realLengthMm: 8000 },
-      opacity: 0.5,
-    },
+    underlays: [
+      {
+        levelId: "level-1",
+        file: "floorplan.png",
+        calibration: { pointA: { x: 100, y: 200 }, pointB: { x: 900, y: 200 }, realLengthMm: 8000 },
+        checkMeasurement: { pointA: { x: 900, y: 200 }, pointB: { x: 900, y: 700 }, realLengthMm: 5100 },
+        offset: { x: -1000, y: -2000 },
+        opacity: 0.5,
+      },
+    ],
     levels: [
       {
         id: "level-2",
@@ -191,7 +196,7 @@ describe("input tier", () => {
     ]) {
       expect(json[key].length, key).toBeGreaterThan(0);
     }
-    expect(json.underlay.file).toBe("floorplan.png");
+    expect(json.underlays[0].checkMeasurement.realLengthMm).toBe(5100);
     expect(json.atticAreas.map((a: { id: string }) => a.id)).toEqual([
       "attic-area-1",
       "attic-area-2",
@@ -216,23 +221,51 @@ describe("input tier", () => {
 
 describe("Underlay", () => {
   const png = new Uint8Array([137, 80, 78, 71, 1, 2, 3, 4]);
-  const calibration = { pointA: { x: 0, y: 0 }, pointB: { x: 1000, y: 0 }, realLengthMm: 10000 };
+  const calibration = { pointA: { x: 100, y: 200 }, pointB: { x: 1100, y: 200 }, realLengthMm: 10000 };
+  const level = { name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 };
 
-  it("stores the floor plan image as its own file and only its name in plan.json", async () => {
+  it("stores the floor plan image as its own file and only its name in plan.json, one per Level", async () => {
     const folder = createMemoryFolder();
     const project = await createProject(folder, { name: "House" });
-    await project.setUnderlay({ name: "floorplan.png", bytes: png }, calibration);
+    const ground = project.addLevel(level);
+    const upper = project.addLevel({ ...level, elevationMm: 3000 });
+    await project.setUnderlay(ground, { name: "floorplan.png", bytes: png }, calibration);
+    await project.setUnderlay(upper, { name: "upper.png", bytes: png }, calibration, 0.4);
+    await project.setUnderlay(ground, { name: "ground.png", bytes: png }, calibration);
     await project.save();
 
     expect(await folder.read("floorplan.png")).toEqual(png);
     const reopened = await openProject(folder);
-    expect(reopened.plan.underlay).toEqual({ file: "floorplan.png", calibration, opacity: 1 });
+    // 10 mm per px: calibration point A (100, 200) lands on the plan origin.
+    expect(reopened.plan.underlays).toEqual([
+      { levelId: ground, file: "ground.png", calibration, offset: { x: -1000, y: -2000 }, opacity: 1 },
+      { levelId: upper, file: "upper.png", calibration, offset: { x: -1000, y: -2000 }, opacity: 0.4 },
+    ]);
     expect(await text(folder, "plan.json")).not.toContain("137");
   });
 
   it("rejects an image name that points outside the project folder root", async () => {
     const project = await createProject(createMemoryFolder(), { name: "House" });
-    await expect(project.setUnderlay({ name: "../x.png", bytes: png }, calibration)).rejects.toThrow();
+    const ground = project.addLevel(level);
+    await expect(project.setUnderlay(ground, { name: "../x.png", bytes: png }, calibration)).rejects.toThrow();
+  });
+
+  it("refuses an Underlay for a Level that does not exist", async () => {
+    const project = await createProject(createMemoryFolder(), { name: "House" });
+    await expect(
+      project.setUnderlay("level-7", { name: "x.png", bytes: png }, calibration),
+    ).rejects.toThrow(/level-7/);
+  });
+
+  it("refuses two Underlays on one Level, and one on a Level that does not exist", async () => {
+    const folder = await folderWithEveryInputObject();
+    await editJson(folder, "plan.json", (plan) => {
+      plan.underlays.push({ ...plan.underlays[0], file: "other.png" }, { ...plan.underlays[0], levelId: "level-9" });
+    });
+    expect(await planErrors(openProject(folder))).toEqual([
+      "underlays[2].levelId: level-9 does not exist",
+      "levels[1]: level-1 has 2 Underlays",
+    ]);
   });
 });
 
@@ -321,7 +354,7 @@ describe("generated JSON Schema", () => {
     const schema = JSON.parse(readFileSync(new URL("../schema/plan.schema.json", import.meta.url), "utf8"));
     const required: string[] = schema.required;
     for (const key of [
-      "underlay",
+      "underlays",
       "spaces",
       "wallFaces",
       "roomDividers",

@@ -35,7 +35,7 @@ describe("sample project, input tier", () => {
     const project = await openProject(folder);
     await project.save();
     expect(await folder.read("plan.json")).toEqual(before);
-    const image = await folder.read(project.plan.underlay!.file);
+    const image = await folder.read(project.plan.underlays[0]!.file);
     expect(image!.length).toBeGreaterThan(30_000);
   });
 
@@ -110,7 +110,11 @@ describe("sample project, input tier", () => {
 
   it("calibrates the floor plan so the underlay lines up with the prototype's coordinates", async () => {
     const { plan } = await openProject(await sampleFolder());
-    expect(plan.underlay!.calibration.realLengthMm).toBe(14700);
+    expect(plan.underlays[0]).toMatchObject({
+      levelId: "level-1",
+      calibration: { realLengthMm: 14700 },
+      offset: { x: -3453, y: -3850 },
+    });
   });
 });
 
@@ -120,7 +124,7 @@ describe("new project from the sample", () => {
     const project = await createProjectFromSample(folder);
     expect(project.plan.name).toBe("Sample house");
     expect(await folder.read("plan.json")).toBeDefined();
-    expect((await folder.read(project.plan.underlay!.file))!.length).toBeGreaterThan(30_000);
+    expect((await folder.read(project.plan.underlays[0]!.file))!.length).toBeGreaterThan(30_000);
     expect((await openProject(folder)).plan).toEqual(project.plan);
     // The folder interface holds files only, so the (empty) snapshots/ folder is not written.
     expect(await folder.list("snapshots/")).toEqual([]);

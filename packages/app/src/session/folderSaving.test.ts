@@ -2,6 +2,7 @@ import { applyEdit, createProjectFromSample, openProject, type Project } from "@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createDirectoryFolder } from "../storage/directoryFolder.ts";
 import { folderStorage } from "../storage/folderStorage.ts";
+import type { RecentProject } from "../storage/recentProject.ts";
 import { fakeDirectory, type FakeDirectory } from "../test/fakeDirectory.ts";
 import { AUTOSAVE_DELAY_MS, startAutosave } from "./autosave.ts";
 import { createSessionStore, isDirty } from "./store.ts";
@@ -225,5 +226,28 @@ describe("a write that fails", () => {
     const reopened = await openProject(createZipFolder(downloads[0]!.bytes));
     expect(reopened.plan.preferences.lengthUnit).toBe("cm");
     expect(await reopened.listSnapshots()).toHaveLength(1);
+  });
+});
+
+describe("the recent project in folder mode", () => {
+  it("takes the new name once a renamed project is saved", async () => {
+    const saved: RecentProject[] = [];
+    const recent = {
+      load: async () => saved.at(-1),
+      save: async (r: RecentProject) => void saved.push(r),
+      clear: async () => {},
+    };
+    const folder = createDirectoryFolder(dir);
+    const storage = await folderStorage(dir, folder, () => {}, recent);
+    get().openProject(await openProject(folder), { storage });
+
+    get().commitPlan(applyEdit(get().plan!, { type: "setProjectName", name: "Lake cabin" }));
+    await wait(AUTOSAVE_DELAY_MS + 100);
+    expect(saved.at(-1)).toEqual({ handle: dir, projectName: "Lake cabin" });
+
+    const count = saved.length;
+    editUnit("cm");
+    await wait(AUTOSAVE_DELAY_MS + 100);
+    expect(saved).toHaveLength(count);
   });
 });

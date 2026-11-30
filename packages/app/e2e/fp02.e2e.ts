@@ -24,7 +24,7 @@ import {
   type RoomSpec,
   type WallChain,
 } from "./fp02House.ts";
-import { openStartScreen, openZip } from "./helpers.ts";
+import { acceptSplit, openStartScreen, openZip } from "./helpers.ts";
 
 /*
  * A second floor plan, traced the way the acceptance test traces the example house: from an empty
@@ -162,6 +162,7 @@ async function makeRooms(page: Page) {
   for (const divider of DIVIDERS) {
     await tool(page, "Room divider");
     for (const at of divider.polyline) await click(page, at);
+    await acceptSplit(page);
     await nameRoom(page, divider.room);
   }
   for (const room of ROOMS) {

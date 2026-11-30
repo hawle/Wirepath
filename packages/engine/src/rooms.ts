@@ -681,6 +681,16 @@ function retraceLevel(plan: Plan, levelId: string): Map<string, Retraced> {
   return result;
 }
 
+/** `r` with the part holding `point` as the one that stays (the others split off, largest first). */
+function keepingPartAt(r: Retraced, point: Vec): Retraced {
+  const { region, splitOff } = r;
+  if (region === null || regionContains(region, point)) return r;
+  const chosen = splitOff.find((part) => regionContains(part, point));
+  if (chosen === undefined) return r;
+  const others = [region, ...splitOff.filter((part) => part !== chosen)];
+  return { region: chosen, splitOff: others.sort((a, b) => regionArea(b) - regionArea(a)) };
+}
+
 const sameRing = (a: readonly Vec[], b: readonly Vec[]) =>
   a.length === b.length && a.every((p, i) => p.x === b[i]!.x && p.y === b[i]!.y);
 const sameRegion = (a: Region, b: Region) =>
@@ -721,11 +731,15 @@ function splitOffName(counters: Record<string, number>, room: RoomSpace): string
  * parts stay empty regions, so a Rectangle room or the Room tool can make a room there. Rooms
  * whose loops became one (the line between them is gone) are not merged here: each keeps its old
  * polygon until `mergeRooms` says which one stays. Returns the Plan itself when no room changed.
+ *
+ * With `split`, `keep` (a point) names the part of a split room that keeps the room's ID, type
+ * and name instead of the largest: the part holding the point; the largest then becomes a new
+ * room like the others. A point in no part, or in a room that is not split, changes nothing.
  */
 export function retraceRooms(
   plan: Plan,
   levelIds: Iterable<string>,
-  { split = false }: { split?: boolean } = {},
+  { split = false, keep }: { split?: boolean; keep?: Vec } = {},
 ): Plan {
   const levels = new Set(levelIds);
   const retraced = new Map<string, Retraced>();
@@ -737,8 +751,10 @@ export function retraceRooms(
   const counters = { ...plan.counters };
   const added: RoomSpace[] = [];
   const spaces = plan.spaces.map((s) => {
-    const r = retraced.get(s.id);
-    if (!isRoom(s) || r === undefined || r.region === null) return s;
+    const found = retraced.get(s.id);
+    if (!isRoom(s) || found === undefined || found.region === null) return s;
+    const r = split && keep !== undefined ? keepingPartAt(found, keep) : found;
+    if (r.region === null) return s;
     for (const part of split ? r.splitOff : []) {
       const id = nextId(counters, "space");
       added.push({

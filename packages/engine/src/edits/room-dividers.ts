@@ -53,15 +53,22 @@ export const roomDividerEdits = {
   /**
    * Add a Room divider to a Level, with the next `room-divider-<n>` ID: a polyline from a Wall
    * face or Room divider to another, with any number of corners between. The rooms of the Level
-   * re-trace their loops, so a divider drawn across a room splits it (see `retraceRooms`).
+   * re-trace their loops, so a divider drawn across a room splits it (see `retraceRooms`). The
+   * largest part keeps the room's ID, type and name; `keepPoint`, a point inside another part,
+   * makes that part keep them instead (the largest then becomes a new room).
    */
-  addRoomDivider(plan: Plan, { levelId, polyline }: { levelId: string; polyline: Pt[] }): Plan {
+  addRoomDivider(
+    plan: Plan,
+    { levelId, polyline, keepPoint }: { levelId: string; polyline: Pt[]; keepPoint?: Pt },
+  ): Plan {
     requireLevel(plan, levelId);
     const checked = checkedPolyline(plan, levelId, polyline);
     const counters = { ...plan.counters };
     const divider = { id: nextId(counters, "room-divider"), levelId, polyline: checked };
     const next = { ...plan, counters, roomDividers: [...plan.roomDividers, divider] };
-    return assignDeviceSpaces(retraceRooms(next, [levelId], { split: true }));
+    return assignDeviceSpaces(
+      retraceRooms(next, [levelId], { split: true, ...(keepPoint === undefined ? {} : { keep: keepPoint }) }),
+    );
   },
 
   /** Give a Room divider a new polyline (its corners moved, added or removed); the rooms follow. */

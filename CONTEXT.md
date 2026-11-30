@@ -236,7 +236,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A room is the smallest closed loop of inner **Wall faces** and **Room dividers** around a point the user clicks; cables never run in a **Room divider**; a rectangle tool draws such a loop and its room in one step
 - Rooms on one Level never overlap; a room inside another room is a hole in the outer room
 - A room follows its loop when **Wall faces** or **Room dividers** move; when its loop no longer closes it keeps its last outline and raises a **Warning**
-- A **Room divider** drawn across a room splits it: the larger part stays the room, the other part becomes a new room of the same **Room type**
+- A **Room divider** drawn across a room splits it: the user picks which part stays the room (the larger part is preselected), the other part becomes a new room of the same **Room type**
 - Two rooms merge only after the user confirms and picks which one to keep; the other room's devices move to the kept room
 - The gap between the two faces of a **Wall** is never a room; an enclosed region with no room raises no **Warning**
 - Every room has exactly one **Room type** and a free-text name, suggested from the type and numbered only when the type repeats ("Bedroom 1", "Bedroom 2"); a name the user typed is never renamed, and numbers are never reused

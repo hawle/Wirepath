@@ -41,6 +41,7 @@ import {
   type History,
 } from "./history.ts";
 import { isTopLevel, newLevelAbove, sortedLevels, stepLevel } from "./levels.ts";
+import type { RoomSplit } from "./roomSplit.ts";
 import { prune, type SelectionItem } from "./selection.ts";
 
 /** Pixels kept free around the plan when it is fitted to the canvas. */
@@ -95,6 +96,22 @@ export interface Session {
   confirmMerge(keepId: string): void;
   /** Do not merge: the whole gesture is reverted and adds nothing to the undo stack. */
   cancelMerge(): void;
+  /**
+   * A Room divider the user drew that cuts a room, while they choose which part keeps the room's
+   * name and type: the gesture stays open, nothing is on the undo stack yet (like `pendingMerge`).
+   */
+  readonly pendingSplit: RoomSplit | null;
+  /** Hold the open gesture while the user answers which part keeps the room. */
+  holdSplit(split: RoomSplit): void;
+  /** Choose the part (an index into `pendingSplit.parts`) that keeps the room. */
+  setSplitKeep(index: number): void;
+  /**
+   * Make the divider with the chosen part keeping the room: one undo step. Returns the ID of the
+   * first room made new, now selected, or null.
+   */
+  confirmSplit(): string | null;
+  /** Do not split: the whole gesture is reverted and adds nothing to the undo stack. */
+  cancelSplit(): void;
   undo(): void;
   redo(): void;
 
@@ -205,6 +222,7 @@ const emptySession = {
   spaceHeld: false,
   shortcutsOpen: false,
   pendingMerge: null,
+  pendingSplit: null,
   view: INITIAL_VIEW,
   viewport: null,
   needsFit: false,
@@ -458,6 +476,35 @@ export function createSessionStore() {
       cancelMerge() {
         const history = get().history;
         set({ pendingMerge: null });
+        if (history !== null) set(settle(cancelGesture(history)));
+      },
+      holdSplit: (split) => set({ pendingSplit: split }),
+      setSplitKeep(index) {
+        const { pendingSplit } = get();
+        if (pendingSplit !== null && index >= 0 && index < pendingSplit.parts.length)
+          set({ pendingSplit: { ...pendingSplit, keep: index } });
+      },
+      confirmSplit() {
+        const { history, pendingSplit } = get();
+        const base = history?.gestureBase ?? null;
+        if (history === null || base === null || pendingSplit === null) return null;
+        const { edit, parts, keep } = pendingSplit;
+        const made = engineApplyEdit(base, {
+          type: "addRoomDivider",
+          levelId: edit.levelId,
+          polyline: edit.polyline.map((q) => ({ x: q.x, y: q.y })),
+          keepPoint: parts[keep]!.point,
+        });
+        set({ pendingSplit: null });
+        finishGesture(previewGesture(history, made));
+        const known = new Set(base.spaces.map((s) => s.id));
+        const room = made.spaces.find((s) => !known.has(s.id) && s.kind === "room");
+        if (room !== undefined) set({ selection: [{ kind: "space", id: room.id }] });
+        return room?.id ?? null;
+      },
+      cancelSplit() {
+        const history = get().history;
+        set({ pendingSplit: null });
         if (history !== null) set(settle(cancelGesture(history)));
       },
       undo: withHistory(undo),

@@ -25,7 +25,7 @@ import {
   type Px,
   type WallChain,
 } from "./fp01House.ts";
-import { openStartScreen, openZip, statusBar } from "./helpers.ts";
+import { acceptSplit, openStartScreen, openZip, statusBar } from "./helpers.ts";
 
 /*
  * A second floor plan through the shipped editor: docs/fp-01.png, a 40' x 30' three-bedroom house
@@ -182,6 +182,7 @@ async function makeRooms(page: Page) {
   for (const divider of DIVIDERS) {
     await tool(page, "Room divider");
     for (const at of divider.polyline) await click(page, at);
+    await acceptSplit(page);
     await expect(roomType(page)).toBeFocused();
     await roomType(page).selectOption(divider.room.roomType);
     await rename(page, divider.room.name);

@@ -175,6 +175,15 @@ export const en = {
   "merge.devices": "{count} devices move to {name}",
   "merge.confirm": "Merge",
   "merge.cancel": "Cancel",
+  "split.title": "Which part is {name}?",
+  "split.body":
+    "The divider cuts {name} into parts. The part you pick, highlighted on the plan, keeps its name, its room type and the devices in it. The others become new rooms.",
+  "split.keep": "Part that keeps {name}",
+  "split.largest": "Larger part, {area} m²",
+  "split.smaller": "Smaller part, {area} m²",
+  "split.part": "Part {number}, {area} m²",
+  "split.confirm": "Split",
+  "split.cancel": "Cancel",
 
   // Notices above the canvas
   "notice.upgraded": "Upgraded. The original is kept as a Snapshot.",

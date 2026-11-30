@@ -4,6 +4,16 @@ import { zipSync } from "fflate";
 
 /** Steps shared by the specs. Add the ones a second spec needs here. */
 
+/**
+ * A Room divider across a room opens the split dialog (which part keeps the room's name and
+ * type); Enter takes the preselected larger part.
+ */
+export async function acceptSplit(page: Page) {
+  await expect(page.getByRole("alertdialog", { name: /^Which part is/ })).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alertdialog")).toBeHidden();
+}
+
 /** The engine's v1 sample plan, to build a project from an older schema. */
 export const SAMPLE_V1 = readFileSync(
   new URL("../../engine/test/fixtures/sample-v1.json", import.meta.url),

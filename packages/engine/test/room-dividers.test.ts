@@ -117,6 +117,59 @@ describe("a Room divider splits a room", () => {
     ]);
   });
 
+  describe("with a keepPoint", () => {
+    // The smaller part is 3500 x 2500 at the top right (space-3 by default).
+    const across = [p(2500, 0), p(2500, 2500), p(6000, 2500)];
+    const keeping = (plan: Plan, keepPoint: Pt) =>
+      applyEdit(plan, { type: "addRoomDivider", levelId: "level-1", polyline: across, keepPoint });
+
+    it("keeps the id, type and name on the part holding the point, the larger part becoming the new room", () => {
+      const split = keeping(openPlan(), p(4000, 1000));
+
+      expect(room(split, "space-2")).toMatchObject({ roomType: "kitchen", name: "Kitchen" });
+      expect(corners(room(split, "space-2").polygon.outline)).toEqual(box(2500, 0, 6000, 2500));
+      expect(room(split, "space-3")).toMatchObject({ roomType: "kitchen", name: "Kitchen 2" });
+      expect(corners(room(split, "space-3").polygon.outline)).toEqual(
+        corners([p(0, 0), p(2500, 0), p(2500, 2500), p(6000, 2500), p(6000, 4000), p(0, 4000)]),
+      );
+      expect(split.counters["room-name:kitchen"]).toBe(2);
+      expect(notEnclosed(split)).toEqual([]);
+    });
+
+    it("sends the devices to the Space whose part they lie in", () => {
+      const withDevices = applyEdit(openPlan(), {
+        type: "batch",
+        edits: [
+          {
+            type: "addDevice",
+            deviceType: "light-ceiling",
+            mount: "ceiling",
+            levelId: "level-1",
+            position: p(1000, 3000),
+          },
+          {
+            type: "addDevice",
+            deviceType: "light-ceiling",
+            mount: "ceiling",
+            levelId: "level-1",
+            position: p(5000, 1000),
+          },
+        ],
+      });
+      const split = keeping(withDevices, p(4000, 1000));
+      expect(split.devices.map((d) => [d.id, d.spaceId])).toEqual([
+        ["device-1", "space-3"],
+        ["device-2", "space-2"],
+      ]);
+    });
+
+    it("changes nothing when the point is in the larger part, or in no part", () => {
+      const plain = addDivider(openPlan(), ...across);
+      expect(keeping(openPlan(), p(1000, 3000))).toEqual(plain);
+      expect(keeping(openPlan(), p(9000, 9000))).toEqual(plain);
+    });
+  });
+
   it("splits into as many rooms as there are parts, numbering each", () => {
     // A divider zig-zagging across the room twice cuts it in three.
     const split = addDivider(openPlan(), p(2000, 0), p(2000, 2000), p(4000, 2000), p(4000, 0));

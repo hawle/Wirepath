@@ -206,6 +206,29 @@ function addOpeningTypes(plan: any): void {
   });
 }
 
+/**
+ * A v2 Wall stores its stretch along each face. A one-face Wall spans its whole face; a two-face
+ * Wall spans, on each face, the part the other face overlaps. A Wall on a polyline face that was
+ * split cannot say which segment it meant, so it is dropped (Walls are re-paired by the next edit
+ * of their faces).
+ */
+function addWallSpans(plan: any, segmentsOf: Map<string, any[]>): void {
+  const faces = new Map<string, any>(plan.wallFaces.map((f: any) => [f.id, f]));
+  plan.walls = (plan.walls ?? []).flatMap((wall: any) => {
+    const ids: string[] = wall.faceIds ?? [];
+    if (ids.some((id) => (segmentsOf.get(id)?.length ?? 1) !== 1 || !faces.has(id))) return [];
+    const [first, second] = ids.map((id) => faces.get(id));
+    const spanOn = (face: any, other: any) => {
+      if (other === undefined) return { fromMm: 0, toMm: Math.round(length(face.a, face.b)) };
+      const [from, to] = [other.a, other.b].map((p) => project(p, face.a, face.b).along).sort((x, y) => x - y);
+      return { fromMm: Math.round(from!), toMm: Math.round(to!) };
+    };
+    const spans = second === undefined ? [spanOn(first, undefined)] : [spanOn(first, second), spanOn(second, first)];
+    const { faceIds, ...rest } = wall;
+    return [{ id: wall.id, faceIds, spans, ...rest }];
+  });
+}
+
 /** The Knee wall height a v1 roof gets; v1 had none. */
 const V2_KNEE_WALL_MM = 300;
 
@@ -256,7 +279,8 @@ export function v1ToV2(v1: any): unknown {
   const levelOfSpace = new Map<string, any>(
     (plan.spaces ?? []).map((s: any) => [s.id, plan.levels?.find((l: any) => l.id === s.levelId)]),
   );
-  splitWallFaces(plan, counters);
+  const segmentsOf = splitWallFaces(plan, counters);
+  addWallSpans(plan, segmentsOf);
   const outdoorOf = makeOutdoorSpaces(plan, counters);
   attachDevices(plan, levelOfSpace, outdoorOf);
   if (Array.isArray(plan.catalog?.deviceTypes)) addDeviceTypeMounts(plan.catalog);

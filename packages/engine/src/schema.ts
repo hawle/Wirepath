@@ -313,14 +313,24 @@ export const RuleSet = z.object({
 const derivedId = (type: string) => z.string().regex(new RegExp(`^${type}:\\S+$`));
 
 /** A paired Wall: 1 or 2 Wall face IDs. Pinned by default, so thickness and material survive edits to other faces. */
-export const Wall = z.object({
-  id: derivedId("wall"),
-  faceIds: z.union([z.tuple([z.string()]), z.tuple([z.string(), z.string()])]),
-  thicknessMm: mm.positive(),
-  heightMm: mm.positive(),
-  material: z.string(),
-  pinned: z.boolean().default(true),
-});
+/** A stretch along a Wall face, in mm from its `a`. */
+export const Span = z.object({ fromMm: mm.nonnegative(), toMm: mm.nonnegative() });
+
+export const Wall = z
+  .object({
+    id: derivedId("wall"),
+    faceIds: z.union([z.tuple([z.string()]), z.tuple([z.string(), z.string()])]),
+    /** The Wall's stretch along each of its faces, in the order of `faceIds`. */
+    spans: z.union([z.tuple([Span]), z.tuple([Span, Span])]),
+    thicknessMm: mm.positive(),
+    heightMm: mm.positive(),
+    material: z.string(),
+    pinned: z.boolean().default(true),
+  })
+  .refine((w) => w.spans.length === w.faceIds.length, {
+    path: ["spans"],
+    message: "needs one span per face",
+  });
 
 /** A Room junction box is pinned once proposed; the user may unpin it so the tool proposes again. */
 export const Box = z.object({

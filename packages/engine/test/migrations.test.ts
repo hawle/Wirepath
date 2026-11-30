@@ -328,6 +328,41 @@ describe("schema v1 to v2", () => {
     ]);
   });
 
+  it("gives each Wall its span along each face; a Wall on a split polyline face is dropped", async () => {
+    const wall = (faceIds: string[]) => ({
+      id: `wall:${faceIds.join(":")}`,
+      faceIds,
+      thicknessMm: 200,
+      heightMm: 2700,
+      material: "brick",
+      pinned: true,
+    });
+    const { walls } = await migrated((p) => {
+      p.counters["wall-face"] = 14;
+      p.wallFaces.push({
+        id: "wall-face-14",
+        levelId: "level-1",
+        polyline: [
+          { x: 0, y: -200 },
+          { x: 4000, y: -200 },
+          { x: 4000, y: 0 },
+        ],
+      });
+      // The kitchen's south face (x 0 to 3200) pairs with the long face 200 mm south of it.
+      p.walls.push(wall(["wall-face-3", "wall-face-4"]), wall(["wall-face-13"]), wall(["wall-face-14"]));
+    });
+    expect(walls).toEqual([
+      {
+        ...wall(["wall-face-3", "wall-face-4"]),
+        spans: [
+          { fromMm: 0, toMm: 3200 },
+          { fromMm: 0, toMm: 3200 },
+        ],
+      },
+      { ...wall(["wall-face-13"]), spans: [{ fromMm: 0, toMm: 9100 }] },
+    ]);
+  });
+
   it("creates an Outdoor Space on a Level that had no outdoor room", async () => {
     const plan = await migrated((p) => {
       p.counters.level = 2;

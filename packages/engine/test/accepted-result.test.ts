@@ -15,7 +15,7 @@ import {
   wallId,
   type Folder,
 } from "../src/index.ts";
-import { enc, text } from "./helpers.ts";
+import { editJson, enc, planErrors, text } from "./helpers.ts";
 
 const box1 = roomJunctionBoxId("space-1", 1.5);
 const box2 = roomJunctionBoxId("space-2", 1.5);
@@ -83,6 +83,7 @@ async function folderWithResults(): Promise<Folder> {
       {
         id: wallId(["wall-face-3"]),
         faceIds: ["wall-face-3"],
+        spans: [{ fromMm: 0, toMm: 1000 }],
         thicknessMm: 100,
         heightMm: 2700,
         material: "drywall",
@@ -91,6 +92,10 @@ async function folderWithResults(): Promise<Folder> {
       {
         id: wallId(["wall-face-2", "wall-face-1"]),
         faceIds: ["wall-face-1", "wall-face-2"],
+        spans: [
+          { fromMm: 0, toMm: 1000 },
+          { fromMm: 0, toMm: 1000 },
+        ],
         thicknessMm: 120,
         heightMm: 2700,
         material: "brick",
@@ -236,6 +241,14 @@ describe("accepted-result tier", () => {
     await folder.write("plan.json", enc.encode(JSON.stringify(plan)));
     await expect(openProject(folder)).rejects.toThrow(/cables\[0\]\.kind/);
     await expect(openProject(folder)).rejects.toThrow(/walls\[0\]\.faceIds/);
+  });
+
+  it("refuses a Wall without one span per face", async () => {
+    const folder = await folderWithResults();
+    await editJson(folder, "plan.json", (plan) => {
+      plan.walls[1].spans = [{ fromMm: 0, toMm: 1000 }];
+    });
+    expect(await planErrors(openProject(folder))).toEqual(["walls[1].spans: needs one span per face"]);
   });
 
   it.each([

@@ -26,6 +26,12 @@ export const session = () => sessionStore.getState();
 export const unit = (): LengthUnit => session().plan?.preferences.lengthUnit ?? "mm";
 export const same = (p: Point, q: Point) => p.x === q.x && p.y === q.y;
 
+/** Is the active Level traced over an Underlay image? Then snapping keeps to the image (`SnapContext.tracing`). */
+export const tracing = (): boolean => {
+  const { plan, activeLevelId } = session();
+  return plan?.underlays.some((u) => u.levelId === activeLevelId) ?? false;
+};
+
 /** The last pointer's scale and Alt, to recompute the next point after a key. */
 export const lastPointer = { scale: 1, alt: false };
 
@@ -71,6 +77,7 @@ export function nextFor(
     points: corners,
     ...(last === undefined ? {} : { from: last }),
     off: pointer.alt,
+    tracing: tracing(),
   });
 }
 

@@ -154,12 +154,6 @@ export interface WallChain {
   readonly points: readonly Px[];
   readonly sides: readonly Px[];
   readonly thicknessMm: readonly number[];
-  /**
-   * The points clicked with Alt held, so nothing snaps: there an alignment snap would pull the
-   * click onto the line of another Wall a few pixels away (the Garage's outer face, the Linen's
-   * top Wall), as these lines run across the whole house.
-   */
-  readonly noSnap?: readonly number[];
 }
 
 const F = FACE;
@@ -189,7 +183,6 @@ export const WALLS: readonly WallChain[] = [
     ],
     sides: [DOWN, RIGHT, UP, RIGHT, DOWN, RIGHT, UP, RIGHT, DOWN, LEFT, DOWN, LEFT, LEFT],
     thicknessMm: [i, i, i, i, i, i, i, i, o, i, i, w, i],
-    noSnap: [12],
   },
   {
     // The outer Walls' inner faces, counterclockwise from below the right one (a few pixels into
@@ -250,7 +243,6 @@ export const WALLS: readonly WallChain[] = [
     points: [P(F.corridorEastInside, F.robe4Top), P(F.robe4Front, F.robe4Top), P(F.robe4Front, F.bed4Bottom)],
     sides: [DOWN, LEFT],
     thicknessMm: [i, i],
-    noSnap: [1],
   },
   {
     name: "the Bath's top",
@@ -269,21 +261,18 @@ export const WALLS: readonly WallChain[] = [
     points: [P(F.left, F.bathBottom), P(F.westRooms, F.bathBottom)],
     sides: [DOWN],
     thicknessMm: [i],
-    noSnap: [0, 1],
   },
   {
     name: "the Ens's top",
     points: [P(F.left, F.ensTop), P(F.westRooms, F.ensTop)],
     sides: [DOWN],
     thicknessMm: [i],
-    noSnap: [0, 1],
   },
   {
     name: "Bed 2's robe",
     points: [P(F.left, F.robe2Top), P(F.robe2East, F.robe2Top), P(F.robe2East, F.ensTop)],
     sides: [DOWN, LEFT],
     thicknessMm: [i, i],
-    noSnap: [1],
   },
   {
     name: "Bed 1's top",

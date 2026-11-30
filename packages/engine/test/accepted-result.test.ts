@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   Plan,
+  Warning,
   cableId,
   compareIds,
   conductorId,
@@ -231,6 +232,19 @@ describe("accepted-result tier", () => {
       expect(json, key).not.toHaveProperty(key);
     for (const key of ["conductors", "joints", "warnings", "routeSummary", "bom"])
       expect(Plan.shape, key).not.toHaveProperty(key);
+  });
+
+  it("lets a derived Warning carry params for the message catalog", () => {
+    const warning = {
+      ruleId: "check-measurement-off",
+      severity: "warning",
+      objectIds: [],
+      params: { percent: 2.4, levelId: "level-1" },
+      message: "Check measurement is 2.4 % off",
+    };
+    expect(Warning.parse(warning)).toEqual(warning);
+    const { params: _params, ...withoutParams } = warning;
+    expect(Warning.parse(withoutParams)).toEqual(withoutParams);
   });
 
   it("refuses a malformed accepted-result object with its JSON path", async () => {

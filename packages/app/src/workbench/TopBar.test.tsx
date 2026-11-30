@@ -17,6 +17,7 @@ beforeEach(() => {
     ...sample,
     plan: {
       ...sample.plan,
+      counters: { ...sample.plan.counters, level: 2 },
       levels: [
         ...sample.plan.levels,
         {
@@ -40,6 +41,25 @@ describe("top bar", () => {
     );
   });
 
+  it("switches the length unit from the project menu, changing what is shown and nothing stored", async () => {
+    render(<TopBar />);
+    await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
+    expect(screen.getByRole("menuitemradio", { name: "mm" })).toBeChecked();
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "m" }));
+    expect(state().plan!.preferences.lengthUnit).toBe("m");
+
+    await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
+    expect(screen.getByRole("menuitem", { name: /First floor\s*2\.70 m/ })).toBeInTheDocument();
+    expect(state().plan!.levels[1]!.elevationMm).toBe(2700);
+
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
+    expect(screen.getByRole("menuitemradio", { name: "m" })).toBeChecked();
+    await userEvent.click(screen.getByRole("menuitemradio", { name: "cm" }));
+    await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
+    expect(screen.getByRole("menuitem", { name: /First floor\s*270 cm/ })).toBeInTheDocument();
+  });
+
   it("closes the project from the project menu", async () => {
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Sample house|Edited/ }));
@@ -58,6 +78,30 @@ describe("top bar", () => {
       "First floor, attic",
     );
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("lists the Levels sorted by elevation, whatever order the Plan keeps them in", async () => {
+    const plan = state().plan!;
+    act(() => state().commitPlan({ ...plan, levels: [...plan.levels].reverse() }));
+    render(<TopBar />);
+    await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
+    const names = screen.getAllByRole("menuitem").map((item) => item.querySelector("span")?.textContent);
+    expect(names).toEqual(["Ground floor", "First floor", "First floor, attic", "Add Level above"]);
+  });
+
+  it("adds a Level above the top one, goes to it, and undoes in one step", async () => {
+    render(<TopBar />);
+    await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
+    await userEvent.click(screen.getByRole("menuitem", { name: /Add Level above/ }));
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    const plan = state().plan!;
+    expect(plan.levels).toHaveLength(3);
+    const added = plan.levels[2]!;
+    expect(added).toMatchObject({ name: "Level 3", elevationMm: 5400 });
+    expect(state().activeLevelId).toBe(added.id);
+    expect(screen.getByRole("button", { name: /Level 3/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(state().plan!.levels).toHaveLength(2);
   });
 
   it("offers the attic only above the top Level", async () => {

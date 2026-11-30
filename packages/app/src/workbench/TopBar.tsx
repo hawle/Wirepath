@@ -2,12 +2,12 @@ import { Fragment } from "react";
 import { t } from "../messages/t.ts";
 import { sortedLevels, isTopLevel } from "../session/levels.ts";
 import { useSession } from "../session/store.ts";
-import { formatLength } from "../units/length.ts";
+import { formatLength, LENGTH_UNITS } from "../units/length.ts";
 import { Button } from "../ui/Button.tsx";
 import { Menu } from "../ui/Menu.tsx";
 import styles from "./TopBar.module.css";
 
-/** Wordmark, project menu, Level switcher, Undo / Redo and the shortcut sheet. */
+/** Wordmark, project menu (with Units), Level switcher, Undo / Redo and the shortcut sheet. */
 export function TopBar() {
   const plan = useSession((s) => s.plan);
   const activeLevelId = useSession((s) => s.activeLevelId);
@@ -17,6 +17,8 @@ export function TopBar() {
   const undo = useSession((s) => s.undo);
   const redo = useSession((s) => s.redo);
   const closeProject = useSession((s) => s.closeProject);
+  const applyEdit = useSession((s) => s.applyEdit);
+  const addLevelAbove = useSession((s) => s.addLevelAbove);
   const setActiveLevel = useSession((s) => s.setActiveLevel);
   const setMode = useSession((s) => s.setMode);
   const setShortcutsOpen = useSession((s) => s.setShortcutsOpen);
@@ -31,16 +33,35 @@ export function TopBar() {
       <span className={styles.wordmark}>{t("app.name")}</span>
       <Menu label={t("bar.projectMenu")} trigger={plan.name}>
         {(close) => (
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              close();
-              closeProject();
-            }}
-          >
-            {t("bar.closeProject")}
-          </button>
+          <>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                close();
+                closeProject();
+              }}
+            >
+              {t("bar.closeProject")}
+            </button>
+            <div className={styles.menuHeading} title={t("bar.unitsHint")}>
+              {t("bar.units")}
+            </div>
+            {LENGTH_UNITS.map((unit) => (
+              <button
+                key={unit}
+                type="button"
+                role="menuitemradio"
+                aria-checked={unit === plan.preferences.lengthUnit}
+                onClick={() => {
+                  close();
+                  applyEdit({ type: "setPreferences", preferences: { lengthUnit: unit } });
+                }}
+              >
+                {unit}
+              </button>
+            ))}
+          </>
         )}
       </Menu>
       <Menu
@@ -52,41 +73,54 @@ export function TopBar() {
           </>
         }
       >
-        {(close) =>
-          levels.map((level) => (
-            <Fragment key={level.id}>
-              <button
-                type="button"
-                role="menuitem"
-                aria-current={level.id === activeLevelId && mode === "floor"}
-                onClick={() => {
-                  close();
-                  setActiveLevel(level.id);
-                }}
-              >
-                <span>{level.name}</span>
-                <span className={styles.muted}>
-                  {formatLength(level.elevationMm, plan.preferences.lengthUnit)}
-                </span>
-              </button>
-              {isTopLevel(plan, level.id) && (
+        {(close) => (
+          <>
+            {levels.map((level) => (
+              <Fragment key={level.id}>
                 <button
                   type="button"
                   role="menuitem"
-                  aria-current={level.id === activeLevelId && mode === "attic"}
+                  aria-current={level.id === activeLevelId && mode === "floor"}
                   onClick={() => {
                     close();
                     setActiveLevel(level.id);
-                    setMode("attic");
                   }}
                 >
-                  <span>{levelName(level.name)}</span>
-                  <span className={styles.muted}>{t("canvas.attic")}</span>
+                  <span>{level.name}</span>
+                  <span className={styles.muted}>
+                    {formatLength(level.elevationMm, plan.preferences.lengthUnit)}
+                  </span>
                 </button>
-              )}
-            </Fragment>
-          ))
-        }
+                {isTopLevel(plan, level.id) && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    aria-current={level.id === activeLevelId && mode === "attic"}
+                    onClick={() => {
+                      close();
+                      setActiveLevel(level.id);
+                      setMode("attic");
+                    }}
+                  >
+                    <span>{levelName(level.name)}</span>
+                    <span className={styles.muted}>{t("canvas.attic")}</span>
+                  </button>
+                )}
+              </Fragment>
+            ))}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                close();
+                addLevelAbove();
+              }}
+            >
+              <span>{t("bar.addLevel")}</span>
+              <span className={styles.muted}>{t("bar.addLevelHint")}</span>
+            </button>
+          </>
+        )}
       </Menu>
       <div className={styles.end}>
         <Button variant="link" disabled={!canUndo} onClick={undo}>

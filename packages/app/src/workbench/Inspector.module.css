@@ -24,6 +24,17 @@
   font-size: 0.85em;
 }
 
+.stack {
+  display: grid;
+  gap: var(--space-xs);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-md);
+  align-items: center;
+}
+
 .fields {
   margin: 0;
   display: grid;

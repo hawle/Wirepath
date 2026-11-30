@@ -7,6 +7,38 @@ import { EditError, requireLevel, type EditHandlers } from "./common.ts";
 /** A Level to add; its attic cable plane defaults to 250 mm above its ceiling. */
 export type NewLevel = Omit<Level, "id" | "atticCablePlaneMm"> & { atticCablePlaneMm?: number };
 
+/** The Level with the highest elevation: the one the roof and the attic belong to. */
+function topLevel(levels: readonly Level[]): Level | undefined {
+  return levels.reduce<Level | undefined>(
+    (top, l) => (top === undefined || l.elevationMm > top.elevationMm ? l : top),
+    undefined,
+  );
+}
+
+/**
+ * The roof and the Attic areas belong to the top Level. When another Level becomes the top one,
+ * they move up to it; its Eave faces are cleared, as the old ones were faces of another Level.
+ */
+function moveAtticUp(plan: Plan, levels: Level[], from: Level, to: Level): Plan {
+  const atticAreas = plan.atticAreas.some((a) => a.levelId === from.id)
+    ? plan.atticAreas.map((a) => (a.levelId === from.id ? { ...a, levelId: to.id } : a))
+    : plan.atticAreas;
+  if (from.roof === undefined) return { ...plan, levels, atticAreas };
+  return {
+    ...plan,
+    atticAreas,
+    levels: levels.map((l) => {
+      if (l.id === from.id) return withoutRoof(l);
+      if (l.id !== to.id) return l;
+      return { ...l, roof: to.roof ?? { ...from.roof!, eaveWallFaceIds: [] } };
+    }),
+  };
+}
+
+function withoutRoof({ roof: _roof, ...level }: Level): Level {
+  return level;
+}
+
 export const levelEdits = {
   /** Add a Level with its Outdoor Space. The Level gets the next never-reused `level-<n>` ID. */
   addLevel(plan: Plan, { level }: { level: NewLevel }): Plan {
@@ -30,12 +62,40 @@ export const levelEdits = {
       roomType: "outdoor",
       name: "Outdoor",
     } as const;
-    return {
+    const added: Plan = {
       ...plan,
       counters,
       levels: [...plan.levels, parsed.data],
       spaces: [...plan.spaces, outdoor],
     };
+    const top = topLevel(plan.levels);
+    if (top === undefined || parsed.data.elevationMm <= top.elevationMm) return added;
+    return moveAtticUp(added, added.levels, top, parsed.data);
+  },
+
+  /**
+   * Change a Level's name, elevation, ceiling height or attic cable plane height; what is not
+   * named stays. When the new elevation makes another Level the top one, the roof and the Attic
+   * areas move up to it, as when a Level is added above.
+   */
+  updateLevel(
+    plan: Plan,
+    {
+      levelId,
+      changes,
+    }: {
+      levelId: string;
+      changes: Partial<Pick<Level, "name" | "elevationMm" | "ceilingHeightMm" | "atticCablePlaneMm">>;
+    },
+  ): Plan {
+    const old = requireLevel(plan, levelId);
+    const parsed = Level.safeParse({ ...old, ...changes, id: old.id });
+    if (!parsed.success) throw new EditError(`invalid Level: ${formatIssues(parsed.error).join("; ")}`);
+    const levels = plan.levels.map((l) => (l === old ? parsed.data : l));
+    const before = topLevel(plan.levels)!;
+    const after = topLevel(levels)!;
+    const next = { ...plan, levels };
+    return before.id === after.id ? next : moveAtticUp(next, levels, before, after);
   },
 
   /**

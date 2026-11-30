@@ -9,6 +9,7 @@ import {
   openProject,
   restorePlan,
   type Plan,
+  type Roof,
   wallId,
 } from "../src/index.ts";
 import { clock, deepFreeze, planErrors } from "./helpers.ts";
@@ -101,7 +102,6 @@ describe("Level edits", () => {
       "wallFaces",
       "walls",
       "openings",
-      "atticAreas",
       "devices",
       "boxes",
       "cables",
@@ -110,6 +110,9 @@ describe("Level edits", () => {
     ] as const) {
       expect(plan[collection], collection).toEqual([]);
     }
+    // The Attic areas had moved up to the new top Level when it was added, so they stay.
+    expect(plan.atticAreas.length).toBeGreaterThan(0);
+    expect(plan.atticAreas.every((a) => a.levelId === upper)).toBe(true);
     // Circuits and Switched outputs are not on a Level: they stay, without the removed devices.
     expect(plan.circuits).toHaveLength(13);
     expect(plan.circuits.flatMap((c) => [...c.deviceIds, ...c.pinnedDeviceIds])).toEqual([]);
@@ -128,10 +131,131 @@ describe("Level edits", () => {
     const next = applyEdit(withUpper, { type: "removeLevel", levelId: "level-2" });
 
     expect(next.spaces).toEqual(plan.spaces);
-    expect(next.levels).toEqual(plan.levels);
+    // The roof and Attic areas moved up with the new top Level, and go with it.
+    expect(next.levels).toEqual(plan.levels.map(({ roof: _roof, ...level }) => level));
+    expect(next.atticAreas).toEqual([]);
     for (const collection of ["wallFaces", "openings", "devices", "cables", "circuits"] as const) {
       expect(next[collection], collection).toBe(plan[collection]);
     }
+  });
+
+  describe("adding a Level above the top Level", () => {
+    const roof: Roof = { kind: "gable", pitchDegrees: 35, kneeWallMm: 600, eaveWallFaceIds: ["wall-face-1"] };
+    const area = (id: string, levelId: string) => ({
+      id,
+      levelId,
+      kind: "trunk" as const,
+      polygon: [
+        { x: 0, y: 0 },
+        { x: 1000, y: 0 },
+        { x: 1000, y: 1000 },
+      ],
+    });
+    const house = async (): Promise<Plan> => {
+      const plan = applyEdit(await emptyPlan(), { type: "addLevel", level: groundFloor });
+      return deepFreeze({
+        ...plan,
+        levels: plan.levels.map((l) => ({ ...l, roof })),
+        atticAreas: [area("attic-area-1", "level-1"), area("attic-area-2", "level-1")],
+      });
+    };
+
+    it("moves the roof and the attic areas up to the new top Level and clears its Eave faces", async () => {
+      const plan = await house();
+      const next = applyEdit(plan, {
+        type: "addLevel",
+        level: { name: "Upper", elevationMm: 2700, ceilingHeightMm: 2500 },
+      });
+
+      const [ground, upper] = next.levels;
+      expect(ground!.roof).toBeUndefined();
+      expect(upper!.roof).toEqual({ ...roof, eaveWallFaceIds: [] });
+      expect(next.atticAreas.map((a) => [a.id, a.levelId])).toEqual([
+        ["attic-area-1", "level-2"],
+        ["attic-area-2", "level-2"],
+      ]);
+      expect(next.atticAreas[0]!.polygon).toBe(plan.atticAreas[0]!.polygon);
+    });
+
+    it("leaves the roof and attic areas alone when the new Level is not above the top one", async () => {
+      const plan = await house();
+      const next = applyEdit(plan, {
+        type: "addLevel",
+        level: { name: "Cellar", elevationMm: -2700, ceilingHeightMm: 2500 },
+      });
+      expect(next.levels[0]!.roof).toEqual(roof);
+      expect(next.levels[1]!.roof).toBeUndefined();
+      expect(next.atticAreas).toBe(plan.atticAreas);
+    });
+
+    it("leaves things alone when the top Level has no roof", async () => {
+      const plan = applyEdit(await emptyPlan(), { type: "addLevel", level: groundFloor });
+      const next = applyEdit(plan, {
+        type: "addLevel",
+        level: { name: "Upper", elevationMm: 2700, ceilingHeightMm: 2500 },
+      });
+      expect(next.levels.map((l) => l.roof)).toEqual([undefined, undefined]);
+    });
+  });
+
+  describe("updating a Level", () => {
+    const twoLevels = async (): Promise<Plan> =>
+      deepFreeze(
+        applyEdit(applyEdit(await emptyPlan(), { type: "addLevel", level: groundFloor }), {
+          type: "addLevel",
+          level: { name: "Upper", elevationMm: 2700, ceilingHeightMm: 2500 },
+        }),
+      );
+
+    it("changes the named fields and keeps the rest", async () => {
+      const plan = await twoLevels();
+      const next = applyEdit(plan, {
+        type: "updateLevel",
+        levelId: "level-2",
+        changes: { name: "First floor", ceilingHeightMm: 2400 },
+      });
+      expect(next.levels[1]).toEqual({ ...plan.levels[1], name: "First floor", ceilingHeightMm: 2400 });
+      expect(next.levels[0]).toBe(plan.levels[0]);
+      expect(next.spaces).toBe(plan.spaces);
+    });
+
+    it("refuses a missing Level and values the Level does not allow", async () => {
+      const plan = await twoLevels();
+      expect(() =>
+        applyEdit(plan, { type: "updateLevel", levelId: "level-9", changes: { name: "x" } }),
+      ).toThrow(new EditError("level level-9 does not exist"));
+      expect(() =>
+        applyEdit(plan, { type: "updateLevel", levelId: "level-1", changes: { ceilingHeightMm: 0 } }),
+      ).toThrow(EditError);
+      expect(() =>
+        applyEdit(plan, { type: "updateLevel", levelId: "level-1", changes: { elevationMm: 10.5 } }),
+      ).toThrow(EditError);
+    });
+
+    it("moves the roof and Attic areas when a raised elevation makes another Level the top one", async () => {
+      const roof: Roof = { kind: "flat", pitchDegrees: 0, kneeWallMm: 900, eaveWallFaceIds: ["wall-face-4"] };
+      const base = await twoLevels();
+      const triangle = [
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+        { x: 1, y: 1 },
+      ];
+      const plan = deepFreeze({
+        ...base,
+        levels: base.levels.map((l) => (l.id === "level-2" ? { ...l, roof } : l)),
+        atticAreas: [{ id: "attic-area-1", levelId: "level-2", kind: "avoid" as const, polygon: triangle }],
+      });
+
+      const next = applyEdit(plan, {
+        type: "updateLevel",
+        levelId: "level-1",
+        changes: { elevationMm: 5000 },
+      });
+
+      expect(next.levels[1]!.roof).toBeUndefined();
+      expect(next.levels[0]!.roof).toEqual({ ...roof, eaveWallFaceIds: [] });
+      expect(next.atticAreas[0]!.levelId).toBe("level-1");
+    });
   });
 
   it("refuses to remove a Level that does not exist", async () => {

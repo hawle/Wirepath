@@ -1,4 +1,11 @@
-import type { Plan, Project } from "@wirepath/engine";
+import {
+  applyEdit as engineApplyEdit,
+  EditError,
+  type Edit,
+  type Plan,
+  type Project,
+} from "@wirepath/engine";
+import { t } from "../messages/t.ts";
 import { createStore, useStore } from "zustand";
 import { railGroups, type Mode, type ToolId } from "../keymap/registry.ts";
 import { levelBounds } from "../canvas/geometry.ts";
@@ -25,7 +32,7 @@ import {
   undo,
   type History,
 } from "./history.ts";
-import { isTopLevel, sortedLevels, stepLevel } from "./levels.ts";
+import { isTopLevel, newLevelAbove, sortedLevels, stepLevel } from "./levels.ts";
 import { prune, type SelectionItem } from "./selection.ts";
 
 /** Pixels kept free around the plan when it is fitted to the canvas. */
@@ -51,6 +58,13 @@ export interface Session {
   closeProject(): void;
   /** One undo step for a whole edit. */
   commitPlan(plan: Plan): void;
+  /**
+   * Apply an engine edit as one undo step. Returns null, or the engine's reason when it refused
+   * the edit (the Plan and the history are then untouched). Every UI plan change goes through here.
+   */
+  applyEdit(edit: Edit): string | null;
+  /** Add a Level on top of the top Level and go to it. One undo step. */
+  addLevelAbove(): void;
   /** A gesture (a drag, a drawn shape) is one undo step: begin, preview as often as needed, end. */
   beginGesture(): void;
   previewPlan(plan: Plan): void;
@@ -166,6 +180,26 @@ export function createSessionStore() {
         set(emptySession);
       },
       commitPlan: (plan) => withHistory((h) => commit(h, plan))(),
+      applyEdit(edit) {
+        const { plan } = get();
+        if (plan === null) return null;
+        try {
+          get().commitPlan(engineApplyEdit(plan, edit));
+          return null;
+        } catch (e) {
+          if (e instanceof EditError) return e.message;
+          throw e;
+        }
+      },
+      addLevelAbove() {
+        const { plan } = get();
+        if (plan === null) return;
+        const known = new Set(plan.levels.map((l) => l.id));
+        const name = t("level.newName", { n: plan.levels.length + 1 });
+        if (get().applyEdit({ type: "addLevel", level: newLevelAbove(plan, name) }) !== null) return;
+        const added = get().plan!.levels.find((l) => !known.has(l.id));
+        if (added !== undefined) get().setActiveLevel(added.id);
+      },
       beginGesture: withHistory(beginGesture),
       previewPlan: (plan) => withHistory((h) => previewGesture(h, plan))(),
       endGesture: withHistory(endGesture),

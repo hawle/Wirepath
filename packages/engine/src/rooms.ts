@@ -1,3 +1,4 @@
+import { compareIds, nextId } from "./ids.ts";
 import type { Plan } from "./schema.ts";
 
 /*
@@ -477,7 +478,11 @@ class LevelRooms {
   /** The loop around `p`, or null when none closes. */
   trace(p: Vec): Traced | null {
     const face = this.loops.faceAround(p);
-    if (face === null) return null;
+    return face === null ? null : this.tracedFace(face);
+  }
+
+  /** A graph face as a traced loop: its region with the loose loops inside it as holes. */
+  tracedFace(face: Cycle): Traced | null {
     const outline = cleanRing(face.vs, this.loops.vertices);
     if (outline === null) return null;
     const holes = this.loops
@@ -485,6 +490,16 @@ class LevelRooms {
       .map((h) => cleanRing(h.vs, this.loops.vertices))
       .filter((ring) => ring !== null);
     return { face, region: { outline, holes } };
+  }
+
+  /** Every loop of the Level: the bounded graph faces. */
+  loopFaces(): Cycle[] {
+    return this.loops.cycles.filter((c) => c.area > MIN_AREA_MM2);
+  }
+
+  /** The outside walk of the connected part a loop belongs to. */
+  outsideOf(face: Cycle): readonly Vec[] {
+    return this.loops.outsides.get(face.component)?.ring ?? [];
   }
 
   loopAt(p: Vec): RoomLoop {
@@ -554,24 +569,115 @@ export function pointInside(region: Region): Vec {
 
 const isRoom = (s: Space): s is RoomSpace => s.kind === "room";
 
+const ringArea = (ring: readonly Vec[]) => Math.abs(signedArea(ring));
+/** A region's area in mm²: its outline less its holes. */
+export const regionArea = (region: Region): number =>
+  ringArea(region.outline) - region.holes.reduce((sum, hole) => sum + ringArea(hole), 0);
+
+/** The distance from `p` to the nearest edge of a region (outline or hole). */
+function toBoundary(region: Region, p: Vec): number {
+  let d = Infinity;
+  for (const ring of [region.outline, ...region.holes]) {
+    for (let i = 0; i < ring.length; i++)
+      d = Math.min(d, toSegment(p, ring[i]!, ring[(i + 1) % ring.length]!).d);
+  }
+  return d;
+}
+
+/** Inside a region or on its edge. */
+const within = (region: Region, p: Vec) =>
+  regionContains(region, p) || toBoundary(region, p) <= JOIN_TOLERANCE_MM;
+
+/** Each room of a Level traced again from a point inside its polygon, or null where no loop closes there. */
+function tracePrimaries(plan: Plan, levelId: string, level: LevelRooms): Map<RoomSpace, Traced | null> {
+  const traced = new Map<RoomSpace, Traced | null>();
+  for (const room of plan.spaces) {
+    if (room.levelId !== levelId || !isRoom(room)) continue;
+    const p = pointInside(room.polygon);
+    traced.set(room, level.wallAt(p) === null ? level.trace(p) : null);
+  }
+  return traced;
+}
+
+/** The rooms that traced to each loop. */
+function roomsPerFace(primaries: ReadonlyMap<RoomSpace, Traced | null>): Map<Cycle, RoomSpace[]> {
+  const perFace = new Map<Cycle, RoomSpace[]>();
+  for (const [room, t] of primaries)
+    if (t !== null) perFace.set(t.face, [...(perFace.get(t.face) ?? []), room]);
+  return perFace;
+}
+
 /**
  * Every room of a Level traced again from a point inside its polygon: its new region, or null
  * when its loop no longer closes. Rooms that trace to one loop (the line between them is gone)
  * have no loop of their own: null for each.
  */
 function traceLevel(plan: Plan, levelId: string): Map<string, Region | null> {
-  const level = levelRooms(plan, levelId);
-  const traced = new Map<string, Traced | null>();
-  for (const room of plan.spaces) {
-    if (room.levelId !== levelId || !isRoom(room)) continue;
-    const p = pointInside(room.polygon);
-    traced.set(room.id, level.wallAt(p) === null ? level.trace(p) : null);
-  }
-  const perFace = new Map<Cycle, number>();
-  for (const t of traced.values()) if (t !== null) perFace.set(t.face, (perFace.get(t.face) ?? 0) + 1);
+  const primaries = tracePrimaries(plan, levelId, levelRooms(plan, levelId));
+  const perFace = roomsPerFace(primaries);
   return new Map(
-    [...traced].map(([id, t]) => [id, t === null || perFace.get(t.face)! > 1 ? null : t.region] as const),
+    [...primaries].map(
+      ([room, t]) => [room.id, t === null || perFace.get(t.face)!.length > 1 ? null : t.region] as const,
+    ),
   );
+}
+
+/** A room traced again: its new region (null: not enclosed), and the parts a split cut off it. */
+interface Retraced {
+  region: Region | null;
+  /** Smaller parts of the room's old polygon that are loops of their own now, largest first. */
+  splitOff: Region[];
+}
+
+/**
+ * Every room of a Level traced again, with splits: when lines drawn across a room cut its old
+ * polygon into several loops, the room keeps the largest and the others are split off. A loop is
+ * a part of the room when it lies within the room's old polygon (every corner inside it or on
+ * its edge, a point inside it inside), is no other room's, is no Wall band, and is not a closed
+ * loop drawn loose inside the room (a column: that is a hole).
+ */
+function retraceLevel(plan: Plan, levelId: string): Map<string, Retraced> {
+  const level = levelRooms(plan, levelId);
+  const primaries = tracePrimaries(plan, levelId, level);
+  const perFace = roomsPerFace(primaries);
+  const shared = (t: Traced | null) => t !== null && perFace.get(t.face)!.length > 1;
+  const parts = new Map<RoomSpace, Traced[]>();
+  for (const [room, t] of primaries) if (!shared(t)) parts.set(room, t === null ? [] : [t]);
+
+  for (const face of level.loopFaces()) {
+    if (perFace.has(face)) continue;
+    const owner = [...parts.keys()].find((room) => {
+      const old = room.polygon;
+      const xs = old.outline.map((q) => q.x);
+      const ys = old.outline.map((q) => q.y);
+      const t = JOIN_TOLERANCE_MM;
+      if (face.box.minX < Math.min(...xs) - t || face.box.maxX > Math.max(...xs) + t) return false;
+      if (face.box.minY < Math.min(...ys) - t || face.box.maxY > Math.max(...ys) + t) return false;
+      if (!face.ring.every((q) => within(old, q))) return false;
+      // A loop drawn loose inside the room is a hole in it, not a part of it.
+      return !level
+        .outsideOf(face)
+        .every((q) => regionContains(old, q) && toBoundary(old, q) > JOIN_TOLERANCE_MM);
+    });
+    if (owner === undefined) continue;
+    const traced = level.tracedFace(face);
+    if (traced === null) continue;
+    const q = pointInside(traced.region);
+    if (level.wallAt(q) !== null || !regionContains(owner.polygon, q)) continue;
+    parts.get(owner)!.push(traced);
+  }
+
+  const result = new Map<string, Retraced>();
+  for (const room of primaries.keys()) {
+    const found = parts.get(room);
+    if (found === undefined || found.length === 0) {
+      result.set(room.id, { region: null, splitOff: [] });
+      continue;
+    }
+    const [kept, ...rest] = found.map((t) => t.region).sort((a, b) => regionArea(b) - regionArea(a));
+    result.set(room.id, { region: kept!, splitOff: rest });
+  }
+  return result;
 }
 
 const sameRing = (a: readonly Vec[], b: readonly Vec[]) =>
@@ -582,26 +688,100 @@ const sameRegion = (a: Region, b: Region) =>
   a.holes.every((h, i) => sameRing(h, b.holes[i]!));
 
 /**
+ * The counter of the numbers in suggested room names, per Room type: "Bedroom 2" issued number 2
+ * of `bedroom`. Like an ID counter it never goes down, so a number is never suggested twice.
+ */
+export const roomNameCounter = (roomType: string) => `room-name:${roomType}`;
+
+/**
+ * The name of a part split off a room: the room's name with the type's next number ("Kitchen" →
+ * "Kitchen 2", "Bedroom 1" → "Bedroom 2"). A number the counter issued is replaced, not added to.
+ * Records the number in the counters.
+ */
+function splitOffName(counters: Record<string, number>, room: RoomSpace): string {
+  const key = roomNameCounter(room.roomType);
+  const issued = Math.max(counters[key] ?? 0, 1);
+  const numbered = /^(.*\S) (\d+)$/.exec(room.name);
+  const stem = numbered !== null && Number(numbered[2]) <= issued ? numbered[1]! : room.name;
+  counters[key] = issued + 1;
+  return `${stem} ${issued + 1}`;
+}
+
+/**
  * Re-trace the rooms of the given Levels after an edit changed their Wall faces or Room dividers:
  * a room whose loop still closes takes its new polygon; one whose loop no longer closes keeps
  * its old polygon (and `derive` raises "Room not enclosed"). The Outdoor area has no polygon and
- * is never traced. Returns the Plan itself when no room changed.
+ * is never traced.
+ *
+ * A room cut into several loops (a Room divider drawn across it) splits: it keeps the largest
+ * part, with its ID, type and name; every other part becomes a new room of the same type, named
+ * with the type's next number. The devices follow when the edit then calls `assignDeviceSpaces`
+ * (devices.ts), as every edit that re-traces does. Rooms whose loops became one (the line between them is gone) are not merged here: each keeps its old
+ * polygon until `mergeRooms` says which one stays. Returns the Plan itself when no room changed.
  */
 export function retraceRooms(plan: Plan, levelIds: Iterable<string>): Plan {
   const levels = new Set(levelIds);
-  const regions = new Map<string, Region | null>();
+  const retraced = new Map<string, Retraced>();
   for (const levelId of levels) {
     if (!plan.spaces.some((s) => s.levelId === levelId && isRoom(s))) continue;
-    for (const [id, region] of traceLevel(plan, levelId)) regions.set(id, region);
+    for (const [id, r] of retraceLevel(plan, levelId)) retraced.set(id, r);
   }
   let changed = false;
+  const counters = { ...plan.counters };
+  const added: RoomSpace[] = [];
   const spaces = plan.spaces.map((s) => {
-    const region = regions.get(s.id);
-    if (!isRoom(s) || region == null || sameRegion(s.polygon, region)) return s;
+    const r = retraced.get(s.id);
+    if (!isRoom(s) || r === undefined || r.region === null) return s;
+    for (const part of r.splitOff) {
+      const id = nextId(counters, "space");
+      added.push({
+        id,
+        levelId: s.levelId,
+        kind: s.kind,
+        roomType: s.roomType,
+        name: splitOffName(counters, s),
+        polygon: part,
+      });
+    }
+    if (r.splitOff.length === 0 && sameRegion(s.polygon, r.region)) return s;
     changed = true;
-    return { ...s, polygon: region };
+    return { ...s, polygon: r.region };
   });
-  return changed ? { ...plan, spaces } : plan;
+  if (!changed) return plan;
+  if (added.length === 0) return { ...plan, spaces };
+  return { ...plan, counters, spaces: [...spaces, ...added] };
+}
+
+/** Rooms on one Level whose loops became one: merging them waits for the user's choice. */
+export interface RoomMerge {
+  readonly levelId: string;
+  /** Largest (by its last polygon) first: the one a merge keeps unless told otherwise. */
+  readonly spaceIds: readonly string[];
+}
+
+/**
+ * The rooms that now share one loop, per loop: an edit took away the line between them (a Room
+ * divider or a Wall face deleted, a corner dragged until a gap opened). Each keeps its last
+ * polygon and is "not enclosed" until `mergeRooms` keeps one of them. With `since`, only the
+ * merges that are new since that Plan: the ones the edits after it caused.
+ */
+export function roomMerges(plan: Plan, since?: Plan): RoomMerge[] {
+  const merges: RoomMerge[] = [];
+  const levelIds = new Set(plan.spaces.filter(isRoom).map((s) => s.levelId));
+  for (const levelId of [...levelIds].sort(compareIds)) {
+    if (plan.spaces.filter((s) => s.levelId === levelId && isRoom(s)).length < 2) continue;
+    const perFace = roomsPerFace(tracePrimaries(plan, levelId, levelRooms(plan, levelId)));
+    for (const group of perFace.values()) {
+      if (group.length < 2) continue;
+      const spaceIds = [...group]
+        .sort((a, b) => regionArea(b.polygon) - regionArea(a.polygon) || compareIds(a.id, b.id))
+        .map((s) => s.id);
+      merges.push({ levelId, spaceIds });
+    }
+  }
+  if (since === undefined || merges.length === 0) return merges;
+  const before = roomMerges(since);
+  return merges.filter((m) => !before.some((b) => m.spaceIds.every((id) => b.spaceIds.includes(id))));
 }
 
 /** The IDs of the rooms whose loop no longer closes (or is shared with another room). */

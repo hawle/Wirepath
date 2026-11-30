@@ -1,0 +1,53 @@
+.summary {
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.summary h2 {
+  display: inline;
+}
+
+.eaves {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2xs);
+  font-size: var(--text-xs);
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.legend i {
+  width: 18px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.none {
+  background: var(--hd-lo);
+}
+
+.crawl {
+  background: var(--hd-mid);
+}
+
+.walk {
+  background: var(--hd-hi);
+}
+
+.error {
+  margin: 0;
+  color: var(--color-error);
+}

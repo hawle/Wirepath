@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useAtticView } from "../attic/atticStore.ts";
+import { HeadroomLayer } from "../attic/HeadroomLayer.tsx";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { CalibrateCard } from "../underlay/CalibrateCard.tsx";
@@ -32,6 +34,7 @@ export function PlanCanvas() {
   const view = useSession((s) => s.view);
   const panning = useSession((s) => s.tool === "pan" || s.spaceHeld);
   const tool = useSession((s) => s.tool);
+  const headroomShown = useAtticView((s) => s.headroomShown);
   const setViewport = useSession((s) => s.setViewport);
   const panBy = useSession((s) => s.panBy);
   const zoomAt = useSession((s) => s.zoomAt);
@@ -126,6 +129,7 @@ export function PlanCanvas() {
       >
         <g transform={`matrix(${view.scale} 0 0 ${view.scale} ${view.x} ${view.y})`}>
           {mode === "floor" && <UnderlayLayer plan={plan} levelId={levelId} />}
+          {mode === "attic" && headroomShown && <HeadroomLayer plan={plan} levelId={levelId} />}
           <PlanDrawing plan={plan} levelId={levelId} mode={mode} scale={view.scale} />
           {warningPlan !== null && (
             <WarningMarkers

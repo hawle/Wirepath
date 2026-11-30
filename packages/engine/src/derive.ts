@@ -1,5 +1,6 @@
 import type { Derived, Warning } from "./derived.ts";
 import { checkMeasurementOff } from "./rules/check-measurement.ts";
+import { roofNoEaves } from "./rules/roof-no-eaves.ts";
 import type { Plan } from "./schema.ts";
 
 /** One Warning rule: every Warning it raises for the Plan, each listing its objects in `objectIds`. */
@@ -35,7 +36,12 @@ const unpairedWallFace: WarningRule = (plan) =>
  * Every Warning rule. To add one, write a WarningRule (in its own module when it grows) and add
  * it here; `derive` runs them in this order.
  */
-const WARNING_RULES: readonly WarningRule[] = [noMainBoard, checkMeasurementOff, unpairedWallFace];
+const WARNING_RULES: readonly WarningRule[] = [
+  noMainBoard,
+  checkMeasurementOff,
+  unpairedWallFace,
+  roofNoEaves,
+];
 
 const cache = new WeakMap<Plan, Derived>();
 

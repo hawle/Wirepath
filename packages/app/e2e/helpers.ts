@@ -50,6 +50,31 @@ export async function only2d(page: Page) {
   await page.keyboard.press("0");
 }
 
+/** The four houses the 3D view is measured on. */
+export const HOUSE_NAMES = ["sample", "fp01", "fp02", "fp03"] as const;
+export type House = (typeof HOUSE_NAMES)[number];
+const HOUSE_IMAGES = { fp01: "fp-01.png", fp02: "fp-02.jpg", fp03: "fp-03.png" } as const;
+
+/**
+ * One of the four houses open in the Workbench, with its 3D scene up: the sample house, or an fp
+ * house from `fixtures/houses/` (plans dumped from the fp-01/02/03 trace specs, at schema 2, so
+ * opening upgrades them) with its floor plan image from docs/.
+ */
+export async function openHouse(page: Page, house: House) {
+  if (house === "sample") await newSampleProject(page);
+  else {
+    await openStartScreen(page);
+    const image = HOUSE_IMAGES[house];
+    const zip = zipSync({
+      "plan.json": readFileSync(new URL(`./fixtures/houses/${house}.plan.json`, import.meta.url)),
+      [image]: readFileSync(new URL(`../../../docs/${image}`, import.meta.url)),
+    });
+    await openZip(page, { name: `${house}.zip`, mimeType: "application/zip", buffer: Buffer.from(zip) });
+    await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  }
+  await page.waitForFunction(() => window.__wirepath?.view3d() != null);
+}
+
 /** Open a .zip from the start screen. */
 export async function openZip(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }) {
   await page.getByLabel("Choose a .zip file").setInputFiles(file);

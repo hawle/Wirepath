@@ -39,8 +39,10 @@ export function deviceBoxSize(kind: DeviceKind, ceiling: boolean): BoxSize {
  * device hangs from the ceiling. Boxes are drawn as they are, even through a floor or a ceiling.
  * The 2D symbol is printed on the front face.
  *
- * A device's part reads the device, the Walls, Spaces and Room dividers its facing comes from,
- * and the Levels and catalog: dragging one device leaves the other parts alone.
+ * Every device is placed on every build (its facing reads its Level's rooms, see `deviceFacing`),
+ * which is cheap; its part's key is the placement and the symbol, so a part is built again only
+ * when its box moves or changes. Dragging one device, or a face the others do not stand on,
+ * leaves the other devices' parts alone.
  */
 export function deviceLayer({ plan, materials, level, part }: LayerContext): void {
   const levels = new Map(plan.levels.map((l) => [l.id, l]));
@@ -60,7 +62,8 @@ export function deviceLayer({ plan, materials, level, part }: LayerContext): voi
     part(
       level(levelId),
       `part-device:${device.id}`,
-      [device, plan.walls, plan.wallFaces, plan.spaces, plan.roomDividers, plan.levels, plan.catalog],
+      // The box is all the part draws: where it is, which way it faces and what is printed on it.
+      [type, gangs, device.mount, levelId, placed.x, placed.y, placed.heightMm, placed.turn],
       (p) => {
         const front = symbolMaterial(materials, type, gangs, size.width / size.height);
         const ceiling = device.mount === "ceiling";

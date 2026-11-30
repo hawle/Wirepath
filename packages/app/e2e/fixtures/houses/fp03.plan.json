@@ -1,0 +1,3974 @@
+{
+  "schemaVersion": 2,
+  "name": "FP-03 two-storey (prototype)",
+  "supply": {
+    "phases": 3,
+    "voltageV": 230,
+    "mainFuseA": 25
+  },
+  "defaults": {
+    "ceilingHeightMm": 2700,
+    "wallThicknessMm": 100
+  },
+  "preferences": {
+    "noMixingCrossSections": true,
+    "neutralAtSwitch": true,
+    "lengthUnit": "mm"
+  },
+  "counters": {
+    "attic-area": 3,
+    "device": 60,
+    "level": 2,
+    "opening": 31,
+    "room-divider": 3,
+    "room-name:bedroom": 4,
+    "space": 21,
+    "wall-face": 102
+  },
+  "underlays": [
+    {
+      "levelId": "level-1",
+      "file": "fp-03.png",
+      "calibration": {
+        "pointA": {
+          "x": 527,
+          "y": 700
+        },
+        "pointB": {
+          "x": 937,
+          "y": 700
+        },
+        "realLengthMm": 5600
+      },
+      "checkMeasurement": {
+        "pointA": {
+          "x": 63,
+          "y": 900
+        },
+        "pointB": {
+          "x": 258,
+          "y": 900
+        },
+        "realLengthMm": 2700
+      },
+      "offset": {
+        "x": -7198,
+        "y": -9561
+      },
+      "opacity": 0.5
+    },
+    {
+      "levelId": "level-2",
+      "file": "fp-03.png",
+      "calibration": {
+        "pointA": {
+          "x": 1062,
+          "y": 830
+        },
+        "pointB": {
+          "x": 1355,
+          "y": 830
+        },
+        "realLengthMm": 4002
+      },
+      "checkMeasurement": {
+        "pointA": {
+          "x": 1361,
+          "y": 560
+        },
+        "pointB": {
+          "x": 1598,
+          "y": 560
+        },
+        "realLengthMm": 3200
+      },
+      "offset": {
+        "x": -20857,
+        "y": -9561
+      },
+      "opacity": 0.5
+    }
+  ],
+  "levels": [
+    {
+      "id": "level-1",
+      "name": "Ground floor",
+      "elevationMm": 0,
+      "ceilingHeightMm": 2700,
+      "atticCablePlaneMm": 2950
+    },
+    {
+      "id": "level-2",
+      "name": "First floor",
+      "elevationMm": 3000,
+      "ceilingHeightMm": 2550,
+      "roof": {
+        "kind": "gable",
+        "pitchDegrees": 25,
+        "kneeWallMm": 300,
+        "eaveWallFaceIds": ["wall-face-65", "wall-face-71", "wall-face-77", "wall-face-79"]
+      },
+      "atticCablePlaneMm": 2800
+    }
+  ],
+  "spaces": [
+    {
+      "id": "space-1",
+      "levelId": "level-1",
+      "kind": "outdoor",
+      "roomType": "outdoor",
+      "name": "Outdoor"
+    },
+    {
+      "id": "space-2",
+      "levelId": "level-2",
+      "kind": "outdoor",
+      "roomType": "outdoor",
+      "name": "Outdoor"
+    },
+    {
+      "id": "space-3",
+      "levelId": "level-1",
+      "kind": "room",
+      "roomType": "living",
+      "name": "Living",
+      "polygon": {
+        "outline": [
+          {
+            "x": -6338,
+            "y": -3278
+          },
+          {
+            "x": -218,
+            "y": -3278
+          },
+          {
+            "x": -218,
+            "y": -1571
+          },
+          {
+            "x": -1257,
+            "y": -1571
+          },
+          {
+            "x": -1257,
+            "y": 615
+          },
+          {
+            "x": -6338,
+            "y": 615
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-4",
+      "levelId": "level-1",
+      "kind": "room",
+      "roomType": "kitchen",
+      "name": "Dining/Kitchen",
+      "polygon": {
+        "outline": [
+          {
+            "x": -3237,
+            "y": -6146
+          },
+          {
+            "x": 3729,
+            "y": -6146
+          },
+          {
+            "x": 3729,
+            "y": -4439
+          },
+          {
+            "x": 5600,
+            "y": -4439
+          },
+          {
+            "x": 5600,
+            "y": -2841
+          },
+          {
+            "x": -218,
+            "y": -2841
+          },
+          {
+            "x": -218,
+            "y": -3278
+          },
+          {
+            "x": -3237,
+            "y": -3278
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-5",
+      "levelId": "level-1",
+      "kind": "room",
+      "roomType": "utility",
+      "name": "Laundry",
+      "polygon": {
+        "outline": [
+          {
+            "x": 3819,
+            "y": -6146
+          },
+          {
+            "x": 5600,
+            "y": -6146
+          },
+          {
+            "x": 5600,
+            "y": -4439
+          },
+          {
+            "x": 3819,
+            "y": -4439
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-6",
+      "levelId": "level-1",
+      "kind": "room",
+      "roomType": "garage",
+      "name": "Garage",
+      "polygon": {
+        "outline": [
+          {
+            "x": 22,
+            "y": -2601
+          },
+          {
+            "x": 5600,
+            "y": -2601
+          },
+          {
+            "x": 5600,
+            "y": 2964
+          },
+          {
+            "x": 22,
+            "y": 2964
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-7",
+      "levelId": "level-1",
+      "kind": "room",
+      "roomType": "wc",
+      "name": "PWD",
+      "polygon": {
+        "outline": [
+          {
+            "x": -1167,
+            "y": -1481
+          },
+          {
+            "x": -218,
+            "y": -1481
+          },
+          {
+            "x": -218,
+            "y": 525
+          },
+          {
+            "x": -1167,
+            "y": 525
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-8",
+      "levelId": "level-1",
+      "kind": "room",
+      "roomType": "hallway",
+      "name": "Entry",
+      "polygon": {
+        "outline": [
+          {
+            "x": -3584,
+            "y": 705
+          },
+          {
+            "x": -2377,
+            "y": 705
+          },
+          {
+            "x": -2377,
+            "y": 2964
+          },
+          {
+            "x": -3584,
+            "y": 2964
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-9",
+      "levelId": "level-1",
+      "kind": "room",
+      "roomType": "office",
+      "name": "Home office",
+      "polygon": {
+        "outline": [
+          {
+            "x": -6338,
+            "y": 1360
+          },
+          {
+            "x": -3674,
+            "y": 1360
+          },
+          {
+            "x": -3674,
+            "y": 4002
+          },
+          {
+            "x": -6338,
+            "y": 4002
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-10",
+      "levelId": "level-1",
+      "kind": "room",
+      "roomType": "utility",
+      "name": "Store",
+      "polygon": {
+        "outline": [
+          {
+            "x": -6338,
+            "y": 705
+          },
+          {
+            "x": -3674,
+            "y": 705
+          },
+          {
+            "x": -3674,
+            "y": 1270
+          },
+          {
+            "x": -6338,
+            "y": 1270
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-11",
+      "levelId": "level-1",
+      "kind": "room",
+      "roomType": "stairs",
+      "name": "Stairs",
+      "polygon": {
+        "outline": [
+          {
+            "x": -2287,
+            "y": 615
+          },
+          {
+            "x": -218,
+            "y": 615
+          },
+          {
+            "x": -218,
+            "y": 3961
+          },
+          {
+            "x": -2287,
+            "y": 3961
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-12",
+      "levelId": "level-2",
+      "kind": "room",
+      "roomType": "bedroom",
+      "name": "Bed 1",
+      "polygon": {
+        "outline": [
+          {
+            "x": -6352,
+            "y": -361
+          },
+          {
+            "x": -2273,
+            "y": -361
+          },
+          {
+            "x": -2273,
+            "y": 615
+          },
+          {
+            "x": -2363,
+            "y": 615
+          },
+          {
+            "x": -2363,
+            "y": 3988
+          },
+          {
+            "x": -6352,
+            "y": 3988
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-13",
+      "levelId": "level-2",
+      "kind": "room",
+      "roomType": "bathroom",
+      "name": "Ens",
+      "polygon": {
+        "outline": [
+          {
+            "x": -6352,
+            "y": -3278
+          },
+          {
+            "x": -4494,
+            "y": -3278
+          },
+          {
+            "x": -4494,
+            "y": -451
+          },
+          {
+            "x": -6352,
+            "y": -451
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-14",
+      "levelId": "level-2",
+      "kind": "room",
+      "roomType": "other",
+      "name": "WIR",
+      "polygon": {
+        "outline": [
+          {
+            "x": -4404,
+            "y": -3278
+          },
+          {
+            "x": -2363,
+            "y": -3278
+          },
+          {
+            "x": -2363,
+            "y": -451
+          },
+          {
+            "x": -4404,
+            "y": -451
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-15",
+      "levelId": "level-2",
+      "kind": "room",
+      "roomType": "bedroom",
+      "name": "Bed 4",
+      "polygon": {
+        "outline": [
+          {
+            "x": -2273,
+            "y": -3278
+          },
+          {
+            "x": 969,
+            "y": -3278
+          },
+          {
+            "x": 969,
+            "y": -451
+          },
+          {
+            "x": -2273,
+            "y": -451
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-16",
+      "levelId": "level-2",
+      "kind": "room",
+      "roomType": "wc",
+      "name": "WC",
+      "polygon": {
+        "outline": [
+          {
+            "x": 1059,
+            "y": -3278
+          },
+          {
+            "x": 2117,
+            "y": -3278
+          },
+          {
+            "x": 2117,
+            "y": -1530
+          },
+          {
+            "x": 1059,
+            "y": -1530
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-17",
+      "levelId": "level-2",
+      "kind": "room",
+      "roomType": "bedroom",
+      "name": "Bed 3",
+      "polygon": {
+        "outline": [
+          {
+            "x": 2207,
+            "y": -3278
+          },
+          {
+            "x": 5600,
+            "y": -3278
+          },
+          {
+            "x": 5600,
+            "y": -451
+          },
+          {
+            "x": 2207,
+            "y": -451
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-18",
+      "levelId": "level-2",
+      "kind": "room",
+      "roomType": "hallway",
+      "name": "Landing",
+      "polygon": {
+        "outline": [
+          {
+            "x": -2273,
+            "y": -361
+          },
+          {
+            "x": 1059,
+            "y": -361
+          },
+          {
+            "x": 1059,
+            "y": -1440
+          },
+          {
+            "x": 2117,
+            "y": -1440
+          },
+          {
+            "x": 2117,
+            "y": 615
+          },
+          {
+            "x": -2273,
+            "y": 615
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-19",
+      "levelId": "level-2",
+      "kind": "room",
+      "roomType": "bedroom",
+      "name": "Bed 2",
+      "polygon": {
+        "outline": [
+          {
+            "x": 2207,
+            "y": -361
+          },
+          {
+            "x": 5600,
+            "y": -361
+          },
+          {
+            "x": 5600,
+            "y": 3579
+          },
+          {
+            "x": 2207,
+            "y": 3579
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-20",
+      "levelId": "level-2",
+      "kind": "room",
+      "roomType": "bathroom",
+      "name": "Bath",
+      "polygon": {
+        "outline": [
+          {
+            "x": 62,
+            "y": 705
+          },
+          {
+            "x": 2117,
+            "y": 705
+          },
+          {
+            "x": 2117,
+            "y": 3579
+          },
+          {
+            "x": 62,
+            "y": 3579
+          }
+        ],
+        "holes": []
+      }
+    },
+    {
+      "id": "space-21",
+      "levelId": "level-2",
+      "kind": "room",
+      "roomType": "stairs",
+      "name": "Stairwell",
+      "polygon": {
+        "outline": [
+          {
+            "x": -2273,
+            "y": 705
+          },
+          {
+            "x": -28,
+            "y": 705
+          },
+          {
+            "x": -28,
+            "y": 3988
+          },
+          {
+            "x": -2273,
+            "y": 3988
+          }
+        ],
+        "holes": []
+      }
+    }
+  ],
+  "wallFaces": [
+    {
+      "id": "wall-face-1",
+      "levelId": "level-1",
+      "a": {
+        "x": 997,
+        "y": -6146
+      },
+      "b": {
+        "x": 5600,
+        "y": -6146
+      }
+    },
+    {
+      "id": "wall-face-3",
+      "levelId": "level-1",
+      "a": {
+        "x": 5600,
+        "y": -6146
+      },
+      "b": {
+        "x": 5600,
+        "y": 2964
+      }
+    },
+    {
+      "id": "wall-face-5",
+      "levelId": "level-1",
+      "a": {
+        "x": 997,
+        "y": -6386
+      },
+      "b": {
+        "x": 5840,
+        "y": -6386
+      }
+    },
+    {
+      "id": "wall-face-6",
+      "levelId": "level-1",
+      "a": {
+        "x": 5600,
+        "y": 2964
+      },
+      "b": {
+        "x": -218,
+        "y": 2964
+      }
+    },
+    {
+      "id": "wall-face-8",
+      "levelId": "level-1",
+      "a": {
+        "x": 5840,
+        "y": -6386
+      },
+      "b": {
+        "x": 5840,
+        "y": 3204
+      }
+    },
+    {
+      "id": "wall-face-9",
+      "levelId": "level-1",
+      "a": {
+        "x": -218,
+        "y": 2964
+      },
+      "b": {
+        "x": -218,
+        "y": 3961
+      }
+    },
+    {
+      "id": "wall-face-11",
+      "levelId": "level-1",
+      "a": {
+        "x": 5840,
+        "y": 3204
+      },
+      "b": {
+        "x": 22,
+        "y": 3204
+      }
+    },
+    {
+      "id": "wall-face-12",
+      "levelId": "level-1",
+      "a": {
+        "x": -218,
+        "y": 3961
+      },
+      "b": {
+        "x": -2287,
+        "y": 3961
+      }
+    },
+    {
+      "id": "wall-face-14",
+      "levelId": "level-1",
+      "a": {
+        "x": 22,
+        "y": 3204
+      },
+      "b": {
+        "x": 22,
+        "y": 4201
+      }
+    },
+    {
+      "id": "wall-face-15",
+      "levelId": "level-1",
+      "a": {
+        "x": -2287,
+        "y": 3961
+      },
+      "b": {
+        "x": -2287,
+        "y": 2964
+      }
+    },
+    {
+      "id": "wall-face-17",
+      "levelId": "level-1",
+      "a": {
+        "x": 22,
+        "y": 4201
+      },
+      "b": {
+        "x": -2527,
+        "y": 4201
+      }
+    },
+    {
+      "id": "wall-face-18",
+      "levelId": "level-1",
+      "a": {
+        "x": -2287,
+        "y": 2964
+      },
+      "b": {
+        "x": -3674,
+        "y": 2964
+      }
+    },
+    {
+      "id": "wall-face-20",
+      "levelId": "level-1",
+      "a": {
+        "x": -2527,
+        "y": 4201
+      },
+      "b": {
+        "x": -2527,
+        "y": 3204
+      }
+    },
+    {
+      "id": "wall-face-21",
+      "levelId": "level-1",
+      "a": {
+        "x": -3674,
+        "y": 2964
+      },
+      "b": {
+        "x": -3674,
+        "y": 4002
+      }
+    },
+    {
+      "id": "wall-face-23",
+      "levelId": "level-1",
+      "a": {
+        "x": -2527,
+        "y": 3204
+      },
+      "b": {
+        "x": -3434,
+        "y": 3204
+      }
+    },
+    {
+      "id": "wall-face-24",
+      "levelId": "level-1",
+      "a": {
+        "x": -3674,
+        "y": 4002
+      },
+      "b": {
+        "x": -6338,
+        "y": 4002
+      }
+    },
+    {
+      "id": "wall-face-26",
+      "levelId": "level-1",
+      "a": {
+        "x": -3434,
+        "y": 3204
+      },
+      "b": {
+        "x": -3434,
+        "y": 4242
+      }
+    },
+    {
+      "id": "wall-face-27",
+      "levelId": "level-1",
+      "a": {
+        "x": -6338,
+        "y": 4002
+      },
+      "b": {
+        "x": -6338,
+        "y": -3278
+      }
+    },
+    {
+      "id": "wall-face-29",
+      "levelId": "level-1",
+      "a": {
+        "x": -3434,
+        "y": 4242
+      },
+      "b": {
+        "x": -6578,
+        "y": 4242
+      }
+    },
+    {
+      "id": "wall-face-30",
+      "levelId": "level-1",
+      "a": {
+        "x": -6338,
+        "y": -3278
+      },
+      "b": {
+        "x": -3237,
+        "y": -3278
+      }
+    },
+    {
+      "id": "wall-face-32",
+      "levelId": "level-1",
+      "a": {
+        "x": -6578,
+        "y": 4242
+      },
+      "b": {
+        "x": -6578,
+        "y": -3518
+      }
+    },
+    {
+      "id": "wall-face-33",
+      "levelId": "level-1",
+      "a": {
+        "x": -3237,
+        "y": -3278
+      },
+      "b": {
+        "x": -3237,
+        "y": -6146
+      }
+    },
+    {
+      "id": "wall-face-35",
+      "levelId": "level-1",
+      "a": {
+        "x": -6578,
+        "y": -3518
+      },
+      "b": {
+        "x": -3477,
+        "y": -3518
+      }
+    },
+    {
+      "id": "wall-face-36",
+      "levelId": "level-1",
+      "a": {
+        "x": -3237,
+        "y": -6146
+      },
+      "b": {
+        "x": 997,
+        "y": -6146
+      }
+    },
+    {
+      "id": "wall-face-37",
+      "levelId": "level-1",
+      "a": {
+        "x": -3477,
+        "y": -6386
+      },
+      "b": {
+        "x": 997,
+        "y": -6386
+      }
+    },
+    {
+      "id": "wall-face-38",
+      "levelId": "level-1",
+      "a": {
+        "x": -3477,
+        "y": -3518
+      },
+      "b": {
+        "x": -3477,
+        "y": -6386
+      }
+    },
+    {
+      "id": "wall-face-39",
+      "levelId": "level-1",
+      "a": {
+        "x": -218,
+        "y": -3415
+      },
+      "b": {
+        "x": -218,
+        "y": 2964
+      }
+    },
+    {
+      "id": "wall-face-40",
+      "levelId": "level-1",
+      "a": {
+        "x": 22,
+        "y": -3415
+      },
+      "b": {
+        "x": 22,
+        "y": 2964
+      }
+    },
+    {
+      "id": "wall-face-41",
+      "levelId": "level-1",
+      "a": {
+        "x": -218,
+        "y": -2841
+      },
+      "b": {
+        "x": 5600,
+        "y": -2841
+      }
+    },
+    {
+      "id": "wall-face-42",
+      "levelId": "level-1",
+      "a": {
+        "x": -218,
+        "y": -2601
+      },
+      "b": {
+        "x": 5600,
+        "y": -2601
+      }
+    },
+    {
+      "id": "wall-face-43",
+      "levelId": "level-1",
+      "a": {
+        "x": 3729,
+        "y": -6146
+      },
+      "b": {
+        "x": 3729,
+        "y": -4439
+      }
+    },
+    {
+      "id": "wall-face-44",
+      "levelId": "level-1",
+      "a": {
+        "x": 3819,
+        "y": -6146
+      },
+      "b": {
+        "x": 3819,
+        "y": -4439
+      }
+    },
+    {
+      "id": "wall-face-45",
+      "levelId": "level-1",
+      "a": {
+        "x": 3729,
+        "y": -4439
+      },
+      "b": {
+        "x": 5600,
+        "y": -4439
+      }
+    },
+    {
+      "id": "wall-face-46",
+      "levelId": "level-1",
+      "a": {
+        "x": 3729,
+        "y": -4349
+      },
+      "b": {
+        "x": 5600,
+        "y": -4349
+      }
+    },
+    {
+      "id": "wall-face-47",
+      "levelId": "level-1",
+      "a": {
+        "x": -1257,
+        "y": -1571
+      },
+      "b": {
+        "x": -218,
+        "y": -1571
+      }
+    },
+    {
+      "id": "wall-face-48",
+      "levelId": "level-1",
+      "a": {
+        "x": -1257,
+        "y": -1481
+      },
+      "b": {
+        "x": -218,
+        "y": -1481
+      }
+    },
+    {
+      "id": "wall-face-49",
+      "levelId": "level-1",
+      "a": {
+        "x": -1257,
+        "y": -1571
+      },
+      "b": {
+        "x": -1257,
+        "y": 615
+      }
+    },
+    {
+      "id": "wall-face-50",
+      "levelId": "level-1",
+      "a": {
+        "x": -1167,
+        "y": -1571
+      },
+      "b": {
+        "x": -1167,
+        "y": 615
+      }
+    },
+    {
+      "id": "wall-face-51",
+      "levelId": "level-1",
+      "a": {
+        "x": -1257,
+        "y": 525
+      },
+      "b": {
+        "x": -218,
+        "y": 525
+      }
+    },
+    {
+      "id": "wall-face-52",
+      "levelId": "level-1",
+      "a": {
+        "x": -1257,
+        "y": 615
+      },
+      "b": {
+        "x": -218,
+        "y": 615
+      }
+    },
+    {
+      "id": "wall-face-53",
+      "levelId": "level-1",
+      "a": {
+        "x": -6338,
+        "y": 615
+      },
+      "b": {
+        "x": -2287,
+        "y": 615
+      }
+    },
+    {
+      "id": "wall-face-54",
+      "levelId": "level-1",
+      "a": {
+        "x": -6338,
+        "y": 705
+      },
+      "b": {
+        "x": -2287,
+        "y": 705
+      }
+    },
+    {
+      "id": "wall-face-55",
+      "levelId": "level-1",
+      "a": {
+        "x": -3674,
+        "y": 615
+      },
+      "b": {
+        "x": -3674,
+        "y": 2964
+      }
+    },
+    {
+      "id": "wall-face-56",
+      "levelId": "level-1",
+      "a": {
+        "x": -3584,
+        "y": 615
+      },
+      "b": {
+        "x": -3584,
+        "y": 2964
+      }
+    },
+    {
+      "id": "wall-face-57",
+      "levelId": "level-1",
+      "a": {
+        "x": -2377,
+        "y": 615
+      },
+      "b": {
+        "x": -2377,
+        "y": 2964
+      }
+    },
+    {
+      "id": "wall-face-58",
+      "levelId": "level-1",
+      "a": {
+        "x": -2287,
+        "y": 615
+      },
+      "b": {
+        "x": -2287,
+        "y": 2964
+      }
+    },
+    {
+      "id": "wall-face-59",
+      "levelId": "level-1",
+      "a": {
+        "x": -6338,
+        "y": 1270
+      },
+      "b": {
+        "x": -3674,
+        "y": 1270
+      }
+    },
+    {
+      "id": "wall-face-60",
+      "levelId": "level-1",
+      "a": {
+        "x": -6338,
+        "y": 1360
+      },
+      "b": {
+        "x": -3674,
+        "y": 1360
+      }
+    },
+    {
+      "id": "wall-face-61",
+      "levelId": "level-2",
+      "a": {
+        "x": -3101,
+        "y": -3278
+      },
+      "b": {
+        "x": 5600,
+        "y": -3278
+      }
+    },
+    {
+      "id": "wall-face-63",
+      "levelId": "level-2",
+      "a": {
+        "x": 5600,
+        "y": -3278
+      },
+      "b": {
+        "x": 5600,
+        "y": 3579
+      }
+    },
+    {
+      "id": "wall-face-65",
+      "levelId": "level-2",
+      "a": {
+        "x": -3101,
+        "y": -3518
+      },
+      "b": {
+        "x": 5840,
+        "y": -3518
+      }
+    },
+    {
+      "id": "wall-face-66",
+      "levelId": "level-2",
+      "a": {
+        "x": 5600,
+        "y": 3579
+      },
+      "b": {
+        "x": -28,
+        "y": 3579
+      }
+    },
+    {
+      "id": "wall-face-68",
+      "levelId": "level-2",
+      "a": {
+        "x": 5840,
+        "y": -3518
+      },
+      "b": {
+        "x": 5840,
+        "y": 3819
+      }
+    },
+    {
+      "id": "wall-face-69",
+      "levelId": "level-2",
+      "a": {
+        "x": -28,
+        "y": 3579
+      },
+      "b": {
+        "x": -28,
+        "y": 3988
+      }
+    },
+    {
+      "id": "wall-face-71",
+      "levelId": "level-2",
+      "a": {
+        "x": 5840,
+        "y": 3819
+      },
+      "b": {
+        "x": 212,
+        "y": 3819
+      }
+    },
+    {
+      "id": "wall-face-72",
+      "levelId": "level-2",
+      "a": {
+        "x": -28,
+        "y": 3988
+      },
+      "b": {
+        "x": -6352,
+        "y": 3988
+      }
+    },
+    {
+      "id": "wall-face-74",
+      "levelId": "level-2",
+      "a": {
+        "x": 212,
+        "y": 3819
+      },
+      "b": {
+        "x": 212,
+        "y": 4228
+      }
+    },
+    {
+      "id": "wall-face-75",
+      "levelId": "level-2",
+      "a": {
+        "x": -6352,
+        "y": 3988
+      },
+      "b": {
+        "x": -6352,
+        "y": -3278
+      }
+    },
+    {
+      "id": "wall-face-77",
+      "levelId": "level-2",
+      "a": {
+        "x": 212,
+        "y": 4228
+      },
+      "b": {
+        "x": -6592,
+        "y": 4228
+      }
+    },
+    {
+      "id": "wall-face-78",
+      "levelId": "level-2",
+      "a": {
+        "x": -6352,
+        "y": -3278
+      },
+      "b": {
+        "x": -3101,
+        "y": -3278
+      }
+    },
+    {
+      "id": "wall-face-79",
+      "levelId": "level-2",
+      "a": {
+        "x": -6592,
+        "y": -3518
+      },
+      "b": {
+        "x": -3101,
+        "y": -3518
+      }
+    },
+    {
+      "id": "wall-face-80",
+      "levelId": "level-2",
+      "a": {
+        "x": -6592,
+        "y": 4228
+      },
+      "b": {
+        "x": -6592,
+        "y": -3518
+      }
+    },
+    {
+      "id": "wall-face-81",
+      "levelId": "level-2",
+      "a": {
+        "x": -4494,
+        "y": -3278
+      },
+      "b": {
+        "x": -4494,
+        "y": -451
+      }
+    },
+    {
+      "id": "wall-face-82",
+      "levelId": "level-2",
+      "a": {
+        "x": -4404,
+        "y": -3278
+      },
+      "b": {
+        "x": -4404,
+        "y": -451
+      }
+    },
+    {
+      "id": "wall-face-83",
+      "levelId": "level-2",
+      "a": {
+        "x": -6352,
+        "y": -451
+      },
+      "b": {
+        "x": -2273,
+        "y": -451
+      }
+    },
+    {
+      "id": "wall-face-84",
+      "levelId": "level-2",
+      "a": {
+        "x": -6352,
+        "y": -361
+      },
+      "b": {
+        "x": -2273,
+        "y": -361
+      }
+    },
+    {
+      "id": "wall-face-85",
+      "levelId": "level-2",
+      "a": {
+        "x": -2363,
+        "y": -3278
+      },
+      "b": {
+        "x": -2363,
+        "y": -451
+      }
+    },
+    {
+      "id": "wall-face-86",
+      "levelId": "level-2",
+      "a": {
+        "x": -2273,
+        "y": -3278
+      },
+      "b": {
+        "x": -2273,
+        "y": -451
+      }
+    },
+    {
+      "id": "wall-face-87",
+      "levelId": "level-2",
+      "a": {
+        "x": 969,
+        "y": -3278
+      },
+      "b": {
+        "x": 969,
+        "y": -361
+      }
+    },
+    {
+      "id": "wall-face-88",
+      "levelId": "level-2",
+      "a": {
+        "x": 1059,
+        "y": -3278
+      },
+      "b": {
+        "x": 1059,
+        "y": -361
+      }
+    },
+    {
+      "id": "wall-face-89",
+      "levelId": "level-2",
+      "a": {
+        "x": -2273,
+        "y": -451
+      },
+      "b": {
+        "x": 1059,
+        "y": -451
+      }
+    },
+    {
+      "id": "wall-face-90",
+      "levelId": "level-2",
+      "a": {
+        "x": -2273,
+        "y": -361
+      },
+      "b": {
+        "x": 1059,
+        "y": -361
+      }
+    },
+    {
+      "id": "wall-face-91",
+      "levelId": "level-2",
+      "a": {
+        "x": 1059,
+        "y": -1530
+      },
+      "b": {
+        "x": 2117,
+        "y": -1530
+      }
+    },
+    {
+      "id": "wall-face-92",
+      "levelId": "level-2",
+      "a": {
+        "x": 1059,
+        "y": -1440
+      },
+      "b": {
+        "x": 2117,
+        "y": -1440
+      }
+    },
+    {
+      "id": "wall-face-93",
+      "levelId": "level-2",
+      "a": {
+        "x": 2117,
+        "y": -3278
+      },
+      "b": {
+        "x": 2117,
+        "y": 3579
+      }
+    },
+    {
+      "id": "wall-face-94",
+      "levelId": "level-2",
+      "a": {
+        "x": 2207,
+        "y": -3278
+      },
+      "b": {
+        "x": 2207,
+        "y": 3579
+      }
+    },
+    {
+      "id": "wall-face-95",
+      "levelId": "level-2",
+      "a": {
+        "x": 2117,
+        "y": -451
+      },
+      "b": {
+        "x": 5600,
+        "y": -451
+      }
+    },
+    {
+      "id": "wall-face-96",
+      "levelId": "level-2",
+      "a": {
+        "x": 2117,
+        "y": -361
+      },
+      "b": {
+        "x": 5600,
+        "y": -361
+      }
+    },
+    {
+      "id": "wall-face-97",
+      "levelId": "level-2",
+      "a": {
+        "x": -2363,
+        "y": 615
+      },
+      "b": {
+        "x": -2363,
+        "y": 3988
+      }
+    },
+    {
+      "id": "wall-face-98",
+      "levelId": "level-2",
+      "a": {
+        "x": -2273,
+        "y": 615
+      },
+      "b": {
+        "x": -2273,
+        "y": 3988
+      }
+    },
+    {
+      "id": "wall-face-99",
+      "levelId": "level-2",
+      "a": {
+        "x": -28,
+        "y": 615
+      },
+      "b": {
+        "x": -28,
+        "y": 3579
+      }
+    },
+    {
+      "id": "wall-face-100",
+      "levelId": "level-2",
+      "a": {
+        "x": 62,
+        "y": 615
+      },
+      "b": {
+        "x": 62,
+        "y": 3579
+      }
+    },
+    {
+      "id": "wall-face-101",
+      "levelId": "level-2",
+      "a": {
+        "x": -2363,
+        "y": 615
+      },
+      "b": {
+        "x": 2117,
+        "y": 615
+      }
+    },
+    {
+      "id": "wall-face-102",
+      "levelId": "level-2",
+      "a": {
+        "x": -2363,
+        "y": 705
+      },
+      "b": {
+        "x": 2117,
+        "y": 705
+      }
+    }
+  ],
+  "roomDividers": [
+    {
+      "id": "room-divider-1",
+      "levelId": "level-1",
+      "polyline": [
+        {
+          "x": -3237,
+          "y": -3278
+        },
+        {
+          "x": -218,
+          "y": -3278
+        }
+      ]
+    },
+    {
+      "id": "room-divider-2",
+      "levelId": "level-1",
+      "polyline": [
+        {
+          "x": -2287,
+          "y": 615
+        },
+        {
+          "x": -1257,
+          "y": 615
+        }
+      ]
+    },
+    {
+      "id": "room-divider-3",
+      "levelId": "level-2",
+      "polyline": [
+        {
+          "x": -2273,
+          "y": -361
+        },
+        {
+          "x": -2273,
+          "y": 615
+        }
+      ]
+    }
+  ],
+  "openings": [
+    {
+      "id": "opening-1",
+      "wallFaceId": "wall-face-18",
+      "type": "door-90",
+      "kind": "door",
+      "offsetMm": 254,
+      "widthMm": 900,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-2",
+      "wallFaceId": "wall-face-6",
+      "type": "passage",
+      "kind": "door",
+      "offsetMm": 400,
+      "widthMm": 4800,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "none"
+    },
+    {
+      "id": "opening-3",
+      "wallFaceId": "wall-face-40",
+      "type": "door-90",
+      "kind": "door",
+      "offsetMm": 848,
+      "widthMm": 900,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-4",
+      "wallFaceId": "wall-face-36",
+      "type": "window-120",
+      "kind": "window",
+      "offsetMm": 725,
+      "widthMm": 1200,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-5",
+      "wallFaceId": "wall-face-1",
+      "type": "window-120",
+      "kind": "window",
+      "offsetMm": 233,
+      "widthMm": 1200,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-6",
+      "wallFaceId": "wall-face-1",
+      "type": "window-60",
+      "kind": "window",
+      "offsetMm": 3005,
+      "widthMm": 600,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-7",
+      "wallFaceId": "wall-face-27",
+      "type": "window-60",
+      "kind": "window",
+      "offsetMm": 6557,
+      "widthMm": 600,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-8",
+      "wallFaceId": "wall-face-27",
+      "type": "window-60",
+      "kind": "window",
+      "offsetMm": 3538,
+      "widthMm": 600,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-9",
+      "wallFaceId": "wall-face-24",
+      "type": "window-120",
+      "kind": "window",
+      "offsetMm": 97,
+      "widthMm": 1500,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-10",
+      "wallFaceId": "wall-face-33",
+      "type": "patio-door",
+      "kind": "window",
+      "offsetMm": 603,
+      "widthMm": 1800,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-11",
+      "wallFaceId": "wall-face-51",
+      "type": "door-80",
+      "kind": "door",
+      "offsetMm": 119,
+      "widthMm": 800,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-12",
+      "wallFaceId": "wall-face-45",
+      "type": "door-80",
+      "kind": "door",
+      "offsetMm": 283,
+      "widthMm": 800,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-13",
+      "wallFaceId": "wall-face-55",
+      "type": "door-80",
+      "kind": "door",
+      "offsetMm": 556,
+      "widthMm": 800,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-14",
+      "wallFaceId": "wall-face-57",
+      "type": "passage",
+      "kind": "door",
+      "offsetMm": 711,
+      "widthMm": 900,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "none"
+    },
+    {
+      "id": "opening-15",
+      "wallFaceId": "wall-face-54",
+      "type": "passage",
+      "kind": "door",
+      "offsetMm": 2910,
+      "widthMm": 900,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "none"
+    },
+    {
+      "id": "opening-16",
+      "wallFaceId": "wall-face-78",
+      "type": "window-60",
+      "kind": "window",
+      "offsetMm": 1203,
+      "widthMm": 600,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-17",
+      "wallFaceId": "wall-face-61",
+      "type": "window-120",
+      "kind": "window",
+      "offsetMm": 1259,
+      "widthMm": 2400,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-18",
+      "wallFaceId": "wall-face-61",
+      "type": "window-60",
+      "kind": "window",
+      "offsetMm": 4412,
+      "widthMm": 600,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-19",
+      "wallFaceId": "wall-face-61",
+      "type": "window-120",
+      "kind": "window",
+      "offsetMm": 5771,
+      "widthMm": 2500,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-20",
+      "wallFaceId": "wall-face-66",
+      "type": "window-120",
+      "kind": "window",
+      "offsetMm": 185,
+      "widthMm": 2500,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-21",
+      "wallFaceId": "wall-face-66",
+      "type": "window-60",
+      "kind": "window",
+      "offsetMm": 3757,
+      "widthMm": 600,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-22",
+      "wallFaceId": "wall-face-72",
+      "type": "window-60",
+      "kind": "window",
+      "offsetMm": 833,
+      "widthMm": 600,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-23",
+      "wallFaceId": "wall-face-72",
+      "type": "window-120",
+      "kind": "window",
+      "offsetMm": 3075,
+      "widthMm": 2400,
+      "heightMm": 1200,
+      "sillMm": 900,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-24",
+      "wallFaceId": "wall-face-84",
+      "type": "door-80",
+      "kind": "door",
+      "offsetMm": 529,
+      "widthMm": 800,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-25",
+      "wallFaceId": "wall-face-84",
+      "type": "passage",
+      "kind": "door",
+      "offsetMm": 2205,
+      "widthMm": 1000,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "none"
+    },
+    {
+      "id": "opening-26",
+      "wallFaceId": "wall-face-90",
+      "type": "door-90",
+      "kind": "door",
+      "offsetMm": 1727,
+      "widthMm": 900,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-27",
+      "wallFaceId": "wall-face-92",
+      "type": "door-80",
+      "kind": "door",
+      "offsetMm": 84,
+      "widthMm": 800,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-28",
+      "wallFaceId": "wall-face-93",
+      "type": "door-90",
+      "kind": "door",
+      "offsetMm": 2008,
+      "widthMm": 900,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-29",
+      "wallFaceId": "wall-face-93",
+      "type": "door-90",
+      "kind": "door",
+      "offsetMm": 2965,
+      "widthMm": 900,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-30",
+      "wallFaceId": "wall-face-101",
+      "type": "door-80",
+      "kind": "door",
+      "offsetMm": 2686,
+      "widthMm": 800,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "left",
+      "swing": "face"
+    },
+    {
+      "id": "opening-31",
+      "wallFaceId": "wall-face-101",
+      "type": "passage",
+      "kind": "door",
+      "offsetMm": 1239,
+      "widthMm": 1100,
+      "heightMm": 2100,
+      "sillMm": 0,
+      "hinge": "none"
+    }
+  ],
+  "atticAreas": [
+    {
+      "id": "attic-area-1",
+      "levelId": "level-2",
+      "kind": "trunk",
+      "polygon": [
+        {
+          "x": -5833,
+          "y": 0
+        },
+        {
+          "x": 5094,
+          "y": 0
+        },
+        {
+          "x": 5094,
+          "y": 410
+        },
+        {
+          "x": -5833,
+          "y": 410
+        }
+      ]
+    },
+    {
+      "id": "attic-area-2",
+      "levelId": "level-2",
+      "kind": "avoid",
+      "polygon": [
+        {
+          "x": 177,
+          "y": 819
+        },
+        {
+          "x": 1953,
+          "y": 819
+        },
+        {
+          "x": 1953,
+          "y": 3415
+        },
+        {
+          "x": 177,
+          "y": 3415
+        }
+      ]
+    },
+    {
+      "id": "attic-area-3",
+      "levelId": "level-2",
+      "kind": "keep-out",
+      "polygon": [
+        {
+          "x": 2363,
+          "y": -2732
+        },
+        {
+          "x": 4411,
+          "y": -2732
+        },
+        {
+          "x": 4411,
+          "y": -1366
+        },
+        {
+          "x": 2363,
+          "y": -1366
+        }
+      ]
+    }
+  ],
+  "devices": [
+    {
+      "id": "device-1",
+      "type": "board",
+      "spaceId": "space-6",
+      "mount": "wall",
+      "wallFaceId": "wall-face-3",
+      "offsetMm": 5463,
+      "heightMm": 1400
+    },
+    {
+      "id": "device-2",
+      "type": "socket",
+      "spaceId": "space-6",
+      "mount": "wall",
+      "wallFaceId": "wall-face-3",
+      "offsetMm": 4234,
+      "heightMm": 300
+    },
+    {
+      "id": "device-3",
+      "type": "socket",
+      "spaceId": "space-6",
+      "mount": "wall",
+      "wallFaceId": "wall-face-3",
+      "offsetMm": 8195,
+      "heightMm": 300
+    },
+    {
+      "id": "device-4",
+      "type": "switch",
+      "spaceId": "space-6",
+      "mount": "wall",
+      "wallFaceId": "wall-face-40",
+      "offsetMm": 1913,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-5",
+      "type": "socket",
+      "spaceId": "space-3",
+      "mount": "wall",
+      "wallFaceId": "wall-face-27",
+      "offsetMm": 5368,
+      "heightMm": 300
+    },
+    {
+      "id": "device-6",
+      "type": "socket",
+      "spaceId": "space-3",
+      "mount": "wall",
+      "wallFaceId": "wall-face-27",
+      "offsetMm": 6324,
+      "heightMm": 300
+    },
+    {
+      "id": "device-7",
+      "type": "switch",
+      "spaceId": "space-3",
+      "mount": "wall",
+      "wallFaceId": "wall-face-27",
+      "offsetMm": 5914,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-8",
+      "type": "socket",
+      "spaceId": "space-4",
+      "mount": "wall",
+      "wallFaceId": "wall-face-36",
+      "offsetMm": 2868,
+      "heightMm": 300
+    },
+    {
+      "id": "device-9",
+      "type": "socket",
+      "spaceId": "space-4",
+      "mount": "wall",
+      "wallFaceId": "wall-face-1",
+      "offsetMm": 2459,
+      "heightMm": 300
+    },
+    {
+      "id": "device-10",
+      "type": "dishwasher",
+      "spaceId": "space-4",
+      "mount": "wall",
+      "wallFaceId": "wall-face-1",
+      "offsetMm": 683,
+      "heightMm": 300
+    },
+    {
+      "id": "device-11",
+      "type": "cooktop",
+      "spaceId": "space-4",
+      "mount": "wall",
+      "wallFaceId": "wall-face-41",
+      "offsetMm": 2745,
+      "heightMm": 800
+    },
+    {
+      "id": "device-12",
+      "type": "oven",
+      "spaceId": "space-4",
+      "mount": "wall",
+      "wallFaceId": "wall-face-41",
+      "offsetMm": 3469,
+      "heightMm": 600
+    },
+    {
+      "id": "device-13",
+      "type": "socket",
+      "spaceId": "space-5",
+      "mount": "wall",
+      "wallFaceId": "wall-face-44",
+      "offsetMm": 683,
+      "heightMm": 300
+    },
+    {
+      "id": "device-14",
+      "type": "washing-machine",
+      "spaceId": "space-4",
+      "mount": "wall",
+      "wallFaceId": "wall-face-45",
+      "offsetMm": 1366,
+      "heightMm": 500
+    },
+    {
+      "id": "device-15",
+      "type": "switch",
+      "spaceId": "space-4",
+      "mount": "wall",
+      "wallFaceId": "wall-face-45",
+      "offsetMm": 1093,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-16",
+      "type": "switch",
+      "spaceId": "space-8",
+      "mount": "wall",
+      "wallFaceId": "wall-face-18",
+      "offsetMm": 158,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-17",
+      "type": "socket",
+      "spaceId": "space-8",
+      "mount": "wall",
+      "wallFaceId": "wall-face-56",
+      "offsetMm": 1707,
+      "heightMm": 300
+    },
+    {
+      "id": "device-18",
+      "type": "socket",
+      "spaceId": "space-9",
+      "mount": "wall",
+      "wallFaceId": "wall-face-27",
+      "offsetMm": 1270,
+      "heightMm": 300
+    },
+    {
+      "id": "device-19",
+      "type": "switch",
+      "spaceId": "space-9",
+      "mount": "wall",
+      "wallFaceId": "wall-face-55",
+      "offsetMm": 1844,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-20",
+      "type": "switch",
+      "spaceId": "space-7",
+      "mount": "wall",
+      "wallFaceId": "wall-face-50",
+      "offsetMm": 751,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-21",
+      "type": "light-ceiling",
+      "spaceId": "space-3",
+      "mount": "ceiling",
+      "position": {
+        "x": -3783,
+        "y": -1093
+      }
+    },
+    {
+      "id": "device-22",
+      "type": "light-ceiling",
+      "spaceId": "space-4",
+      "mount": "ceiling",
+      "position": {
+        "x": -1461,
+        "y": -4781
+      }
+    },
+    {
+      "id": "device-23",
+      "type": "light-ceiling",
+      "spaceId": "space-4",
+      "mount": "ceiling",
+      "position": {
+        "x": 2363,
+        "y": -4781
+      }
+    },
+    {
+      "id": "device-24",
+      "type": "light-ceiling",
+      "spaceId": "space-5",
+      "mount": "ceiling",
+      "position": {
+        "x": 4685,
+        "y": -5327
+      }
+    },
+    {
+      "id": "device-25",
+      "type": "light-ceiling",
+      "spaceId": "space-6",
+      "mount": "ceiling",
+      "position": {
+        "x": 2773,
+        "y": 0
+      }
+    },
+    {
+      "id": "device-26",
+      "type": "light-ceiling",
+      "spaceId": "space-7",
+      "mount": "ceiling",
+      "position": {
+        "x": -710,
+        "y": -478
+      }
+    },
+    {
+      "id": "device-27",
+      "type": "light-ceiling",
+      "spaceId": "space-8",
+      "mount": "ceiling",
+      "position": {
+        "x": -2991,
+        "y": 1844
+      }
+    },
+    {
+      "id": "device-28",
+      "type": "light-ceiling",
+      "spaceId": "space-9",
+      "mount": "ceiling",
+      "position": {
+        "x": -5013,
+        "y": 2732
+      }
+    },
+    {
+      "id": "device-29",
+      "type": "light-ceiling",
+      "spaceId": "space-10",
+      "mount": "ceiling",
+      "position": {
+        "x": -5013,
+        "y": 1024
+      }
+    },
+    {
+      "id": "device-30",
+      "type": "light-ceiling",
+      "spaceId": "space-11",
+      "mount": "ceiling",
+      "position": {
+        "x": -1188,
+        "y": 2185
+      }
+    },
+    {
+      "id": "device-31",
+      "type": "light-ceiling",
+      "spaceId": "space-12",
+      "mount": "ceiling",
+      "position": {
+        "x": -4467,
+        "y": 1776
+      }
+    },
+    {
+      "id": "device-32",
+      "type": "light-ceiling",
+      "spaceId": "space-13",
+      "mount": "ceiling",
+      "position": {
+        "x": -5423,
+        "y": -1912
+      }
+    },
+    {
+      "id": "device-33",
+      "type": "light-ceiling",
+      "spaceId": "space-14",
+      "mount": "ceiling",
+      "position": {
+        "x": -3374,
+        "y": -1912
+      }
+    },
+    {
+      "id": "device-34",
+      "type": "light-ceiling",
+      "spaceId": "space-15",
+      "mount": "ceiling",
+      "position": {
+        "x": -642,
+        "y": -1912
+      }
+    },
+    {
+      "id": "device-35",
+      "type": "light-ceiling",
+      "spaceId": "space-16",
+      "mount": "ceiling",
+      "position": {
+        "x": 1611,
+        "y": -2459
+      }
+    },
+    {
+      "id": "device-36",
+      "type": "light-ceiling",
+      "spaceId": "space-17",
+      "mount": "ceiling",
+      "position": {
+        "x": 3865,
+        "y": -1912
+      }
+    },
+    {
+      "id": "device-37",
+      "type": "light-ceiling",
+      "spaceId": "space-18",
+      "mount": "ceiling",
+      "position": {
+        "x": -369,
+        "y": 137
+      }
+    },
+    {
+      "id": "device-38",
+      "type": "light-ceiling",
+      "spaceId": "space-19",
+      "mount": "ceiling",
+      "position": {
+        "x": 3865,
+        "y": 1639
+      }
+    },
+    {
+      "id": "device-39",
+      "type": "light-ceiling",
+      "spaceId": "space-20",
+      "mount": "ceiling",
+      "position": {
+        "x": 997,
+        "y": 2459
+      }
+    },
+    {
+      "id": "device-40",
+      "type": "light-ceiling",
+      "spaceId": "space-21",
+      "mount": "ceiling",
+      "position": {
+        "x": -1189,
+        "y": 2322
+      }
+    },
+    {
+      "id": "device-41",
+      "type": "socket",
+      "spaceId": "space-12",
+      "mount": "wall",
+      "wallFaceId": "wall-face-75",
+      "offsetMm": 1939,
+      "heightMm": 300
+    },
+    {
+      "id": "device-42",
+      "type": "socket",
+      "spaceId": "space-12",
+      "mount": "wall",
+      "wallFaceId": "wall-face-75",
+      "offsetMm": 3169,
+      "heightMm": 300
+    },
+    {
+      "id": "device-43",
+      "type": "switch",
+      "spaceId": "space-12",
+      "mount": "wall",
+      "wallFaceId": "wall-face-84",
+      "offsetMm": 1612,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-44",
+      "type": "socket",
+      "spaceId": "space-13",
+      "mount": "wall",
+      "wallFaceId": "wall-face-75",
+      "offsetMm": 5900,
+      "heightMm": 300
+    },
+    {
+      "id": "device-45",
+      "type": "switch",
+      "spaceId": "space-13",
+      "mount": "wall",
+      "wallFaceId": "wall-face-83",
+      "offsetMm": 1339,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-46",
+      "type": "socket",
+      "spaceId": "space-15",
+      "mount": "wall",
+      "wallFaceId": "wall-face-61",
+      "offsetMm": 1639,
+      "heightMm": 300
+    },
+    {
+      "id": "device-47",
+      "type": "socket",
+      "spaceId": "space-15",
+      "mount": "wall",
+      "wallFaceId": "wall-face-61",
+      "offsetMm": 3551,
+      "heightMm": 300
+    },
+    {
+      "id": "device-48",
+      "type": "switch",
+      "spaceId": "space-15",
+      "mount": "wall",
+      "wallFaceId": "wall-face-89",
+      "offsetMm": 2723,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-49",
+      "type": "socket",
+      "spaceId": "space-17",
+      "mount": "wall",
+      "wallFaceId": "wall-face-63",
+      "offsetMm": 1366,
+      "heightMm": 300
+    },
+    {
+      "id": "device-50",
+      "type": "socket",
+      "spaceId": "space-19",
+      "mount": "wall",
+      "wallFaceId": "wall-face-63",
+      "offsetMm": 4644,
+      "heightMm": 300
+    },
+    {
+      "id": "device-51",
+      "type": "socket",
+      "spaceId": "space-19",
+      "mount": "wall",
+      "wallFaceId": "wall-face-66",
+      "offsetMm": 2145,
+      "heightMm": 300
+    },
+    {
+      "id": "device-52",
+      "type": "switch",
+      "spaceId": "space-17",
+      "mount": "wall",
+      "wallFaceId": "wall-face-94",
+      "offsetMm": 1776,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-53",
+      "type": "switch",
+      "spaceId": "space-19",
+      "mount": "wall",
+      "wallFaceId": "wall-face-94",
+      "offsetMm": 4029,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-54",
+      "type": "socket",
+      "spaceId": "space-20",
+      "mount": "wall",
+      "wallFaceId": "wall-face-93",
+      "offsetMm": 4371,
+      "heightMm": 300
+    },
+    {
+      "id": "device-55",
+      "type": "socket",
+      "spaceId": "space-16",
+      "mount": "wall",
+      "wallFaceId": "wall-face-61",
+      "offsetMm": 4262,
+      "heightMm": 300
+    },
+    {
+      "id": "device-56",
+      "type": "switch",
+      "spaceId": "space-16",
+      "mount": "wall",
+      "wallFaceId": "wall-face-88",
+      "offsetMm": 1093,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-57",
+      "type": "switch",
+      "spaceId": "space-18",
+      "mount": "wall",
+      "wallFaceId": "wall-face-101",
+      "offsetMm": 3633,
+      "heightMm": 1050
+    },
+    {
+      "id": "device-58",
+      "type": "socket",
+      "spaceId": "space-20",
+      "mount": "wall",
+      "wallFaceId": "wall-face-100",
+      "offsetMm": 1434,
+      "heightMm": 300
+    },
+    {
+      "id": "device-59",
+      "type": "light-wall",
+      "spaceId": "space-12",
+      "mount": "wall",
+      "wallFaceId": "wall-face-97",
+      "offsetMm": 1434,
+      "heightMm": 2000
+    },
+    {
+      "id": "device-60",
+      "type": "socket",
+      "spaceId": "space-14",
+      "mount": "wall",
+      "wallFaceId": "wall-face-82",
+      "offsetMm": 546,
+      "heightMm": 300
+    }
+  ],
+  "circuitGroups": [],
+  "waypoints": [],
+  "dismissedCrossings": [],
+  "catalog": {
+    "deviceTypes": [
+      {
+        "id": "board",
+        "name": "Main board",
+        "kind": "board",
+        "gangs": 1,
+        "designLoadW": 0,
+        "continuous": false,
+        "ipRating": 20,
+        "dedicated": false,
+        "direct": false,
+        "ending": "hardwired",
+        "phases": 3,
+        "mounts": ["wall"],
+        "wallHeightMm": 1400
+      },
+      {
+        "id": "cooktop",
+        "name": "Cooktop (3-phase)",
+        "kind": "appliance",
+        "gangs": 1,
+        "designLoadW": 7200,
+        "continuous": false,
+        "ipRating": 20,
+        "dedicated": true,
+        "direct": true,
+        "ending": "hardwired",
+        "phases": 3,
+        "mounts": ["wall"],
+        "wallHeightMm": 800
+      },
+      {
+        "id": "dishwasher",
+        "name": "Dishwasher",
+        "kind": "appliance",
+        "gangs": 1,
+        "designLoadW": 2000,
+        "continuous": false,
+        "ipRating": 20,
+        "dedicated": true,
+        "direct": true,
+        "ending": "socket",
+        "phases": 1,
+        "mounts": ["wall"],
+        "wallHeightMm": 300
+      },
+      {
+        "id": "light-ceiling",
+        "name": "Ceiling light",
+        "kind": "light",
+        "gangs": 1,
+        "designLoadW": 60,
+        "continuous": false,
+        "ipRating": 20,
+        "dedicated": false,
+        "direct": false,
+        "ending": "hardwired",
+        "phases": 1,
+        "mounts": ["ceiling"]
+      },
+      {
+        "id": "light-wall",
+        "name": "Wall light",
+        "kind": "light",
+        "gangs": 1,
+        "designLoadW": 60,
+        "continuous": false,
+        "ipRating": 44,
+        "dedicated": false,
+        "direct": false,
+        "ending": "hardwired",
+        "phases": 1,
+        "mounts": ["wall", "exterior-wall"],
+        "wallHeightMm": 2000
+      },
+      {
+        "id": "oven",
+        "name": "Oven",
+        "kind": "appliance",
+        "gangs": 1,
+        "designLoadW": 3500,
+        "continuous": false,
+        "ipRating": 20,
+        "dedicated": true,
+        "direct": true,
+        "ending": "hardwired",
+        "phases": 1,
+        "mounts": ["wall"],
+        "wallHeightMm": 600
+      },
+      {
+        "id": "socket",
+        "name": "Socket",
+        "kind": "socket",
+        "gangs": 1,
+        "designLoadW": 200,
+        "continuous": false,
+        "ipRating": 20,
+        "dedicated": false,
+        "direct": false,
+        "ending": "socket",
+        "phases": 1,
+        "mounts": ["wall", "exterior-wall"],
+        "wallHeightMm": 300
+      },
+      {
+        "id": "switch",
+        "name": "Switch",
+        "kind": "switch",
+        "gangs": 1,
+        "designLoadW": 0,
+        "continuous": false,
+        "ipRating": 20,
+        "dedicated": false,
+        "direct": false,
+        "ending": "hardwired",
+        "phases": 1,
+        "mounts": ["wall"],
+        "wallHeightMm": 1050
+      },
+      {
+        "id": "washing-machine",
+        "name": "Washing machine",
+        "kind": "appliance",
+        "gangs": 1,
+        "designLoadW": 2300,
+        "continuous": false,
+        "ipRating": 20,
+        "dedicated": true,
+        "direct": true,
+        "ending": "socket",
+        "phases": 1,
+        "mounts": ["wall"],
+        "wallHeightMm": 500
+      }
+    ],
+    "openingTypes": [
+      {
+        "id": "door-80",
+        "name": "Door 80",
+        "kind": "door",
+        "widthMm": 800,
+        "heightMm": 2100,
+        "sillMm": 0,
+        "hinge": "left",
+        "swing": "face"
+      },
+      {
+        "id": "door-90",
+        "name": "Door 90",
+        "kind": "door",
+        "widthMm": 900,
+        "heightMm": 2100,
+        "sillMm": 0,
+        "hinge": "left",
+        "swing": "face"
+      },
+      {
+        "id": "fixed-glazing",
+        "name": "Fixed glazing",
+        "kind": "window",
+        "widthMm": 1200,
+        "heightMm": 1200,
+        "sillMm": 900,
+        "hinge": "none"
+      },
+      {
+        "id": "passage",
+        "name": "Passage",
+        "kind": "door",
+        "widthMm": 900,
+        "heightMm": 2100,
+        "sillMm": 0,
+        "hinge": "none"
+      },
+      {
+        "id": "patio-door",
+        "name": "Patio door",
+        "kind": "window",
+        "widthMm": 900,
+        "heightMm": 2100,
+        "sillMm": 0,
+        "hinge": "left",
+        "swing": "face"
+      },
+      {
+        "id": "window-60",
+        "name": "Window 60",
+        "kind": "window",
+        "widthMm": 600,
+        "heightMm": 1200,
+        "sillMm": 900,
+        "hinge": "left",
+        "swing": "face"
+      },
+      {
+        "id": "window-120",
+        "name": "Window 120",
+        "kind": "window",
+        "widthMm": 1200,
+        "heightMm": 1200,
+        "sillMm": 900,
+        "hinge": "left",
+        "swing": "face"
+      }
+    ],
+    "cableTypes": [
+      {
+        "id": "nym-j-3x1.5",
+        "name": "NYM-J 3x1.5",
+        "cores": 3,
+        "crossSectionMm2": 1.5,
+        "outerDiameterMm": 9
+      },
+      {
+        "id": "nym-j-3x2.5",
+        "name": "NYM-J 3x2.5",
+        "cores": 3,
+        "crossSectionMm2": 2.5,
+        "outerDiameterMm": 10
+      },
+      {
+        "id": "nym-j-4x1.5",
+        "name": "NYM-J 4x1.5",
+        "cores": 4,
+        "crossSectionMm2": 1.5,
+        "outerDiameterMm": 10
+      },
+      {
+        "id": "nym-j-5x1.5",
+        "name": "NYM-J 5x1.5",
+        "cores": 5,
+        "crossSectionMm2": 1.5,
+        "outerDiameterMm": 10.5
+      },
+      {
+        "id": "nym-j-5x2.5",
+        "name": "NYM-J 5x2.5",
+        "cores": 5,
+        "crossSectionMm2": 2.5,
+        "outerDiameterMm": 12
+      },
+      {
+        "id": "nym-j-7x1.5",
+        "name": "NYM-J 7x1.5",
+        "cores": 7,
+        "crossSectionMm2": 1.5,
+        "outerDiameterMm": 12
+      }
+    ],
+    "conduitTypes": [
+      {
+        "id": "m20-corrugated",
+        "name": "M20 corrugated",
+        "nominalMm": 20,
+        "innerDiameterMm": 14.1,
+        "kind": "corrugated"
+      },
+      {
+        "id": "m20-rigid",
+        "name": "M20 rigid",
+        "nominalMm": 20,
+        "innerDiameterMm": 16.9,
+        "kind": "rigid"
+      },
+      {
+        "id": "m25-corrugated",
+        "name": "M25 corrugated",
+        "nominalMm": 25,
+        "innerDiameterMm": 18.3,
+        "kind": "corrugated"
+      },
+      {
+        "id": "m25-rigid",
+        "name": "M25 rigid",
+        "nominalMm": 25,
+        "innerDiameterMm": 20.4,
+        "kind": "rigid"
+      },
+      {
+        "id": "m32-corrugated",
+        "name": "M32 corrugated",
+        "nominalMm": 32,
+        "innerDiameterMm": 24.3,
+        "kind": "corrugated"
+      },
+      {
+        "id": "m32-rigid",
+        "name": "M32 rigid",
+        "nominalMm": 32,
+        "innerDiameterMm": 28.4,
+        "kind": "rigid"
+      },
+      {
+        "id": "m40-corrugated",
+        "name": "M40 corrugated",
+        "nominalMm": 40,
+        "innerDiameterMm": 32,
+        "kind": "corrugated"
+      },
+      {
+        "id": "m40-rigid",
+        "name": "M40 rigid",
+        "nominalMm": 40,
+        "innerDiameterMm": 36.4,
+        "kind": "rigid"
+      },
+      {
+        "id": "m50-corrugated",
+        "name": "M50 corrugated",
+        "nominalMm": 50,
+        "innerDiameterMm": 39.6,
+        "kind": "corrugated"
+      },
+      {
+        "id": "m50-rigid",
+        "name": "M50 rigid",
+        "nominalMm": 50,
+        "innerDiameterMm": 46.4,
+        "kind": "rigid"
+      }
+    ]
+  },
+  "ruleSet": {
+    "name": "HU default",
+    "parameters": {
+      "diversitySockets": 0.5,
+      "diversityLights": 1,
+      "diversityDedicated": 1,
+      "maxCircuitsPerRcd": 6,
+      "spareModulesPercent": 20,
+      "upstreamDropPercent": 1,
+      "conduitMaxFillPercent1Cable": 53,
+      "conduitMaxFillPercent2Cables": 31,
+      "conduitMaxFillPercent3PlusCables": 40
+    },
+    "rules": [
+      {
+        "id": "assessed-load-vs-breaker",
+        "scope": "circuit",
+        "check": "assessedLoadVsBreaker",
+        "params": {
+          "voltageV": 230,
+          "loadFactor": 0.8
+        },
+        "message": "Assessed load exceeds the breaker rating",
+        "source": "Spec v0.2",
+        "verify": false
+      },
+      {
+        "id": "breaker-vs-cross-section",
+        "scope": "circuit",
+        "check": "breakerVsCrossSection",
+        "params": {
+          "minCrossSectionMm2ForB16": 2.5,
+          "minCrossSectionMm2ForB10": 1.5
+        },
+        "message": "Breaker rating is too high for the cable cross-section",
+        "source": "MSZ HD 60364-4-43",
+        "verify": true
+      },
+      {
+        "id": "ip-rating-by-room-type",
+        "scope": "device",
+        "check": "ipRatingByRoomType",
+        "params": {
+          "ip44RoomTypes": ["outdoor", "bathroom", "utility", "garage", "workshop", "shed"],
+          "ipOther": 20,
+          "ipWet": 44
+        },
+        "message": "Device IP rating is below the minimum for its room type",
+        "source": "Common practice",
+        "verify": true
+      },
+      {
+        "id": "outlets-per-circuit",
+        "scope": "circuit",
+        "check": "outletsPerCircuit",
+        "params": {
+          "maxOutletsGeneral": 6,
+          "maxOutletsKitchenCounter": 4
+        },
+        "message": "Too many outlets on one circuit",
+        "source": "Common practice",
+        "verify": true
+      },
+      {
+        "id": "phase-balance",
+        "scope": "project",
+        "check": "phaseBalance",
+        "params": {},
+        "message": "Phase load is unbalanced or exceeds the main fuse",
+        "source": "Spec v0.2",
+        "verify": false
+      },
+      {
+        "id": "rcd-30ma",
+        "scope": "circuit",
+        "check": "rcd30mA",
+        "params": {
+          "maxSocketCircuitRatingA": 32,
+          "outdoorMaxMa": 100
+        },
+        "message": "Circuit needs a 30 mA RCD",
+        "source": "MSZ HD 60364-4-41:2018, clause 411.3.3/411.3.4",
+        "verify": true
+      },
+      {
+        "id": "topology",
+        "scope": "route",
+        "check": "topology",
+        "params": {},
+        "message": "Box in the attic, route through an opening or keep-out area, no route found, or feeder core overflow",
+        "source": "Spec v0.2",
+        "verify": false
+      },
+      {
+        "id": "voltage-drop",
+        "scope": "circuit",
+        "check": "voltageDrop",
+        "params": {
+          "maxDropPercentLighting": 3,
+          "maxDropPercentOther": 5
+        },
+        "message": "Voltage drop exceeds the limit",
+        "source": "MSZ HD 60364-5-52 Annex G",
+        "verify": true
+      }
+    ]
+  },
+  "walls": [
+    {
+      "id": "wall:wall-face-1:wall-face-5",
+      "faceIds": ["wall-face-1", "wall-face-5"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 4603
+        },
+        {
+          "fromMm": 0,
+          "toMm": 4603
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-3:wall-face-8",
+      "faceIds": ["wall-face-3", "wall-face-8"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 9110
+        },
+        {
+          "fromMm": 240,
+          "toMm": 9350
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-11:wall-face-6",
+      "faceIds": ["wall-face-11", "wall-face-6"],
+      "spans": [
+        {
+          "fromMm": 240,
+          "toMm": 5818
+        },
+        {
+          "fromMm": 0,
+          "toMm": 5578
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-12:wall-face-17",
+      "faceIds": ["wall-face-12", "wall-face-17"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 2069
+        },
+        {
+          "fromMm": 240,
+          "toMm": 2309
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-14:wall-face-9",
+      "faceIds": ["wall-face-14", "wall-face-9"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 757
+        },
+        {
+          "fromMm": 240,
+          "toMm": 997
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-15:wall-face-20",
+      "faceIds": ["wall-face-15", "wall-face-20"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 757
+        },
+        {
+          "fromMm": 240,
+          "toMm": 997
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-18:wall-face-23",
+      "faceIds": ["wall-face-18", "wall-face-23"],
+      "spans": [
+        {
+          "fromMm": 240,
+          "toMm": 1147
+        },
+        {
+          "fromMm": 0,
+          "toMm": 907
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-21:wall-face-26",
+      "faceIds": ["wall-face-21", "wall-face-26"],
+      "spans": [
+        {
+          "fromMm": 240,
+          "toMm": 1038
+        },
+        {
+          "fromMm": 0,
+          "toMm": 798
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-24:wall-face-29",
+      "faceIds": ["wall-face-24", "wall-face-29"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 2664
+        },
+        {
+          "fromMm": 240,
+          "toMm": 2904
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-27:wall-face-32",
+      "faceIds": ["wall-face-27", "wall-face-32"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 7280
+        },
+        {
+          "fromMm": 240,
+          "toMm": 7520
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-30:wall-face-35",
+      "faceIds": ["wall-face-30", "wall-face-35"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 2861
+        },
+        {
+          "fromMm": 240,
+          "toMm": 3101
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-33:wall-face-38",
+      "faceIds": ["wall-face-33", "wall-face-38"],
+      "spans": [
+        {
+          "fromMm": 240,
+          "toMm": 2868
+        },
+        {
+          "fromMm": 0,
+          "toMm": 2628
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-36:wall-face-37",
+      "faceIds": ["wall-face-36", "wall-face-37"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 4234
+        },
+        {
+          "fromMm": 240,
+          "toMm": 4474
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-39:wall-face-40",
+      "faceIds": ["wall-face-39", "wall-face-40"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 6379
+        },
+        {
+          "fromMm": 0,
+          "toMm": 6379
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-41:wall-face-42",
+      "faceIds": ["wall-face-41", "wall-face-42"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 5818
+        },
+        {
+          "fromMm": 0,
+          "toMm": 5818
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-43:wall-face-44",
+      "faceIds": ["wall-face-43", "wall-face-44"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 1707
+        },
+        {
+          "fromMm": 0,
+          "toMm": 1707
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-45:wall-face-46",
+      "faceIds": ["wall-face-45", "wall-face-46"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 1871
+        },
+        {
+          "fromMm": 0,
+          "toMm": 1871
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-47:wall-face-48",
+      "faceIds": ["wall-face-47", "wall-face-48"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 1039
+        },
+        {
+          "fromMm": 0,
+          "toMm": 1039
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-49:wall-face-50",
+      "faceIds": ["wall-face-49", "wall-face-50"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 2186
+        },
+        {
+          "fromMm": 0,
+          "toMm": 2186
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-51:wall-face-52",
+      "faceIds": ["wall-face-51", "wall-face-52"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 1039
+        },
+        {
+          "fromMm": 0,
+          "toMm": 1039
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-53:wall-face-54",
+      "faceIds": ["wall-face-53", "wall-face-54"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 4051
+        },
+        {
+          "fromMm": 0,
+          "toMm": 4051
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-55:wall-face-56",
+      "faceIds": ["wall-face-55", "wall-face-56"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 2349
+        },
+        {
+          "fromMm": 0,
+          "toMm": 2349
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-57:wall-face-58",
+      "faceIds": ["wall-face-57", "wall-face-58"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 2349
+        },
+        {
+          "fromMm": 0,
+          "toMm": 2349
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-59:wall-face-60",
+      "faceIds": ["wall-face-59", "wall-face-60"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 2664
+        },
+        {
+          "fromMm": 0,
+          "toMm": 2664
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-61:wall-face-65",
+      "faceIds": ["wall-face-61", "wall-face-65"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 8701
+        },
+        {
+          "fromMm": 0,
+          "toMm": 8701
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-63:wall-face-68",
+      "faceIds": ["wall-face-63", "wall-face-68"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 6857
+        },
+        {
+          "fromMm": 240,
+          "toMm": 7097
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-66:wall-face-71",
+      "faceIds": ["wall-face-66", "wall-face-71"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 5388
+        },
+        {
+          "fromMm": 240,
+          "toMm": 5628
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-66:wall-face-77",
+      "faceIds": ["wall-face-66", "wall-face-77"],
+      "spans": [
+        {
+          "fromMm": 5388,
+          "toMm": 5628
+        },
+        {
+          "fromMm": 0,
+          "toMm": 240
+        }
+      ],
+      "thicknessMm": 649,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-69:wall-face-74",
+      "faceIds": ["wall-face-69", "wall-face-74"],
+      "spans": [
+        {
+          "fromMm": 240,
+          "toMm": 409
+        },
+        {
+          "fromMm": 0,
+          "toMm": 169
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-72:wall-face-77",
+      "faceIds": ["wall-face-72", "wall-face-77"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 6324
+        },
+        {
+          "fromMm": 240,
+          "toMm": 6564
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-75:wall-face-80",
+      "faceIds": ["wall-face-75", "wall-face-80"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 7266
+        },
+        {
+          "fromMm": 240,
+          "toMm": 7506
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-78:wall-face-79",
+      "faceIds": ["wall-face-78", "wall-face-79"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 3251
+        },
+        {
+          "fromMm": 240,
+          "toMm": 3491
+        }
+      ],
+      "thicknessMm": 240,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-81:wall-face-82",
+      "faceIds": ["wall-face-81", "wall-face-82"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 2827
+        },
+        {
+          "fromMm": 0,
+          "toMm": 2827
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-83:wall-face-84",
+      "faceIds": ["wall-face-83", "wall-face-84"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 4079
+        },
+        {
+          "fromMm": 0,
+          "toMm": 4079
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-85:wall-face-86",
+      "faceIds": ["wall-face-85", "wall-face-86"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 2827
+        },
+        {
+          "fromMm": 0,
+          "toMm": 2827
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-87:wall-face-88",
+      "faceIds": ["wall-face-87", "wall-face-88"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 2917
+        },
+        {
+          "fromMm": 0,
+          "toMm": 2917
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-89:wall-face-90",
+      "faceIds": ["wall-face-89", "wall-face-90"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 3332
+        },
+        {
+          "fromMm": 0,
+          "toMm": 3332
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-91:wall-face-92",
+      "faceIds": ["wall-face-91", "wall-face-92"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 1058
+        },
+        {
+          "fromMm": 0,
+          "toMm": 1058
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-93:wall-face-94",
+      "faceIds": ["wall-face-93", "wall-face-94"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 6857
+        },
+        {
+          "fromMm": 0,
+          "toMm": 6857
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-95:wall-face-96",
+      "faceIds": ["wall-face-95", "wall-face-96"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 3483
+        },
+        {
+          "fromMm": 0,
+          "toMm": 3483
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-97:wall-face-98",
+      "faceIds": ["wall-face-97", "wall-face-98"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 3373
+        },
+        {
+          "fromMm": 0,
+          "toMm": 3373
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-100:wall-face-99",
+      "faceIds": ["wall-face-100", "wall-face-99"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 2964
+        },
+        {
+          "fromMm": 0,
+          "toMm": 2964
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-101:wall-face-102",
+      "faceIds": ["wall-face-101", "wall-face-102"],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 4480
+        },
+        {
+          "fromMm": 0,
+          "toMm": 4480
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2550,
+      "material": "",
+      "pinned": true
+    }
+  ],
+  "boxes": [],
+  "circuits": [],
+  "switchedOutputs": [],
+  "cables": [],
+  "routes": [],
+  "segments": []
+}

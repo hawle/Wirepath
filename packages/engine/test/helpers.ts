@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { expect } from "vitest";
-import { PlanInvalidError, type Folder } from "../src/index.ts";
+import { PlanInvalidError, createMemoryFolder, openProject, type Folder } from "../src/index.ts";
 
 export const enc = new TextEncoder();
 export const dec = new TextDecoder();
@@ -49,4 +50,15 @@ export async function planErrors(operation: Promise<unknown>): Promise<string[]>
   );
   expect(error).toBeInstanceOf(PlanInvalidError);
   return (error as PlanInvalidError).errors;
+}
+
+/**
+ * The Milestone 1 sample project, upgraded on open: the frozen v1 file (test/fixtures/sample-v1.json)
+ * with its Boxes, Circuits, Cables, Routes and Segments, which the shipped sample no longer has.
+ * For tests that need a plan with every kind of object on it.
+ */
+export async function openMilestone1Sample(folder: Folder = createMemoryFolder()) {
+  const bytes = readFileSync(new URL("./fixtures/sample-v1.json", import.meta.url));
+  await folder.write("plan.json", new Uint8Array(bytes));
+  return openProject(folder);
 }

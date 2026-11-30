@@ -43,10 +43,13 @@ const draw = (warnings: Warning[], mode: "floor" | "attic" = "floor", scale = 0.
 
 describe("WarningMarkers", () => {
   it("draws the marker its rule registered, handing it the Warning's place and the scale", () => {
-    const { getByTestId } = draw([warning("ring", ["device-1"])]);
+    // device-6 is the Kitchen's ceiling light.
+    const light = sample.devices.find((d) => d.id === "device-6")!;
+    expect(light.mount).toBe("ceiling");
+    const { getByTestId } = draw([warning("ring", ["device-6"])]);
     const ring = getByTestId("ring");
-    expect(ring.getAttribute("cx")).toBe("1600");
-    expect(ring.getAttribute("cy")).toBe("1600");
+    expect(ring.getAttribute("cx")).toBe(String(light.mount === "ceiling" ? light.position.x : null));
+    expect(ring.getAttribute("cy")).toBe(String(light.mount === "ceiling" ? light.position.y : null));
     expect(ring.getAttribute("r")).toBe("130");
   });
 

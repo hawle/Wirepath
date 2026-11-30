@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { applyEdit, createMemoryFolder, createProjectFromSample, derive, type Plan } from "../src/index.ts";
+import { applyEdit, derive, type Plan } from "../src/index.ts";
+import { openMilestone1Sample } from "./helpers.ts";
 
-/** The sample's Underlay is 23.33 mm per pixel; a vertical edge of 100 px is 2333 mm long. */
+/** The Milestone 1 sample's Underlay (no check measurement; the shipped sample has one) is 23.33 mm per pixel; a vertical edge of 100 px is 2333 mm long. */
 const checkedWith = async (realLengthMm: number): Promise<Plan> => {
-  const plan = (await createProjectFromSample(createMemoryFolder())).plan;
+  const plan = (await openMilestone1Sample()).plan;
   return applyEdit(plan, {
     type: "setCheckMeasurement",
     levelId: "level-1",
@@ -14,7 +15,7 @@ const warningsOf = (plan: Plan) => derive(plan).warnings.filter((w) => w.ruleId 
 
 describe("Warning: check measurement over 2% off", () => {
   it("is not raised without a check measurement or when it is within 2%", async () => {
-    const plan = (await createProjectFromSample(createMemoryFolder())).plan;
+    const plan = (await openMilestone1Sample()).plan;
     expect(warningsOf(plan)).toEqual([]);
     expect(warningsOf(await checkedWith(2333))).toEqual([]);
     // 2333 against 2360 is 1.15% off, against 2300 it is 1.43%.

@@ -1,4 +1,4 @@
-import type { Edit } from "@wirepath/engine";
+import { trimToLast, type Edit } from "@wirepath/engine";
 import { describeSnap } from "../../canvas/snapLabel.ts";
 import type { KeyEventLike } from "../../keymap/registry.ts";
 import { t } from "../../messages/t.ts";
@@ -12,14 +12,7 @@ import type { ToolPointer } from "../types.ts";
 import { typeKey } from "../typing.ts";
 import { wallFaceDraft, type Chain, type ImageEdges } from "./draft.ts";
 import { wallFaceOptions } from "./mode.ts";
-import {
-  cornerOf,
-  MAX_THICKNESS_MM,
-  MIN_THICKNESS_MM,
-  partnerFor,
-  type Partner,
-  type PartnerKind,
-} from "./partner.ts";
+import { MAX_THICKNESS_MM, MIN_THICKNESS_MM, partnerFor, type Partner, type PartnerKind } from "./partner.ts";
 import {
   addFaces,
   draft,
@@ -42,9 +35,6 @@ import {
  */
 
 const NO_EDGES: ImageEdges = { 1: null, [-1]: null };
-
-/** A trimmed corner further than this from the face start is not a corner (an acute bend). */
-const MAX_CORNER_REACH_MM = 3 * MAX_THICKNESS_MM;
 
 /** The Level's image pixels, once read; asks for them the first time. */
 function levelPixels() {
@@ -88,33 +78,22 @@ function pairOf(a: Point, b: Point, partner: Partner | null): Pair | null {
   let ends = { a: partner.a, b: partner.b };
   const { chain } = draft();
   const before = chain === null ? undefined : plan.wallFaces.find((f) => f.id === chain.partnerId);
-  const corner = chain === null ? null : cornerOf(chain.partner, partner);
-  const trim =
-    chain !== null &&
-    before !== undefined &&
-    corner !== null &&
-    chain.side === partner.side &&
-    same(before.a, chain.partner.a) &&
-    same(before.b, chain.partner.b) &&
-    Math.hypot(corner.x - a.x, corner.y - a.y) <= MAX_CORNER_REACH_MM &&
-    alongFrom(chain.partner, corner) > 0 &&
-    alongFrom(partner, corner) < length(partner);
-  if (trim) {
-    ends = { a: corner, b: partner.b };
-    faces.push(ends, { a: before.a, b: corner });
+  const trimmed =
+    chain === null
+      ? null
+      : trimToLast(chain, before, a, { partner: { a: partner.a, b: partner.b }, side: partner.side });
+  if (trimmed !== null) {
+    ends = trimmed.ends;
+    faces.push(ends, trimmed.shortened);
   } else faces.push(ends);
 
   const add: Edit = { type: "addWallFaces", levelId, faces };
-  const edit: Edit = trim
-    ? { type: "batch", edits: [{ type: "deleteWallFaces", faceIds: [before.id] }, add] }
-    : add;
+  const edit: Edit =
+    trimmed !== null && before !== undefined
+      ? { type: "batch", edits: [{ type: "deleteWallFaces", faceIds: [before.id] }, add] }
+      : add;
   return { edit, partner: ends };
 }
-
-const length = (s: { a: Point; b: Point }) => Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
-/** How far along the segment, from a toward b, a point on its line is. */
-const alongFrom = (s: { a: Point; b: Point }, p: Point) =>
-  ((p.x - s.a.x) * (s.b.x - s.a.x) + (p.y - s.a.y) * (s.b.y - s.a.y)) / length(s);
 
 const kindLabel = (kind: PartnerKind): string | null =>
   kind === "image"

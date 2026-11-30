@@ -23,7 +23,7 @@ pnpm e2e               # end-to-end tests (Playwright, packages/app/e2e)
 pnpm typecheck
 pnpm format            # prettier
 pnpm generate:schema   # regenerate the JSON Schema after schema changes
-pnpm generate:sample   # regenerate the sample project from prototypes/route-model.js
+pnpm generate:sample   # regenerate the sample project (the example floor plan house, built by engine edits)
 ```
 
 CI runs format, typecheck, unit tests and the end-to-end tests on every pull request.

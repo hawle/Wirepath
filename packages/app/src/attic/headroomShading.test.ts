@@ -47,8 +47,11 @@ function drawnBand(shading: Extract<HeadroomShading, { kind: "eaves" }>, p: Poin
 
 describe("headroomShading", () => {
   it("draws the same three bands as headroomAt gives, for a gable roof", () => {
-    // 25 degrees, knee wall 300: below 0.5 m up to 429 mm from an eave, below 1.2 m up to 1930 mm.
-    const shading = headroomShading(sample, levelId)!;
+    // The sample's roof is 40 degrees with a 600 mm Knee wall (no band below 0.5 m at all). Set it
+    // to 25 degrees and 300 mm to see all three bands: below 0.5 m up to 429 mm from an eave,
+    // below 1.2 m up to 1930 mm.
+    const gentle = setRoof(sample, { pitchDegrees: 25, kneeWallMm: 300 });
+    const shading = headroomShading(gentle, levelId)!;
     expect(shading.kind).toBe("eaves");
     if (shading.kind !== "eaves") return;
     expect(shading.noAccessRadiusMm).toBeCloseTo(428.9, 0);
@@ -60,7 +63,7 @@ describe("headroomShading", () => {
       for (let y = shading.bounds.minY; y <= shading.bounds.maxY; y += 137) {
         const p = { x, y };
         if (!shading.footprint.some((poly) => inside(poly, p))) continue;
-        const expected = headroomBand(headroomAt(sample, levelId, p)!);
+        const expected = headroomBand(headroomAt(gentle, levelId, p)!);
         expect(drawnBand(shading, p)).toBe(expected);
         seen.add(expected);
         checked++;
@@ -102,9 +105,10 @@ describe("headroomShading", () => {
   });
 
   it("is one band everywhere on a gable roof with no pitch", () => {
+    // The 600 mm Knee wall is all the headroom there is: crawl height.
     expect(headroomShading(setRoof(sample, { pitchDegrees: 0 }), levelId)).toMatchObject({
       kind: "uniform",
-      band: "none",
+      band: "crawl",
     });
   });
 

@@ -23,8 +23,8 @@ describe("start screen", () => {
     await waitFor(() => expect(sessionStore.getState().plan).not.toBeNull());
     const plan = sessionStore.getState().plan!;
     expect(plan.name).toBe("Sample house");
-    expect(plan.wallFaces).toHaveLength(13);
-    expect(plan.spaces.filter((s) => s.kind === "room")).toHaveLength(9);
+    expect(plan.wallFaces).toHaveLength(34);
+    expect(plan.spaces.filter((s) => s.kind === "room")).toHaveLength(8);
     expect(sessionStore.getState().activeLevelId).toBe("level-1");
   });
 

@@ -41,11 +41,14 @@ describe("activateWarning", () => {
   it("pans to the objects when they are off screen", () => {
     const before = store.getState().view;
     store.getState().panBy(100000, 0);
-    activateWarning(entryOf(["device-1"]), store);
+    // device-6 is the Kitchen's ceiling light.
+    const light = plan().devices.find((d) => d.id === "device-6")!;
+    if (light.mount !== "ceiling") throw new Error("device-6 is a ceiling device");
+    activateWarning(entryOf(["device-6"]), store);
     const { view } = store.getState();
     expect(view.scale).toBe(before.scale);
-    expect(view.x + 1600 * view.scale).toBeCloseTo(400);
-    expect(view.y + 1600 * view.scale).toBeCloseTo(300);
+    expect(view.x + light.position.x * view.scale).toBeCloseTo(400);
+    expect(view.y + light.position.y * view.scale).toBeCloseTo(300);
   });
 
   it("switches to Attic mode for an Attic area's Warning", () => {

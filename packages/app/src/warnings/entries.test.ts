@@ -45,10 +45,13 @@ describe("warningEntries", () => {
   });
 
   it("finds where to pan to: a ceiling device's position, the middle of an Opening on its face", () => {
-    const entries = warningEntries(sample, [warning("x", ["device-1"]), warning("x", ["opening-1"])], noUi);
-    expect(entries[0]!.at).toEqual({ x: 1600, y: 1600 });
-    // opening-1: offset 1250, width 900 along wall-face-2 (9100,4600 to 14700,4600): middle at 1700.
-    expect(entries[1]!.at).toEqual({ x: 10800, y: 4600 });
+    // device-6 is the Kitchen's ceiling light.
+    const light = sample.devices.find((d) => d.id === "device-6")!;
+    expect(light.mount).toBe("ceiling");
+    const entries = warningEntries(sample, [warning("x", ["device-6"]), warning("x", ["opening-1"])], noUi);
+    expect(entries[0]!.at).toEqual(light.mount === "ceiling" ? light.position : null);
+    // opening-1: a door, offset 10205, width 900 along wall-face-6 (5523,1496 to -9044,1496): middle at 10655.
+    expect(entries[1]!.at).toEqual({ x: -5132, y: 1496 });
   });
 
   it("puts an Attic area's Warning in Attic mode", () => {

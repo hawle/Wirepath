@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cornerOf, partnerFor } from "./partner.ts";
+import { partnerFor } from "./partner.ts";
 
 /** A face along +x, so its normal points down (+y) and "side 1" is below it. */
 const face = { a: { x: 0, y: 0 }, b: { x: 4000, y: 0 } };
@@ -78,19 +78,5 @@ describe("partnerFor", () => {
     expect(Number.isInteger(partner.a.x) && Number.isInteger(partner.a.y)).toBe(true);
     expect(partner.a).toEqual({ x: -200, y: 150 });
     expect(partner.b).toEqual({ x: 2800, y: 4150 });
-  });
-});
-
-describe("cornerOf", () => {
-  it("is where the lines of two partners meet", () => {
-    const first = { a: { x: 0, y: 240 }, b: { x: 3000, y: 240 } };
-    const next = { a: { x: 3240, y: 0 }, b: { x: 3240, y: 3000 } };
-    expect(cornerOf(first, next)).toEqual({ x: 3240, y: 240 });
-  });
-
-  it("is null for parallel partners", () => {
-    const first = { a: { x: 0, y: 240 }, b: { x: 3000, y: 240 } };
-    const next = { a: { x: 3000, y: 240 }, b: { x: 6000, y: 240 } };
-    expect(cornerOf(first, next)).toBeNull();
   });
 });

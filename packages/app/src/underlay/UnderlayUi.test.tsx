@@ -1,16 +1,10 @@
-import {
-  applyEdit,
-  createMemoryFolder,
-  createProject,
-  createProjectFromSample,
-  type Plan,
-  type Project,
-} from "@wirepath/engine";
+import { applyEdit, createMemoryFolder, createProject, type Plan, type Project } from "@wirepath/engine";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlanCanvas } from "../canvas/PlanCanvas.tsx";
 import { sessionStore } from "../session/store.ts";
+import { openMilestone1Sample } from "../test/milestone1Sample.ts";
 import { activateWarning } from "../warnings/activate.ts";
 import { entriesOf } from "../warnings/useWarnings.ts";
 import { WarningMarkers } from "../warnings/WarningMarkers.tsx";
@@ -20,7 +14,7 @@ import { UnderlaySection } from "./UnderlaySection.tsx";
 
 let sample: Project;
 beforeAll(async () => {
-  sample = await createProjectFromSample(createMemoryFolder());
+  sample = await openMilestone1Sample();
   // jsdom decodes no images: an object URL and an Image that "loads" 800 × 595 pixels stand in.
   vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => "blob:test", revokeObjectURL: () => {} }));
   vi.stubGlobal(

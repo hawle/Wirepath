@@ -12,7 +12,7 @@ import {
   type Roof,
   wallId,
 } from "../src/index.ts";
-import { clock, deepFreeze, planErrors } from "./helpers.ts";
+import { clock, deepFreeze, openMilestone1Sample, planErrors } from "./helpers.ts";
 
 const groundFloor = { name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 };
 
@@ -70,8 +70,10 @@ describe("applyEdit", () => {
 
 describe("Level edits", () => {
   it("removes a Level with everything on it, and what hangs off that, leaving a valid plan", async () => {
+    // The shipped sample holds no Circuits, Cables or Routes; the Milestone 1 sample (the frozen v1
+    // file, upgraded on open) does, and they must survive the Level's removal.
     const folder = createMemoryFolder();
-    const sample = await createProjectFromSample(folder);
+    const sample = await openMilestone1Sample(folder);
     const upper = sample.addLevel({ ...groundFloor, name: "Upper", elevationMm: 3000 });
     const wall = { thicknessMm: 300, heightMm: 2700, material: "brick", pinned: true };
     sample.setPlan({

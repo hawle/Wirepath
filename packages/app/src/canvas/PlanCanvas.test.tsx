@@ -36,7 +36,7 @@ describe("plan canvas", () => {
     render(<PlanCanvas />);
     expect(state().viewport).toEqual({ width: 1000, height: 800 });
     expect(state().needsFit).toBe(false);
-    expect(screen.getByText("Kitchen and dining")).toBeInTheDocument();
+    expect(screen.getByText("Kitchen")).toBeInTheDocument();
   });
 
   it("zooms with the wheel about the pointer", () => {
@@ -102,7 +102,7 @@ describe("plan canvas", () => {
     await userEvent.click(screen.getByRole("button", { name: "Attic" }));
     expect(state().mode).toBe("attic");
     expect(screen.getByRole("button", { name: "Attic" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.queryByText("Kitchen and dining")).not.toBeInTheDocument();
+    expect(screen.queryByText("Kitchen")).not.toBeInTheDocument();
   });
 
   it("shows an empty canvas for an empty project", async () => {

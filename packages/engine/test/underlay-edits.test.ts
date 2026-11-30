@@ -55,7 +55,10 @@ describe("Underlay edits", () => {
   });
 
   it("sets and clears the check measurement", async () => {
-    const plan = await sample();
+    // The sample has one; clear it first, so clearing returns to a plan without.
+    const plan = deepFreeze(
+      applyEdit(await sample(), { type: "setCheckMeasurement", levelId: "level-1", measurement: null }),
+    );
     const measurement = { pointA: { x: 10, y: 20 }, pointB: { x: 10, y: 120 }, realLengthMm: 2300 };
 
     const checked = applyEdit(plan, { type: "setCheckMeasurement", levelId: "level-1", measurement });

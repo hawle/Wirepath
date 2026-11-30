@@ -16,12 +16,12 @@ describe("Underlay placement", () => {
     const sample = (await createProjectFromSample(createMemoryFolder())).plan;
     const placement = placementOf(sample.underlays[0]!);
 
-    // 14.7 m over the 630 px from A (148, 165) to B (778, 165).
-    expect(placement.mmPerPx).toBeCloseTo(23.333, 3);
-    const a = imageToPlan(placement, { x: 148, y: 165 });
-    expect([Math.round(a.x), Math.round(a.y)]).toEqual([0, 0]);
-    const b = imageToPlan(placement, { x: 778, y: 165 });
-    expect([Math.round(b.x), Math.round(b.y)]).toEqual([14700, 0]);
+    // 5.5 m over the 239 px from A (541, 480) to B (780, 480).
+    expect(placement.mmPerPx).toBeCloseTo(23.0126, 3);
+    const a = imageToPlan(placement, { x: 541, y: 480 });
+    expect([Math.round(a.x) + 0, Math.round(a.y) + 0]).toEqual([0, 0]);
+    const b = imageToPlan(placement, { x: 780, y: 480 });
+    expect([Math.round(b.x), Math.round(b.y)]).toEqual([5500, 0]);
   });
 
   it("maps a plan point back to its pixel", () => {

@@ -95,25 +95,11 @@ test("an exterior-wall socket lists under the Outdoor area; overrides show a dot
   page,
 }) => {
   await newSampleProject(page);
-  // The sample's rooms are single faces, so none has an outer face: swap its drawing for one house
-  // inside paired 200 mm walls (inner faces 3000..9000 x 2000..6000).
+  // The sample's own devices go, so the three sockets below are the only ones; its double-line
+  // Walls are the house they hang on.
   await page.evaluate(() => {
     const plan = window.__wirepath!.plan()!;
-    const edit = window.__wirepath!.edit;
-    edit({ type: "deleteDevices", deviceIds: plan.devices.map((d) => d.id) });
-    edit({ type: "deleteOpenings", openingIds: plan.openings.map((o) => o.id) });
-    edit({ type: "deleteWallFaces", faceIds: plan.wallFaces.map((f) => f.id) });
-    const ring = (x0: number, y0: number, x1: number, y1: number) => [
-      { a: { x: x0, y: y0 }, b: { x: x1, y: y0 } },
-      { a: { x: x1, y: y0 }, b: { x: x1, y: y1 } },
-      { a: { x: x1, y: y1 }, b: { x: x0, y: y1 } },
-      { a: { x: x0, y: y1 }, b: { x: x0, y: y0 } },
-    ];
-    edit({
-      type: "addWallFaces",
-      levelId: plan.levels[0]!.id,
-      faces: [...ring(3000, 2000, 9000, 6000), ...ring(2800, 1800, 9200, 6200)],
-    });
+    window.__wirepath!.edit({ type: "deleteDevices", deviceIds: plan.devices.map((d) => d.id) });
   });
 
   // An outer face on the first Level, drawn horizontal or vertical so its box midpoint lies on it.

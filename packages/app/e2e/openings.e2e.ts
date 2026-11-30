@@ -9,7 +9,7 @@ test("place a door, drag a window, slide and resize one, then undo", async ({ pa
   await page.evaluate(() => {
     const plan = window.__wirepath!.plan()!;
     window.__wirepath!.edit({ type: "deleteOpenings", openingIds: plan.openings.map((o) => o.id) });
-    // The sample's devices stand where its doors are, and Select takes a device before an Opening.
+    // Select takes a device before an Opening: take the devices away too.
     window.__wirepath!.edit({ type: "deleteDevices", deviceIds: plan.devices.map((d) => d.id) });
   });
   expect(await openings(page)).toEqual([]);
@@ -33,7 +33,7 @@ test("place a door, drag a window, slide and resize one, then undo", async ({ pa
   await page.keyboard.press("g");
   await page.mouse.move(x(0.5), y);
   await page.mouse.down();
-  await page.mouse.move(x(0.6), y, { steps: 5 });
+  await page.mouse.move(x(0.8), y, { steps: 5 });
   await page.mouse.up();
   const glazing = (await openings(page))[1]!;
   expect(glazing).toMatchObject({ type: "window-120", hinge: "right" });

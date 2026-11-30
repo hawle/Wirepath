@@ -157,10 +157,10 @@ function buildBand(
   const r1 = bandReach(first, wall.spans[0]);
   const r2 = bandReach(second, span2);
   const ends = [
-    r1.from,
-    r1.to,
-    distanceAlongFace(first, pointAlongFace(second, r2.from)),
-    distanceAlongFace(first, pointAlongFace(second, r2.to)),
+    r1.fromMm,
+    r1.toMm,
+    distanceAlongFace(first, pointAlongFace(second, r2.fromMm)),
+    distanceAlongFace(first, pointAlongFace(second, r2.toMm)),
   ];
   const start = Math.min(...ends);
   const lengthMm = Math.max(...ends) - start;

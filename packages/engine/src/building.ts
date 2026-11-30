@@ -13,11 +13,11 @@ type Point = { x: number; y: number };
 export function bandReach(
   face: Plan["wallFaces"][number],
   span: { fromMm: number; toMm: number },
-): { from: number; to: number } {
+): { fromMm: number; toMm: number } {
   const length = Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y);
   return {
-    from: span.fromMm <= MAX_WALL_THICKNESS_MM ? 0 : span.fromMm,
-    to: length - span.toMm <= MAX_WALL_THICKNESS_MM ? length : span.toMm,
+    fromMm: span.fromMm <= MAX_WALL_THICKNESS_MM ? 0 : span.fromMm,
+    toMm: length - span.toMm <= MAX_WALL_THICKNESS_MM ? length : span.toMm,
   };
 }
 
@@ -35,10 +35,10 @@ function wallBand(plan: Plan, wall: Plan["walls"][number]): Point[] | null {
     };
   };
   const [r1, r2] = [bandReach(first, span1), bandReach(second, span2)];
-  const p0 = along(first, r1.from);
-  const p1 = along(first, r1.to);
-  const q0 = along(second, r2.from);
-  const q1 = along(second, r2.to);
+  const p0 = along(first, r1.fromMm);
+  const p1 = along(first, r1.toMm);
+  const q0 = along(second, r2.fromMm);
+  const q1 = along(second, r2.toMm);
   const d = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
   // The second face may run the other way; join the nearer ends so the band is not twisted.
   const straight = d(p0, q0) + d(p1, q1) <= d(p0, q1) + d(p1, q0);

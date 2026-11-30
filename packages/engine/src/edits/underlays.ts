@@ -1,5 +1,5 @@
 import { groundLevel } from "../levels.ts";
-import { Underlay, type Plan } from "../schema.ts";
+import { Point, Underlay, type Plan } from "../schema.ts";
 import { formatIssues } from "../serialize.ts";
 import { EditError, requireLevel, type EditHandlers } from "./common.ts";
 import { scaleLevel } from "./scale-level.ts";
@@ -129,7 +129,7 @@ export const underlayEdits = {
   ): Plan {
     const { alignmentPoint: _old, ...rest } = requireUnderlay(plan, levelId);
     if (point === null) return replaceUnderlay(plan, rest);
-    const parsed = Underlay.shape.offset.safeParse(point);
+    const parsed = Point.safeParse(point);
     if (!parsed.success)
       throw new EditError(`invalid Alignment point: ${formatIssues(parsed.error).join("; ")}`);
     return replaceUnderlay(plan, { ...rest, alignmentPoint: parsed.data });

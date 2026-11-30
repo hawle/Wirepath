@@ -50,11 +50,8 @@ export const WARNING_UI: WarningUiRegistry = {
   "roof-too-steep": {
     action: (entry, session) => {
       session.clearSelection();
-      const view = view3dStore.getState();
-      view.setRoof(true);
-      view.setUpTo(null);
       const levelId = entry.warning.objectIds[0];
-      if (levelId !== undefined) view.frame(levelId);
+      if (levelId !== undefined) view3dStore.getState().revealRoof(levelId);
     },
   },
   "room-not-enclosed": { marker: roomNotEnclosedMarker },

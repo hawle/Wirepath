@@ -1,4 +1,4 @@
-import type { Plan } from "@wirepath/engine";
+import { levelsByElevation, type Plan } from "@wirepath/engine";
 import { useEffect } from "react";
 import { createLocator } from "../warnings/locate.ts";
 import type { SelectionItem } from "../session/selection.ts";
@@ -17,7 +17,7 @@ export interface Limits {
  * and the Roof on for an Attic area. Never narrows. A stale `upTo` already shows everything.
  */
 export function widenFor(plan: Plan, selection: readonly SelectionItem[], limits: Limits): Limits {
-  const order = [...plan.levels].sort((a, b) => a.elevationMm - b.elevationMm).map((l) => l.id);
+  const order = levelsByElevation(plan).map((l) => l.id);
   const locate = createLocator(plan);
   let { upTo, roof } = limits;
   for (const item of selection) {

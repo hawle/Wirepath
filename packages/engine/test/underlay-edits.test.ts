@@ -4,6 +4,7 @@ import {
   createMemoryFolder,
   createProject,
   createProjectFromSample,
+  alignUnderlayBlocker,
   EditError,
   mmPerPixel,
 } from "../src/index.ts";
@@ -159,6 +160,19 @@ describe("Alignment point", () => {
     });
     expect(align(g, "level-1")).toThrow(/ground Level/);
     expect(align(applyEdit(g, { type: "removeUnderlay", levelId: upperId }), upperId)).toThrow(/no Underlay/);
+  });
+
+  it("reports the same reason the edit refuses with, as a typed value", async () => {
+    const { plan, upperId } = await withUpper();
+    expect(alignUnderlayBlocker(plan, "level-1")).toBe("ground");
+    expect(alignUnderlayBlocker(plan, upperId)).toBe("own");
+    const own = applyEdit(plan, { type: "setAlignmentPoint", levelId: upperId, point: { x: 1, y: 1 } });
+    expect(alignUnderlayBlocker(own, upperId)).toBe("reference");
+    const both = applyEdit(own, { type: "setAlignmentPoint", levelId: "level-1", point: { x: 1, y: 1 } });
+    expect(alignUnderlayBlocker(both, upperId)).toBeNull();
+    expect(alignUnderlayBlocker(applyEdit(both, { type: "removeUnderlay", levelId: upperId }), upperId)).toBe(
+      "no-underlay",
+    );
   });
 });
 

@@ -37,6 +37,8 @@ export interface View3dState {
   preset(preset: Preset): void;
   /** Frame the selection (or the building); with a Level's ID, frame that Level's roof. */
   frame(roofOfLevelId?: string): void;
+  /** Show a Level's roof: Roof on, Show Levels All, framed. Does nothing when the 3D panel is off. */
+  revealRoof(levelId: string): void;
 }
 
 const INITIAL = {
@@ -63,6 +65,11 @@ export const view3dStore = createStore<View3dState>()((set, get) => ({
   setUpTo: (upTo) => set({ upTo }),
   setRoof: (roof) => set({ roof }),
   frame: (roofOfLevelId) => set({ frameRequest: get().frameRequest + 1, frameRoof: roofOfLevelId ?? null }),
+  revealRoof(levelId) {
+    if (!get().show3d) return;
+    set({ roof: true, upTo: null });
+    get().frame(levelId);
+  },
 }));
 
 export const useView3d = <T>(select: (s: View3dState) => T): T => useStore(view3dStore, select);

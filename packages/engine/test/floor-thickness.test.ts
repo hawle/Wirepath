@@ -79,6 +79,20 @@ describe("Floor thickness", () => {
     expect(bad(top, -2500)).toThrow(EditError);
   });
 
+  it("moves only the target and the Levels above it when two Levels share an elevation", async () => {
+    const base = await threeLevels();
+    const plan = applyEdit(base, {
+      type: "addLevel",
+      level: { name: "Twin", elevationMm: 2700, ceilingHeightMm: 2500 },
+    });
+    // Middle and Twin share 2700, Middle first; Twin is the one above Middle in the order.
+    const next = applyEdit(plan, { type: "setFloorThickness", levelId: id(plan, "Twin"), thicknessMm: 300 });
+    expect(next.levels[0]!.elevationMm).toBe(plan.levels[0]!.elevationMm);
+    expect(elevation(next, "Middle")).toBe(2700);
+    expect(elevation(next, "Twin")).toBe(2700 + (300 - (2700 - (2700 + 2500))));
+    expect(elevation(next, "Top")).toBe(elevation(plan, "Top") + (elevation(next, "Twin") - 2700));
+  });
+
   it("is atomic in a batch, so one undo step", async () => {
     const plan = await threeLevels();
     const edits = [

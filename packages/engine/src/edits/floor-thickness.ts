@@ -1,3 +1,4 @@
+import { levelsByElevation } from "../levels.ts";
 import { Level, type Plan } from "../schema.ts";
 import { EditError, requireLevel, type EditHandlers } from "./common.ts";
 
@@ -9,16 +10,13 @@ export interface FloorThicknesses {
   atticFloorMm: number | null;
 }
 
-/** The Levels ordered from the ground up. */
-const byElevation = (plan: Plan): Level[] => [...plan.levels].sort((a, b) => a.elevationMm - b.elevationMm);
-
 /**
  * The derived Floor thickness of a Level (the build-up between the Level below's ceiling and this
  * floor; null for the ground Level) and Attic floor thickness (the top Level's ceiling to the
  * attic cable plane; null for any other Level). Neither is stored.
  */
 export function floorThicknesses(plan: Plan, levelId: string): FloorThicknesses {
-  const levels = byElevation(plan);
+  const levels = levelsByElevation(plan);
   const index = levels.findIndex((l) => l.id === levelId);
   if (index < 0) throw new EditError(`no Level ${levelId}`);
   const level = levels[index]!;
@@ -46,8 +44,15 @@ export const floorThicknessEdits = {
     const current = floorThicknesses(plan, levelId).floorMm;
     if (current === null) throw new EditError("the ground Level has no Floor thickness");
     const delta = thicknessMm - current;
+    // By position in the Level order, not by elevation: a Level at the same elevation but below the
+    // target in that order stays put.
+    const moving = new Set(
+      levelsByElevation(plan)
+        .slice(levelsByElevation(plan).indexOf(target))
+        .map((l) => l.id),
+    );
     const levels = plan.levels.map((l) => {
-      if (l.elevationMm < target.elevationMm) return l;
+      if (!moving.has(l.id)) return l;
       const moved = { ...l, elevationMm: l.elevationMm + delta };
       if (!Level.safeParse(moved).success) throw new EditError(`${l.id} cannot move by ${delta} mm`);
       return moved;

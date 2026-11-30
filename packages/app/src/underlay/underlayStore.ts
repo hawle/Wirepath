@@ -66,7 +66,13 @@ export const useUnderlay = <T>(selector: (state: UnderlayState) => T): T => useS
 
 // Everything here belongs to one Level of one open project: leaving either drops it.
 let watched: { project: unknown; levelId: string | null } = { project: null, levelId: null };
+let watchedTool = sessionStore.getState().tool;
 sessionStore.subscribe((session) => {
+  // Arming any other tool (Calibrate, a drawing tool) ends an Alignment point pick.
+  if (session.tool !== watchedTool) {
+    watchedTool = session.tool;
+    if (session.tool !== "select") underlayStore.getState().setAligning(false);
+  }
   const next = { project: session.project, levelId: session.activeLevelId };
   if (next.project === watched.project && next.levelId === watched.levelId) return;
   watched = next;

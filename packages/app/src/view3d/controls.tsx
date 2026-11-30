@@ -1,3 +1,4 @@
+import { levelsByElevation } from "@wirepath/engine";
 import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
@@ -94,9 +95,9 @@ export function Header3D() {
 
 /** Show Levels up to …: independent of the 2D active Level and of Floor / Attic mode. */
 function LevelsUpTo() {
-  const levels = useSession((s) => s.plan?.levels);
+  const plan = useSession((s) => s.plan);
   const upTo = useView3d((s) => s.upTo);
-  const sorted = [...(levels ?? [])].sort((a, b) => a.elevationMm - b.elevationMm);
+  const sorted = plan === null ? [] : levelsByElevation(plan);
   // A removed Level reads as All (the scene does the same).
   const value = sorted.some((l) => l.id === upTo) ? upTo! : "";
   return (

@@ -107,4 +107,19 @@ describe("activateWarning in 3D", () => {
     expect(v.frameRoof).toBe(levelId);
     resetView3d();
   });
+
+  it("rule 12 leaves the 3D settings alone when the 3D panel is off", () => {
+    resetView3d();
+    const levelId = plan().levels[0]!.id;
+    view3dStore.getState().toggle("3d");
+    view3dStore.getState().setRoof(false);
+    view3dStore.getState().setUpTo(levelId);
+    const frames = view3dStore.getState().frameRequest;
+    activateWarning(entryOf([levelId], WARNING_UI, "roof-too-steep"), store);
+    const v = view3dStore.getState();
+    expect(v.roof).toBe(false);
+    expect(v.upTo).toBe(levelId);
+    expect(v.frameRequest).toBe(frames);
+    resetView3d();
+  });
 });

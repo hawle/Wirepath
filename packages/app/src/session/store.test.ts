@@ -70,6 +70,20 @@ describe("opening a project", () => {
     expect((400 - after.y) / after.scale).toBeCloseTo(centre.y);
   });
 
+  it("does not jump when the 2D panel goes away (3D only) and comes back at another width", () => {
+    get().openProject(sample);
+    get().setViewport({ width: 1000, height: 800 });
+    get().zoomBy(1.5);
+    const before = get().view;
+    // The canvas ignores a zero-width box and unmounts; on return it reports its new width.
+    get().setViewport({ width: 600, height: 800 });
+    get().setViewport({ width: 1000, height: 800 });
+    const after = get().view;
+    expect(after.scale).toBe(before.scale);
+    expect(after.x).toBeCloseTo(before.x);
+    expect(after.y).toBeCloseTo(before.y);
+  });
+
   it("starts an empty Level at the origin when it has nothing drawn", async () => {
     const project = await createProject(createMemoryFolder(), { name: "Empty" });
     project.addLevel({ name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 });

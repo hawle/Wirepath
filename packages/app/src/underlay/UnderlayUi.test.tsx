@@ -422,6 +422,13 @@ describe("Alignment point", () => {
     expect(upperUnderlay().alignmentPoint).toBeDefined();
   });
 
+  it("cancels the pick when another tool is armed", () => {
+    withUpperLevel();
+    act(() => underlayStore.getState().setAligning(true));
+    act(() => state().setTool("calibrate"));
+    expect(underlayStore.getState().aligning).toBe(false);
+  });
+
   it("cancels the pick with Escape", async () => {
     render(<PlanCanvas />);
     act(() => underlayStore.getState().setAligning(true));

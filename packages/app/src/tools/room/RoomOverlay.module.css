@@ -1,0 +1,10 @@
+.overlay {
+  pointer-events: none;
+}
+
+.freeEnd {
+  fill: none;
+  stroke: var(--warn);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}

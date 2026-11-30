@@ -123,6 +123,9 @@ export const en = {
   "inspector.removeLevelKeep": "Keep",
   "inspector.elevation": "Elevation",
   "inspector.ceilingHeight": "Ceiling height",
+  "inspector.room": "Room",
+  "inspector.roomType": "Room type",
+  "inspector.area": "Area",
 
   // Status bar
   "status.scale": "1 m = {pixels} px",
@@ -259,6 +262,26 @@ export const en = {
   "calibrate.checkFine": "{percent} % off, fine",
   "calibrate.checkOver": "{percent} % off, over 2 %: recalibrate or measure again",
   "warning.unpaired-wall-face": "Unpaired Wall face stretch",
+  "warning.room-not-enclosed": "{name} is not enclosed",
+
+  // Rooms: the Room tool and the Room type labels (docs/reference/room-types.md)
+  "status.notEnclosed": "Not enclosed: close the gap or draw a Room divider",
+  "roomType.kitchen": "Kitchen",
+  "roomType.dining": "Dining room",
+  "roomType.living": "Living room",
+  "roomType.bedroom": "Bedroom",
+  "roomType.bathroom": "Bathroom",
+  "roomType.wc": "WC",
+  "roomType.hallway": "Hallway",
+  "roomType.stairs": "Stairs",
+  "roomType.pantry": "Pantry",
+  "roomType.office": "Office",
+  "roomType.utility": "Utility room",
+  "roomType.workshop": "Workshop",
+  "roomType.garage": "Garage",
+  "roomType.shed": "Shed",
+  "roomType.outdoor": "Outdoor",
+  "roomType.other": "Other",
 
   // Tools
   "tool.select": "Select",
@@ -286,7 +309,7 @@ export const en = {
     "Single face: click corners along one side of a wall. Type a length. Enter finishes, Backspace removes a corner, Esc cancels. W switches to wall pairs.",
   "hint.rectangle": "Drag from one inner corner of a room to the opposite one.",
   "hint.divider": "Click on a Wall face or a Room divider to start an open-plan split.",
-  "hint.room": "Click inside a closed loop of inner faces to make a room.",
+  "hint.room": "Click inside a closed loop of inner faces to make a room. Click a room to select it.",
   "hint.opening":
     "Click a Wall face to place the Opening, or drag along it to set the width. F flips the swing, G cycles the hinge.",
   "hint.device": "Pick a device type, then click in a room or on a face.",

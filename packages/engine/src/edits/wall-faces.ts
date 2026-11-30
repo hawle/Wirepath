@@ -1,6 +1,7 @@
 import { nextId } from "../ids.ts";
 import { pairWalls } from "../pairing.ts";
 import { removeObjects } from "../references.ts";
+import { retraceRooms } from "../rooms.ts";
 import { Point, type Plan } from "../schema.ts";
 import { EditError, requireLevel, type EditHandlers } from "./common.ts";
 
@@ -13,7 +14,8 @@ function requirePoint(p: Pt) {
 export const wallFaceEdits = {
   /**
    * Add Wall faces to a Level, one straight face per entry (a drawn polyline is one face per
-   * segment), each with the next `wall-face-<n>` ID. The Walls are paired again around them.
+   * segment), each with the next `wall-face-<n>` ID. The Walls are paired again around them
+   * and the rooms of the Level re-trace their loops.
    */
   addWallFaces(plan: Plan, { levelId, faces }: { levelId: string; faces: { a: Pt; b: Pt }[] }): Plan {
     requireLevel(plan, levelId);
@@ -26,23 +28,26 @@ export const wallFaceEdits = {
       return { id: nextId(counters, "wall-face"), levelId, a: { x: a.x, y: a.y }, b: { x: b.x, y: b.y } };
     });
     const next = { ...plan, counters, wallFaces: [...plan.wallFaces, ...added] };
-    return pairWalls(
+    const paired = pairWalls(
       plan,
       next,
       added.map((f) => f.id),
     );
+    return retraceRooms(paired, [levelId]);
   },
 
   /**
    * Delete Wall faces with what hangs off them: their Openings and wall devices (and what reaches
    * those), and their place in the roof's Eave faces. The faces they were paired with are paired
-   * again; a stretch left without a partner becomes unpaired.
+   * again; a stretch left without a partner becomes unpaired. The rooms re-trace their loops; one
+   * whose loop opens keeps its outline.
    */
   deleteWallFaces(plan: Plan, { faceIds }: { faceIds: string[] }): Plan {
     if (faceIds.length === 0) throw new EditError("no Wall faces to delete");
     for (const id of faceIds) {
       if (!plan.wallFaces.some((f) => f.id === id)) throw new EditError(`Wall face ${id} does not exist`);
     }
-    return pairWalls(plan, removeObjects(plan, "wallFaces", faceIds), faceIds);
+    const levelIds = plan.wallFaces.filter((f) => faceIds.includes(f.id)).map((f) => f.levelId);
+    return retraceRooms(pairWalls(plan, removeObjects(plan, "wallFaces", faceIds), faceIds), levelIds);
   },
 } satisfies EditHandlers;

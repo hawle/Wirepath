@@ -2,6 +2,7 @@ import type { ToolId } from "../keymap/registry.ts";
 import { sessionStore } from "../session/store.ts";
 import { eaveTool } from "./eave/eaveTool.ts";
 import { openingTool } from "./opening/openingTool.ts";
+import { roomTool } from "./room/roomTool.ts";
 import { selectTool } from "./selectTool.ts";
 import type { CanvasTool } from "./types.ts";
 import { wallFaceTool } from "./wallFace/wallFaceTool.ts";
@@ -15,6 +16,7 @@ export const CANVAS_TOOLS: Partial<Record<ToolId, CanvasTool>> = {
   wallFace: wallFaceTool,
   eave: eaveTool,
   opening: openingTool,
+  room: roomTool,
 };
 
 /**

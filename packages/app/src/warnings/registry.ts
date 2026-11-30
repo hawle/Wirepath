@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { underlayStore } from "../underlay/underlayStore.ts";
 import { CheckMeasurementMarker } from "./CheckMeasurementMarker.tsx";
 import type { WarningUiRegistry } from "./types.ts";
+import { roomNotEnclosedMarker } from "./roomNotEnclosedMarker.tsx";
 import { unpairedMarker } from "./unpairedMarker.tsx";
 
 /**
@@ -32,4 +33,5 @@ export const WARNING_UI: WarningUiRegistry = {
   "unpaired-wall-face": { marker: unpairedMarker },
   // The row goes to the Level's attic and arms the Eave face tool.
   "roof-no-eaves": { mode: "attic", action: (_entry, session) => session.setTool("eave") },
+  "room-not-enclosed": { marker: roomNotEnclosedMarker },
 };

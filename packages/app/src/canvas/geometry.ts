@@ -65,6 +65,13 @@ function spansAt(region: Region, y: number): [number, number][] {
   return spans;
 }
 
+/** An SVG path of a region's outline and holes, to fill with the even-odd rule. */
+export function regionPath(region: Region): string {
+  return [region.outline, ...region.holes]
+    .map((ring) => `M${ring.map((p) => `${p.x} ${p.y}`).join("L")}Z`)
+    .join("");
+}
+
 /**
  * Where a room's name and area go: the outline's centroid, or when that falls outside the room
  * (an L shape, a hole), the middle of the longest stretch of room found along a few horizontal lines.

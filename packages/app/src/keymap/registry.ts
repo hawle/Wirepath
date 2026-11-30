@@ -31,8 +31,10 @@ export interface Binding {
   /** The modes the keys apply in. */
   readonly modes: readonly Mode[];
   /**
-   * What triggers it: `v`, `PageUp`, `mod+z`, `mod+shift+z`. `mod` is Command or Control. Empty
-   * for keys that only mean something inside a gesture (the gesture reads them itself).
+   * What triggers it: `v`, `PageUp`, `mod+z`, `mod+shift+z`, `alt+Digit2`. `mod` is Command or
+   * Control. A key named `Digit…` or `Key…` is read by `KeyboardEvent.code`, because Alt+2 types
+   * a symbol on a Mac. Empty for keys that only mean something inside a gesture (the gesture
+   * reads them itself).
    */
   readonly chords: readonly string[];
   /** Shown instead of the chords, for keys that are not chords ("0–9 ."). */
@@ -172,6 +174,8 @@ export const BINDINGS: readonly Binding[] = [
   },
   { id: "project.download", group: "everywhere", modes: both, chords: ["mod+s"], label: "keys.download" },
   { id: "help.shortcuts", group: "everywhere", modes: both, chords: ["?"], label: "keys.help" },
+  { id: "panel.toggle2d", group: "everywhere", modes: both, chords: ["alt+Digit2"], label: "keys.toggle2d" },
+  { id: "panel.toggle3d", group: "everywhere", modes: both, chords: ["alt+Digit3"], label: "keys.toggle3d" },
 ];
 
 export const bindingsInGroup = (group: BindingGroup): Binding[] => BINDINGS.filter((b) => b.group === group);
@@ -194,6 +198,8 @@ export interface KeyEventLike {
   readonly ctrlKey: boolean;
   readonly shiftKey: boolean;
   readonly altKey: boolean;
+  /** The physical key (`Digit2`); read only by chords that name one. */
+  readonly code?: string;
 }
 
 function parseChord(chord: string) {
@@ -201,12 +207,18 @@ function parseChord(chord: string) {
   // A chord ending in "+" (zoom in) splits into an empty last part.
   const key = chord.endsWith("+") ? "+" : (parts[parts.length - 1] ?? "");
   const modifiers = new Set(chord.endsWith("+") ? parts.slice(0, -2) : parts.slice(0, -1));
-  return { key, mod: modifiers.has("mod"), shift: modifiers.has("shift") };
+  return { key, mod: modifiers.has("mod"), shift: modifiers.has("shift"), alt: modifiers.has("alt") };
 }
 
+/** A key named by its physical position (`Digit2`, `KeyF`), matched against `event.code`. */
+const isCode = (key: string) => /^(Digit|Key)./.test(key);
+
 export function matchChord(chord: string, event: KeyEventLike): boolean {
-  const { key, mod, shift } = parseChord(chord);
+  const { key, mod, shift, alt } = parseChord(chord);
   if ((event.metaKey || event.ctrlKey) !== mod) return false;
+  // Alt is the snap-off modifier while drawing, so only a chord that names it checks it.
+  if (alt && !event.altKey) return false;
+  if (isCode(key)) return event.code === key && event.shiftKey === shift && event.altKey === alt;
   const isLetter = /^[a-z]$/i.test(key);
   // Symbols and digits already carry Shift in `event.key`; a letter chord means exactly that letter.
   if (isLetter || shift) {
@@ -228,10 +240,11 @@ export const currentPlatform = (): Platform =>
 const NAMED: Record<string, string> = { Delete: "Del", Escape: "Esc" };
 
 export function formatChord(chord: string, platform: Platform): string {
-  const { key, mod, shift } = parseChord(chord);
-  const name = NAMED[key] ?? (key.length === 1 ? key.toUpperCase() : key);
-  if (platform === "mac") return `${mod ? "⌘" : ""}${shift ? "⇧" : ""}${name}`;
-  return [mod ? "Ctrl" : "", shift ? "Shift" : "", name].filter(Boolean).join("+");
+  const { key, mod, shift, alt } = parseChord(chord);
+  const named = isCode(key) ? key.replace(/^(Digit|Key)/, "") : key;
+  const name = NAMED[named] ?? (named.length === 1 ? named.toUpperCase() : named);
+  if (platform === "mac") return `${mod ? "⌘" : ""}${alt ? "⌥" : ""}${shift ? "⇧" : ""}${name}`;
+  return [mod ? "Ctrl" : "", alt ? "Alt" : "", shift ? "Shift" : "", name].filter(Boolean).join("+");
 }
 
 /** The keys of a binding as the rail and the sheet show them. */

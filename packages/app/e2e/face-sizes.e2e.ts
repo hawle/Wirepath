@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { newSampleProject } from "./helpers.ts";
+import { newSampleProject, only2d } from "./helpers.ts";
 
 const faceOf = (page: Page, id: string) =>
   page.evaluate((faceId) => window.__wirepath!.plan()!.wallFaces.find((f) => f.id === faceId)!, id);
@@ -8,6 +8,7 @@ test("a face drags straight across by its midpoint handle, and the inspector tak
   page,
 }) => {
   await newSampleProject(page);
+  await only2d(page);
   // A long horizontal face with no Openings on it.
   const id = await page.evaluate(() => {
     const plan = window.__wirepath!.plan()!;

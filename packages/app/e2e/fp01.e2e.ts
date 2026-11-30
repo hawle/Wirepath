@@ -25,7 +25,7 @@ import {
   type Px,
   type WallChain,
 } from "./fp01House.ts";
-import { acceptSplit, openStartScreen, openZip, statusBar } from "./helpers.ts";
+import { acceptSplit, openStartScreen, only2d, openZip, statusBar } from "./helpers.ts";
 
 /*
  * A second floor plan through the shipped editor: docs/fp-01.png, a 40' x 30' three-bedroom house
@@ -351,6 +351,7 @@ test.describe("fp-01: trace a 40' x 30' imperial floor plan from an empty projec
     await openStartScreen(page);
     await page.getByRole("button", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await only2d(page);
 
     await buildHouse(page, testInfo);
     const built = await planOf(page);

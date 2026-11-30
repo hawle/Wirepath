@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { newSampleProject } from "./helpers.ts";
+import { newSampleProject, only2d } from "./helpers.ts";
 
 test("Attic areas: draw a Keep-out rectangle, edit it with Select, undo each step", async ({ page }) => {
   await newSampleProject(page);
+  await only2d(page);
   await page.keyboard.press("PageUp");
   // The sample has attic areas already, drawn over the headroom shading.
   await expect(page.locator("[data-attic-area]").first()).toBeVisible();

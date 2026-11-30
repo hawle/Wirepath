@@ -1,0 +1,72 @@
+import type { Plan } from "./schema.ts";
+import { EditError, type EditHandler, type EditHandlers } from "./edits/common.ts";
+import { catalogEdits } from "./edits/catalog.ts";
+import { levelEdits } from "./edits/levels.ts";
+import { projectSettingsEdits } from "./edits/project-settings.ts";
+import { spaceEdits } from "./edits/spaces.ts";
+import { underlayEdits } from "./edits/underlays.ts";
+import { mergeCounters } from "./snapshot.ts";
+
+/*
+ * Every change to a Plan is an edit: plain data with a `type`, applied by `applyEdit`.
+ *
+ * To add an edit kind, write one handler in the `src/edits/` file of the objects it changes
+ * (or a new file there, spread into EDITS below). The handler is the whole definition: its
+ * name is the edit's `type`, its second parameter is the edit's data, and the `Edit` union
+ * picks both up. Handlers must not mutate the Plan, should share every part they leave
+ * unchanged, and throw EditError to refuse. Each enforces its own rules; the full
+ * validatePlan runs on load and save only.
+ */
+const EDITS = {
+  ...levelEdits,
+  ...underlayEdits,
+  ...catalogEdits,
+  ...projectSettingsEdits,
+  ...spaceEdits,
+} satisfies EditHandlers;
+
+type Handlers = typeof EDITS;
+type DataOf<H> = H extends EditHandler<infer Data> ? Data : never;
+
+/** One edit of each kind, by `type`; edit types must be unique across the handler files. */
+type SingleEdit = { [K in keyof Handlers]: { type: K } & DataOf<Handlers[K]> }[keyof Handlers];
+
+/** Several edits applied in order as one: all of them, or none when any is refused. */
+export interface BatchEdit {
+  type: "batch";
+  edits: Edit[];
+}
+
+/** A change to a Plan, as plain data. */
+export type Edit = SingleEdit | BatchEdit;
+
+/**
+ * Apply an edit and return the new Plan. The input Plan is never changed and the result shares
+ * every part the edit leaves alone. Throws EditError when the edit is refused.
+ */
+export function applyEdit(plan: Plan, edit: Edit): Plan {
+  if (edit.type === "batch") return edit.edits.reduce(applyEdit, plan);
+  const handler = (EDITS as EditHandlers)[edit.type];
+  if (handler === undefined) throw new EditError(`unknown edit type: ${edit.type}`);
+  return handler(plan, edit);
+}
+
+/**
+ * The undo path: the Plan to put in place of `current` when undoing (or redoing) to `target`.
+ * It has `target`'s content, but keeps `current`'s bookkeeping: ID counters never go down, so
+ * no ID is issued twice, and the Snapshot the Working state came from stays. Returns `target`
+ * itself when it already has both.
+ */
+export function restorePlan(current: Plan, target: Plan): Plan {
+  const counters = mergeCounters(target.counters, current.counters);
+  const raised = Object.entries(counters).some(([type, n]) => target.counters[type] !== n);
+  if (!raised && target.lastSnapshotId === current.lastSnapshotId) return target;
+  const { lastSnapshotId: _target, ...content } = target;
+  return {
+    ...content,
+    counters: raised ? counters : target.counters,
+    ...(current.lastSnapshotId === undefined ? {} : { lastSnapshotId: current.lastSnapshotId }),
+  };
+}
+
+export { EditError };

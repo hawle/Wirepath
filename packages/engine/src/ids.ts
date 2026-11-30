@@ -5,6 +5,13 @@ export function nextId(counters: Record<string, number>, type: string): string {
   return `${type}-${n}`;
 }
 
+/** The `<type>-<n>` ID the counters issued last, e.g. by the edit just applied. */
+export function lastIssuedId(counters: Record<string, number>, type: string): string {
+  const n = counters[type];
+  if (n === undefined) throw new Error(`no ${type} ID has been issued`);
+  return `${type}-${n}`;
+}
+
 /**
  * Natural ID order: text parts compare as text, digit runs as numbers (level-2 before level-10).
  * Works for counter IDs and derived IDs alike; equal-looking IDs fall back to plain string order.

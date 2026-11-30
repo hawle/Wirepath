@@ -63,7 +63,7 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 | --- | --- | --- |
 | Project | schemaVersion, supply (phases, main fuse A), defaults, preferences, ruleSet | Defaults: wall zones, slack, waste, cost weights, upstream drop. Preferences: neutral-at-switch, no-mixing of cross-sections, length unit (mm, cm or m; default mm). Lengths are stored in mm; the unit only sets display and how a bare typed number is read (`600`, `60cm`, `0.6m` are all 600 mm in a mm project) ([Prototype: Full 2D editor](https://github.com/hawle/Wirepath/issues/39)) |
 | Snapshot | id, name, parentId, createdAt, plan | Full read-only copy of the plan |
-| Level | name, elevation, height (floor to ceiling), roof (kind gable or flat, pitch, knee wall height, eave Wall face ids), attic cable plane height | The attic belongs to the top Level, no separate attic Level. Roof is visual only: 3D view and headroom shading; the cable plane is measured from the Level's floor ([Levels, roof and headroom](https://github.com/hawle/Wirepath/issues/25)) |
+| Level | name, elevation, height (floor to ceiling), roof (kind gable or flat, pitch, knee wall height, eave Wall face ids), attic cable plane height | The attic belongs to the top Level, no separate attic Level. Roof is visual only: 3D view and headroom shading; the cable plane is measured from the Level's floor ([Levels, roof and headroom](https://github.com/hawle/Wirepath/issues/25)). Removing a Level removes everything on it (its Spaces, Outdoor Space included, Underlay, Wall faces, Room dividers, Attic areas, and the Openings, devices, Walls, Boxes and cable runs that hang off them) and takes the removed devices out of their Circuits; it is one undoable edit |
 | Underlay | levelId, image, calibration (two points + real length), check measurement, placement (offset in plan mm), opacity | Traced plan image, one per level; the plan origin is independent of calibration ([Underlay calibration](https://github.com/hawle/Wirepath/issues/23)) |
 | Space | polygon (outline plus holes; none for outdoor), levelId, kind (room, attic, outdoor), roomType, name, wallZoneMode | Name suggested from room type, numbered when repeated. The polygon is re-traced from its Wall faces and Room dividers inside every edit ([Rooms from Wall faces](https://github.com/hawle/Wirepath/issues/27)). Each Level has exactly one `outdoor` Space (room type `outdoor`, name editable), created with the Level, never deleted, with no polygon: everything outside the outer Wall faces ([Outdoor areas in 2D](https://github.com/hawle/Wirepath/issues/37)) |
 | AtticArea | polygon, kind (trunk, keep-out, avoid) | **Trunk area**, **Keep-out area**, **Avoid area** |
@@ -81,7 +81,7 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 | Joint | location (box or device terminal), conductors, connector (Wago 2-, 3-, 5-way or terminal) | Counted in the BOM |
 | Route | ordered list of segments, waypoints, pinnedTrunkIds | Owned by one cable |
 | Segment | path (3D polyline), kind (trunk, crossing, drop, wall zone, device stub), trunkId, drillPoints, pinned | Shared segments give the cable lists and conduit suggestions |
-| Warning | ruleId, severity, objectIds, message, suggestedFix | Never blocks a change |
+| Warning | ruleId, severity, objectIds, params, message, suggestedFix | Never blocks a change. `params` are the values the UI's message catalog fills into the text for `ruleId`; `message` is the English fallback |
 
 ## Floorplan editor workflow
 

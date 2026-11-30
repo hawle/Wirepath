@@ -1,5 +1,7 @@
 import type { Folder } from "./folder.ts";
-import { compareIds, nextId } from "./ids.ts";
+import { compareIds, lastIssuedId, nextId } from "./ids.ts";
+import { applyEdit, type Edit } from "./edit.ts";
+import type { NewLevel } from "./edits/levels.ts";
 import { newPlan } from "./defaults.ts";
 import { parseAnyPlan } from "./migrate.ts";
 import {
@@ -13,30 +15,28 @@ import {
   snapshotPath,
   type SnapshotInfo,
 } from "./snapshot.ts";
-import {
-  ATTIC_CABLE_PLANE_ABOVE_CEILING_MM,
-  Catalog,
-  SCHEMA_VERSION,
-  Underlay,
-  type Level,
-  type Plan,
-} from "./schema.ts";
+import { SCHEMA_VERSION, type Catalog, type Plan, type Underlay } from "./schema.ts";
 import { sampleProjectFiles } from "./sample.ts";
-import { parseJsonText, serializePlan } from "./serialize.ts";
+import { PlanInvalidError, parseJsonText, serializePlan, validatePlan } from "./serialize.ts";
 
 const PLAN_PATH = "plan.json";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** A Level to add; its attic cable plane defaults to 250 mm above its ceiling. */
-export type NewLevel = Omit<Level, "id" | "atticCablePlaneMm"> & { atticCablePlaneMm?: number };
+export type { NewLevel };
 
 export interface Project {
   /** The Working state. */
   readonly plan: Plan;
+  /**
+   * Replace the Working state with an edited Plan (from `applyEdit`, or from the undo history via
+   * `restorePlan`); the app calls it before every save or Snapshot. Throws PlanInvalidError when
+   * the Plan is invalid or any of its ID counters is lower than the current one.
+   */
+  setPlan(plan: Plan): void;
   /** Add a Level with its Outdoor Space; returns the Level's new, never-reused ID. */
   addLevel(level: NewLevel): string;
-  /** Remove a Level with its Outdoor Space and its Underlay. */
+  /** Remove a Level with everything on it (see the removeLevel edit). */
   removeLevel(id: string): void;
   /**
    * Store a Level's floor plan image as its own file in the folder and reference it by name,
@@ -48,7 +48,7 @@ export interface Project {
     calibration: Underlay["calibration"],
     opacity?: number,
   ): Promise<void>;
-  /** Edit the project's catalog (device, cable and conduit types); the result is validated. */
+  /** Edit the project's catalog (see the setCatalog edit). */
   updateCatalog(update: (catalog: Catalog) => Catalog): void;
   /** Write the Working state to plan.json. */
   save(): Promise<void>;
@@ -116,6 +116,10 @@ function makeProject(
     );
   }
 
+  /** The plan mutators are thin wrappers over edits, so they follow the same rules as any other change. */
+  const edit = (e: Edit) => {
+    plan = applyEdit(plan, e);
+  };
   const writePlan = () => folder.write(PLAN_PATH, encoder.encode(serializePlan(plan)));
   const snapshot = (name: string) => writeSnapshot(name, serializeSnapshot);
 
@@ -123,52 +127,34 @@ function makeProject(
     get plan() {
       return plan;
     },
+    setPlan(next) {
+      validatePlan(next);
+      const errors = Object.entries(plan.counters)
+        .filter(([type, n]) => (next.counters[type] ?? 0) < n)
+        .map(([type, n]) => `counters.${type}: ${next.counters[type] ?? 0} is lower than the current ${n}`);
+      if (errors.length > 0) throw new PlanInvalidError(errors);
+      plan = next;
+    },
     addLevel(level) {
-      const counters = { ...plan.counters };
-      const id = nextId(counters, "level");
-      const outdoor = {
-        id: nextId(counters, "space"),
-        levelId: id,
-        kind: "outdoor",
-        roomType: "outdoor",
-        name: "Outdoor",
-      } as const;
-      plan = {
-        ...plan,
-        counters,
-        levels: [
-          ...plan.levels,
-          {
-            id,
-            atticCablePlaneMm: level.ceilingHeightMm + ATTIC_CABLE_PLANE_ABOVE_CEILING_MM,
-            ...level,
-          },
-        ],
-        spaces: [...plan.spaces, outdoor],
-      };
-      return id;
+      edit({ type: "addLevel", level });
+      return lastIssuedId(plan.counters, "level");
     },
     removeLevel(id) {
-      if (!plan.levels.some((l) => l.id === id)) throw new Error(`level ${id} does not exist`);
-      plan = {
-        ...plan,
-        levels: plan.levels.filter((l) => l.id !== id),
-        spaces: plan.spaces.filter((s) => !(s.levelId === id && s.kind === "outdoor")),
-        underlays: plan.underlays.filter((u) => u.levelId !== id),
-      };
+      edit({ type: "removeLevel", levelId: id });
     },
     async setUnderlay(levelId, image, calibration, opacity = 1) {
-      if (!plan.levels.some((l) => l.id === levelId)) throw new Error(`level ${levelId} does not exist`);
       const { pointA, pointB, realLengthMm } = calibration;
       const mmPerPx = realLengthMm / Math.hypot(pointB.x - pointA.x, pointB.y - pointA.y);
       // `|| 0` turns -0 into 0.
       const offset = { x: Math.round(-pointA.x * mmPerPx) || 0, y: Math.round(-pointA.y * mmPerPx) || 0 };
-      const underlay = Underlay.parse({ levelId, file: image.name, calibration, offset, opacity });
+      const underlay = { levelId, file: image.name, calibration, offset, opacity };
+      // Applied first so a refused Underlay writes no file; the plan changes only after the write.
+      const next = applyEdit(plan, { type: "setUnderlay", underlay });
       await folder.write(underlay.file, image.bytes);
-      plan = { ...plan, underlays: [...plan.underlays.filter((u) => u.levelId !== levelId), underlay] };
+      plan = next;
     },
     updateCatalog(update) {
-      plan = { ...plan, catalog: Catalog.parse(update(structuredClone(plan.catalog))) };
+      edit({ type: "setCatalog", catalog: update(structuredClone(plan.catalog)) });
     },
     async save() {
       await beginWrite();

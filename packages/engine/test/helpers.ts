@@ -21,6 +21,15 @@ export const clock = () => {
   return () => new Date(Date.UTC(2026, 10, 29, 12, 0, n++));
 };
 
+/** Freeze a value and everything inside it, so any later mutation throws. */
+export function deepFreeze<T>(value: T): T {
+  if (typeof value === "object" && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const child of Object.values(value)) deepFreeze(child);
+  }
+  return value;
+}
+
 /** A square polygon in mm. */
 export const square = (x: number, y: number, size: number) => [
   { x, y },

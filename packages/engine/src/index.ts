@@ -7,12 +7,14 @@ export {
   type Project,
   type ProjectOptions,
 } from "./project.ts";
+export { applyEdit, EditError, restorePlan, type BatchEdit, type Edit } from "./edit.ts";
 export { PlanVersionError } from "./migrate.ts";
 export { PlanInvalidError } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, RuleSet, SCHEMA_VERSION } from "./schema.ts";
 export type { SnapshotInfo } from "./snapshot.ts";
 export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, Segment } from "./schema.ts";
 export { Conductor, Joint, Warning, RouteSummary, Bom, type Derived } from "./derived.ts";
+export { derive } from "./derive.ts";
 export {
   cableId,
   conductorId,

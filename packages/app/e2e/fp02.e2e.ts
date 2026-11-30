@@ -32,8 +32,9 @@ import { acceptSplit, openStartScreen, openZip } from "./helpers.ts";
  * through the real UI. The image has no overall dimensions, so it is calibrated on a room's
  * label. Walls, rooms with Room dividers, doors and windows, devices, the roof, its eaves and the
  * attic areas are made with the tools; the test hook only reads the Plan back. Where everything
- * goes is the table in fp02House.ts, measured once on the image. A few corners are clicked with
- * Alt held (no snapping), where an alignment snap would pull them onto another Wall's line.
+ * goes is the table in fp02House.ts, measured once on the image. Every corner is clicked with
+ * snapping on, in a 1500 x 2400 window where the 10 px snap radius is about 14 cm: more than this
+ * plan's 9 cm Walls, and Walls across the house miss lining up by a few cm.
  *
  * The house is downloaded as a .zip and opened again. With FP02_EXPORT_DIR set, the download is
  * also unzipped into that folder, as a folder project to open with "Open folder", and a second
@@ -109,16 +110,10 @@ const deviceClick = (d: FP02Device) => (d.mount === "ceiling" ? d.at : onFace(d.
 
 /** One wall-pair chain: click the corners; after each face, the partner's side and its typed thickness. */
 async function wallChain(page: Page, chain: WallChain) {
-  const corner = async (i: number) => {
-    const alt = chain.noSnap?.includes(i) ?? false;
-    if (alt) await page.keyboard.down("Alt");
-    await click(page, chain.points[i]!);
-    if (alt) await page.keyboard.up("Alt");
-  };
-  await corner(0);
+  await click(page, chain.points[0]!);
   for (let i = 1; i < chain.points.length; i++) {
     const [a, b] = [chain.points[i - 1]!, chain.points[i]!];
-    await corner(i);
+    await click(page, b);
     const side = chain.sides[i - 1]!;
     await move(page, P((a.x + b.x) / 2 + side.x * 4, (a.y + b.y) / 2 + side.y * 4));
     await page.keyboard.type(`${chain.thicknessMm[i - 1]! / 10}cm`);
@@ -332,10 +327,8 @@ function zipFolder(folder: string) {
   return { name: "fp-02.zip", mimeType: "application/zip", buffer: Buffer.from(zipSync(files)) };
 }
 
-// A tall window, so the fitted plan is drawn at about 1.4 screen pixels per image pixel. In a
-// 1500 x 2400 one the 10 px snap radius is about 14 cm on this plan, and a corner clicked on one
-// face of a 9 cm Wall snaps to the other face's end instead.
-test.use({ viewport: { width: 2400, height: 3600 } });
+// A tall window for the tall plan: fitted, it is drawn at about 0.7 screen pixels per image pixel.
+test.use({ viewport: { width: 1500, height: 2400 } });
 
 test.describe.serial("fp-02: trace a second floor plan from an empty project", () => {
   test.describe.configure({ timeout: 180_000 });

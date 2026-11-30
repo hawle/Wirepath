@@ -12,7 +12,7 @@ import { cancelEdit, commitEdit, previewEdit } from "../gesture.ts";
 import { toolStatus } from "../status.ts";
 import type { CanvasTool, ToolPointer } from "../types.ts";
 import { typeKey } from "../typing.ts";
-import { SNAP_RADIUS_PX } from "../wallFace/shared.ts";
+import { SNAP_RADIUS_PX, tracing } from "../wallFace/shared.ts";
 import { addFacesEdit, centerOf, rectangleOf } from "./rectangle.ts";
 import { EMPTY_RECTANGLE, rectangleDraft } from "./rectangleState.ts";
 import { RectangleOverlay } from "./RectangleOverlay.tsx";
@@ -30,6 +30,7 @@ function snapAt(cursor: Point, pointer: { scale: number; alt: boolean }, start: 
     radiusMm: SNAP_RADIUS_PX / pointer.scale,
     ...(start === null ? {} : { from: start, points: [start] }),
     off: pointer.alt,
+    tracing: tracing(),
   });
 }
 

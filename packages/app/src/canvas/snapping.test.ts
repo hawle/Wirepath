@@ -287,3 +287,132 @@ describe("snapping along a line", () => {
     });
   });
 });
+
+/*
+ * Cases from tracing docs/fp-02.jpg (e2e/fp02.e2e.ts) in a 1500 x 2400 window, where the 10 px
+ * snap radius is about 143 mm. The faces, cursors and previous corners are the spec's there.
+ */
+describe("tracing fp-02", () => {
+  const fp02 = (faces: SnapContext["faces"], over: Partial<SnapContext> = {}): SnapContext => ({
+    faces,
+    levelId: "level-1",
+    radiusMm: 143,
+    tracing: true,
+    ...over,
+  });
+  const face = (id: string, a: { x: number; y: number }, b: { x: number; y: number }) => ({
+    id,
+    levelId: "level-1",
+    a,
+    b,
+  });
+  const outerLeft = face("wall-face-43", { x: -6319, y: -13399 }, { x: -6319, y: 6597 });
+  const linenTop = face("wall-face-17", { x: -1266, y: -3897 }, { x: -2304, y: -3897 });
+
+  describe("a line from a Wall far away doesn't pull a corner along the face or angle line it is on", () => {
+    it("on a face: the Linen's top Wall, 4 m away and 13 mm off, lines up with it", () => {
+      // The Wall between the Bath and Bed 2 starts on the outer Wall's inner face.
+      expect(snapPoint({ x: -6318.8, y: -3883.9 }, fp02([outerLeft, linenTop]))).toMatchObject({
+        point: { x: -6319, y: -3884 },
+        kind: "face",
+        also: null,
+      });
+    });
+
+    it("on the angle line: Bed 4's Wall across the Entry, 64 mm off", () => {
+      // The corner where the Entry's west Wall gets thinner, straight up from the last corner.
+      const bed4Bottom = face("wall-face-23", { x: -2304, y: -90 }, { x: -1430, y: -90 });
+      const last = { x: -3380, y: 1377 };
+      const ctx = fp02([bed4Bottom], { from: last, points: [last] });
+      expect(snapPoint({ x: -3380.1, y: -154 }, ctx)).toMatchObject({
+        point: { x: -3380, y: -154 },
+        kind: "angle",
+        also: null,
+      });
+    });
+
+    it("on the angle line: the porch pier's face, 7 m down and 45 mm off", () => {
+      // The corner of Bed 4's robe front, along from the robe's top Wall.
+      const pier = face("wall-face-56", { x: -1670, y: 5234 }, { x: -1670, y: 5840 });
+      const last = { x: -2304, y: -2055 };
+      const ctx = fp02([pier], { from: last, points: [last] });
+      expect(snapPoint({ x: -1715.5, y: -2054.9 }, ctx)).toMatchObject({
+        point: { x: -1715, y: -2055 },
+        kind: "angle",
+      });
+    });
+
+    it("still lines up with the corners of the shape being drawn", () => {
+      const ctx = fp02([outerLeft], { points: [{ x: -5000, y: -3000 }] });
+      expect(snapPoint({ x: -6318.8, y: -3040 }, ctx)).toMatchObject({
+        point: { x: -6319, y: -3000 },
+        kind: "face",
+        also: "alignment",
+      });
+    });
+
+    it("still lines up a free point with another Wall", () => {
+      expect(snapPoint({ x: -4000, y: -3870 }, fp02([linenTop]))).toMatchObject({
+        point: { x: -4000, y: -3897 },
+        kind: "extension",
+      });
+    });
+
+    it("without an image to trace, the line does pull it: the Walls are meant to line up", () => {
+      const ctx = fp02([outerLeft, linenTop], { tracing: false });
+      expect(snapPoint({ x: -6318.8, y: -3883.9 }, ctx)).toMatchObject({
+        point: { x: -6319, y: -3897 },
+        kind: "face",
+        also: "extension",
+      });
+    });
+  });
+
+  describe("the face under the cursor wins over an endpoint that isn't on it", () => {
+    // The Garage's top Wall ends on the Bed 4 / Garage Wall (9 cm thick): the cursor is on that
+    // Wall's Garage-side face, and its corridor-side face ends 90 mm away.
+    const corridor = face("wall-face-18", { x: -2394, y: 0 }, { x: -1520, y: 0 });
+    const corridorDown = face("wall-face-21", { x: -1520, y: 0 }, { x: -1520, y: 4994 });
+    const garageSide = face("wall-face-26", { x: -1430, y: -90 }, { x: -1430, y: 5234 });
+    const faces = [corridor, corridorDown, garageSide];
+
+    it("the Garage's top lands on the face, in line with the corridor face (a near Wall's line)", () => {
+      const last = { x: 919, y: 0 };
+      const ctx = fp02(faces, { from: last, points: [last] });
+      expect(snapPoint({ x: -1430.3, y: 0.1 }, ctx)).toMatchObject({
+        point: { x: -1430, y: 0 },
+        kind: "face",
+      });
+    });
+
+    it("with or without an image", () => {
+      // The corridor face's end is 108 mm away, its line 60 mm: it lands where that line crosses.
+      for (const tracing of [true, false])
+        expect(snapPoint({ x: -1430.3, y: 60 }, fp02(faces, { tracing }))).toMatchObject({
+          point: { x: -1430, y: 0 },
+          kind: "face",
+          also: "extension",
+        });
+    });
+
+    it("an endpoint on the face under the cursor still wins", () => {
+      expect(snapPoint({ x: -1432, y: -80 }, fp02(faces))).toMatchObject({
+        point: { x: -1430, y: -90 },
+        kind: "endpoint",
+      });
+    });
+  });
+
+  it("while tracing, a crossing nearer than an endpoint on the same face wins", () => {
+    // The Ens's top Wall ends on the Entry's west Wall, 41 mm above the corner where that Wall's
+    // Bed 2 side ends; the cursor is on the angle line from the Wall's other end.
+    const bed2Side = face("wall-face-37", { x: -3470, y: -154 }, { x: -3470, y: -7501 });
+    const last = { x: -6319, y: -195 };
+    const ctx = fp02([bed2Side], { from: last, points: [last] });
+    expect(snapPoint({ x: -3470.1, y: -195.1 }, ctx)).toMatchObject({
+      point: { x: -3470, y: -195 },
+      kind: "face",
+    });
+    expect(snapPoint({ x: -3470.1, y: -195.1 }, { ...ctx, tracing: false }).kind).toBe("endpoint");
+  });
+});

@@ -16,6 +16,11 @@ import type { Point } from "../view/matrix.ts";
  *  - alignment: level with, or directly above or below, another corner.
  *
  * Each snapper proposes targets (points, or lines the point may sit on); `snapPoint` ranks them.
+ * Two rules keep a traced corner where the cursor put it. The face under the cursor (the nearest
+ * one in reach, between its ends) wins over an endpoint that isn't on it, such as the end of the
+ * other face of a thin Wall. And with `tracing`, a line through the corner of a Wall far away, or
+ * along its face's extension, doesn't pull a point along the face or angle line it is on.
+ *
  * A tool picks its snaps with `snaps` and its targets with `faces`, `ignoreFaceIds` and `points`,
  * so corner drag, openings and attic areas reuse it as they are. With `along`, the point stays on
  * one line and snaps only where targets meet it (a corner sliding along its face, a face moved
@@ -81,6 +86,16 @@ export interface SnapContext {
   /** Alt is held: no snapping. */
   readonly off?: boolean;
   /**
+   * Tracing over an Underlay image, which already shows where a point on a face or on the angle
+   * line goes along it. There a line through a Wall's corner (alignment) or along a face's
+   * extension pulls the point only from within NEAR_GUIDE_MM of that corner or face end: Walls
+   * across the house that only nearly line up would pull it off the image. Lines through the
+   * corners in `points` still do, and every line still places a point on neither. An endpoint
+   * and a crossing also rank as equals (the nearer wins), so a corner a few cm along the face
+   * doesn't beat the crossing under the cursor.
+   */
+  readonly tracing?: boolean;
+  /**
    * Keep the point on this line (a corner sliding along a face's line): it lands where a target
    * meets the line near the cursor's foot on it, else on the foot itself. `dir` is a unit vector.
    */
@@ -106,6 +121,8 @@ interface LineTarget {
   /** A face: the length along `dir` it covers, from `origin`. */
   readonly length?: number;
   readonly angle?: 0 | 45 | 90;
+  /** An alignment through a corner of the shape being drawn (`points`), not another Wall's. */
+  readonly own?: boolean;
   /** Where the guide for a point on this line starts. */
   guideFrom(point: Point): Point;
 }
@@ -158,25 +175,25 @@ const faceLines: Snapper = (_cursor, context) =>
     return [line];
   });
 
-const alignmentLines: Snapper = (_cursor, context) =>
-  corners(context).flatMap((q): LineTarget[] => [
-    {
+const alignmentLines: Snapper = (_cursor, context) => {
+  const through = (q: Point, own: boolean): LineTarget[] =>
+    [
+      { x: 1, y: 0 },
+      { x: 0, y: 1 },
+    ].map((dir) => ({
       type: "line",
       kind: "alignment",
       origin: q,
-      dir: { x: 1, y: 0 },
+      dir,
       reach: context.radiusMm,
+      own,
       guideFrom: () => q,
-    },
-    {
-      type: "line",
-      kind: "alignment",
-      origin: q,
-      dir: { x: 0, y: 1 },
-      reach: context.radiusMm,
-      guideFrom: () => q,
-    },
-  ]);
+    }));
+  return [
+    ...levelFaces(context).flatMap((f) => [...through(f.a, false), ...through(f.b, false)]),
+    ...(context.points ?? []).flatMap((q) => through(q, true)),
+  ];
+};
 
 const angleLine: Snapper = (cursor, { from, radiusMm, angleBase = 0 }) => {
   if (from === undefined || distance(cursor, from) < 1) return [];
@@ -248,6 +265,16 @@ const RANK: Record<SnapKind, number> = {
   lineup: 2,
 };
 const PAIR_RANK = 1;
+/**
+ * While tracing, a crossing with a far Wall's alignment or extension: after a face and the angle
+ * line (so it never pulls a point along them), before a lone extension or alignment.
+ */
+const FAR_PAIR_RANK = 3.5;
+/**
+ * While tracing, a guide counts as near when its corner (or its face's nearer end) is within this
+ * many mm: the widest a Wall is (70 cm), so a corner of the same Wall or the one next to it.
+ */
+const NEAR_GUIDE_MM = 700;
 
 /** What a line target is at a point: a face is an extension beyond its ends. */
 function kindAt(line: LineTarget, p: Point): SnapKind {
@@ -274,12 +301,21 @@ function lineCandidate(line: LineTarget, p: Point, cursor: Point): Candidate {
   };
 }
 
-function pairCandidate(a: LineTarget, b: LineTarget, p: Point, cursor: Point): Candidate {
+/**
+ * Is the line, at `p` of this kind, a guide from a Wall far away: a face's extension, or a line
+ * through a Wall's corner (not one of the shape's own), whose corner or face end is not near `p`?
+ */
+const farGuide = (line: LineTarget, kind: SnapKind, p: Point) =>
+  (kind === "extension" || (kind === "alignment" && line.own !== true)) &&
+  distance(line.guideFrom(p), p) > NEAR_GUIDE_MM;
+
+function pairCandidate(a: LineTarget, b: LineTarget, p: Point, cursor: Point, tracing: boolean): Candidate {
   const kinds = [kindAt(a, p), kindAt(b, p)];
+  const far = farGuide(a, kinds[0]!, p) || farGuide(b, kinds[1]!, p);
   return {
     point: p,
     kinds: PRIMACY.filter((k) => kinds.includes(k)),
-    rank: PAIR_RANK,
+    rank: tracing && far ? FAR_PAIR_RANK : PAIR_RANK,
     angle: a.angle ?? b.angle ?? null,
     guides: [...guideFor(a, kinds[0]!, p), ...guideFor(b, kinds[1]!, p)],
     d: distance(p, cursor),
@@ -295,6 +331,9 @@ function better(a: Candidate, b: Candidate): boolean {
   return primacy(a) < primacy(b);
 }
 
+/** How near, in mm, a point must be to a line (the `along` line, a face) to count as on it. */
+const ON_LINE_MM = 0.5;
+
 function candidates(cursor: Point, context: SnapContext): Candidate[] {
   const enabled = (kind: SnapKind) => context.snaps === undefined || context.snaps.includes(kind);
   const reach = context.radiusMm;
@@ -304,25 +343,38 @@ function candidates(cursor: Point, context: SnapContext): Candidate[] {
     snapper(cursor, context),
   );
 
-  for (const target of targets) {
-    if (target.type !== "point" || !enabled(target.kind)) continue;
-    const d = distance(target.point, cursor);
-    if (d <= reach)
-      out.push({
-        point: target.point,
-        kinds: [target.kind],
-        rank: RANK[target.kind],
-        angle: null,
-        guides: [],
-        d,
-      });
-  }
-
   // Lines near the cursor; a line whose kind at the nearest point is switched off is dropped.
   const lines = targets
     .filter((target): target is LineTarget => target.type === "line")
     .filter((line) => distance(onLine(line, cursor), cursor) <= line.reach)
     .filter((line) => enabled(kindAt(line, onLine(line, cursor))));
+
+  // The face under the cursor: the nearest one in reach, between its ends.
+  let under: { line: LineTarget; d: number } | null = null;
+  for (const line of lines) {
+    const foot = onLine(line, cursor);
+    if (line.kind !== "face" || kindAt(line, foot) !== "face") continue;
+    const d = distance(foot, cursor);
+    if (under === null || d < under.d) under = { line, d };
+  }
+  const onUnder = (p: Point) =>
+    under === null || (kindAt(under.line, p) === "face" && distance(onLine(under.line, p), p) <= ON_LINE_MM);
+
+  for (const target of targets) {
+    if (target.type !== "point" || !enabled(target.kind)) continue;
+    const d = distance(target.point, cursor);
+    // An endpoint off the face under the cursor (the other face of a thin Wall) doesn't beat it.
+    // While tracing, an endpoint and a crossing are as precise as each other: the nearer wins.
+    if (d <= reach && onUnder(target.point))
+      out.push({
+        point: target.point,
+        kinds: [target.kind],
+        rank: context.tracing === true ? PAIR_RANK : RANK[target.kind],
+        angle: null,
+        guides: [],
+        d,
+      });
+  }
 
   for (const line of lines) out.push(lineCandidate(line, onLine(line, cursor), cursor));
 
@@ -336,14 +388,11 @@ function candidates(cursor: Point, context: SnapContext): Candidate[] {
       const p = at(a, t);
       if (distance(p, cursor) > reach * CROSSING_REACH) continue;
       if (!enabled(kindAt(a, p)) || !enabled(kindAt(b, p))) continue;
-      out.push(pairCandidate(a, b, p, cursor));
+      out.push(pairCandidate(a, b, p, cursor, context.tracing === true));
     }
   }
   return out;
 }
-
-/** How near, in mm, a point target must be to the `along` line to count as on it. */
-const ON_LINE_MM = 0.5;
 
 /** The snaps on the `along` line: where targets meet it near `foot` (the cursor's foot on it). */
 function alongCandidates(foot: Point, context: SnapContext, constraint: LineTarget): Candidate[] {

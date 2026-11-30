@@ -1,16 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { newSampleProject } from "./helpers.ts";
+import { openStartScreen } from "./helpers.ts";
 
 test("Rectangle room: drag, type 4m Tab 3m Enter makes a 4000 x 3000 room and focuses the Room type", async ({
   page,
 }) => {
-  await newSampleProject(page);
+  // An empty project: the sample's rooms cover the canvas, and a rectangle may not overlap one.
+  await openStartScreen(page);
+  await page.getByRole("button", { name: "Empty" }).click();
+  await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
   const before = await page.evaluate(() => ({
     faces: window.__wirepath!.plan()!.wallFaces.map((f) => f.id),
     rooms: window.__wirepath!.plan()!.spaces.filter((s) => s.kind === "room").length,
   }));
 
-  // A project opens on its lowest Level (the sample's only one) in Floor mode, where R is a tool key.
+  // A project opens on its lowest Level (its only one) in Floor mode, where R is a tool key.
   await expect(
     page.getByRole("group", { name: "Floor or attic" }).getByRole("button", { name: "Floor", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");

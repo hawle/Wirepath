@@ -52,8 +52,8 @@ describe("opening a project", () => {
   it("fits the view to the Level once the canvas has a size", () => {
     get().openProject(sample);
     get().setViewport({ width: 1000, height: 800 });
-    // 14.7 m x 9.1 m inside 1000 x 800 with 48 px padding: the width limits
-    expect(get().view.scale).toBeCloseTo((1000 - 96) / 14700);
+    // 18.1 m x 9.3 m (the Wall faces of the sample, the Garage included) inside 1000 x 800 with 48 px padding: the width limits
+    expect(get().view.scale).toBeCloseTo((1000 - 96) / 18097);
   });
 
   it("starts an empty Level at the origin when it has nothing drawn", async () => {
@@ -287,7 +287,7 @@ describe("reveal", () => {
     get().openProject(sample);
     get().setViewport({ width: 800, height: 600 });
     const fitted = get().view;
-    get().reveal({ x: 7000, y: 4500 });
+    get().reveal({ x: -3000, y: -3000 });
     expect(get().view).toBe(fitted);
     get().reveal({ x: 500000, y: 4500 });
     expect(get().view.scale).toBe(fitted.scale);

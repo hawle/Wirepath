@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { applyEdit, createMemoryFolder, createProjectFromSample, EditError, wallId } from "../src/index.ts";
-import { deepFreeze } from "./helpers.ts";
+import { applyEdit, EditError, wallId } from "../src/index.ts";
+import { deepFreeze, openMilestone1Sample } from "./helpers.ts";
 
-/** The sample house on frozen data: its Underlay is 14.7 m over 630 px (23.33 mm per pixel), point A at (148, 165) px. */
+/**
+ * The Milestone 1 sample house on frozen data (the shipped sample has no Boxes or Segments to scale):
+ * its Underlay is 14.7 m over 630 px (23.33 mm per pixel), point A at (148, 165) px.
+ */
 const sample = async () => {
-  const project = await createProjectFromSample(createMemoryFolder());
+  const project = await openMilestone1Sample();
   return { project, plan: deepFreeze(project.plan) };
 };
 

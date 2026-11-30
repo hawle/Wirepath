@@ -133,7 +133,7 @@ describe("levelBounds", () => {
   });
 
   it("covers the Wall faces of the Level", () => {
-    expect(levelBounds(sample, "level-1")).toEqual({ minX: 0, minY: 0, maxX: 14700, maxY: 9100 });
+    expect(levelBounds(sample, "level-1")).toEqual({ minX: -12294, minY: -7529, maxX: 5803, maxY: 1776 });
   });
 
   it("is null for a Level with nothing drawn", () => {

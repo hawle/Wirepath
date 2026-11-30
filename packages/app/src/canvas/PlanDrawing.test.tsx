@@ -35,10 +35,10 @@ describe("PlanDrawing", () => {
   it("draws a face from its a to its b", () => {
     const { container } = draw(sample);
     const line = container.querySelector('[data-face="wall-face-1"]')!;
-    expect(line.getAttribute("x1")).toBe("0");
-    expect(line.getAttribute("y1")).toBe("0");
-    expect(line.getAttribute("x2")).toBe("14700");
-    expect(line.getAttribute("y2")).toBe("0");
+    expect(line.getAttribute("x1")).toBe("-714");
+    expect(line.getAttribute("y1")).toBe("-7249");
+    expect(line.getAttribute("x2")).toBe("5523");
+    expect(line.getAttribute("y2")).toBe("-7249");
   });
 
   it("leaves out the faces of other Levels", () => {
@@ -51,8 +51,8 @@ describe("PlanDrawing", () => {
 
   it("names every room with its area in square metres", () => {
     const { getByText } = draw(sample);
-    expect(getByText("Kitchen and dining")).toBeInTheDocument();
-    expect(getByText("17.9 m²")).toBeInTheDocument(); // 3.2 m x 5.6 m
+    expect(getByText("Kitchen")).toBeInTheDocument();
+    expect(getByText("18.0 m²")).toBeInTheDocument(); // 3.29 m x 5.48 m
     expect(getByText("Bedroom 1")).toBeInTheDocument();
   });
 
@@ -144,7 +144,7 @@ describe("PlanDrawing", () => {
       const { container, queryByText } = draw(sample, "attic");
       expect(faceIds(container)).toHaveLength(sample.wallFaces.length);
       expect(container.querySelector("[data-room]")).toBeNull();
-      expect(queryByText("Kitchen and dining")).not.toBeInTheDocument();
+      expect(queryByText("Kitchen")).not.toBeInTheDocument();
     });
 
     it("marks the Eave faces of the roof", () => {
@@ -152,13 +152,13 @@ describe("PlanDrawing", () => {
       const eaves = [...container.querySelectorAll('[data-eave="true"]')].map((el) =>
         el.getAttribute("data-face"),
       );
-      expect(eaves).toEqual(["wall-face-1", "wall-face-5"]);
+      expect(eaves.sort()).toEqual([...sample.levels[0]!.roof!.eaveWallFaceIds].sort());
     });
   });
 
   it("keeps label text a constant size on screen whatever the zoom", () => {
-    const small = draw(sample, "floor", 0.05).getByText("Kitchen and dining");
-    const big = draw(sample, "floor", 0.2).getAllByText("Kitchen and dining")[1]!;
+    const small = draw(sample, "floor", 0.05).getByText("Kitchen");
+    const big = draw(sample, "floor", 0.2).getAllByText("Kitchen")[1]!;
     expect(parseFloat(small.getAttribute("font-size")!) * 0.05).toBeCloseTo(
       parseFloat(big.getAttribute("font-size")!) * 0.2,
     );

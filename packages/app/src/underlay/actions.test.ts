@@ -1,6 +1,7 @@
-import { createMemoryFolder, createProject, createProjectFromSample, derive } from "@wirepath/engine";
+import { createMemoryFolder, createProject, derive } from "@wirepath/engine";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../session/store.ts";
+import { openMilestone1Sample } from "../test/milestone1Sample.ts";
 import { applyCalibration, applyCheck, loadImage, removeCheck, removeImage } from "./actions.ts";
 import { underlayStore } from "./underlayStore.ts";
 
@@ -23,7 +24,7 @@ async function openEmpty() {
   return project;
 }
 async function openSample() {
-  const project = await createProjectFromSample(createMemoryFolder());
+  const project = await openMilestone1Sample();
   session().closeProject();
   session().openProject(project);
   return project;

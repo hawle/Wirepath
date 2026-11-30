@@ -8,9 +8,11 @@ test("Attic mode shades the headroom, and the Eave face tool marks and clears ea
   await page.keyboard.press("PageUp");
   await expect(page.getByRole("button", { name: "Attic", exact: false }).first()).toBeVisible();
   await expect(page.locator('[data-headroom="eaves"]')).toBeVisible();
-  for (const band of ["none", "crawl", "walk"]) {
+  // The sample's roof (40 degrees, a 600 mm Knee wall) has no band below 0.5 m of headroom.
+  for (const band of ["crawl", "walk"]) {
     await expect(page.locator(`[data-band="${band}"]`)).toHaveCount(1);
   }
+  await expect(page.locator('[data-band="none"]')).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Roof and attic" })).toHaveAttribute("open", "");
   await page.screenshot({ path: "/tmp/m2-tickets/attic-69.png" });
 
@@ -36,7 +38,7 @@ test("Attic mode shades the headroom, and the Eave face tool marks and clears ea
   }
   await expect(page.locator("[data-headroom]")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: /warnings/ }).click();
+  await page.getByRole("button", { name: /warnings?$/ }).click();
   await page.getByRole("button", { name: /Roof has no eaves/ }).click();
   await expect(page.getByRole("heading", { name: "Eave face" })).toBeVisible();
 });

@@ -5,7 +5,7 @@ import {
   createMemoryFolder,
   createProject,
   openProject,
-  sampleProjectFiles,
+  SCHEMA_VERSION,
   type Folder,
 } from "../src/index.ts";
 import { clock, enc, text } from "./helpers.ts";
@@ -182,20 +182,21 @@ describe("schema v1 to v2", () => {
     ]);
   });
 
-  it("upgrades the Milestone 1 sample to exactly the sample project Wirepath ships now", async () => {
-    const shipped = createMemoryFolder();
-    for (const file of sampleProjectFiles()) await shipped.write(file.path, file.content);
-    // Saved and reopened, so both are in their stable form; the upgrade Snapshot is bookkeeping.
+  it("upgrades the Milestone 1 sample to a v2 plan that saves and reopens unchanged", async () => {
+    // The frozen v1 file is the only Milestone 1 sample left: the shipped sample is a v2 house now.
     const folder = await folderWith({ "plan.json": sampleV1 });
     await (await open(folder)).save();
-    const { lastSnapshotId, counters, ...upgraded } = (await open(folder)).plan;
-    const { snap, ...objectCounters } = counters;
-    expect([lastSnapshotId, snap]).toEqual(["snap-1", 1]);
-    // Milestone 1 never paired Walls; the shipped sample has its Walls paired after the upgrade.
-    const { walls, ...rest } = (await openProject(shipped)).plan;
-    expect(upgraded.walls).toEqual([]);
-    expect(walls.length).toBeGreaterThan(0);
-    expect({ ...upgraded, counters: objectCounters, walls }).toEqual({ ...rest, walls });
+    const saved = await folder.read("plan.json");
+    const { plan } = await open(folder);
+    expect(plan.schemaVersion).toBe(SCHEMA_VERSION);
+    expect([plan.lastSnapshotId, plan.counters.snap]).toEqual(["snap-1", 1]);
+    // Milestone 1 never paired Walls; the first edit that touches faces pairs them.
+    expect(plan.walls).toEqual([]);
+    expect(plan.spaces.filter((s) => s.kind === "room")).toHaveLength(9);
+    expect(plan.devices).toHaveLength(45);
+    expect(plan.circuits).toHaveLength(13);
+    await (await open(folder)).save();
+    expect(await folder.read("plan.json")).toEqual(saved);
   });
 
   it("sets the length unit to millimetres", async () => {

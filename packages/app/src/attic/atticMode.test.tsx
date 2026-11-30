@@ -144,6 +144,14 @@ describe("headroom shading", () => {
   it("shows in Attic mode only, and the Roof and attic toggle hides it", async () => {
     const { container } = render(<Editor />);
     expect(container.querySelector("[data-headroom]")).toBeNull();
+    // The sample's 600 mm Knee wall leaves no band below 0.5 m; a gentler roof shows all three.
+    act(() =>
+      state().applyEdit({
+        type: "setRoof",
+        levelId: "level-1",
+        changes: { pitchDegrees: 25, kneeWallMm: 300 },
+      }),
+    );
     act(() => state().setMode("attic"));
     expect(container.querySelector('[data-headroom="eaves"]')).not.toBeNull();
     for (const band of ["none", "crawl", "walk"]) {

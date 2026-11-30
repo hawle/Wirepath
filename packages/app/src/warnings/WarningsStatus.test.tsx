@@ -1,4 +1,11 @@
-import { createMemoryFolder, createProjectFromSample, type Plan, type Project } from "@wirepath/engine";
+import {
+  applyEdit,
+  createMemoryFolder,
+  createProjectFromSample,
+  derive,
+  type Plan,
+  type Project,
+} from "@wirepath/engine";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -8,14 +15,11 @@ import { committedPlan } from "./useWarnings.ts";
 import { WarningsStatus } from "./WarningsStatus.tsx";
 
 let sample: Project;
-/**
- * The sample without its Walls and Openings: a Plan that breaks no rule (the sample's faces are
- * mostly unpaired, and four of its devices stand where its doors and windows are).
- */
+/** The sample house: a Plan that breaks no rule. */
 let clean: Plan;
 beforeAll(async () => {
   sample = await createProjectFromSample(createMemoryFolder());
-  clean = { ...sample.plan, walls: [], openings: [] };
+  clean = sample.plan;
 });
 
 const state = () => sessionStore.getState();
@@ -38,11 +42,16 @@ describe("warnings count in the status bar", () => {
     expect(screen.getByRole("button", { name: "No warnings" })).toBeInTheDocument();
   });
 
-  it("counts the sample's unpaired Wall face stretches and devices inside Openings", () => {
-    act(() => state().commitPlan(sample.plan));
+  it("counts the Warnings a change to the house causes: a deleted Wall face leaves its partner unpaired", () => {
+    // wall-face-5 is the outer face of the first top Wall; its partner, the inner face, stays.
+    const changed = applyEdit(clean, { type: "deleteWallFaces", faceIds: ["wall-face-5"] });
+    const count = derive(changed).warnings.filter((w) => w.severity === "warning").length;
+    expect(count).toBeGreaterThan(0);
+    act(() => state().commitPlan(changed));
     render(<WarningsStatus />);
-    // 12 unpaired stretches and 4 devices that stand in an Opening (#79 redraws the sample).
-    expect(screen.getByRole("button", { name: "16 warnings" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: `${count} ${count === 1 ? "warning" : "warnings"}` }),
+    ).toBeInTheDocument();
   });
 
   it("counts a missing main board as a note", () => {

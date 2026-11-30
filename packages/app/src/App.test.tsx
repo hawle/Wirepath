@@ -33,7 +33,7 @@ describe("the app", () => {
     expect(await screen.findByRole("navigation", { name: "Tools" })).toBeInTheDocument();
     expect(screen.getByRole("complementary", { name: "Inspector" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Ground floor plan" })).toBeInTheDocument();
-    expect(container.querySelectorAll("[data-face]")).toHaveLength(13);
+    expect(container.querySelectorAll("[data-face]")).toHaveLength(34);
     expect(screen.getByText("Living")).toBeInTheDocument();
     expect(screen.getByRole("contentinfo")).toHaveTextContent("Click anything on the plan");
   });

@@ -34,6 +34,7 @@ export {
   roomAt,
   roomLoopAt,
   roomMerges,
+  roomsNotEnclosed,
   type RoomMerge,
   JOIN_TOLERANCE_MM,
   type Region,

@@ -12,6 +12,7 @@ import type { Palette } from "./palette.ts";
 export const RENDER_ORDER = {
   wall: 1,
   slab: 2,
+  floor: 2.5,
   glass: 3,
   /** Later slices: room floors, attic areas, roof, selection highlights. */
 } as const;
@@ -41,6 +42,12 @@ export interface Materials {
   readonly upperSlab: THREE.Material;
   readonly slabEdge: THREE.LineBasicMaterial;
   readonly glass: THREE.Material;
+  /** Room floors: the 2D room colour. */
+  readonly roomFloor: THREE.Material;
+  /** Room dividers: a line on the floor. */
+  readonly divider: THREE.LineBasicMaterial;
+  /** The plain faces of a device box. */
+  readonly deviceBody: THREE.Material;
   readonly ground: THREE.Material;
   /** For invisible pick boxes (Openings now; dividers later). */
   readonly pick: THREE.Material;
@@ -55,6 +62,9 @@ function make(palette: Palette): Materials {
     upperSlab: fillMaterial(palette.ceiling, 0.16),
     slabEdge: lineMaterial(palette.wall, 0.3),
     glass: fillMaterial(palette.glass, 0.16),
+    roomFloor: new THREE.MeshBasicMaterial({ color: palette.room, side: THREE.DoubleSide }),
+    divider: lineMaterial(palette.wall, 0.85),
+    deviceBody: new THREE.MeshBasicMaterial({ color: palette.device }),
     ground: new THREE.MeshLambertMaterial({ color: palette.paper.clone().lerp(palette.slab, 0.35) }),
     pick: new THREE.MeshBasicMaterial({ visible: false }),
   };

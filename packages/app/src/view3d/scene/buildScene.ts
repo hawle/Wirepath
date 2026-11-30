@@ -1,7 +1,9 @@
 import { buildingModel, type BuildingModel, type Plan } from "@wirepath/engine";
 import * as THREE from "three";
+import { deviceLayer } from "./layers/devices.ts";
 import { groundLayer } from "./layers/ground.ts";
 import { roofLayer } from "./layers/roof.ts";
+import { roomLayer } from "./layers/rooms.ts";
 import { slabLayer } from "./layers/slabs.ts";
 import { wallLayer } from "./layers/walls.ts";
 import type { Materials } from "./materials.ts";
@@ -52,7 +54,14 @@ export type SceneLayer = (context: LayerContext) => void;
  * The layers, in order. Later slices add theirs (devices and rooms, roof and attic areas) before
  * the ground, which sizes itself to everything before it.
  */
-export const SCENE_LAYERS: readonly SceneLayer[] = [slabLayer, wallLayer, roofLayer, groundLayer];
+export const SCENE_LAYERS: readonly SceneLayer[] = [
+  slabLayer,
+  roomLayer,
+  wallLayer,
+  deviceLayer,
+  roofLayer,
+  groundLayer,
+];
 
 export interface SceneBuild {
   readonly root: THREE.Group;

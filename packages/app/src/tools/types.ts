@@ -10,6 +10,8 @@ export interface ToolPointer {
   readonly scale: number;
   /** Alt is held: snapping is off. */
   readonly alt: boolean;
+  /** Shift is held (Shift-click adds to the selection). */
+  readonly shift?: boolean;
 }
 
 /**
@@ -23,6 +25,11 @@ export interface ToolPointer {
 export interface CanvasTool {
   pointerDown?(pointer: ToolPointer): void;
   pointerMove?(pointer: ToolPointer): void;
+  /**
+   * The primary button was released after a `pointerDown` (a drag ends). A tool that has this
+   * keeps receiving the pointer while it is held, even outside the canvas.
+   */
+  pointerUp?(pointer: ToolPointer): void;
   /** A key press while the tool is armed, before the keymap; true when the tool used it. */
   key?(event: KeyEventLike): boolean;
   /** Drop what is being drawn: the tool was switched, or the Level, mode or project changed. */

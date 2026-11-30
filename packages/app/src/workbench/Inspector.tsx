@@ -1,5 +1,6 @@
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
+import { isOpeningSelection, OpeningSection } from "../tools/opening/OpeningSection.tsx";
 import { SelectionWarnings } from "../warnings/SelectionWarnings.tsx";
 import { IDLE_SECTIONS } from "./idleSections.ts";
 import styles from "./Inspector.module.css";
@@ -20,7 +21,9 @@ export function Inspector() {
   return (
     <aside className={styles.inspector} aria-label={t("inspector.label")}>
       <SelectionWarnings />
-      {selection.length > 0 ? (
+      {isOpeningSelection(selection) ? (
+        <OpeningSection />
+      ) : selection.length > 0 ? (
         <section className={styles.panel}>
           <ul className={styles.list}>
             {selection.map((item) => (

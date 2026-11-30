@@ -1,20 +1,169 @@
-import { faceAt } from "../canvas/hitTest.ts";
+import { distanceAlongFace, openingPlacement, type Edit, type Plan } from "@wirepath/engine";
+import { faceAt, openingAt } from "../canvas/hitTest.ts";
+import type { KeyEventLike } from "../keymap/registry.ts";
 import { sessionStore } from "../session/store.ts";
-import type { CanvasTool } from "./types.ts";
+import { cancelEdit, commitEdit, previewEdit } from "./gesture.ts";
+import { toolStatus } from "./status.ts";
+import type { CanvasTool, ToolPointer } from "./types.ts";
 
 /** How near, in pixels, a click must be to an object to select it. */
 const PICK_RADIUS_PX = 6;
+/** How near, in pixels, the pointer must be to a jamb handle to take it. */
+export const HANDLE_RADIUS_PX = 8;
+/** A press moves an object only after the pointer has gone this far, in pixels. */
+const DRAG_PX = 3;
+/** The narrowest an Opening can be dragged to, in mm. */
+const MIN_OPENING_MM = 100;
+
+type Opening = Plan["openings"][number];
+type Point = ToolPointer["point"];
 
 /**
- * Select, minimal: a click selects the Wall face under it, or clears the selection. Devices,
- * Openings, dividers, Wall bands and rooms, dragging and Shift-click join with the Select ticket.
+ * An object being dragged. An Opening slides along its face (`grab`: how far from its start the
+ * pointer took it) and may be dropped onto another face; a jamb handle resizes it from one end.
+ */
+type Drag =
+  | { kind: "slide"; id: string; grab: number; origin: Point; moved: boolean }
+  | { kind: "jamb"; id: string; end: "start" | "end"; origin: Point; moved: boolean };
+
+let drag: Drag | null = null;
+
+const session = () => sessionStore.getState();
+const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+const lengthOf = (face: Plan["wallFaces"][number]) =>
+  Math.floor(Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y));
+
+/** The Plan a drag began from: the previewed Plan already has the dragged object moved. */
+const basePlan = (): Plan | null => session().history?.gestureBase ?? session().plan;
+
+/** The jamb handles of the one selected Opening, as points on its face. */
+export function jambHandles(plan: Plan, selection: ReturnType<typeof session>["selection"]) {
+  if (selection.length !== 1 || selection[0]!.kind !== "opening") return null;
+  const id = selection[0]!.id;
+  const opening = plan.openings.find((o) => o.id === id);
+  const own = opening === undefined ? null : openingPlacement(plan, opening)?.own;
+  return own === null || own === undefined ? null : { id, start: own.start, end: own.end };
+}
+
+/** The edit a drag makes with the pointer at `point`, or null when the Opening is gone. */
+function dragEdit(plan: Plan, d: Drag, point: Point, scale: number): Edit | null {
+  const opening = plan.openings.find((o) => o.id === d.id);
+  const face = plan.wallFaces.find((f) => f.id === opening?.wallFaceId);
+  if (opening === undefined || face === undefined) return null;
+  if (d.kind === "jamb") {
+    const t = Math.round(distanceAlongFace(face, point));
+    if (d.end === "start") {
+      const end = opening.offsetMm + opening.widthMm;
+      const offsetMm = clamp(t, 0, end - MIN_OPENING_MM);
+      return { type: "updateOpening", openingId: d.id, changes: { offsetMm, widthMm: end - offsetMm } };
+    }
+    const end = clamp(t, opening.offsetMm + MIN_OPENING_MM, lengthOf(face));
+    return { type: "updateOpening", openingId: d.id, changes: { widthMm: end - opening.offsetMm } };
+  }
+  // Slide: onto the face the pointer is on, else along the one it is on.
+  const levelId = face.levelId;
+  const targetId = faceAt(plan.wallFaces, levelId, point, HANDLE_RADIUS_PX / scale) ?? face.id;
+  const target = plan.wallFaces.find((f) => f.id === targetId) ?? face;
+  const t = distanceAlongFace(target, point);
+  const room = Math.max(0, lengthOf(target) - opening.widthMm);
+  if (target.id === face.id) {
+    const offsetMm = clamp(Math.round(t - d.grab), 0, room);
+    return { type: "updateOpening", openingId: d.id, changes: { offsetMm } };
+  }
+  const offsetMm = clamp(Math.round(t - opening.widthMm / 2), 0, room);
+  return { type: "updateOpening", openingId: d.id, changes: { offsetMm, wallFaceId: target.id } };
+}
+
+function startDrag(plan: Plan, levelId: string, pointer: ToolPointer): boolean {
+  const { point, scale } = pointer;
+  const handles = jambHandles(plan, session().selection);
+  if (handles !== null) {
+    const reach = HANDLE_RADIUS_PX / scale;
+    for (const end of ["start", "end"] as const) {
+      const h = handles[end];
+      if (Math.hypot(point.x - h.x, point.y - h.y) <= reach) {
+        drag = { kind: "jamb", id: handles.id, end, origin: point, moved: false };
+        return true;
+      }
+    }
+  }
+  const id = openingAt(plan, levelId, point, PICK_RADIUS_PX / scale);
+  const opening = plan.openings.find((o) => o.id === id);
+  if (opening === undefined) return false;
+  const face = plan.wallFaces.find((f) => f.id === opening.wallFaceId)!;
+  const selected = session().selection;
+  const onlyOpenings = selected.every((i) => i.kind === "opening");
+  if (pointer.shift === true && selected.length > 0 && onlyOpenings) {
+    // Shift adds Openings of the same type only (the inspector edits them together).
+    const sameKind = selected.every((i) => sameType(plan, i.id, opening));
+    if (sameKind && !selected.some((i) => i.id === opening.id)) {
+      session().select([...selected, { kind: "opening", id: opening.id }]);
+    }
+    return true;
+  }
+  if (!selected.some((i) => i.id === opening.id) || selected.length > 1) {
+    session().select([{ kind: "opening", id: opening.id }]);
+  }
+  const grab = distanceAlongFace(face, point) - opening.offsetMm;
+  drag = { kind: "slide", id: opening.id, grab, origin: point, moved: false };
+  return true;
+}
+
+const sameType = (plan: Plan, id: string, opening: Opening) =>
+  plan.openings.find((o) => o.id === id)?.type === opening.type;
+
+function endDrag() {
+  if (drag?.moved) cancelEdit(session());
+  drag = null;
+}
+
+function move({ point, scale }: ToolPointer) {
+  if (drag === null) return;
+  if (!drag.moved) {
+    if (Math.hypot(point.x - drag.origin.x, point.y - drag.origin.y) * scale <= DRAG_PX) return;
+    drag = { ...drag, moved: true };
+  }
+  const plan = basePlan();
+  const edit = plan === null ? null : dragEdit(plan, drag, point, scale);
+  toolStatus.getState().setRefusal(previewEdit(session(), edit));
+}
+
+/**
+ * Select, for now: a click selects the Opening under it, else the Wall face under it, else clears
+ * the selection (the Select ticket adds devices, dividers, Wall bands and rooms to this order).
+ * Shift-click adds an Opening of the same type. Dragging an Opening slides it along its face, or
+ * onto another face; dragging a jamb handle of the selected Opening resizes it. The drag is
+ * previewed from the engine and committed on release as one undo step; Esc cancels it.
  */
 export const selectTool: CanvasTool = {
-  pointerDown({ point, scale }) {
-    const session = sessionStore.getState();
-    if (session.plan === null || session.activeLevelId === null) return;
-    const id = faceAt(session.plan.wallFaces, session.activeLevelId, point, PICK_RADIUS_PX / scale);
-    if (id === null) session.clearSelection();
-    else session.select([{ kind: "face", id }]);
+  pointerDown(pointer) {
+    const { plan, activeLevelId } = session();
+    if (plan === null || activeLevelId === null) return;
+    toolStatus.getState().clear();
+    if (startDrag(plan, activeLevelId, pointer)) return;
+    if (pointer.shift === true) return;
+    const id = faceAt(plan.wallFaces, activeLevelId, pointer.point, PICK_RADIUS_PX / pointer.scale);
+    if (id === null) session().clearSelection();
+    else session().select([{ kind: "face", id }]);
+  },
+  pointerMove: move,
+  pointerUp(pointer) {
+    const d = drag;
+    drag = null;
+    if (d === null || !d.moved) return;
+    const plan = basePlan();
+    const edit = plan === null ? null : dragEdit(plan, d, pointer.point, pointer.scale);
+    if (edit === null) return cancelEdit(session());
+    toolStatus.getState().setRefusal(commitEdit(session(), edit));
+  },
+  key(event: KeyEventLike) {
+    if (event.key !== "Escape" || drag === null || !drag.moved) return false;
+    endDrag();
+    toolStatus.getState().clear();
+    return true;
+  },
+  reset() {
+    endDrag();
+    toolStatus.getState().clear();
   },
 };

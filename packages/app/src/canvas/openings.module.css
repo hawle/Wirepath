@@ -1,0 +1,56 @@
+.opening {
+  pointer-events: none;
+}
+
+.cut {
+  fill: var(--color-paper);
+}
+
+.gap {
+  stroke: var(--color-paper);
+  stroke-width: 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.line {
+  stroke: var(--face);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+
+.arc,
+.windowArc {
+  stroke: var(--point-mid);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+
+.windowArc {
+  stroke-dasharray: 2 2;
+  opacity: 0.7;
+}
+
+.selected .line,
+.selected .arc,
+.selected .windowArc,
+.draft .line,
+.draft .arc,
+.draft .windowArc {
+  stroke: var(--color-accent);
+}
+
+.refused .line,
+.refused .arc,
+.refused .windowArc {
+  stroke: var(--warn);
+}
+
+.handle {
+  fill: var(--color-paper);
+  stroke: var(--color-accent);
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}

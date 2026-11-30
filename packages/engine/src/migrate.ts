@@ -12,7 +12,11 @@ type Migrations = Readonly<Record<number, Migration>>;
  * Every migration Wirepath ships.
  * To change the schema: bump SCHEMA_VERSION to N + 1 and add `N: (plan) => ...` here.
  */
-const MIGRATIONS: Migrations = { 1: v1ToV2 };
+const MIGRATIONS: Migrations = {
+  1: v1ToV2,
+  // v3 only adds the optional Underlay.alignmentPoint, so nothing is converted.
+  2: (plan) => ({ ...plan, schemaVersion: 3 }),
+};
 
 /** The file is from a newer Wirepath than this one. */
 export class PlanVersionError extends Error {

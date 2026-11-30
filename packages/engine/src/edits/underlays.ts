@@ -20,6 +20,12 @@ export function originOffset(calibration: Calibration): Underlay["offset"] {
   };
 }
 
+/** Where a pixel of the image lies in the plan, in mm. */
+function alignmentInPlan(underlay: Underlay, px: { x: number; y: number }) {
+  const scale = mmPerPixel(underlay.calibration);
+  return { x: underlay.offset.x + px.x * scale, y: underlay.offset.y + px.y * scale };
+}
+
 function requireUnderlay(plan: Plan, levelId: string): Underlay {
   requireLevel(plan, levelId);
   const underlay = plan.underlays.find((u) => u.levelId === levelId);
@@ -94,6 +100,44 @@ export const underlayEdits = {
     const parsed = Underlay.safeParse({ ...underlay, ...changes });
     if (!parsed.success) throw new EditError(`invalid Underlay: ${formatIssues(parsed.error).join("; ")}`);
     return replaceUnderlay(plan, parsed.data);
+  },
+
+  /** Set a Level's Alignment point (a pixel on its image), or clear it with null. */
+  setAlignmentPoint(
+    plan: Plan,
+    { levelId, point }: { levelId: string; point: Underlay["alignmentPoint"] | null },
+  ): Plan {
+    const { alignmentPoint: _old, ...rest } = requireUnderlay(plan, levelId);
+    if (point === null) return replaceUnderlay(plan, rest);
+    const parsed = Underlay.shape.offset.safeParse(point);
+    if (!parsed.success)
+      throw new EditError(`invalid Alignment point: ${formatIssues(parsed.error).join("; ")}`);
+    return replaceUnderlay(plan, { ...rest, alignmentPoint: parsed.data });
+  },
+
+  /**
+   * Move a Level's Underlay (only its offset) so its Alignment point lands on the ground Level's
+   * Alignment point in plan mm. The ground Level is the lowest one. Wall faces, rooms and devices stay.
+   */
+  alignUnderlay(plan: Plan, { levelId }: { levelId: string }): Plan {
+    const underlay = requireUnderlay(plan, levelId);
+    const ground = plan.levels.reduce((low, l) => (l.elevationMm < low.elevationMm ? l : low));
+    if (ground.id === levelId)
+      throw new EditError("the ground Level's Underlay is the reference; it cannot be aligned");
+    if (underlay.alignmentPoint === undefined) {
+      throw new EditError(`level ${levelId} has no Alignment point on its Underlay`);
+    }
+    const reference = plan.underlays.find((u) => u.levelId === ground.id);
+    if (reference?.alignmentPoint === undefined) {
+      throw new EditError(`the ground Level (${ground.id}) has no Alignment point on its Underlay`);
+    }
+    const target = alignmentInPlan(reference, reference.alignmentPoint);
+    const scale = mmPerPixel(underlay.calibration);
+    const offset = {
+      x: Math.round(target.x - underlay.alignmentPoint.x * scale) || 0,
+      y: Math.round(target.y - underlay.alignmentPoint.y * scale) || 0,
+    };
+    return replaceUnderlay(plan, { ...underlay, offset });
   },
 
   /** Remove a Level's Underlay; what was traced on it stays. The image file stays in the project folder. */

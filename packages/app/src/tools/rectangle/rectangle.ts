@@ -56,6 +56,7 @@ export const addFacesEdit = (levelId: string, rect: Rect): Edit => ({
   type: "addWallFaces",
   levelId,
   faces: rectangleFaces(rect),
+  refuseOnFaces: true,
 });
 
 export const centerOf = ({ x0, y0, x1, y1 }: Rect): Point => ({

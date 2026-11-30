@@ -1,4 +1,4 @@
-import type { Edit } from "@wirepath/engine";
+import { FACES_ON_FACES, type Edit } from "@wirepath/engine";
 import { describeSnap } from "../../canvas/snapLabel.ts";
 import { snapPoint, type SnapResult } from "../../canvas/snapping.ts";
 import type { KeyEventLike } from "../../keymap/registry.ts";
@@ -33,6 +33,9 @@ function snapAt(cursor: Point, pointer: { scale: number; alt: boolean }, start: 
   });
 }
 
+const refusalText = (refusal: string | null) =>
+  refusal === FACES_ON_FACES ? t("status.rectangleOnFaces") : refusal;
+
 /** Re-snap the cursor, update the status bar and preview the four faces of the rectangle. */
 function refresh(cursor: Point | null = draft().cursor) {
   const { start } = draft();
@@ -47,7 +50,7 @@ function refresh(cursor: Point | null = draft().cursor) {
   const levelId = session().activeLevelId;
   const refusal =
     levelId === null ? null : previewEdit(session(), rect === null ? null : addFacesEdit(levelId, rect));
-  status.setRefusal(bad !== null ? t("status.notALength", { value: bad }) : refusal);
+  status.setRefusal(bad !== null ? t("status.notALength", { value: bad }) : refusalText(refusal));
 }
 
 function reset() {
@@ -76,7 +79,7 @@ function finish() {
   const refusal = commitEdit(session(), edit);
   rectangleDraft.setState(EMPTY_RECTANGLE);
   toolStatus.getState().clear();
-  toolStatus.getState().setRefusal(refusal);
+  toolStatus.getState().setRefusal(refusalText(refusal));
   const made = session().plan?.spaces.find((s) => !before.has(s.id));
   if (refusal !== null || made === undefined) return;
   session().select([{ kind: "space", id: made.id }]);

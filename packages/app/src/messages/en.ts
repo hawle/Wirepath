@@ -180,6 +180,8 @@ export const en = {
   "notice.upgraded": "Upgraded. The original is kept as a Snapshot.",
   "notice.dismiss": "Dismiss",
   "status.typed": "Typed value",
+  "status.rectangleOnFaces":
+    "The rectangle lies on existing Wall faces. Use Room (M) to make a room inside traced walls.",
   "status.notALength": "{value} is not a length",
   "status.moveOntoFace": "Move onto a Wall face.",
 

@@ -1,6 +1,7 @@
 import { useStore } from "zustand";
 import { wallBandPolygon } from "../../canvas/geometry.ts";
 import { besideStretch, Label, StretchLine } from "../../canvas/marks.tsx";
+import { SnapGuides } from "../../canvas/SnapGuides.tsx";
 import { t } from "../../messages/t.ts";
 import { useSession } from "../../session/store.ts";
 import { formatLength } from "../../units/length.ts";
@@ -37,7 +38,6 @@ export function WallFaceOverlay({ scale }: { scale: number }) {
   const length =
     last === undefined || next === null ? 0 : Math.hypot(next.point.x - last.x, next.point.y - last.y);
   const lengthText = length > 0 ? formatLength(length, unit) : null;
-  const square = 10 / scale;
   const corner = 6 / scale;
 
   return (
@@ -79,16 +79,7 @@ export function WallFaceOverlay({ scale }: { scale: number }) {
           height={corner}
         />
       ))}
-      {next?.kind === "endpoint" && (
-        <rect
-          className={styles.snap}
-          data-snap={next.kind}
-          x={next.point.x - square / 2}
-          y={next.point.y - square / 2}
-          width={square}
-          height={square}
-        />
-      )}
+      <SnapGuides snap={next} scale={scale} />
       {lengthText !== null && next !== null && (
         // Beside the cursor, below and to the right, clear of the Wall's thickness label.
         <Label

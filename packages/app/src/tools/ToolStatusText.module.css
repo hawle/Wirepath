@@ -5,6 +5,11 @@
   text-overflow: ellipsis;
 }
 
+.snap {
+  color: var(--color-accent);
+  white-space: nowrap;
+}
+
 .typed {
   color: var(--color-ink);
   font-variant-numeric: tabular-nums;

@@ -55,9 +55,65 @@ function checkWall(plan: Plan, mount: "wall" | "exterior-wall", at: WallPlacemen
   if (opening !== undefined) throw new EditError(`that spot is inside the Opening ${opening.id}`);
 }
 
+/** The catalog values a device may override, with what each may hold. */
+interface DeviceOverrides {
+  gangs?: number | null;
+  designLoadW?: number | null;
+  continuous?: boolean | null;
+  ipRating?: number | null;
+  dedicated?: boolean | null;
+  direct?: boolean | null;
+  ending?: "socket" | "hardwired" | null;
+}
+
+const OVERRIDE_KEYS = [
+  "gangs",
+  "designLoadW",
+  "continuous",
+  "ipRating",
+  "dedicated",
+  "direct",
+  "ending",
+] as const;
+
+/** Refuse an override value the catalog field could not hold. */
+function checkOverride(key: (typeof OVERRIDE_KEYS)[number], value: number | boolean | string) {
+  const bad = (what: string) => new EditError(`a device's ${key} must be ${what}`);
+  if (key === "gangs" && !(Number.isInteger(value) && (value as number) >= 1 && (value as number) <= 4))
+    throw bad("a whole number from 1 to 4");
+  if (key === "designLoadW" && !(Number.isInteger(value) && (value as number) >= 0))
+    throw bad("a whole number of watts, zero or more");
+  if (key === "ipRating" && !Number.isInteger(value)) throw bad("a whole number");
+  if ((key === "continuous" || key === "dedicated" || key === "direct") && typeof value !== "boolean")
+    throw bad("true or false");
+  if (key === "ending" && value !== "socket" && value !== "hardwired") throw bad("socket or hardwired");
+}
+
+/**
+ * The device with the given overrides applied: a value sets it, `null` clears it, and a value
+ * equal to the catalog type's own is not an override, so it clears it too.
+ */
+function withOverrides(device: Device, type: DeviceType | undefined, overrides: DeviceOverrides): Device {
+  const next: Record<string, unknown> = { ...device };
+  for (const key of OVERRIDE_KEYS) {
+    const value = overrides[key];
+    if (value === undefined) continue;
+    if (value !== null) checkOverride(key, value);
+    if (value === null || value === type?.[key]) delete next[key];
+    else next[key] = value;
+  }
+  return next as Device;
+}
+
 /** Refuse a mount the type does not allow. */
 function checkMount(type: DeviceType, mount: Device["mount"]) {
   if (!type.mounts.includes(mount)) throw new EditError(`${type.name} cannot be mounted on ${mount}`);
+}
+
+/** Whether a device of a board type is already placed: a project has exactly one main board. */
+function hasBoard(plan: Plan): boolean {
+  const boards = new Set(plan.catalog.deviceTypes.filter((t) => t.kind === "board").map((t) => t.id));
+  return plan.devices.some((d) => boards.has(d.type));
 }
 
 export const deviceEdits = {
@@ -78,6 +134,8 @@ export const deviceEdits = {
   ): Plan {
     const type = requireType(plan, data.deviceType);
     checkMount(type, data.mount);
+    if (type.kind === "board" && hasBoard(plan))
+      throw new EditError("the project already has its main board");
     const counters = { ...plan.counters };
     const id = nextId(counters, "device");
     let device: Device;
@@ -108,7 +166,9 @@ export const deviceEdits = {
   /**
    * Move a device. A ceiling device takes a new `position`; a wall device a new `offsetMm`
    * along its face, a new `heightMm`, or another face (`wallFaceId`, which re-attaches it).
-   * Same refusals as adding. Its Space is derived again.
+   * Same refusals as adding. Its Space is derived again. `overrides` sets values the catalog
+   * type supplies (gangs, design load, continuous, IP rating, dedicated, direct, ending): a
+   * value sets it, `null` or the catalog's own value clears it.
    */
   updateDevice(
     plan: Plan,
@@ -117,7 +177,13 @@ export const deviceEdits = {
       changes,
     }: {
       deviceId: string;
-      changes: { position?: Pt; wallFaceId?: string; offsetMm?: number; heightMm?: number };
+      changes: {
+        position?: Pt;
+        wallFaceId?: string;
+        offsetMm?: number;
+        heightMm?: number;
+        overrides?: DeviceOverrides;
+      };
     },
   ): Plan {
     const current = plan.devices.find((d) => d.id === deviceId);
@@ -144,6 +210,10 @@ export const deviceEdits = {
       };
       checkWall(plan, current.mount, at);
       updated = { ...current, ...at };
+    }
+    if (changes.overrides !== undefined) {
+      const type = plan.catalog.deviceTypes.find((t) => t.id === current.type);
+      updated = withOverrides(updated, type, changes.overrides);
     }
     return assignDeviceSpaces({ ...plan, devices: plan.devices.map((d) => (d === current ? updated : d)) });
   },

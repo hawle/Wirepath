@@ -154,11 +154,23 @@ describe("Device tool", () => {
     expect(devices()).toHaveLength(1);
   });
 
-  it("refuses the outer face with a hint: exterior-wall devices come later", () => {
+  it("places an exterior-wall device on an outer face, listed under the Outdoor area", async () => {
     render(<Editor />);
     click(2000, -190);
+    expect(devices()).toMatchObject([
+      { type: "socket", mount: "exterior-wall", wallFaceId: "wall-face-5", spaceId: "space-1" },
+    ]);
+    state().setTool("select");
+    const outdoor = sessionStore.getState().plan!.spaces.find((s) => s.kind === "outdoor")!;
+    act(() => state().select([{ kind: "space", id: outdoor.id }]));
+    expect(screen.getByRole("list")).toHaveTextContent("Socket");
+  });
+
+  it("refuses a click outside the building off an outer face, with a hint", () => {
+    render(<Editor />);
+    click(2000, -1500);
     expect(devices()).toEqual([]);
-    expect(screen.getByRole("status")).toHaveTextContent("exterior-wall");
+    expect(screen.getByRole("status")).toHaveTextContent("outer face");
   });
 });
 

@@ -1,3 +1,4 @@
+import { inBuilding } from "./building.ts";
 import { faceLength, pointAlongFace } from "./openings.ts";
 import { JOIN_TOLERANCE_MM, roomAt } from "./rooms.ts";
 import type { Plan } from "./schema.ts";
@@ -41,16 +42,34 @@ function roomBesideFace(
 
 /**
  * Which way a wall device faces, as a unit vector in the plan: into the room it is in; for an
- * exterior-wall device away from the building (the side with no room). Null for a ceiling device
- * or when its face is gone.
+ * exterior-wall device away from the building (the side that is not in a room or a Wall band, the
+ * left side when both are clear). Null for a ceiling device or when its face is gone.
  */
 export function deviceFacing(plan: Plan, device: Device): { x: number; y: number } | null {
   if (device.mount === "ceiling") return null;
   const face = plan.wallFaces.find((f) => f.id === device.wallFaceId);
   if (face === undefined) return null;
-  const { roomId, normal } = roomBesideFace(plan, face, device.offsetMm);
-  if (device.mount === "wall" || roomId === null) return normal;
-  return { x: -normal.x, y: -normal.y };
+  if (device.mount === "wall") return roomBesideFace(plan, face, device.offsetMm).normal;
+  return awayFromBuilding(plan, face, device.offsetMm);
+}
+
+/** The unit normal of the side of a face that is outside the building (the left side when neither is in it). */
+function awayFromBuilding(
+  plan: Plan,
+  face: Plan["wallFaces"][number],
+  offsetMm: number,
+): { x: number; y: number } {
+  const length = faceLength(face);
+  if (length === 0) return { x: 0, y: -1 };
+  const at = pointAlongFace(face, Math.min(Math.max(offsetMm, 0), length));
+  const left = { x: -(face.b.y - face.a.y) / length, y: (face.b.x - face.a.x) / length };
+  const side = (sign: number) => ({
+    x: at.x + left.x * PROBE_MM * sign,
+    y: at.y + left.y * PROBE_MM * sign,
+  });
+  if (inBuilding(plan, face.levelId, side(1)) && !inBuilding(plan, face.levelId, side(-1)))
+    return { x: -left.x, y: -left.y };
+  return left;
 }
 
 /**

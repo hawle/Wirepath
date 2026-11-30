@@ -3,6 +3,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
+import { deviceOptions } from "../tools/device/state.ts";
 import { committedPlan } from "./useWarnings.ts";
 import { WarningsStatus } from "./WarningsStatus.tsx";
 
@@ -66,11 +67,14 @@ describe("warnings count in the status bar", () => {
   });
 
   it("a row for the missing main board arms the Device tool and closes the list", async () => {
+    deviceOptions.getState().setType("socket");
     act(() => state().commitPlan(withoutBoard(clean)));
     render(<WarningsStatus />);
     await userEvent.click(screen.getByRole("button", { name: "1 note" }));
     await userEvent.click(screen.getByRole("button", { name: /No main board/ }));
     expect(state().tool).toBe("device");
+    // ...with the board type armed, whatever type was armed before.
+    expect(deviceOptions.getState().typeId).toBe("board");
     expect(screen.queryByRole("dialog", { name: "Warnings" })).not.toBeInTheDocument();
   });
 

@@ -69,12 +69,21 @@ export function deviceDragEdit(
 
 /**
  * A press on a device's symbol (Floor mode): selects it and starts a drag that becomes a move
- * once the pointer has gone a few pixels. Returns whether a device was under the pointer.
+ * once the pointer has gone a few pixels. With Shift it adds a device of the same type to the
+ * selection instead. Returns whether a device was under the pointer.
  */
 export function startDeviceDrag(plan: Plan, levelId: string, pointer: ToolPointer): boolean {
   const id = deviceAt(plan, levelId, pointer.point, DEVICE_RADIUS_PX / pointer.scale);
   if (id === null) return false;
   const selected = session().selection;
+  if (pointer.shift === true && selected.length > 0 && selected.every((i) => i.kind === "device")) {
+    // Shift adds a device of the same catalog type only (the inspector edits them together).
+    const type = plan.devices.find((d) => d.id === id)?.type;
+    const sameType = selected.every((i) => plan.devices.find((d) => d.id === i.id)?.type === type);
+    if (sameType && !selected.some((i) => i.id === id))
+      session().select([...selected, { kind: "device", id }]);
+    return true;
+  }
   if (selected.length !== 1 || selected[0]!.id !== id) session().select([{ kind: "device", id }]);
   drag = { id, origin: pointer.point, moved: false };
   return true;

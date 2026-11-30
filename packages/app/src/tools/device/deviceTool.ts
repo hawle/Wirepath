@@ -35,12 +35,24 @@ function refresh(pointer: ToolPointer) {
   showDeviceSnap(placement.ghost?.snap ?? null, pointer.alt);
 }
 
+/** The main board is placed once: its chip greys out, so arm the first other type instead. */
+function leaveBoardType() {
+  const { plan } = session();
+  if (plan === null) return;
+  const armed = armedDeviceType(plan, deviceOptions.getState().typeId);
+  if (armed?.kind !== "board") return;
+  const other = plan.catalog.deviceTypes.find((d) => d.kind !== "board");
+  if (other !== undefined) deviceOptions.getState().setType(other.id);
+}
+
 /**
  * The Device tool: the armed catalog type (picked in the inspector) goes where the click is. The
  * click decides the mount: near an inner Wall face (about 30 cm) it hangs on that face at the
  * catalog's height, with the distance to both face ends shown; inside a room it goes on the
- * ceiling, snapping to the room centre and in line with other devices. A mount the type does not
- * allow, or a spot inside an Opening, is refused with a hint in the status bar and changes nothing.
+ * ceiling, snapping to the room centre and in line with other devices; near an outer face it is an
+ * exterior-wall device, in the Level's Outdoor area. A mount the type does not
+ * allow, a spot inside an Opening, a second main board, or a click outside the building off an
+ * outer face is refused with a hint in the status bar and changes nothing.
  * Each click is one undo step; the type stays armed.
  */
 export const deviceTool: CanvasTool = {
@@ -53,6 +65,7 @@ export const deviceTool: CanvasTool = {
       return;
     }
     const refusal = session().applyEdit(placement.edit);
+    if (refusal === null) leaveBoardType();
     // Nothing under the pointer until it moves: it is over the new device.
     deviceDraft.setState(EMPTY_DEVICE_DRAFT);
     status().clear();

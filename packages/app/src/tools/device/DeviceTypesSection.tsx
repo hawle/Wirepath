@@ -7,6 +7,7 @@ import { useSession } from "../../session/store.ts";
 import { formatLength } from "../../units/length.ts";
 import styles from "../../workbench/Inspector.module.css";
 import controls from "../opening/openingControls.module.css";
+import { hasMainBoard } from "./placement.ts";
 import { armedDeviceType, deviceOptions } from "./state.ts";
 
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
@@ -30,6 +31,7 @@ export function DeviceTypesSection() {
   if (tool !== "device" || plan === null) return null;
   const armed = armedDeviceType(plan, typeId);
   const unit = plan.preferences.lengthUnit;
+  const boardPlaced = hasMainBoard(plan);
 
   return (
     <section className={styles.panel} aria-label={t("device.types")}>
@@ -54,6 +56,9 @@ export function DeviceTypesSection() {
                     type="button"
                     className={controls.chip}
                     aria-pressed={type.id === armed.id}
+                    // A project has exactly one main board: its entry greys out once it is placed.
+                    disabled={type.kind === "board" && boardPlaced}
+                    title={type.kind === "board" && boardPlaced ? t("device.boardPlaced") : undefined}
                     onClick={() => setType(type.id)}
                   >
                     <svg className={symbols.chipSymbol} viewBox="-12 -16 24 24" aria-hidden="true">

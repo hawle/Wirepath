@@ -34,7 +34,7 @@ export interface PlacementPointer {
 
 /** What would be placed where: a device on a face, or on the ceiling, as the canvas draws it. */
 export interface Ghost {
-  readonly mount: "wall" | "ceiling";
+  readonly mount: "wall" | "exterior-wall" | "ceiling";
   readonly deviceType: string;
   /** Where it is in the plan, in mm. */
   readonly point: Point;
@@ -97,16 +97,24 @@ export function ceilingTarget(
   return { roomId, snap };
 }
 
+/** Whether the project already has its main board: a device of a board type is placed. */
+export function hasMainBoard(plan: Plan): boolean {
+  const boards = new Set(plan.catalog.deviceTypes.filter((d) => d.kind === "board").map((d) => d.id));
+  return plan.devices.some((d) => boards.has(d.type));
+}
+
 /** Whether a wall device of this type at this offset would stand in an Opening (height counted). */
 export const inOpening = (plan: Plan, faceId: string, offsetMm: number, heightMm: number): boolean =>
   openingAt(plan, faceId, offsetMm, heightMm) !== undefined;
 
 /**
  * Where a click with the armed `type` would place a device, and what the engine would say to it.
- * The click decides the mount: near a Wall face (about 30 cm) it hangs on that face, at the
- * catalog's height and in 5 cm steps along it; else inside a room it goes on the ceiling. A type
- * that does not allow the mount the click asks for falls back to the ceiling when the pointer is
- * in a room, else is refused with a hint. A spot inside an Opening is refused. Pure.
+ * The click decides the mount: near an inner Wall face (about 30 cm) it hangs on that face, near
+ * an outer one it is an exterior-wall device, at the catalog's height and in 5 cm steps along it;
+ * else inside a room it goes on the ceiling. A type that does not allow the mount the click asks
+ * for falls back to the ceiling when the pointer is in a room, else is refused with a hint, as is
+ * a click outside the building off an outer face, a second main board, and a spot inside an
+ * Opening. Pure.
  */
 export function placementAt(
   plan: Plan,
@@ -115,15 +123,17 @@ export function placementAt(
   pointer: PlacementPointer,
 ): Placement {
   const refused = (refusal: string): Placement => ({ edit: null, ghost: null, refusal });
+  if (type.kind === "board" && hasMainBoard(plan)) return refused(t("device.refuse.secondBoard"));
   const target = faceTarget(plan, levelId, pointer);
   let wallRefusal: string | null = null;
 
   if (target !== null) {
     const { face, offsetMm } = target;
-    if (outerWallFaceIds(plan, levelId).has(face.id)) {
-      wallRefusal = t("device.refuse.exterior");
-    } else if (!type.mounts.includes("wall")) {
-      wallRefusal = t("device.refuse.noWall", { type: type.name });
+    const mount = outerWallFaceIds(plan, levelId).has(face.id) ? "exterior-wall" : "wall";
+    if (!type.mounts.includes(mount)) {
+      wallRefusal = t(mount === "wall" ? "device.refuse.noWall" : "device.refuse.noExterior", {
+        type: type.name,
+      });
     } else if (type.wallHeightMm === undefined) {
       wallRefusal = t("device.refuse.noHeight", { type: type.name });
     } else {
@@ -133,7 +143,7 @@ export function placementAt(
         id: "",
         type: type.id,
         spaceId: "",
-        mount: "wall",
+        mount,
         wallFaceId: face.id,
         offsetMm,
         heightMm,
@@ -142,16 +152,9 @@ export function placementAt(
         edit:
           refusal !== null
             ? null
-            : {
-                type: "addDevice",
-                deviceType: type.id,
-                mount: "wall",
-                wallFaceId: face.id,
-                offsetMm,
-                heightMm,
-              },
+            : { type: "addDevice", deviceType: type.id, mount, wallFaceId: face.id, offsetMm, heightMm },
         ghost: {
-          mount: "wall",
+          mount,
           deviceType: type.id,
           point,
           faceId: face.id,

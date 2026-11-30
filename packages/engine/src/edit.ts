@@ -3,6 +3,7 @@ import { EditError, type EditHandler, type EditHandlers } from "./edits/common.t
 import { atticAreaEdits } from "./edits/attic-areas.ts";
 import { catalogEdits } from "./edits/catalog.ts";
 import { deviceEdits } from "./edits/devices.ts";
+import { faceSizeEdits } from "./edits/face-sizes.ts";
 import { levelEdits } from "./edits/levels.ts";
 import { openingEdits } from "./edits/openings.ts";
 import { pointEdits } from "./edits/points.ts";
@@ -37,6 +38,7 @@ const EDITS = {
   ...pointEdits,
   ...deviceEdits,
   ...roomDividerEdits,
+  ...faceSizeEdits,
 } satisfies EditHandlers;
 
 type Handlers = typeof EDITS;

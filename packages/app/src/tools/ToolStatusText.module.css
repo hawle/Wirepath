@@ -10,6 +10,13 @@
   white-space: nowrap;
 }
 
+.notice {
+  color: var(--color-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .typed {
   color: var(--color-ink);
   font-variant-numeric: tabular-nums;

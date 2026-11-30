@@ -17,6 +17,7 @@ export {
   pointAlongFace,
 } from "./openings.ts";
 export { assignDeviceSpaces, clampDevices, deviceFacing, deviceSpaceId } from "./devices.ts";
+export { clampedOnFaces, type PointMove } from "./edits/points.ts";
 export { mmPerPixel, originOffset } from "./edits/underlays.ts";
 export { checkMeasurementOffPercent } from "./rules/check-measurement.ts";
 export { PlanVersionError } from "./migrate.ts";

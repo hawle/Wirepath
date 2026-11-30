@@ -8,6 +8,7 @@ import { cancelDeviceDrag, endDeviceDrag, moveDeviceDrag, startDeviceDrag } from
 import { cancelEdit, commitEdit, previewEdit } from "./gesture.ts";
 import { dragSnap, jambContext, jambSnapResult, showJambSnap, snapStretch } from "./opening/jambSnap.ts";
 import { cancelCornerDrag, endCornerDrag, moveCornerDrag, startCornerDrag } from "./select/cornerDrag.ts";
+import { cancelFaceDrag, endFaceDrag, moveFaceDrag, startFaceDrag } from "./select/faceDrag.ts";
 import { SelectOverlay } from "./select/SelectOverlay.tsx";
 import { toolStatus } from "./status.ts";
 import type { CanvasTool, ToolPointer } from "./types.ts";
@@ -175,7 +176,9 @@ function selectAt(plan: Plan, levelId: string, { point, scale }: ToolPointer) {
  * Opening of the same type. Dragging an Opening slides it along its face, or onto another face;
  * dragging a jamb handle of the selected Opening resizes it. Dragging a corner (a face end or a
  * Room divider corner, drawn as a small square) moves that point with everything at it, sticking
- * to the lines of the faces meeting there (canvas/cornerSnap.ts). Every drag is previewed from the engine and committed on
+ * to the lines of the faces meeting there (canvas/cornerSnap.ts). Dragging the selected face's
+ * midpoint handle moves the face straight across (select/faceDrag.ts, canvas/faceMove.ts). Every
+ * drag is previewed from the engine and committed on
  * release as one undo step; Esc cancels it.
  */
 export const selectTool: CanvasTool = {
@@ -187,6 +190,8 @@ export const selectTool: CanvasTool = {
     // Areas drag whole, by a corner or by an edge, so they keep their own handler (areaSelect.ts)
     // rather than an entry in HIT_TESTS.
     if (session().mode === "attic") return atticAreaSelect.pointerDown(pointer);
+    // The selected face's midpoint handle comes first: it moves the face straight across.
+    if (startFaceDrag(plan, activeLevelId, pointer)) return;
     // A device sits over everything else and drags by its own rules (along its face, or free on the ceiling).
     if (startDeviceDrag(plan, activeLevelId, pointer)) return;
     if (startDrag(plan, activeLevelId, pointer)) return;
@@ -200,7 +205,7 @@ export const selectTool: CanvasTool = {
   },
   pointerMove(pointer) {
     if (session().mode === "attic") return atticAreaSelect.pointerMove(pointer);
-    if (moveDeviceDrag(pointer)) return;
+    if (moveDeviceDrag(pointer) || moveFaceDrag(pointer)) return;
     if (!moveCornerDrag(pointer)) move(pointer);
   },
   doubleClick(pointer) {
@@ -209,6 +214,7 @@ export const selectTool: CanvasTool = {
   pointerUp(pointer) {
     if (session().mode === "attic") return atticAreaSelect.pointerUp();
     if (endDeviceDrag(pointer)) return;
+    if (endFaceDrag() !== null) return;
     const corner = endCornerDrag();
     if (corner === "click") {
       const { plan, activeLevelId } = session();
@@ -226,7 +232,7 @@ export const selectTool: CanvasTool = {
   },
   key(event: KeyEventLike) {
     if (event.key !== "Escape") return false;
-    if (cancelDeviceDrag() || cancelCornerDrag()) {
+    if (cancelDeviceDrag() || cancelFaceDrag() || cancelCornerDrag()) {
       toolStatus.getState().clear();
       return true;
     }
@@ -237,6 +243,7 @@ export const selectTool: CanvasTool = {
   },
   reset() {
     cancelDeviceDrag();
+    cancelFaceDrag();
     cancelCornerDrag();
     endDrag();
     atticAreaSelect.reset();

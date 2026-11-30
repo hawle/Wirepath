@@ -71,8 +71,11 @@ beforeEach(() => {
 });
 
 const canvas = () => screen.getByRole("img", { name: "Ground floor plan" });
-const click = (x: number, y: number) =>
-  fireEvent.pointerDown(canvas(), { button: 0, pointerId: 1, clientX: x / 10 + 100, clientY: y / 10 + 100 });
+const click = (x: number, y: number) => {
+  const at = { button: 0, pointerId: 1, clientX: x / 10 + 100, clientY: y / 10 + 100 };
+  fireEvent.pointerDown(canvas(), at);
+  fireEvent.pointerUp(canvas(), at);
+};
 
 describe("Room tool", () => {
   it("makes a room of the loop around a click, selects it and focuses the Room type picker, as one undo step", () => {

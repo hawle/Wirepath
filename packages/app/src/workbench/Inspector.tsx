@@ -1,4 +1,5 @@
 import { t } from "../messages/t.ts";
+import { RoomSection } from "../rooms/RoomSection.tsx";
 import { useSession } from "../session/store.ts";
 import { isOpeningSelection, OpeningSection } from "../tools/opening/OpeningSection.tsx";
 import { SelectionWarnings } from "../warnings/SelectionWarnings.tsx";
@@ -23,6 +24,10 @@ export function Inspector() {
       <SelectionWarnings />
       {isOpeningSelection(selection) ? (
         <OpeningSection />
+      ) : selection.length === 1 &&
+        selection[0]!.kind === "space" &&
+        plan.spaces.some((s) => s.id === selection[0]!.id && s.kind === "room") ? (
+        <RoomSection spaceId={selection[0]!.id} />
       ) : selection.length > 0 ? (
         <section className={styles.panel}>
           <ul className={styles.list}>

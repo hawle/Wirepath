@@ -1,0 +1,637 @@
+import type { Plan } from "./schema.ts";
+
+/*
+ * Rooms from Wall faces (#27). A room is the smallest closed loop of inner Wall faces and Room
+ * dividers around a point. The lines of a Level are cut where they meet (a partition ending
+ * mid-face, lines crossing), which makes a planar graph; its faces are the candidate rooms. The
+ * loop around a point is the smallest graph face that holds it, and every closed loop lying loose
+ * inside it (a room inside a room, a column) is a hole in it.
+ *
+ * A Wall face is inner when one of its sides, other than the side of a face it is paired with,
+ * faces an enclosed region: the inner faces of the outer Walls, both faces of a partition, and
+ * every face of a single-line drawing. The outer faces of the outer Walls face the Outdoor area
+ * and the Wall band, so they are never part of a room: a gap in the inner faces stays a gap.
+ *
+ * `retraceRooms` runs inside every edit that adds, moves or removes Wall faces or Room dividers,
+ * after the Walls are paired (`pairWalls`): every room traces its loop again from a point inside
+ * its old polygon.
+ */
+
+type Space = Plan["spaces"][number];
+type RoomSpace = Extract<Space, { kind: "room" | "attic" }>;
+interface Vec {
+  x: number;
+  y: number;
+}
+
+/** A room's polygon: an outline with the rooms inside it cut out as holes. Whole mm. */
+export interface Region {
+  outline: Vec[];
+  holes: Vec[][];
+}
+
+/** What lies around a point, for making a room there. */
+export type RoomLoop =
+  /** A closed loop: the region a room there would have. */
+  | { kind: "loop"; region: Region }
+  /** Between the two faces of a Wall: never a room. */
+  | { kind: "wall"; wallId: string }
+  /** No loop closes around the point; the free ends of the lines nearest to it show the gap. */
+  | { kind: "open"; freeEnds: Vec[] };
+
+/** Line ends this close to another line (or to another end) meet it. */
+export const JOIN_TOLERANCE_MM = 5;
+/** How far beside a face its sides are probed, clear of the joining tolerance. */
+const PROBE_MM = 3 * JOIN_TOLERANCE_MM;
+/** Regions smaller than this, in mm², are slivers (a line drawn back on itself), not rooms. */
+const MIN_AREA_MM2 = 1;
+
+const sub = (a: Vec, b: Vec): Vec => ({ x: a.x - b.x, y: a.y - b.y });
+const dot = (a: Vec, b: Vec) => a.x * b.x + a.y * b.y;
+const cross = (a: Vec, b: Vec) => a.x * b.y - a.y * b.x;
+const dist = (a: Vec, b: Vec) => Math.hypot(a.x - b.x, a.y - b.y);
+const lerp = (a: Vec, b: Vec, t: number): Vec => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+
+function signedArea(ring: readonly Vec[]): number {
+  let sum = 0;
+  for (let i = 0; i < ring.length; i++) sum += cross(ring[i]!, ring[(i + 1) % ring.length]!);
+  return sum / 2;
+}
+
+/** Even-odd: whether `p` is inside the ring (a ring walked twice along a spike cancels out). */
+function insideRing(ring: readonly Vec[], p: Vec): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i]!;
+    const b = ring[j]!;
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+/** Whether `p` is inside a region: inside its outline and in none of its holes. */
+export function regionContains(region: Region, p: Vec): boolean {
+  return insideRing(region.outline, p) && !region.holes.some((hole) => insideRing(hole, p));
+}
+
+/** The distance from `p` to the segment a–b, and how far along it (0..1) the nearest point is. */
+function toSegment(p: Vec, a: Vec, b: Vec): { d: number; t: number } {
+  const ab = sub(b, a);
+  const l2 = dot(ab, ab);
+  const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, dot(sub(p, a), ab) / l2));
+  return { d: dist(p, lerp(a, b, t)), t };
+}
+
+/* ---------- The planar graph of a set of lines ---------- */
+
+interface Segment {
+  a: Vec;
+  b: Vec;
+}
+
+interface Cycle {
+  /** Vertex indices in walking order, the region on the left. */
+  vs: number[];
+  ring: Vec[];
+  area: number;
+  component: number;
+  box: { minX: number; minY: number; maxX: number; maxY: number };
+}
+
+/** Packs two vertex indices (or grid cells) into one number key. */
+const HALF_EDGES = 2 ** 24;
+const cellKey = (cx: number, cy: number) => cx * HALF_EDGES + cy;
+
+/** A uniform grid cell size for finding lines near each other, in mm. */
+const CELL_MM = 2000;
+
+/** The pairs of lines (by index, i < j) whose boxes, grown by `margin`, overlap. */
+function nearbyPairs(segs: readonly Segment[], margin: number): [number, number][] {
+  const boxes = segs.map((s) => ({
+    minX: Math.min(s.a.x, s.b.x) - margin,
+    minY: Math.min(s.a.y, s.b.y) - margin,
+    maxX: Math.max(s.a.x, s.b.x) + margin,
+    maxY: Math.max(s.a.y, s.b.y) + margin,
+  }));
+  const cells = new Map<string, number[]>();
+  boxes.forEach((b, i) => {
+    for (let cx = Math.floor(b.minX / CELL_MM); cx <= Math.floor(b.maxX / CELL_MM); cx++) {
+      for (let cy = Math.floor(b.minY / CELL_MM); cy <= Math.floor(b.maxY / CELL_MM); cy++) {
+        const key = `${cx} ${cy}`;
+        const list = cells.get(key);
+        if (list === undefined) cells.set(key, [i]);
+        else list.push(i);
+      }
+    }
+  });
+  const seen = new Set<number>();
+  const pairs: [number, number][] = [];
+  for (const list of cells.values()) {
+    for (let m = 0; m < list.length; m++) {
+      for (let n = m + 1; n < list.length; n++) {
+        const [i, j] = list[m]! < list[n]! ? [list[m]!, list[n]!] : [list[n]!, list[m]!];
+        const key = i * segs.length + j;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const [bi, bj] = [boxes[i]!, boxes[j]!];
+        if (bi.minX > bj.maxX || bj.minX > bi.maxX || bi.minY > bj.maxY || bj.minY > bi.maxY) continue;
+        pairs.push([i, j]);
+      }
+    }
+  }
+  return pairs;
+}
+
+/**
+ * The lines cut where they meet, as a planar graph, and every cycle of it: the boundary walk of
+ * each graph face. Bounded faces are walked with a positive area; the outside of each connected
+ * part with a negative (or, for a part with no loop, zero) area.
+ */
+class Graph {
+  readonly vertices: Vec[] = [];
+  /** Neighbours of each vertex, sorted by angle. */
+  readonly neighbours: number[][] = [];
+  readonly cycles: Cycle[] = [];
+  /** Per connected part: its outside walk. */
+  readonly outsides = new Map<number, Cycle>();
+  /** Component of each vertex. */
+  readonly componentOf: number[] = [];
+  private readonly grid = new Map<number, number[]>();
+
+  constructor(input: readonly Segment[]) {
+    const tol = JOIN_TOLERANCE_MM;
+    const segs = input.filter((s) => dist(s.a, s.b) > tol).map((s) => ({ a: s.a, b: s.b }));
+    const pairs = nearbyPairs(segs, tol);
+    const inner = (t: number, length: number) => t * length > tol && (1 - t) * length > tol;
+
+    // An end close to another line's middle lands on that line: a T-junction.
+    const snaps = new Map<Vec, { d: number; at: Vec }>();
+    for (const [i, j] of pairs) {
+      for (const [s, o] of [
+        [segs[i]!, segs[j]!],
+        [segs[j]!, segs[i]!],
+      ] as const) {
+        const length = dist(o.a, o.b);
+        for (const end of [s.a, s.b]) {
+          const { d, t } = toSegment(end, o.a, o.b);
+          if (d === 0 || d > tol || !inner(t, length)) continue;
+          const best = snaps.get(end);
+          if (best === undefined || d < best.d) snaps.set(end, { d, at: lerp(o.a, o.b, t) });
+        }
+      }
+    }
+    for (const s of segs) {
+      s.a = snaps.get(s.a)?.at ?? s.a;
+      s.b = snaps.get(s.b)?.at ?? s.b;
+    }
+
+    // Where each line is cut: at the ends of others on it and where lines cross.
+    const cuts = segs.map(() => [0, 1]);
+    for (const [i, j] of pairs) {
+      const [s, o] = [segs[i]!, segs[j]!];
+      const [ls, lo] = [dist(s.a, s.b), dist(o.a, o.b)];
+      for (const [line, cutsOf, length, other] of [
+        [s, cuts[i]!, ls, o],
+        [o, cuts[j]!, lo, s],
+      ] as const) {
+        for (const end of [other.a, other.b]) {
+          const { d, t } = toSegment(end, line.a, line.b);
+          if (d <= tol && inner(t, length)) cutsOf.push(t);
+        }
+      }
+      const r = sub(s.b, s.a);
+      const q = sub(o.b, o.a);
+      const denom = cross(r, q);
+      if (Math.abs(denom) < 1e-9) continue;
+      const t = cross(sub(o.a, s.a), q) / denom;
+      const u = cross(sub(o.a, s.a), r) / denom;
+      if (t > 0 && t < 1 && u > 0 && u < 1 && inner(t, ls) && inner(u, lo)) {
+        cuts[i]!.push(t);
+        cuts[j]!.push(u);
+      }
+    }
+
+    // Vertices: ends first, so a joined corner keeps a drawn end's position.
+    for (const s of segs) {
+      this.vertex(s.a);
+      this.vertex(s.b);
+    }
+    const edges = new Set<number>();
+    const adjacency: Set<number>[] = [];
+    segs.forEach((s, i) => {
+      const ids = [...new Set(cuts[i])].sort((m, n) => m - n).map((t) => this.vertex(lerp(s.a, s.b, t)));
+      for (let k = 0; k + 1 < ids.length; k++) {
+        const [u, w] = [ids[k]!, ids[k + 1]!];
+        if (u === w) continue;
+        const key = u < w ? u * HALF_EDGES + w : w * HALF_EDGES + u;
+        if (edges.has(key)) continue;
+        edges.add(key);
+        (adjacency[u] ??= new Set()).add(w);
+        (adjacency[w] ??= new Set()).add(u);
+      }
+    });
+    this.vertices.forEach((v, i) => {
+      const angle = (n: number) => Math.atan2(this.vertices[n]!.y - v.y, this.vertices[n]!.x - v.x);
+      this.neighbours[i] = [...(adjacency[i] ?? [])].sort((m, n) => angle(m) - angle(n));
+    });
+
+    // Connected parts.
+    let component = 0;
+    for (let i = 0; i < this.vertices.length; i++) {
+      if (this.componentOf[i] !== undefined) continue;
+      const stack = [i];
+      this.componentOf[i] = component;
+      while (stack.length > 0) {
+        for (const n of this.neighbours[stack.pop()!]!) {
+          if (this.componentOf[n] !== undefined) continue;
+          this.componentOf[n] = component;
+          stack.push(n);
+        }
+      }
+      component++;
+    }
+
+    // Walk every half-edge once: arriving at v from u, leave by the edge just clockwise of v→u.
+    const seen = new Set<number>();
+    for (let u = 0; u < this.vertices.length; u++) {
+      for (const w of this.neighbours[u]!) {
+        if (seen.has(u * HALF_EDGES + w)) continue;
+        const vs: number[] = [];
+        let [from, to] = [u, w];
+        while (!seen.has(from * HALF_EDGES + to)) {
+          seen.add(from * HALF_EDGES + to);
+          vs.push(from);
+          const around = this.neighbours[to]!;
+          const back = around.indexOf(from);
+          const next = around[(back - 1 + around.length) % around.length]!;
+          [from, to] = [to, next];
+        }
+        const ring = vs.map((i) => this.vertices[i]!);
+        const xs = ring.map((p) => p.x);
+        const ys = ring.map((p) => p.y);
+        const cycle: Cycle = {
+          vs,
+          ring,
+          area: signedArea(ring),
+          component: this.componentOf[u]!,
+          box: { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) },
+        };
+        this.cycles.push(cycle);
+        const outside = this.outsides.get(cycle.component);
+        if (outside === undefined || cycle.area < outside.area) this.outsides.set(cycle.component, cycle);
+      }
+    }
+  }
+
+  /** The vertex at `p`, or a new one; vertices closer than the tolerance are one. */
+  private vertex(p: Vec): number {
+    const tol = JOIN_TOLERANCE_MM;
+    const [cx, cy] = [Math.floor(p.x / tol), Math.floor(p.y / tol)];
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        for (const i of this.grid.get(cellKey(cx + dx, cy + dy)) ?? []) {
+          if (dist(this.vertices[i]!, p) <= tol) return i;
+        }
+      }
+    }
+    const i = this.vertices.length;
+    this.vertices.push(p);
+    const key = cellKey(cx, cy);
+    const list = this.grid.get(key);
+    if (list === undefined) this.grid.set(key, [i]);
+    else list.push(i);
+    return i;
+  }
+
+  /** The smallest bounded face walk around `p` (skipping one connected part), or null outside all. */
+  faceAround(p: Vec, skipComponent = -1): Cycle | null {
+    let best: Cycle | null = null;
+    for (const c of this.cycles) {
+      if (c.area <= MIN_AREA_MM2 || c.component === skipComponent) continue;
+      if (p.x < c.box.minX || p.x > c.box.maxX || p.y < c.box.minY || p.y > c.box.maxY) continue;
+      if ((best === null || c.area < best.area) && insideRing(c.ring, p)) best = c;
+    }
+    return best;
+  }
+
+  /** The loose closed loops lying directly inside the bounded face walk `face`. */
+  holesOf(face: Cycle): Cycle[] {
+    const holes: Cycle[] = [];
+    for (const [component, outside] of this.outsides) {
+      if (component === face.component || -outside.area <= MIN_AREA_MM2) continue;
+      if (this.faceAround(outside.ring[0]!, component) === face) holes.push(outside);
+    }
+    return holes;
+  }
+
+  /** The ends of lines meeting nothing, in the connected part nearest to `p`. */
+  freeEndsNear(p: Vec): Vec[] {
+    let nearest = Infinity;
+    let component = -1;
+    for (let u = 0; u < this.vertices.length; u++) {
+      for (const w of this.neighbours[u]!) {
+        const { d } = toSegment(p, this.vertices[u]!, this.vertices[w]!);
+        if (d < nearest) [nearest, component] = [d, this.componentOf[u]!];
+      }
+    }
+    return this.vertices.flatMap((v, i) =>
+      this.componentOf[i] === component && this.neighbours[i]!.length === 1 ? [roundPoint(v)] : [],
+    );
+  }
+}
+
+const roundPoint = (p: Vec): Vec => ({ x: Math.round(p.x), y: Math.round(p.y) });
+
+/**
+ * A face walk as a clean ring of whole-mm corners: spikes (a dangling line walked out and back)
+ * and corners in the middle of a straight edge (where a line was cut) removed, walked with a
+ * positive area and starting at its lowest x, then y. Null when nothing with an area is left.
+ */
+function cleanRing(vs: readonly number[], vertices: readonly Vec[]): Vec[] | null {
+  const ids = [...vs];
+  let changed = true;
+  while (changed && ids.length >= 3) {
+    changed = false;
+    for (let i = 0; i < ids.length; i++) {
+      const n = ids.length;
+      if (ids[(i - 1 + n) % n] !== ids[(i + 1) % n]) continue;
+      // u, spike, u: drop the spike and one u.
+      const drop = [i, (i + 1) % n].sort((m, k) => k - m);
+      for (const d of drop) ids.splice(d, 1);
+      changed = true;
+      break;
+    }
+  }
+  let ring = ids.map((i) => roundPoint(vertices[i]!));
+  ring = ring.filter((p, i) => {
+    const q = ring[(i + 1) % ring.length]!;
+    return p.x !== q.x || p.y !== q.y;
+  });
+  changed = true;
+  while (changed && ring.length >= 3) {
+    changed = false;
+    for (let i = 0; i < ring.length; i++) {
+      const prev = ring[(i - 1 + ring.length) % ring.length]!;
+      const next = ring[(i + 1) % ring.length]!;
+      const { d } = toSegment(ring[i]!, prev, next);
+      if (d > 0.75) continue;
+      ring.splice(i, 1);
+      changed = true;
+      break;
+    }
+  }
+  if (ring.length < 3 || Math.abs(signedArea(ring)) <= MIN_AREA_MM2) return null;
+  if (signedArea(ring) < 0) ring.reverse();
+  let start = 0;
+  ring.forEach((p, i) => {
+    const s = ring[start]!;
+    if (p.x < s.x || (p.x === s.x && p.y < s.y)) start = i;
+  });
+  return [...ring.slice(start), ...ring.slice(0, start)];
+}
+
+/* ---------- One Level's rooms ---------- */
+
+type Wall = Plan["walls"][number];
+type WallFace = Plan["wallFaces"][number];
+
+/** The band of a Wall of two faces: the quadrilateral between them over their spans. */
+function bandOf(wall: Wall, faces: ReadonlyMap<string, WallFace>): Vec[] | null {
+  if (wall.faceIds.length !== 2) return null;
+  const [f, g] = wall.faceIds.map((id) => faces.get(id));
+  if (f === undefined || g === undefined) return null;
+  const at = (face: WallFace, mm: number) => {
+    const length = dist(face.a, face.b);
+    return length === 0 ? face.a : lerp(face.a, face.b, mm / length);
+  };
+  const [sf, sg] = [wall.spans[0], wall.spans[1]!];
+  const [p0, p1, q0, q1] = [at(f, sf.fromMm), at(f, sf.toMm), at(g, sg.fromMm), at(g, sg.toMm)];
+  return dist(p0, q0) + dist(p1, q1) <= dist(p0, q1) + dist(p1, q0) ? [p0, p1, q1, q0] : [p0, p1, q0, q1];
+}
+
+/** A traced loop: the graph face walk it came from (to tell rooms in one loop apart) and its region. */
+interface Traced {
+  face: Cycle;
+  region: Region;
+}
+
+/** The lines of one Level of a Plan, ready to find loops in. */
+class LevelRooms {
+  /** The faces of the Level that face the Outdoor area and their Wall band only. */
+  readonly outer: ReadonlySet<string>;
+  private readonly loops: Graph;
+  private readonly all: Graph;
+  private readonly bands: { wallId: string; ring: Vec[] }[];
+
+  constructor(plan: Plan, levelId: string) {
+    const faces = plan.wallFaces.filter((f) => f.levelId === levelId);
+    const faceById = new Map(faces.map((f) => [f.id, f]));
+    const dividers = plan.roomDividers
+      .filter((d) => d.levelId === levelId)
+      .flatMap((d) => d.polyline.slice(1).map((b, i) => ({ a: d.polyline[i]!, b })));
+    const levelWalls = plan.walls.filter((w) => w.faceIds.every((id) => faceById.has(id)));
+    this.bands = levelWalls.flatMap((w) => {
+      const ring = bandOf(w, faceById);
+      return ring === null ? [] : [{ wallId: w.id, ring }];
+    });
+
+    this.all = new Graph([...faces, ...dividers]);
+    // Each face's partner side(s): the side its Wall band is on.
+    const partnerSides = new Map<string, Set<number>>();
+    for (const w of levelWalls) {
+      if (w.faceIds.length !== 2) continue;
+      for (const [i, j] of [
+        [0, 1],
+        [1, 0],
+      ] as const) {
+        const f = faceById.get(w.faceIds[i]!)!;
+        const g = faceById.get(w.faceIds[j]!)!;
+        const side = Math.sign(cross(sub(f.b, f.a), sub(lerp(g.a, g.b, 0.5), f.a)));
+        let sides = partnerSides.get(f.id);
+        if (sides === undefined) partnerSides.set(f.id, (sides = new Set()));
+        sides.add(side);
+      }
+    }
+    const inner = faces.filter((f) => {
+      const length = dist(f.a, f.b);
+      if (length === 0) return false;
+      const u = { x: (f.b.x - f.a.x) / length, y: (f.b.y - f.a.y) / length };
+      // Off the exact middle, so a line meeting the face there does not hide the probe.
+      const mid = lerp(f.a, f.b, 0.5 + 0.37 / length);
+      const sides = [1, -1].filter((s) => !partnerSides.get(f.id)?.has(s));
+      if (sides.length === 0) return true;
+      return sides.some(
+        (s) => this.all.faceAround({ x: mid.x - u.y * s * PROBE_MM, y: mid.y + u.x * s * PROBE_MM }) !== null,
+      );
+    });
+    const innerIds = new Set(inner.map((f) => f.id));
+    this.outer = new Set(faces.filter((f) => !innerIds.has(f.id)).map((f) => f.id));
+    this.loops = new Graph([...inner, ...dividers]);
+  }
+
+  /** The Wall whose band holds `p`, if any. */
+  wallAt(p: Vec): string | null {
+    return this.bands.find((b) => insideRing(b.ring, p))?.wallId ?? null;
+  }
+
+  /** The loop around `p`, or null when none closes. */
+  trace(p: Vec): Traced | null {
+    const face = this.loops.faceAround(p);
+    if (face === null) return null;
+    const outline = cleanRing(face.vs, this.loops.vertices);
+    if (outline === null) return null;
+    const holes = this.loops
+      .holesOf(face)
+      .map((h) => cleanRing(h.vs, this.loops.vertices))
+      .filter((ring) => ring !== null);
+    return { face, region: { outline, holes } };
+  }
+
+  loopAt(p: Vec): RoomLoop {
+    const wallId = this.wallAt(p);
+    if (wallId !== null) return { kind: "wall", wallId };
+    const traced = this.trace(p);
+    if (traced !== null) return { kind: "loop", region: traced.region };
+    return { kind: "open", freeEnds: this.all.freeEndsNear(p) };
+  }
+}
+
+/**
+ * The traced lines of a Level depend only on the Wall faces, Walls and Room dividers, and edits
+ * share the parts they leave alone: an edit that touches none of them reuses the work.
+ */
+const levelCache = new WeakMap<
+  Plan["wallFaces"],
+  Map<string, { walls: Plan["walls"]; dividers: Plan["roomDividers"]; rooms: LevelRooms }>
+>();
+
+function levelRooms(plan: Plan, levelId: string): LevelRooms {
+  let levels = levelCache.get(plan.wallFaces);
+  if (levels === undefined) levelCache.set(plan.wallFaces, (levels = new Map()));
+  const cached = levels.get(levelId);
+  if (cached !== undefined && cached.walls === plan.walls && cached.dividers === plan.roomDividers) {
+    return cached.rooms;
+  }
+  const rooms = new LevelRooms(plan, levelId);
+  levels.set(levelId, { walls: plan.walls, dividers: plan.roomDividers, rooms });
+  return rooms;
+}
+
+/**
+ * A point well inside a region (away from its edges), to trace its loop again from: the middle
+ * of the inside stretch, on one of a few horizontal lines, that lies furthest from every edge.
+ */
+export function pointInside(region: Region): Vec {
+  const rings = [region.outline, ...region.holes];
+  const ys = region.outline.map((p) => p.y);
+  const top = Math.min(...ys);
+  const height = Math.max(...ys) - top;
+  let best: { clearance: number; point: Vec } | null = null;
+  for (let k = 1; k <= 9; k++) {
+    // Off whole millimetres, so the line never runs through a corner.
+    const y = top + (height * k) / 10 + 0.37;
+    const xs: number[] = [];
+    for (const ring of rings) {
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [a, b] = [ring[i]!, ring[j]!];
+        if (a.y > y !== b.y > y) xs.push(a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y));
+      }
+    }
+    xs.sort((m, n) => m - n);
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+      const point = { x: (xs[i]! + xs[i + 1]!) / 2, y };
+      let clearance = Infinity;
+      for (const ring of rings) {
+        for (let e = 0; e < ring.length; e++) {
+          clearance = Math.min(clearance, toSegment(point, ring[e]!, ring[(e + 1) % ring.length]!).d);
+        }
+      }
+      if (best === null || clearance > best.clearance) best = { clearance, point };
+    }
+  }
+  return best?.point ?? region.outline[0]!;
+}
+
+const isRoom = (s: Space): s is RoomSpace => s.kind === "room";
+
+/**
+ * Every room of a Level traced again from a point inside its polygon: its new region, or null
+ * when its loop no longer closes. Rooms that trace to one loop (the line between them is gone)
+ * have no loop of their own: null for each.
+ */
+function traceLevel(plan: Plan, levelId: string): Map<string, Region | null> {
+  const level = levelRooms(plan, levelId);
+  const traced = new Map<string, Traced | null>();
+  for (const room of plan.spaces) {
+    if (room.levelId !== levelId || !isRoom(room)) continue;
+    const p = pointInside(room.polygon);
+    traced.set(room.id, level.wallAt(p) === null ? level.trace(p) : null);
+  }
+  const perFace = new Map<Cycle, number>();
+  for (const t of traced.values()) if (t !== null) perFace.set(t.face, (perFace.get(t.face) ?? 0) + 1);
+  return new Map(
+    [...traced].map(([id, t]) => [id, t === null || perFace.get(t.face)! > 1 ? null : t.region] as const),
+  );
+}
+
+const sameRing = (a: readonly Vec[], b: readonly Vec[]) =>
+  a.length === b.length && a.every((p, i) => p.x === b[i]!.x && p.y === b[i]!.y);
+const sameRegion = (a: Region, b: Region) =>
+  sameRing(a.outline, b.outline) &&
+  a.holes.length === b.holes.length &&
+  a.holes.every((h, i) => sameRing(h, b.holes[i]!));
+
+/**
+ * Re-trace the rooms of the given Levels after an edit changed their Wall faces or Room dividers:
+ * a room whose loop still closes takes its new polygon; one whose loop no longer closes keeps
+ * its old polygon (and `derive` raises "Room not enclosed"). The Outdoor area has no polygon and
+ * is never traced. Returns the Plan itself when no room changed.
+ */
+export function retraceRooms(plan: Plan, levelIds: Iterable<string>): Plan {
+  const levels = new Set(levelIds);
+  const regions = new Map<string, Region | null>();
+  for (const levelId of levels) {
+    if (!plan.spaces.some((s) => s.levelId === levelId && isRoom(s))) continue;
+    for (const [id, region] of traceLevel(plan, levelId)) regions.set(id, region);
+  }
+  let changed = false;
+  const spaces = plan.spaces.map((s) => {
+    const region = regions.get(s.id);
+    if (!isRoom(s) || region == null || sameRegion(s.polygon, region)) return s;
+    changed = true;
+    return { ...s, polygon: region };
+  });
+  return changed ? { ...plan, spaces } : plan;
+}
+
+/** The IDs of the rooms whose loop no longer closes (or is shared with another room). */
+export function roomsNotEnclosed(plan: Plan): string[] {
+  const levelIds = new Set(plan.spaces.filter(isRoom).map((s) => s.levelId));
+  const open = new Set<string>();
+  for (const levelId of levelIds) {
+    for (const [id, region] of traceLevel(plan, levelId)) if (region === null) open.add(id);
+  }
+  return plan.spaces.filter((s) => open.has(s.id)).map((s) => s.id);
+}
+
+/** What lies around `point` on a Level, for the Room tool: a closed loop, a Wall band, or a gap. */
+export function roomLoopAt(plan: Plan, levelId: string, point: Vec): RoomLoop {
+  return levelRooms(plan, levelId).loopAt(point);
+}
+
+/**
+ * The outer Wall faces of a Level: those with no side, other than their Wall partner's, that
+ * faces an enclosed region (the outside faces of the outer Walls, and lines on their own). Every
+ * other face is inner. Wall devices on outer faces are exterior-wall devices; Eave faces are outer.
+ */
+export function outerWallFaceIds(plan: Plan, levelId: string): ReadonlySet<string> {
+  return levelRooms(plan, levelId).outer;
+}
+
+/** The room of a Level whose polygon holds `point`, or null. */
+export function roomAt(plan: Plan, levelId: string, point: Vec): string | null {
+  return (
+    plan.spaces.find((s) => s.levelId === levelId && isRoom(s) && regionContains(s.polygon, point))?.id ??
+    null
+  );
+}

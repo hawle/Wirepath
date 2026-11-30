@@ -16,6 +16,7 @@
   --hd-hi: color-mix(in oklab, var(--color-success) 20%, transparent);
   --label-bg: color-mix(in oklab, var(--color-paper) 82%, transparent);
   --room: color-mix(in oklab, var(--point-lo) 22%, transparent);
+  --room-sel: color-mix(in oklab, var(--color-accent) 14%, transparent);
   --scrim: color-mix(in oklab, var(--color-paper) 70%, transparent);
   --shadow-pop: 0 12px 32px oklch(0% 0 0 / 0.4);
 }

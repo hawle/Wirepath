@@ -25,6 +25,15 @@ export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, Segment } 
 export { Conductor, Joint, Warning, RouteSummary, Bom, type Derived } from "./derived.ts";
 export { derive } from "./derive.ts";
 export {
+  outerWallFaceIds,
+  roomAt,
+  roomLoopAt,
+  JOIN_TOLERANCE_MM,
+  type Region,
+  type RoomLoop,
+} from "./rooms.ts";
+export { roomNameCounter } from "./edits/spaces.ts";
+export {
   CRAWL_BELOW_MM,
   NO_ACCESS_BELOW_MM,
   eaveSegments,

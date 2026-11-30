@@ -40,3 +40,104 @@ export const projectMenu = (page: Page, name: string) => page.getByRole("button"
 
 /** The marker for changes not yet downloaded. */
 export const unsavedDot = (page: Page) => page.getByRole("img", { name: "Unsaved changes" });
+
+/*
+ * Folder projects (File System Access) without the browser's folder picker.
+ *
+ * `installFolderStub` must run before the page loads. It replaces `showDirectoryPicker` with a
+ * function that answers with a real directory handle from the browser's private file system
+ * (OPFS): a real handle can be stored in IndexedDB (the recent project) and survives a reload,
+ * which a hand-made in-memory object could not. The stub also lets a test make the disk misbehave:
+ * lapsed permission and failing writes. Its switches live in sessionStorage, so they survive a
+ * reload too. Folders are named: `pickFolder(page, "my-house")` chooses what the next pick returns.
+ */
+export async function installFolderStub(page: Page) {
+  await page.addInitScript(() => {
+    const key = (name: string) => `wp-folder-stub:${name}`;
+    const read = (name: string, fallback: string) => sessionStorage.getItem(key(name)) ?? fallback;
+    const write = (name: string, value: string) => sessionStorage.setItem(key(name), value);
+    const w = window as unknown as Record<string, unknown>;
+
+    w.showDirectoryPicker = async () => {
+      const root = await navigator.storage.getDirectory();
+      return root.getDirectoryHandle(read("pick", "project"), { create: true });
+    };
+
+    const handle = FileSystemHandle.prototype as unknown as Record<string, unknown>;
+    handle.queryPermission = async () => read("permission", "granted");
+    handle.requestPermission = async () => {
+      write("requests", String(Number(read("requests", "0")) + 1));
+      write("permission", "granted");
+      return "granted";
+    };
+
+    // Writes are refused while permission has lapsed or a test asked for failures.
+    const createWritable = FileSystemFileHandle.prototype.createWritable;
+    w.__wpCreateWritable = createWritable;
+    FileSystemFileHandle.prototype.createWritable = function (...args) {
+      if (read("failWrites", "") === "1" || read("permission", "granted") !== "granted") {
+        return Promise.reject(new DOMException("The request is not allowed.", "NotAllowedError"));
+      }
+      return createWritable.apply(this, args);
+    };
+  });
+}
+
+/** What the next folder pick returns: the folder with this name (created empty if it is new). */
+export const pickFolder = (page: Page, name: string) =>
+  page.evaluate((n) => sessionStorage.setItem("wp-folder-stub:pick", n), name);
+
+/** The text of a file in a stubbed folder, or null when it does not exist. */
+export const folderFile = (page: Page, folder: string, path: string) =>
+  page.evaluate(
+    async ([f, p]) => {
+      try {
+        let dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(f!);
+        const parts = p!.split("/");
+        const name = parts.pop()!;
+        for (const part of parts) dir = await dir.getDirectoryHandle(part);
+        return await (await (await dir.getFileHandle(name)).getFile()).text();
+      } catch {
+        return null;
+      }
+    },
+    [folder, path],
+  );
+
+/** Write a file in a stubbed folder the way another program would, behind the app's back. */
+export const writeFolderFile = (page: Page, folder: string, path: string, text: string) =>
+  page.evaluate(
+    async ([f, p, content]) => {
+      const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(f!, { create: true });
+      const file = await dir.getFileHandle(p!, { create: true });
+      const original = (window as unknown as { __wpCreateWritable: typeof file.createWritable })
+        .__wpCreateWritable;
+      const writable = await original.call(file);
+      await writable.write(content!);
+      await writable.close();
+    },
+    [folder, path, text],
+  );
+
+/** Make every write the app does fail (or work again). */
+export const failFolderWrites = (page: Page, fail: boolean) =>
+  page.evaluate((f) => sessionStorage.setItem("wp-folder-stub:failWrites", f ? "1" : ""), fail);
+
+/** Make the stubbed folder ask for permission again, as a browser does after a restart. */
+export const lapseFolderPermission = (page: Page) =>
+  page.evaluate(() => sessionStorage.setItem("wp-folder-stub:permission", "prompt"));
+
+/** How often the app asked for the folder permission again. */
+export const folderPermissionRequests = (page: Page) =>
+  page.evaluate(() => Number(sessionStorage.getItem("wp-folder-stub:requests") ?? "0"));
+
+/** The status bar, which carries the save state ("Saved", "Saving…", "Not saved: ..."). */
+export const statusBar = (page: Page) => page.getByRole("contentinfo");
+
+/** A new sample-house project in the stubbed folder `folder`, open in the Workbench and saved. */
+export async function newFolderProject(page: Page, folder: string) {
+  await pickFolder(page, folder);
+  await page.getByRole("button", { name: /Sample house in a folder/ }).click();
+  await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await expect(statusBar(page)).toContainText("Saved");
+}

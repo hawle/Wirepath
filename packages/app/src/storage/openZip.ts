@@ -16,7 +16,7 @@ export interface OpenedProject {
 }
 
 /** The schema version written in a plan.json, or undefined when it can't be read. */
-function schemaVersionOf(bytes: Uint8Array | undefined): number | undefined {
+export function schemaVersionOf(bytes: Uint8Array | undefined): number | undefined {
   if (bytes === undefined) return undefined;
   try {
     const version = (JSON.parse(new TextDecoder().decode(bytes)) as { schemaVersion?: unknown } | null)

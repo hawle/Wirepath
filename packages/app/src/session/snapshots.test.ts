@@ -60,7 +60,7 @@ describe("taking a Snapshot", () => {
     const written: string[] = [];
     state().openProject(project, {
       storage: {
-        kind: "folder",
+        kind: "zip",
         flush: async () => {},
         afterSnapshotWrite: async () => void written.push("x"),
       },

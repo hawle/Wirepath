@@ -9,7 +9,7 @@ export {
 } from "./project.ts";
 export { applyEdit, EditError, restorePlan, type BatchEdit, type Edit } from "./edit.ts";
 export { PlanVersionError } from "./migrate.ts";
-export { PlanInvalidError } from "./serialize.ts";
+export { PlanInvalidError, serializePlan } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, RuleSet, SCHEMA_VERSION } from "./schema.ts";
 export { sameContent, type SnapshotInfo } from "./snapshot.ts";
 export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, Segment } from "./schema.ts";

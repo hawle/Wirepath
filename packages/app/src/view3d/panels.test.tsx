@@ -123,3 +123,28 @@ describe("2D and 3D panels", () => {
     expect(view3dStore.getState().frameRequest).toBe(frameRequest);
   });
 });
+
+describe("3D header: Show Levels up to … and Roof", () => {
+  it("shows them with 2D on and off, and keeps the choice in the session store", async () => {
+    render(<Workbench />);
+    const header = () => screen.getByRole("toolbar", { name: "3D camera" });
+    await userEvent.click(within(header()).getByRole("button", { name: "Roof" }));
+    expect(view3dStore.getState().roof).toBe(false);
+    await userEvent.click(toggle("2D"));
+    expect(plan2d()).not.toBeInTheDocument();
+    const select = within(header()).getByLabelText("Show Levels up to");
+    expect(select).toHaveValue("");
+    const ground = state().plan!.levels[0]!;
+    await userEvent.selectOptions(select, ground.id);
+    expect(view3dStore.getState().upTo).toBe(ground.id);
+    expect(within(header()).getByRole("button", { name: "Roof" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("is not changed by the 2D active Level", () => {
+    render(<Workbench />);
+    const first = state().plan!.levels[0]!.id;
+    view3dStore.getState().setUpTo(first);
+    act(() => state().setActiveLevel(first));
+    expect(view3dStore.getState()).toMatchObject({ upTo: first, roof: true });
+  });
+});

@@ -30,7 +30,7 @@ import { openStartScreen, openZip, statusBar } from "./helpers.ts";
 /*
  * A second floor plan through the shipped editor: docs/fp-01.png, a 40' x 30' three-bedroom house
  * drawn in imperial units. From an empty project: load the image, calibrate it on the 40'
- * dimension line (typed as 12192 mm: the app has no feet unit) and check it on the 30' one, trace
+ * dimension line (typed as 40' and 30': imperial input becomes whole mm) and check it on the 30' one, trace
  * every Wall with wall-pair mode snapping the partner to the image's band edge, make the rooms and
  * split the open-plan space with Room dividers, add the doors and windows, place devices, set the
  * roof, its eaves and attic areas. Then download the .zip, close, open the .zip again: the same Plan.
@@ -154,11 +154,12 @@ async function calibrate(page: Page) {
   await page.getByLabel("Floor plan image").first().setInputFiles(IMAGE);
   await expect(page.getByLabel("A to B is")).toBeVisible();
   await drag(page, CALIBRATION.pointA, CALIBRATION.pointB);
-  await page.getByLabel("A to B is").fill(String(CALIBRATION.realLengthMm));
+  // The 40' dimension line, typed in feet: the app converts it to 12192 mm.
+  await page.getByLabel("A to B is").fill("40'");
   await page.getByLabel("A to B is").press("Enter");
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await drag(page, CHECK_MEASUREMENT.pointA, CHECK_MEASUREMENT.pointB);
-  await page.getByLabel("Real length").fill(String(CHECK_MEASUREMENT.realLengthMm));
+  await page.getByLabel("Real length").fill("30'");
   await page.getByLabel("Real length").press("Enter");
   await expect(page.getByText(/% off, fine/)).toBeVisible();
   await page.getByRole("button", { name: "Done" }).click();

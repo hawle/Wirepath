@@ -86,6 +86,10 @@ _Avoid_: background, image layer, blueprint
 Two points the user clicks on a known edge of an **Underlay**, plus the real length between them, which set the image's scale.
 _Avoid_: scaling, reference line
 
+**Alignment point**:
+A point the user clicks on an **Underlay** image, on a feature the plans of several Levels share (such as a stairwell corner); aligning puts one **Underlay**'s point on top of another's.
+_Avoid_: anchor, reference point, registration mark
+
 **Check measurement**:
 A second known edge measured after **Calibration** to verify the scale; more than 2% off raises a **Warning**.
 _Avoid_: verification line, second calibration
@@ -251,6 +255,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A **Warning** is derived from the current plan alone: it disappears only when the plan no longer breaks its rule, and the user cannot dismiss it
 - Save and open failures are not **Warnings**
 - The plan has a fixed origin; an **Underlay** is placed beneath the plan, and recalibrating or moving it never moves the origin
+- Aligning an **Underlay** by its **Alignment point** is a button the user presses; it moves only the image, never the traced Wall faces, and an **Underlay** without a point is simply not aligned
 - Recalibrating an **Underlay** after tracing either scales the traced plan with the image or keeps the plan and moves the image; replacing the image never scales the plan
 - The attic belongs to the top Level; its roof is gable or flat, with one pitch and one **Knee wall height** for the whole house
 - **Headroom** rises from the **Knee wall height** at the nearest **Eave face** at the roof pitch; a flat roof has the **Knee wall height** everywhere

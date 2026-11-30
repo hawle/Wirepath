@@ -17,7 +17,7 @@ import {
 } from "./snapshot.ts";
 import { SCHEMA_VERSION, type Catalog, type Plan, type Underlay } from "./schema.ts";
 import { sampleProjectFiles } from "./sample.ts";
-import { parseJsonText, serializePlan } from "./serialize.ts";
+import { PlanInvalidError, parseJsonText, serializePlan, validatePlan } from "./serialize.ts";
 
 const PLAN_PATH = "plan.json";
 const encoder = new TextEncoder();
@@ -28,6 +28,12 @@ export type { NewLevel };
 export interface Project {
   /** The Working state. */
   readonly plan: Plan;
+  /**
+   * Replace the Working state with an edited Plan (from `applyEdit`, or from the undo history via
+   * `restorePlan`); the app calls it before every save or Snapshot. Throws PlanInvalidError when
+   * the Plan is invalid or any of its ID counters is lower than the current one.
+   */
+  setPlan(plan: Plan): void;
   /** Add a Level with its Outdoor Space; returns the Level's new, never-reused ID. */
   addLevel(level: NewLevel): string;
   /** Remove a Level with everything on it (see the removeLevel edit). */
@@ -120,6 +126,14 @@ function makeProject(
   return {
     get plan() {
       return plan;
+    },
+    setPlan(next) {
+      validatePlan(next);
+      const errors = Object.entries(plan.counters)
+        .filter(([type, n]) => (next.counters[type] ?? 0) < n)
+        .map(([type, n]) => `counters.${type}: ${next.counters[type] ?? 0} is lower than the current ${n}`);
+      if (errors.length > 0) throw new PlanInvalidError(errors);
+      plan = next;
     },
     addLevel(level) {
       edit({ type: "addLevel", level });

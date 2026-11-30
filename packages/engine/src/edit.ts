@@ -2,6 +2,7 @@ import type { Plan } from "./schema.ts";
 import { EditError, type EditHandler, type EditHandlers } from "./edits/common.ts";
 import { catalogEdits } from "./edits/catalog.ts";
 import { levelEdits } from "./edits/levels.ts";
+import { mergeCounters } from "./snapshot.ts";
 import { projectSettingsEdits } from "./edits/project-settings.ts";
 import { spaceEdits } from "./edits/spaces.ts";
 import { underlayEdits } from "./edits/underlays.ts";
@@ -48,6 +49,24 @@ export function applyEdit(plan: Plan, edit: Edit): Plan {
   const handler = (EDITS as EditHandlers)[edit.type];
   if (handler === undefined) throw new EditError(`unknown edit type: ${edit.type}`);
   return handler(plan, edit);
+}
+
+/**
+ * The undo path: the Plan to put in place of `current` when undoing (or redoing) to `target`.
+ * It has `target`'s content, but keeps `current`'s bookkeeping: ID counters never go down, so
+ * no ID is issued twice, and the Snapshot the Working state came from stays. Returns `target`
+ * itself when it already has both.
+ */
+export function restorePlan(current: Plan, target: Plan): Plan {
+  const counters = mergeCounters(target.counters, current.counters);
+  const raised = Object.entries(counters).some(([type, n]) => target.counters[type] !== n);
+  if (!raised && target.lastSnapshotId === current.lastSnapshotId) return target;
+  const { lastSnapshotId: _target, ...content } = target;
+  return {
+    ...content,
+    counters: raised ? counters : target.counters,
+    ...(current.lastSnapshotId === undefined ? {} : { lastSnapshotId: current.lastSnapshotId }),
+  };
 }
 
 export { EditError };

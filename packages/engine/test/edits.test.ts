@@ -6,9 +6,10 @@ import {
   createProjectFromSample,
   EditError,
   openProject,
+  restorePlan,
   type Plan,
 } from "../src/index.ts";
-import { deepFreeze } from "./helpers.ts";
+import { clock, deepFreeze, planErrors } from "./helpers.ts";
 
 const groundFloor = { name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 };
 
@@ -29,6 +30,38 @@ describe("applyEdit", () => {
     expect(next.wallFaces).toBe(plan.wallFaces);
     expect(next.catalog).toBe(plan.catalog);
     expect(next.ruleSet).toBe(plan.ruleSet);
+  });
+
+  it("applies a batch as one edit: all of its parts, or none when one is refused", async () => {
+    const plan = await emptyPlan();
+    const both = applyEdit(plan, {
+      type: "batch",
+      edits: [
+        { type: "addLevel", level: groundFloor },
+        { type: "batch", edits: [{ type: "setPreferences", preferences: { lengthUnit: "m" } }] },
+      ],
+    });
+    expect([both.levels.length, both.preferences.lengthUnit]).toEqual([1, "m"]);
+
+    let result: Plan = plan;
+    expect(() => {
+      result = applyEdit(plan, {
+        type: "batch",
+        edits: [
+          { type: "addLevel", level: groundFloor },
+          { type: "removeLevel", levelId: "level-9" },
+        ],
+      });
+    }).toThrow(new EditError("level level-9 does not exist"));
+    expect(result).toBe(plan);
+    expect(plan.levels).toEqual([]);
+  });
+
+  it("refuses an edit of an unknown type", async () => {
+    const plan = await emptyPlan();
+    expect(() => applyEdit(plan, { type: "paintWalls" } as never)).toThrow(
+      new EditError("unknown edit type: paintWalls"),
+    );
   });
 });
 
@@ -194,5 +227,79 @@ describe("catalog edits", () => {
     expect(() => applyEdit(plan, { type: "setCatalog", catalog: { ...catalog, openingTypes: [] } })).toThrow(
       /opening type .* is still used by opening-\d+/,
     );
+  });
+});
+
+describe("setPlan and undo", () => {
+  it("replaces the Working state with an edited Plan, which save writes", async () => {
+    const folder = createMemoryFolder();
+    const project = await createProject(folder, { name: "House" });
+    const edited = applyEdit(project.plan, { type: "addLevel", level: groundFloor });
+
+    project.setPlan(edited);
+
+    expect(project.plan).toBe(edited);
+    await project.save();
+    expect((await openProject(folder)).plan.levels.map((l) => l.id)).toEqual(["level-1"]);
+  });
+
+  it("refuses a Plan whose ID counters are lower than the current ones", async () => {
+    const project = await createProject(createMemoryFolder(), { name: "House" });
+    const before = project.plan;
+    project.addLevel(groundFloor);
+    const current = project.plan;
+
+    const errors = await planErrors(Promise.resolve().then(() => project.setPlan(before)));
+
+    expect(errors).toEqual([
+      "counters.level: 0 is lower than the current 1",
+      "counters.space: 0 is lower than the current 1",
+    ]);
+    expect(project.plan).toBe(current);
+  });
+
+  it("refuses an invalid Plan", async () => {
+    const project = await createProject(createMemoryFolder(), { name: "House" });
+    const calibration = { pointA: { x: 0, y: 0 }, pointB: { x: 100, y: 0 }, realLengthMm: 1000 };
+    const underlay = { levelId: "level-4", file: "a.png", calibration, offset: { x: 0, y: 0 }, opacity: 1 };
+    const broken = { ...project.plan, underlays: [underlay] };
+    expect(await planErrors(Promise.resolve().then(() => project.setPlan(broken)))).toEqual([
+      "underlays[0].levelId: level-4 does not exist",
+    ]);
+  });
+
+  it("undoes to an older Plan without lowering the ID counters, so IDs are never reused", async () => {
+    const project = await createProject(createMemoryFolder(), { name: "House" });
+    const older = applyEdit(project.plan, { type: "addLevel", level: groundFloor });
+    const later = applyEdit(older, { type: "addLevel", level: { ...groundFloor, name: "Upper" } });
+    project.setPlan(later);
+
+    const undone = restorePlan(project.plan, older);
+    project.setPlan(undone);
+
+    expect(project.plan.levels.map((l) => l.id)).toEqual(["level-1"]);
+    expect(project.plan.counters).toEqual(later.counters);
+    expect(project.addLevel(groundFloor)).toBe("level-3");
+  });
+
+  it("redoes to the later Plan itself when its counters are already the highest", async () => {
+    const plan = await emptyPlan();
+    const later = applyEdit(plan, { type: "addLevel", level: groundFloor });
+    const undone = restorePlan(later, plan);
+    expect(restorePlan(undone, later)).toBe(later);
+  });
+
+  it("keeps the Snapshot the Working state came from when undoing past a Snapshot", async () => {
+    const project = await createProject(createMemoryFolder(), { name: "House", now: clock() });
+    const older = project.plan;
+    project.setPlan(applyEdit(older, { type: "addLevel", level: groundFloor }));
+    await project.createSnapshot("one level");
+
+    project.setPlan(restorePlan(project.plan, older));
+
+    expect(project.plan.levels).toEqual([]);
+    expect(project.plan.lastSnapshotId).toBe("snap-1");
+    expect(await project.createSnapshot("empty again")).toBe("snap-2");
+    expect((await project.listSnapshots()).map((s) => s.parentId)).toEqual([null, "snap-1"]);
   });
 });

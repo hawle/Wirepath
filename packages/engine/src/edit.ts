@@ -3,6 +3,7 @@ import { EditError, type EditHandler, type EditHandlers } from "./edits/common.t
 import { catalogEdits } from "./edits/catalog.ts";
 import { levelEdits } from "./edits/levels.ts";
 import { projectSettingsEdits } from "./edits/project-settings.ts";
+import { roofEdits } from "./edits/roof.ts";
 import { spaceEdits } from "./edits/spaces.ts";
 import { underlayEdits } from "./edits/underlays.ts";
 import { wallFaceEdits } from "./edits/wall-faces.ts";
@@ -25,6 +26,7 @@ const EDITS = {
   ...projectSettingsEdits,
   ...spaceEdits,
   ...wallFaceEdits,
+  ...roofEdits,
 } satisfies EditHandlers;
 
 type Handlers = typeof EDITS;

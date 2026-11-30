@@ -18,6 +18,15 @@ export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, Segment } 
 export { Conductor, Joint, Warning, RouteSummary, Bom, type Derived } from "./derived.ts";
 export { derive } from "./derive.ts";
 export {
+  CRAWL_BELOW_MM,
+  NO_ACCESS_BELOW_MM,
+  eaveSegments,
+  headroomAt,
+  headroomBand,
+  type HeadroomBand,
+} from "./headroom.ts";
+export { DEFAULT_ROOF } from "./edits/roof.ts";
+export {
   cableId,
   conductorId,
   deriveId,

@@ -30,4 +30,6 @@ export const WARNING_UI: WarningUiRegistry = {
     },
   },
   "unpaired-wall-face": { marker: unpairedMarker },
+  // The row goes to the Level's attic and arms the Eave face tool.
+  "roof-no-eaves": { mode: "attic", action: (_entry, session) => session.setTool("eave") },
 };

@@ -1,0 +1,11 @@
+.overlay {
+  pointer-events: none;
+}
+
+.hover {
+  stroke: var(--color-accent);
+  stroke-width: 3.2;
+  stroke-opacity: 0.55;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+}

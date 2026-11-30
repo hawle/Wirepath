@@ -85,6 +85,26 @@ export const en = {
   "canvas.roomArea": "{area} m²",
   "canvas.unpaired": "unpaired",
 
+  // Roof and attic (top Level), the Eave face tool and the Headroom shading
+  "roof.title": "Roof and attic",
+  "roof.kind": "Roof",
+  "roof.gable": "Gable",
+  "roof.flat": "Flat",
+  "roof.pitch": "Pitch",
+  "roof.kneeWall": "Knee wall height",
+  "roof.cablePlane": "Attic cable plane",
+  "roof.eaves": "Eave faces",
+  "roof.eavesCount": "{count} marked",
+  "roof.pick": "Pick",
+  "roof.headroom": "Headroom shading",
+  "roof.legendNone": "below 0.5 m, no access",
+  "roof.legendCrawl": "0.5 to 1.2 m, crawl",
+  "roof.legendWalk": "above 1.2 m, walk",
+  "roof.none": "This Level has no roof yet.",
+  "roof.add": "Add roof",
+  "roof.pitchNotAngle": "{value} is not an angle from 0 to 90°",
+  "warning.roof-no-eaves": "Roof has no eaves",
+
   // Tool rail and inspector
   "rail.label": "Tools",
   "inspector.label": "Inspector",

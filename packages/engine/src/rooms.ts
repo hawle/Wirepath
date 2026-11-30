@@ -468,7 +468,18 @@ class LevelRooms {
     });
     const innerIds = new Set(inner.map((f) => f.id));
     this.outer = new Set(faces.filter((f) => !innerIds.has(f.id)).map((f) => f.id));
-    this.loops = new Graph([...inner, ...dividers]);
+    // The ends of a Wall between two inner faces close its band, so a room never flows into a
+    // Wall through an end that meets no other line (a partition ending in a room or at a divider).
+    const wallById = new Map(levelWalls.map((w) => [w.id, w]));
+    const ends = this.bands.flatMap(({ wallId, ring }) => {
+      if (!wallById.get(wallId)!.faceIds.every((id) => innerIds.has(id))) return [];
+      const [p0, p1, q1, q0] = ring as [Vec, Vec, Vec, Vec];
+      return [
+        { a: p1, b: q1 },
+        { a: q0, b: p0 },
+      ];
+    });
+    this.loops = new Graph([...inner, ...dividers, ...ends]);
   }
 
   /** The Wall whose band holds `p`, if any. */

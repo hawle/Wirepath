@@ -280,7 +280,7 @@ const GROUND_DEVICES: readonly Device[] = [
   wall("board", v(G.right), 650, -1, "Garage"),
   wall("socket", v(G.right), 560, -1, "Garage"),
   wall("socket", v(G.right), 850, -1, "Garage"),
-  wall("switch", v(G.right), 700, -1, "Garage"),
+  wall("switch", v(G.garageWestOutside), 590, 1, "Garage"),
   wall("socket", v(G.left), 600, 1, "Living"),
   wall("socket", v(G.left), 530, 1, "Living"),
   wall("switch", v(G.left), 560, 1, "Living"),
@@ -379,8 +379,9 @@ const FIRST_ROOMS: readonly (RoomSpec & { at: Px })[] = [
 
 const FIRST_DIVIDERS: readonly { polyline: readonly Px[]; room: RoomSpec }[] = [
   // The Stairwell and Landing are split off Bed 1 together (the part named first), then told apart.
+  // Bed 1's divider runs on in line with its face of the Stairwell's west Wall.
   {
-    polyline: [P(afterWall(F.wirEast), F.bedTop + I), P(afterWall(F.wirEast), F.stairsTop)],
+    polyline: [P(F.wirEast, F.bedTop + I), P(F.wirEast, F.stairsTop)],
     room: { name: "Bed 1", roomType: "bedroom" },
   },
   {
@@ -413,10 +414,10 @@ const FIRST_DEVICES: readonly Device[] = [
   wall("socket", v(F.left), 760, 1, "Bed 1"),
   wall("switch", h(F.bedTop + I), 1100, 1, "Bed 1"),
   wall("socket", v(F.left), 560, 1, "Ens"),
-  wall("switch", v(F.ensEast), 600, -1, "Ens"),
+  wall("switch", h(F.bedTop), 1110, -1, "Ens"),
   wall("socket", v(F.bed4East), 560, -1, "Bed 4"),
   wall("socket", v(F.wirEast + I), 640, 1, "Bed 4"),
-  wall("switch", v(F.bed4East), 500, -1, "Bed 4"),
+  wall("switch", h(F.bedTop), 1515, -1, "Bed 4"),
   wall("socket", v(F.right), 560, -1, "Bed 3"),
   wall("socket", v(F.right), 800, -1, "Bed 2"),
   wall("socket", h(F.bottomRight), 1710, -1, "Bed 2"),
@@ -424,7 +425,7 @@ const FIRST_DEVICES: readonly Device[] = [
   wall("switch", v(F.bed4East + I), 540, 1, "WC"),
   wall("switch", v(afterWall(F.longWall)), 790, 1, "Bed 2"),
   wall("socket", v(F.stepEast + I), 850, 1, "Bath"),
-  wall("light-wall", h(F.bottomLeft), 1500, -1, "Stairwell"),
+  wall("light-wall", v(afterWall(F.wirEast)), 870, 1, "Stairwell"),
   wall("socket", v(F.ensEast + I), 500, 1, "WIR"),
   ceiling("Bed 1", P(1200, 830)),
   ceiling("Ens", P(1130, 560)),

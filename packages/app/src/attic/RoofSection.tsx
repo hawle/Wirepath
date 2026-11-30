@@ -1,4 +1,4 @@
-import type { Edit, Level } from "@wirepath/engine";
+import { floorThicknesses, type Edit, type Level } from "@wirepath/engine";
 import { useState } from "react";
 import { t } from "../messages/t.ts";
 import { isTopLevel } from "../session/levels.ts";
@@ -36,6 +36,7 @@ export function RoofSection() {
   if (plan === null || level === undefined || !isTopLevel(plan, level.id)) return null;
   const unit = plan.preferences.lengthUnit;
   const roof = level.roof;
+  const { atticFloorMm } = floorThicknesses(plan, level.id);
 
   /** Run an edit; show the engine's reason when it refuses. */
   const run = (edit: Edit) => setError(applyEdit(edit));
@@ -117,6 +118,20 @@ export function RoofSection() {
             onCommit={(atticCablePlaneMm) => updateLevel({ atticCablePlaneMm })}
           />
         </div>
+        {atticFloorMm !== null && (
+          <div className={fields.field}>
+            <label htmlFor="roof-attic-floor">{t("roof.atticFloorThickness")}</label>
+            <LengthInput
+              id="roof-attic-floor"
+              label={t("roof.atticFloorThickness")}
+              valueMm={atticFloorMm}
+              unit={unit}
+              onCommit={(thicknessMm) =>
+                run({ type: "setAtticFloorThickness", levelId: level.id, thicknessMm })
+              }
+            />
+          </div>
+        )}
         {roof?.kind === "gable" && (
           <div className={fields.field}>
             <span>{t("roof.eaves")}</span>

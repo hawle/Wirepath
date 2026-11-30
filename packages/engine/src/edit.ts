@@ -1,6 +1,10 @@
 import type { Plan } from "./schema.ts";
 import { EditError, type EditHandler, type EditHandlers } from "./edits/common.ts";
+import { catalogEdits } from "./edits/catalog.ts";
 import { levelEdits } from "./edits/levels.ts";
+import { projectSettingsEdits } from "./edits/project-settings.ts";
+import { spaceEdits } from "./edits/spaces.ts";
+import { underlayEdits } from "./edits/underlays.ts";
 
 /*
  * Every change to a Plan is an edit: plain data with a `type`, applied by `applyEdit`.
@@ -14,6 +18,10 @@ import { levelEdits } from "./edits/levels.ts";
  */
 const EDITS = {
   ...levelEdits,
+  ...underlayEdits,
+  ...catalogEdits,
+  ...projectSettingsEdits,
+  ...spaceEdits,
 } satisfies EditHandlers;
 
 type Handlers = typeof EDITS;

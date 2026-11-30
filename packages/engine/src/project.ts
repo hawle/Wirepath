@@ -15,7 +15,7 @@ import {
   snapshotPath,
   type SnapshotInfo,
 } from "./snapshot.ts";
-import { Catalog, SCHEMA_VERSION, Underlay, type Plan } from "./schema.ts";
+import { SCHEMA_VERSION, type Catalog, type Plan, type Underlay } from "./schema.ts";
 import { sampleProjectFiles } from "./sample.ts";
 import { parseJsonText, serializePlan } from "./serialize.ts";
 
@@ -42,7 +42,7 @@ export interface Project {
     calibration: Underlay["calibration"],
     opacity?: number,
   ): Promise<void>;
-  /** Edit the project's catalog (device, cable and conduit types); the result is validated. */
+  /** Edit the project's catalog (see the setCatalog edit). */
   updateCatalog(update: (catalog: Catalog) => Catalog): void;
   /** Write the Working state to plan.json. */
   save(): Promise<void>;
@@ -129,17 +129,18 @@ function makeProject(
       edit({ type: "removeLevel", levelId: id });
     },
     async setUnderlay(levelId, image, calibration, opacity = 1) {
-      if (!plan.levels.some((l) => l.id === levelId)) throw new Error(`level ${levelId} does not exist`);
       const { pointA, pointB, realLengthMm } = calibration;
       const mmPerPx = realLengthMm / Math.hypot(pointB.x - pointA.x, pointB.y - pointA.y);
       // `|| 0` turns -0 into 0.
       const offset = { x: Math.round(-pointA.x * mmPerPx) || 0, y: Math.round(-pointA.y * mmPerPx) || 0 };
-      const underlay = Underlay.parse({ levelId, file: image.name, calibration, offset, opacity });
+      const underlay = { levelId, file: image.name, calibration, offset, opacity };
+      // Applied first so a refused Underlay writes no file; the plan changes only after the write.
+      const next = applyEdit(plan, { type: "setUnderlay", underlay });
       await folder.write(underlay.file, image.bytes);
-      plan = { ...plan, underlays: [...plan.underlays.filter((u) => u.levelId !== levelId), underlay] };
+      plan = next;
     },
     updateCatalog(update) {
-      plan = { ...plan, catalog: Catalog.parse(update(structuredClone(plan.catalog))) };
+      edit({ type: "setCatalog", catalog: update(structuredClone(plan.catalog)) });
     },
     async save() {
       await beginWrite();

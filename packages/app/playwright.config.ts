@@ -9,6 +9,7 @@ import { defineConfig, devices } from "@playwright/test";
  * set E2E_PORT to change it.
  */
 const PORT = Number(process.env.E2E_PORT ?? 5217);
+const PREVIEW = process.env.E2E_PREVIEW === "1";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -24,11 +25,16 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `npx vite --port ${PORT} --strictPort`,
+    // E2E_PREVIEW=1 tests a production build instead (with the test hook built in), for
+    // measuring: React's development build is several times slower (see drag-performance.e2e.ts).
+    command: PREVIEW
+      ? `npx vite build && npx vite preview --port ${PORT} --strictPort`
+      : `npx vite --port ${PORT} --strictPort`,
+    ...(PREVIEW && { env: { VITE_TEST_HOOK: "1" } }),
+    timeout: 120_000,
     url: `http://localhost:${PORT}`,
     // Always its own server: one left running from another checkout would test the wrong code.
     // If the port is taken, run with E2E_PORT=<free port>.
     reuseExistingServer: false,
-    timeout: 60_000,
   },
 });

@@ -3,7 +3,8 @@ import { sessionStore } from "./session/store.ts";
 
 /**
  * What end-to-end tests can reach on `window.__wirepath`. Installed by the dev server only, never
- * in a build. A test drives the app through the real UI wherever the UI can do the job; this hook
+ * in a shipped build (only a build made with VITE_TEST_HOOK=1 has it, for measuring a production
+ * build: see playwright.config.ts). A test drives the app through the real UI wherever the UI can do the job; this hook
  * is for the rest (an edit no tool makes yet, or reading the Plan back to check it).
  */
 export interface WirepathTestHook {

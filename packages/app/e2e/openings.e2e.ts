@@ -33,16 +33,16 @@ test("place a door, drag a window, slide and resize one, then undo", async ({ pa
   await page.mouse.down();
   await page.mouse.move(x(0.6), y, { steps: 5 });
   await page.mouse.up();
-  const [, window] = await openings(page);
-  expect(window).toMatchObject({ type: "window-120", hinge: "right" });
-  expect(window.widthMm).toBeGreaterThan(1200);
+  const glazing = (await openings(page))[1]!;
+  expect(glazing).toMatchObject({ type: "window-120", hinge: "right" });
+  expect(glazing.widthMm).toBeGreaterThan(1200);
 
   // Select slides it along the face, and Undo takes the slide back.
   await page.keyboard.press("Escape");
   await page.keyboard.press("v");
   await page.mouse.click(x(0.55), y);
   await expect(page.getByRole("heading", { name: "Window 120" })).toBeVisible();
-  const before = window.offsetMm;
+  const before = glazing.offsetMm;
   await page.mouse.move(x(0.55), y);
   await page.mouse.down();
   await page.mouse.move(x(0.7), y, { steps: 5 });

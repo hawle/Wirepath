@@ -6,6 +6,7 @@ import { sessionStore } from "../session/store.ts";
 import { createDirectoryFolder } from "../storage/directoryFolder.ts";
 import type { RecentProject, RecentStore } from "../storage/recentProject.ts";
 import { fakeDirectory, type FakeDirectory } from "../test/fakeDirectory.ts";
+import { resetView3d, view3dStore } from "../view3d/view3dStore.ts";
 import { StartScreen } from "./StartScreen.tsx";
 
 const state = () => sessionStore.getState();
@@ -28,7 +29,10 @@ const picks = (dir: FakeDirectory | "cancel") =>
     return dir;
   }));
 
-beforeEach(() => state().closeProject());
+beforeEach(() => {
+  resetView3d();
+  state().closeProject();
+});
 afterEach(() => delete win.showDirectoryPicker);
 
 describe("the start screen without File System Access", () => {
@@ -90,6 +94,7 @@ describe("the start screen with File System Access", () => {
     expect(state().storage?.kind).toBe("folder");
     expect(dir.text("plan.json")).toContain("Untitled project");
     expect(recent.saved?.handle).toBe(dir);
+    expect(view3dStore.getState()).toMatchObject({ show2d: true, show3d: false });
   });
 
   it("creates the sample house in a folder", async () => {

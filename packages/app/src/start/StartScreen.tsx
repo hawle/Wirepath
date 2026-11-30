@@ -16,6 +16,7 @@ import { indexedDbRecent, type RecentProject, type RecentStore } from "../storag
 import { describeSaveError } from "../storage/saveError.ts";
 import { createZipFolder } from "../storage/zipFolder.ts";
 import { Button } from "../ui/Button.tsx";
+import { view3dStore } from "../view3d/view3dStore.ts";
 import { OpenErrorPage } from "./OpenErrorPage.tsx";
 import styles from "./StartScreen.module.css";
 
@@ -29,6 +30,9 @@ async function createEmptyProject(folder: Folder): Promise<Project> {
   });
   return project;
 }
+
+/** An empty project has nothing to show in 3D yet, so it opens with only the 2D panel on. */
+const opensIn2dOnly = (create: (folder: Folder) => Promise<Project>) => create === createEmptyProject;
 
 interface Props {
   /** Where the recent project is kept; a test hands in its own. */
@@ -78,6 +82,7 @@ export function StartScreen({ recent = indexedDbRecent }: Props) {
       if (handle === undefined) return;
       const { project, storage } = await createFolderProject(handle, create);
       openProject(project, { storage });
+      if (opensIn2dOnly(create)) view3dStore.getState().showOnly("2d");
       void recent.save({ handle, projectName: project.plan.name });
     } catch (e) {
       setError(
@@ -93,6 +98,7 @@ export function StartScreen({ recent = indexedDbRecent }: Props) {
     try {
       const folder = createZipFolder();
       openProject(await create(folder), { storage: zipStorage(folder) });
+      if (opensIn2dOnly(create)) view3dStore.getState().showOnly("2d");
     } catch (e) {
       setError(t("start.error", { reason: e instanceof Error ? e.message : String(e) }));
     }

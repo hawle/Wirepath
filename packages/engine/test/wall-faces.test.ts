@@ -178,6 +178,13 @@ describe("corners and T-junctions", () => {
     expect(unpaired(next)).toEqual([]);
   });
 
+  it("raises no Warning for a face that starts in a 70 cm Wall's band by its far face", () => {
+    // The partition's left face starts 650 mm from the Wall's first face, 50 mm before its partner does.
+    const next = add(base, h(0, 0, 8000), h(700, 0, 8000), v(4000, 650, 3000), v(4120, 700, 3000));
+    expect(walls(next)).toContain("wall-face-3+wall-face-4 120 50-2350 0-2300");
+    expect(unpaired(next)).toEqual([]);
+  });
+
   it("still warns for the part of a stretch that runs on past the other Wall's band", () => {
     // The vertical outer face runs 1000 mm past the end of everything: that part has no partner.
     const next = add(base, h(0, 0, 5000), v(0, -1000, 4000), h(300, 300, 5000), v(300, 300, 4000));

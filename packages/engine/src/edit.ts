@@ -4,6 +4,7 @@ import { atticAreaEdits } from "./edits/attic-areas.ts";
 import { catalogEdits } from "./edits/catalog.ts";
 import { deviceEdits } from "./edits/devices.ts";
 import { faceSizeEdits } from "./edits/face-sizes.ts";
+import { floorThicknessEdits } from "./edits/floor-thickness.ts";
 import { levelEdits } from "./edits/levels.ts";
 import { openingEdits } from "./edits/openings.ts";
 import { pointEdits } from "./edits/points.ts";
@@ -27,6 +28,7 @@ import { mergeCounters } from "./snapshot.ts";
  */
 const EDITS = {
   ...levelEdits,
+  ...floorThicknessEdits,
   ...underlayEdits,
   ...catalogEdits,
   ...projectSettingsEdits,

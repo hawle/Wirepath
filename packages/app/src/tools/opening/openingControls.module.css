@@ -27,6 +27,12 @@
   color: var(--color-accent);
 }
 
+.chip:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .chip:focus-visible,
 .seg button:focus-visible {
   outline: 2px solid var(--color-focus);
@@ -59,9 +65,5 @@
 
 .seg button[aria-pressed="true"] {
   box-shadow: inset 0 0 0 1px var(--color-accent);
-  color: var(--color-accent);
-}
-
-.dot {
   color: var(--color-accent);
 }

@@ -28,7 +28,7 @@ export function DeviceOverlay({ scale }: { scale: number }) {
           id: "",
           type: type.id,
           spaceId: "",
-          mount: "wall",
+          mount: ghost.mount,
           wallFaceId: face.id,
           offsetMm: ghost.offsetMm!,
           heightMm: ghost.heightMm ?? 0,

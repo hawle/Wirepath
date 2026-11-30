@@ -5,6 +5,7 @@ import {
   createMemoryFolder,
   createProject,
   derive,
+  deviceFacing,
   EditError,
   type Plan,
 } from "../src/index.ts";
@@ -308,5 +309,150 @@ describe("deleting devices", () => {
     });
     expect(plan.devices).toEqual([]);
     expect(() => applyEdit(plan, { type: "deleteDevices", deviceIds: ["device-1"] })).toThrow(EditError);
+  });
+});
+
+describe("exactly one main board", () => {
+  const board = (plan: Plan, wallFaceId = "wall-face-1", offsetMm = 1000) =>
+    applyEdit(plan, { type: "addDevice", deviceType: "board", mount: "wall", wallFaceId, offsetMm });
+
+  it("places the first board and refuses a second", () => {
+    const placed = board(base);
+    expect(placed.devices).toHaveLength(1);
+    expect(warningIds(placed)).not.toContain("no-main-board");
+    expect(() => board(placed, "wall-face-5", 1000)).toThrow(EditError);
+    expect(warningIds(base)).toContain("no-main-board");
+  });
+
+  it("lets another board go in once the first is deleted", () => {
+    const gone = applyEdit(board(base), { type: "deleteDevices", deviceIds: ["device-1"] });
+    expect(() => board(gone, "wall-face-5", 1000)).not.toThrow();
+  });
+});
+
+describe("overriding a catalog value", () => {
+  const socket = () => ceiling(base, { x: 2000, y: 1500 }, "light-ceiling");
+  const override = (plan: Plan, overrides: Record<string, unknown>, deviceId = "device-1") =>
+    applyEdit(plan, {
+      type: "updateDevice",
+      deviceId,
+      changes: { overrides },
+    } as Parameters<typeof applyEdit>[1]);
+
+  it("stores the value on the device, leaving the catalog alone", () => {
+    const plan = override(socket(), { designLoadW: 100, ipRating: 44 });
+    expect(plan.devices[0]).toMatchObject({ designLoadW: 100, ipRating: 44 });
+    expect(plan.catalog.deviceTypes.find((t) => t.id === "light-ceiling")).toMatchObject({
+      designLoadW: 60,
+      ipRating: 20,
+    });
+  });
+
+  it("clears an override with null, and when the value is the catalog's own", () => {
+    const set = override(socket(), { designLoadW: 100, continuous: true });
+    const cleared = override(set, { designLoadW: null, continuous: false });
+    expect("designLoadW" in cleared.devices[0]!).toBe(false);
+    expect("continuous" in cleared.devices[0]!).toBe(false);
+    expect(override(socket(), { designLoadW: 60 }).devices[0]).toEqual(socket().devices[0]);
+  });
+
+  it("keeps the other overrides and the position when one changes", () => {
+    const set = override(socket(), { designLoadW: 100 });
+    const more = override(set, { ipRating: 44 });
+    expect(more.devices[0]).toMatchObject({ designLoadW: 100, ipRating: 44, position: { x: 2000, y: 1500 } });
+  });
+
+  it("works on a wall device and together with a move", () => {
+    const wall = onFace(base, "wall-face-1", 1200);
+    const plan = applyEdit(wall, {
+      type: "updateDevice",
+      deviceId: "device-1",
+      changes: { offsetMm: 900, overrides: { gangs: 2 } },
+    } as Parameters<typeof applyEdit>[1]);
+    expect(plan.devices[0]).toMatchObject({ offsetMm: 900, gangs: 2 });
+  });
+
+  it("refuses values the catalog fields cannot hold", () => {
+    expect(() => override(socket(), { gangs: 5 })).toThrow(EditError);
+    expect(() => override(socket(), { designLoadW: -1 })).toThrow(EditError);
+    expect(() => override(socket(), { ipRating: 4.5 })).toThrow(EditError);
+    expect(() => override(socket(), { ending: "cable" })).toThrow(EditError);
+  });
+
+  it("is one undo step for several devices as a batch", () => {
+    let plan = socket();
+    plan = ceiling(plan, { x: 1000, y: 1000 }, "light-ceiling");
+    const batch = applyEdit(plan, {
+      type: "batch",
+      edits: ["device-1", "device-2"].map((deviceId) => ({
+        type: "updateDevice" as const,
+        deviceId,
+        changes: { overrides: { designLoadW: 15 } },
+      })),
+    } as Parameters<typeof applyEdit>[1]);
+    expect(batch.devices.map((d) => (d as { designLoadW?: number }).designLoadW)).toEqual([15, 15]);
+  });
+});
+
+describe("an exterior-wall device faces away from the building", () => {
+  /** The Kitchen inside paired 200 mm walls: inner faces wall-face-1..4 (top first, clockwise), outer ring wall-face-5..8. */
+  let ring: Plan;
+  let reversedRing: Plan;
+  const rect = (x0: number, y0: number, x1: number, y1: number) => [
+    { a: { x: x0, y: y0 }, b: { x: x1, y: y0 } },
+    { a: { x: x1, y: y0 }, b: { x: x1, y: y1 } },
+    { a: { x: x1, y: y1 }, b: { x: x0, y: y1 } },
+    { a: { x: x0, y: y1 }, b: { x: x0, y: y0 } },
+  ];
+  const house = async (faces: { a: Pt; b: Pt }[]) => {
+    let plan = (await createProject(createMemoryFolder(), { name: "House" })).plan;
+    plan = applyEdit(plan, {
+      type: "addLevel",
+      level: { name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 },
+    });
+    plan = applyEdit(plan, { type: "addWallFaces", levelId: "level-1", faces });
+    return applyEdit(plan, {
+      type: "addRoom",
+      levelId: "level-1",
+      point: { x: 2000, y: 1500 },
+      name: "Kitchen",
+    });
+  };
+  beforeAll(async () => {
+    ring = await house([...rect(0, 0, 4000, 3000), ...rect(-200, -200, 4200, 3200)]);
+    // The same house drawn the other way round.
+    reversedRing = await house([
+      ...rect(0, 0, 4000, 3000)
+        .reverse()
+        .map(({ a, b }) => ({ a: b, b: a })),
+      ...rect(-200, -200, 4200, 3200)
+        .reverse()
+        .map(({ a, b }) => ({ a: b, b: a })),
+    ]);
+  });
+
+  it("points out from every side of the house", () => {
+    const sides = [
+      ["wall-face-5", { x: 0, y: -1 }],
+      ["wall-face-6", { x: 1, y: 0 }],
+      ["wall-face-7", { x: 0, y: 1 }],
+      ["wall-face-8", { x: -1, y: 0 }],
+    ] as const;
+    for (const [faceId, away] of sides) {
+      const plan = exteriorSocket(ring, faceId);
+      const facing = deviceFacing(plan, plan.devices[0]!)!;
+      expect(facing.x).toBeCloseTo(away.x);
+      expect(facing.y).toBeCloseTo(away.y);
+      expect(plan.devices[0]!.spaceId).toBe("space-1");
+    }
+  });
+
+  it("is not changed by which way the faces were drawn", () => {
+    const outer = reversedRing.wallFaces.filter((f) => f.a.y === -200 && f.b.y === -200);
+    expect(outer).toHaveLength(1);
+    const plan = exteriorSocket(reversedRing, outer[0]!.id);
+    const facing = deviceFacing(plan, plan.devices[0]!)!;
+    expect(facing.x).toBeCloseTo(0);
+    expect(facing.y).toBeCloseTo(-1);
   });
 });

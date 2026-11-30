@@ -2,13 +2,12 @@ import type { Edit, Plan } from "@wirepath/engine";
 import { t } from "../../messages/t.ts";
 import type { SelectionItem } from "../../session/selection.ts";
 import { useSession } from "../../session/store.ts";
-import { Button } from "../../ui/Button.tsx";
+import { CatalogNote } from "../../ui/CatalogNote.tsx";
 import fields from "../../ui/Field.module.css";
 import { LengthInput } from "../../ui/LengthInput.tsx";
 import { formatLength } from "../../units/length.ts";
 import styles from "../../workbench/Inspector.module.css";
 import { HingeSwingControls } from "./HingeSwingControls.tsx";
-import controls from "./openingControls.module.css";
 import { type Hinge, type Swing } from "./state.ts";
 
 type Opening = Plan["openings"][number];
@@ -58,24 +57,11 @@ export function OpeningSection() {
           />
         </div>
         {own !== undefined && (
-          <div className={fields.field}>
-            <span />
-            <span className={styles.muted}>
-              {overridden ? (
-                <>
-                  <span className={controls.dot} aria-hidden="true">
-                    ●
-                  </span>{" "}
-                  {t("opening.overridden", { value: formatLength(own, unit) })}{" "}
-                  <Button variant="link" onClick={() => update({ [key]: own })}>
-                    {t("opening.reset")}
-                  </Button>
-                </>
-              ) : (
-                t("opening.fromCatalog")
-              )}
-            </span>
-          </div>
+          <CatalogNote
+            overridden={overridden}
+            catalog={formatLength(own, unit)}
+            onReset={() => update({ [key]: own })}
+          />
         )}
       </>
     );

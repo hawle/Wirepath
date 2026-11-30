@@ -30,3 +30,13 @@
 .input[aria-invalid="true"] {
   box-shadow: inset 0 0 0 1px var(--color-error);
 }
+
+/* A value the catalog supplies (not overridden) reads in grey; an override reads in ink. */
+.inherited {
+  color: var(--color-muted);
+}
+
+/* The dot that marks an overridden value. */
+.dot {
+  color: var(--color-accent);
+}

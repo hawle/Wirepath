@@ -73,10 +73,51 @@ describe("where a device goes", () => {
     expect(place("socket", 9000, 9000)).toMatchObject({ edit: null, refusal: expect.any(String) });
   });
 
-  it("refuses the outer face: exterior-wall devices are not placed here", () => {
-    const { edit, refusal } = place("socket", 2000, -190);
+  it("makes a click on an outer face an exterior-wall device at the catalog height", () => {
+    const { edit, ghost, refusal } = place("socket", 2010, -190);
+    expect(refusal).toBeNull();
+    expect(edit).toEqual({
+      type: "addDevice",
+      deviceType: "socket",
+      mount: "exterior-wall",
+      wallFaceId: "wall-face-5",
+      offsetMm: 2200,
+      heightMm: 300,
+    });
+    expect(ghost).toMatchObject({ mount: "exterior-wall", faceId: "wall-face-5" });
+    expect(place("light-wall", 2000, 3190).edit).toMatchObject({ mount: "exterior-wall" });
+  });
+
+  it("refuses a type that does not take an exterior wall on an outer face, with a hint", () => {
+    const { edit, refusal } = place("switch", 2000, -190);
     expect(edit).toBeNull();
-    expect(refusal).toMatch(/exterior/i);
+    expect(refusal).toMatch(/Switch cannot go on an outer Wall face/);
+    expect(place("light-ceiling", 2000, -190).edit).toBeNull();
+  });
+
+  it("refuses a click outside the building that is not on an outer face, with a hint", () => {
+    const { edit, refusal } = place("socket", 2000, -1500);
+    expect(edit).toBeNull();
+    expect(refusal).toMatch(/outer face/);
+  });
+
+  it("refuses a second main board, and a board on an outer face", () => {
+    expect(place("board", 1000, 90).edit).toMatchObject({ mount: "wall", deviceType: "board" });
+    expect(place("board", 2000, -190).edit).toBeNull();
+    const withBoard = applyEdit(plan, {
+      type: "addDevice",
+      deviceType: "board",
+      mount: "wall",
+      wallFaceId: "wall-face-1",
+      offsetMm: 500,
+    });
+    const second = placementAt(withBoard, "level-1", type("board"), {
+      point: { x: 1000, y: 3010 },
+      scale: 0.1,
+      alt: false,
+    });
+    expect(second.edit).toBeNull();
+    expect(second.refusal).toMatch(/main board/);
   });
 
   it("refuses a spot inside an Opening, counting the sill", () => {

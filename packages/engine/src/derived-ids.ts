@@ -32,8 +32,13 @@ export interface CableEnds {
   parallel?: number;
 }
 
-/** A Wall pairs 1 or 2 Wall faces; the ID follows the faces, so it changes only when the faces do. */
-export const wallId = (faceIds: string[]): string => deriveId("wall", ...[...faceIds].sort());
+/**
+ * A Wall pairs 1 or 2 Wall faces; the ID follows the faces, so it changes only when the faces do.
+ * A face can hold several Walls of one face (unpaired stretches), and rarely a pair two Walls:
+ * those IDs add the Wall's span on its first face, `wall:wall-face-3:0:1200`.
+ */
+export const wallId = (faceIds: string[], span?: { fromMm: number; toMm: number }): string =>
+  deriveId("wall", ...[...faceIds].sort(), ...(span === undefined ? [] : [span.fromMm, span.toMm]));
 
 /** A Box is identified by where it stands and what it is for. `crossSectionMm2` is null when cross-sections may mix. */
 export const roomJunctionBoxId = (spaceId: string, crossSectionMm2: number | null): string =>

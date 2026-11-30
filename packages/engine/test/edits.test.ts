@@ -454,7 +454,6 @@ describe("derive", () => {
     const plan = (await createProjectFromSample(createMemoryFolder())).plan;
     const derived = derive(plan);
 
-    expect(derived.warnings).toEqual([]);
     expect(derive(plan)).toBe(derived);
     const edited = applyEdit(plan, { type: "setPreferences", preferences: { lengthUnit: "cm" } });
     expect(derive(edited)).not.toBe(derived);

@@ -191,7 +191,11 @@ describe("schema v1 to v2", () => {
     const { lastSnapshotId, counters, ...upgraded } = (await open(folder)).plan;
     const { snap, ...objectCounters } = counters;
     expect([lastSnapshotId, snap]).toEqual(["snap-1", 1]);
-    expect({ ...upgraded, counters: objectCounters }).toEqual((await openProject(shipped)).plan);
+    // Milestone 1 never paired Walls; the shipped sample has its Walls paired after the upgrade.
+    const { walls, ...rest } = (await openProject(shipped)).plan;
+    expect(upgraded.walls).toEqual([]);
+    expect(walls.length).toBeGreaterThan(0);
+    expect({ ...upgraded, counters: objectCounters, walls }).toEqual({ ...rest, walls });
   });
 
   it("sets the length unit to millimetres", async () => {

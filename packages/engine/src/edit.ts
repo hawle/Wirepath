@@ -5,6 +5,7 @@ import { levelEdits } from "./edits/levels.ts";
 import { projectSettingsEdits } from "./edits/project-settings.ts";
 import { spaceEdits } from "./edits/spaces.ts";
 import { underlayEdits } from "./edits/underlays.ts";
+import { wallFaceEdits } from "./edits/wall-faces.ts";
 import { mergeCounters } from "./snapshot.ts";
 
 /*
@@ -23,6 +24,7 @@ const EDITS = {
   ...catalogEdits,
   ...projectSettingsEdits,
   ...spaceEdits,
+  ...wallFaceEdits,
 } satisfies EditHandlers;
 
 type Handlers = typeof EDITS;

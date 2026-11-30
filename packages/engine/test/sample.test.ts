@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   createMemoryFolder,
   createProjectFromSample,
+  derive,
   openProject,
   sampleProjectFiles,
 } from "../src/index.ts";
@@ -37,6 +38,27 @@ describe("sample project, input tier", () => {
     expect(await folder.read("plan.json")).toEqual(before);
     const image = await folder.read(project.plan.underlays[0]!.file);
     expect(image!.length).toBeGreaterThan(30_000);
+  });
+
+  it("ships with its Walls paired: its faces are single room edges, so most stretches are unpaired", async () => {
+    const { plan } = await openProject(await sampleFolder());
+    // Only the Laundry's north face and the kitchen's south face are a Wall's two faces (200 mm).
+    expect(plan.walls.filter((w) => w.faceIds.length === 2)).toEqual([
+      expect.objectContaining({
+        id: "wall:wall-face-3:wall-face-4",
+        thicknessMm: 200,
+        spans: [
+          { fromMm: 0, toMm: 3200 },
+          { fromMm: 0, toMm: 3200 },
+        ],
+      }),
+    ]);
+    const unpaired = derive(plan).warnings.filter((w) => w.ruleId === "unpaired-wall-face");
+    expect(unpaired).toHaveLength(12);
+    // wall-face-8 ends inside the band of that Wall: its last 200 mm are a T-junction, not unpaired.
+    expect(plan.walls.find((w) => w.faceIds[0] === "wall-face-8")!.spans).toEqual([
+      { fromMm: 0, toMm: 5600 },
+    ]);
   });
 
   it("holds the prototype's house in millimetres", async () => {

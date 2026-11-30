@@ -43,6 +43,7 @@ export const en = {
   // Top bar
   "bar.projectMenu": "Project menu",
   "bar.closeProject": "Close project",
+  "bar.projectName": "Project name",
   "bar.downloadZip": "Download .zip",
   "bar.zipMode": "Zip project, kept in this tab",
   "bar.folderMode": "Folder project “{name}”, saved as you work",

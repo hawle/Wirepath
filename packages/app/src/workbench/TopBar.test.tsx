@@ -67,6 +67,31 @@ describe("top bar", () => {
     expect(state().plan).toBeNull();
   });
 
+  it("renames the project from the project menu, and undo brings the old name back", async () => {
+    render(<TopBar />);
+    await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
+    const field = screen.getByRole("textbox", { name: "Project name" });
+    expect(field).toHaveValue("Sample house");
+    await userEvent.clear(field);
+    await userEvent.type(field, "  Lake cabin {Enter}");
+    expect(state().plan!.name).toBe("Lake cabin");
+    expect(screen.getByRole("button", { name: /Lake cabin/ })).toBeInTheDocument();
+
+    act(() => state().undo());
+    expect(state().plan!.name).toBe("Sample house");
+  });
+
+  it("keeps the project name when the field is emptied or Esc is pressed", async () => {
+    render(<TopBar />);
+    await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
+    const field = screen.getByRole("textbox", { name: "Project name" });
+    await userEvent.clear(field);
+    await userEvent.type(field, "{Enter}");
+    expect(state().plan!.name).toBe("Sample house");
+    await userEvent.type(field, " draft{Escape}");
+    expect(state().plan!.name).toBe("Sample house");
+  });
+
   it("switches Level and goes into the attic from the Level menu", async () => {
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));

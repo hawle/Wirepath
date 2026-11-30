@@ -6,6 +6,7 @@ import { isDirty, sessionStore, useSession } from "../session/store.ts";
 import { formatLength, LENGTH_UNITS } from "../units/length.ts";
 import { Button } from "../ui/Button.tsx";
 import { Menu } from "../ui/Menu.tsx";
+import { TextInput } from "../ui/TextInput.tsx";
 import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
 import { PanelToggles } from "../view3d/controls.tsx";
 import styles from "./TopBar.module.css";
@@ -66,6 +67,15 @@ export function TopBar() {
       >
         {(closeMenu) => (
           <>
+            <div className={styles.nameField}>
+              <label htmlFor="project-name">{t("bar.projectName")}</label>
+              <TextInput
+                id="project-name"
+                label={t("bar.projectName")}
+                value={plan.name}
+                onCommit={(name) => applyEdit({ type: "setProjectName", name })}
+              />
+            </div>
             {storageKind === "zip" && <span className={styles.menuNote}>{t("bar.zipMode")}</span>}
             {storage?.kind === "folder" && (
               <span className={styles.menuNote}>{t("bar.folderMode", { name: storage.name })}</span>

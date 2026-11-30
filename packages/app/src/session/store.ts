@@ -3,7 +3,9 @@ import {
   EditError,
   type Edit,
   type Plan,
+  sameContent,
   type Project,
+  type SnapshotInfo,
 } from "@wirepath/engine";
 import { t } from "../messages/t.ts";
 import { createStore, useStore } from "zustand";
@@ -94,6 +96,24 @@ export interface Session {
   saveProject(): Promise<void>;
   dismissNotice(): void;
 
+  // Snapshots
+  /** All Snapshots as last read from the Folder (oldest first); see `refreshSnapshots`. */
+  readonly snapshots: readonly SnapshotInfo[];
+  /** The Snapshot the Working state came from, with the plan it holds; null if none or not read yet. */
+  readonly snapshotSource: { readonly id: string; readonly plan: Plan } | null;
+  /** Read the Snapshot list (and the source Snapshot's plan) from the Folder. */
+  refreshSnapshots(): Promise<void>;
+  /**
+   * Save the top of the undo stack as a new Snapshot. Not an undo step. Returns null, or the reason
+   * it could not be taken.
+   */
+  takeSnapshot(name: string): Promise<string | null>;
+  /**
+   * Replace the Working state with a Snapshot (current work is kept by the engine as "Before
+   * restoring <name>") and clear the undo stack. Returns null, or the reason it failed.
+   */
+  restoreSnapshot(id: string): Promise<string | null>;
+
   // Selection
   readonly selection: readonly SelectionItem[];
   select(items: readonly SelectionItem[]): void;
@@ -143,6 +163,8 @@ const emptySession = {
   savedPlan: null,
   saveError: null,
   notice: null,
+  snapshots: [] as readonly SnapshotInfo[],
+  snapshotSource: null,
   selection: [] as readonly SelectionItem[],
   activeLevelId: null,
   mode: "floor" as Mode,
@@ -189,6 +211,38 @@ export function createSessionStore() {
       if (history !== null) set(settle(change(history)));
     };
 
+    /**
+     * Run a Snapshot change (take or restore) on the Project, from the top of the undo stack. The
+     * Project then holds the new Working state (counters, last-Snapshot pointer), which goes onto
+     * the stack without making a step; a restore clears the stack instead.
+     */
+    const changeSnapshots = async (
+      change: (project: Project) => Promise<unknown>,
+      clearsHistory: boolean,
+    ): Promise<string | null> => {
+      const { project, history, storage } = get();
+      if (project === null || history === null) return null;
+      try {
+        project.setPlan(history.gestureBase ?? history.present);
+        await change(project);
+        await storage?.afterSnapshotWrite?.(project);
+      } catch (e) {
+        return reasonOf(e);
+      }
+      // The project may have been closed, or the stack changed, while the Snapshot was written.
+      const now = get();
+      if (now.project !== project || now.history === null) return null;
+      const next = clearsHistory
+        ? createHistory(project.plan)
+        : { ...cancelGesture(now.history), present: project.plan };
+      set({
+        ...settle(next),
+        ...(storage?.afterSnapshotWrite === undefined ? {} : { savedPlan: project.plan, saveError: null }),
+      });
+      await get().refreshSnapshots();
+      return null;
+    };
+
     return {
       ...emptySession,
 
@@ -219,10 +273,29 @@ export function createSessionStore() {
           // Only if this project is still the open one: it may have been closed during the save.
           if (get().project === project) set({ savedPlan: plan, saveError: null });
         } catch (e) {
-          if (get().project === project) set({ saveError: e instanceof Error ? e.message : String(e) });
+          if (get().project === project) set({ saveError: reasonOf(e) });
         }
       },
       dismissNotice: () => set({ notice: null }),
+      async refreshSnapshots() {
+        const { project, plan } = get();
+        if (project === null || plan === null) return;
+        try {
+          const snapshots = await project.listSnapshots();
+          const sourceId = project.plan.lastSnapshotId;
+          const snapshotSource =
+            sourceId === undefined ? null : { id: sourceId, plan: await project.snapshotPlan(sourceId) };
+          if (get().project === project) set({ snapshots, snapshotSource });
+        } catch (e) {
+          if (get().project === project) set({ saveError: reasonOf(e) });
+        }
+      },
+      async takeSnapshot(name) {
+        const trimmed = name.trim();
+        if (trimmed === "") return t("snapshots.nameRequired");
+        return changeSnapshots((project) => project.createSnapshot(trimmed), false);
+      },
+      restoreSnapshot: (id) => changeSnapshots((project) => project.restoreSnapshot(id), true),
       commitPlan: (plan) => withHistory((h) => commit(h, plan))(),
       applyEdit(edit) {
         const { plan } = get();
@@ -311,6 +384,15 @@ export function createSessionStore() {
     };
   });
 }
+
+const reasonOf = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+
+/** The Working state differs from the Snapshot it came from (false when it came from none). */
+export const changedSinceSnapshot = (s: Pick<Session, "plan" | "snapshotSource">): boolean =>
+  s.plan !== null &&
+  s.snapshotSource !== null &&
+  s.snapshotSource.id === s.plan.lastSnapshotId &&
+  !sameContent(s.plan, s.snapshotSource.plan);
 
 /** The Plan on screen differs from the one last saved. */
 export const isDirty = (s: Pick<Session, "plan" | "savedPlan">): boolean =>

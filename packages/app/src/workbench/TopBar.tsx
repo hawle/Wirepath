@@ -6,6 +6,7 @@ import { isDirty, useSession } from "../session/store.ts";
 import { formatLength, LENGTH_UNITS } from "../units/length.ts";
 import { Button } from "../ui/Button.tsx";
 import { Menu } from "../ui/Menu.tsx";
+import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
 import styles from "./TopBar.module.css";
 
 const DOWNLOAD_BINDING = BINDINGS.find((b) => b.id === "project.download")!;
@@ -154,6 +155,7 @@ export function TopBar() {
         )}
       </Menu>
       <div className={styles.end}>
+        <SnapshotsPopover />
         <Button variant="link" disabled={!canUndo} onClick={undo}>
           {t("bar.undo")}
         </Button>

@@ -14,6 +14,13 @@ export interface StorageMode {
   readonly kind: "zip" | "folder";
   /** Called once the Project has written its Folder. Throw to report "Not saved: <reason>". */
   flush(project: Project): Promise<void>;
+  /**
+   * Called after a Snapshot was taken or restored. The Project has then written the Snapshot file
+   * and plan.json into its Folder. A mode whose Folder is already the permanent copy (folder mode)
+   * implements this and the project counts as saved; zip mode leaves it out, so the project stays
+   * unsaved until the .zip is downloaded. Throw to report "Not saved: <reason>".
+   */
+  afterSnapshotWrite?(project: Project): Promise<void>;
 }
 
 /** The file name of a downloaded project: the project name as a slug, then `.zip`. */

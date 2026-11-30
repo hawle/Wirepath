@@ -61,6 +61,8 @@ export interface Project {
   restoreSnapshot(id: string): Promise<void>;
   /** All Snapshots, ordered by ID. */
   listSnapshots(): Promise<SnapshotInfo[]>;
+  /** The plan a Snapshot holds (migrated in memory if it is of an older schema), for comparing it with the Working state. */
+  snapshotPlan(id: string): Promise<Plan>;
 }
 
 export interface ProjectOptions {
@@ -182,6 +184,9 @@ function makeProject(
         lastSnapshotId: id,
       };
       await writePlan();
+    },
+    async snapshotPlan(id) {
+      return (await readSnapshot(id)).plan;
     },
     async listSnapshots() {
       const paths = await folder.list(SNAPSHOT_DIR);

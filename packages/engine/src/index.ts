@@ -11,7 +11,7 @@ export { applyEdit, EditError, restorePlan, type BatchEdit, type Edit } from "./
 export { PlanVersionError } from "./migrate.ts";
 export { PlanInvalidError } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, RuleSet, SCHEMA_VERSION } from "./schema.ts";
-export type { SnapshotInfo } from "./snapshot.ts";
+export { sameContent, type SnapshotInfo } from "./snapshot.ts";
 export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, Segment } from "./schema.ts";
 export { Conductor, Joint, Warning, RouteSummary, Bom, type Derived } from "./derived.ts";
 export { derive } from "./derive.ts";

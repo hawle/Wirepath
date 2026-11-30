@@ -34,6 +34,11 @@
     var(--shadow-pop);
 }
 
+.alignEnd {
+  left: auto;
+  right: 0;
+}
+
 .panel > button {
   min-height: 36px;
   display: flex;

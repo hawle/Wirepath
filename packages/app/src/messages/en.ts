@@ -46,6 +46,17 @@ export const en = {
   "bar.unitsHint": "Lengths are shown in this unit. A number typed without a unit is read in it.",
   "bar.addLevel": "Add Level above",
   "bar.addLevelHint": "moves the attic",
+  "bar.snapshots": "Snapshots",
+  "snapshots.name": "Snapshot name",
+  "snapshots.save": "Save Snapshot",
+  "snapshots.nameRequired": "Give the Snapshot a name.",
+  "snapshots.empty": "No Snapshots yet. A Snapshot keeps this state so you can come back to it.",
+  "snapshots.here": "working state from here",
+  "snapshots.hereChanged": "working state from here, changed since",
+  "snapshots.restore": "Restore",
+  "snapshots.restoreName": "Restore {name}",
+  "snapshots.restoreConfirm":
+    'Restore {name}? Your current work is kept as the Snapshot "Before restoring {name}". Undo history is cleared.',
 
   // Levels
   "level.newName": "Level {n}",

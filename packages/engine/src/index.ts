@@ -7,6 +7,7 @@ export {
   type Project,
   type ProjectOptions,
 } from "./project.ts";
+export { applyEdit, EditError, type BatchEdit, type Edit } from "./edit.ts";
 export { PlanVersionError } from "./migrate.ts";
 export { PlanInvalidError } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, RuleSet, SCHEMA_VERSION } from "./schema.ts";

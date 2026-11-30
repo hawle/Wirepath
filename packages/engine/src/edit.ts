@@ -1,0 +1,45 @@
+import type { Plan } from "./schema.ts";
+import { EditError, type EditHandler, type EditHandlers } from "./edits/common.ts";
+import { levelEdits } from "./edits/levels.ts";
+
+/*
+ * Every change to a Plan is an edit: plain data with a `type`, applied by `applyEdit`.
+ *
+ * To add an edit kind, write one handler in the `src/edits/` file of the objects it changes
+ * (or a new file there, spread into EDITS below). The handler is the whole definition: its
+ * name is the edit's `type`, its second parameter is the edit's data, and the `Edit` union
+ * picks both up. Handlers must not mutate the Plan, should share every part they leave
+ * unchanged, and throw EditError to refuse. Each enforces its own rules; the full
+ * validatePlan runs on load and save only.
+ */
+const EDITS = {
+  ...levelEdits,
+} satisfies EditHandlers;
+
+type Handlers = typeof EDITS;
+type DataOf<H> = H extends EditHandler<infer Data> ? Data : never;
+
+/** One edit of each kind, by `type`; edit types must be unique across the handler files. */
+type SingleEdit = { [K in keyof Handlers]: { type: K } & DataOf<Handlers[K]> }[keyof Handlers];
+
+/** Several edits applied in order as one: all of them, or none when any is refused. */
+export interface BatchEdit {
+  type: "batch";
+  edits: Edit[];
+}
+
+/** A change to a Plan, as plain data. */
+export type Edit = SingleEdit | BatchEdit;
+
+/**
+ * Apply an edit and return the new Plan. The input Plan is never changed and the result shares
+ * every part the edit leaves alone. Throws EditError when the edit is refused.
+ */
+export function applyEdit(plan: Plan, edit: Edit): Plan {
+  if (edit.type === "batch") return edit.edits.reduce(applyEdit, plan);
+  const handler = (EDITS as EditHandlers)[edit.type];
+  if (handler === undefined) throw new EditError(`unknown edit type: ${edit.type}`);
+  return handler(plan, edit);
+}
+
+export { EditError };

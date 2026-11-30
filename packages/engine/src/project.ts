@@ -1,5 +1,7 @@
 import type { Folder } from "./folder.ts";
-import { compareIds, nextId } from "./ids.ts";
+import { compareIds, lastIssuedId, nextId } from "./ids.ts";
+import { applyEdit, type Edit } from "./edit.ts";
+import type { NewLevel } from "./edits/levels.ts";
 import { newPlan } from "./defaults.ts";
 import { parseAnyPlan } from "./migrate.ts";
 import {
@@ -13,14 +15,7 @@ import {
   snapshotPath,
   type SnapshotInfo,
 } from "./snapshot.ts";
-import {
-  ATTIC_CABLE_PLANE_ABOVE_CEILING_MM,
-  Catalog,
-  SCHEMA_VERSION,
-  Underlay,
-  type Level,
-  type Plan,
-} from "./schema.ts";
+import { Catalog, SCHEMA_VERSION, Underlay, type Plan } from "./schema.ts";
 import { sampleProjectFiles } from "./sample.ts";
 import { parseJsonText, serializePlan } from "./serialize.ts";
 
@@ -28,15 +23,14 @@ const PLAN_PATH = "plan.json";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** A Level to add; its attic cable plane defaults to 250 mm above its ceiling. */
-export type NewLevel = Omit<Level, "id" | "atticCablePlaneMm"> & { atticCablePlaneMm?: number };
+export type { NewLevel };
 
 export interface Project {
   /** The Working state. */
   readonly plan: Plan;
   /** Add a Level with its Outdoor Space; returns the Level's new, never-reused ID. */
   addLevel(level: NewLevel): string;
-  /** Remove a Level with its Outdoor Space and its Underlay. */
+  /** Remove a Level with everything on it (see the removeLevel edit). */
   removeLevel(id: string): void;
   /**
    * Store a Level's floor plan image as its own file in the folder and reference it by name,
@@ -116,6 +110,10 @@ function makeProject(
     );
   }
 
+  /** The plan mutators are thin wrappers over edits, so they follow the same rules as any other change. */
+  const edit = (e: Edit) => {
+    plan = applyEdit(plan, e);
+  };
   const writePlan = () => folder.write(PLAN_PATH, encoder.encode(serializePlan(plan)));
   const snapshot = (name: string) => writeSnapshot(name, serializeSnapshot);
 
@@ -124,38 +122,11 @@ function makeProject(
       return plan;
     },
     addLevel(level) {
-      const counters = { ...plan.counters };
-      const id = nextId(counters, "level");
-      const outdoor = {
-        id: nextId(counters, "space"),
-        levelId: id,
-        kind: "outdoor",
-        roomType: "outdoor",
-        name: "Outdoor",
-      } as const;
-      plan = {
-        ...plan,
-        counters,
-        levels: [
-          ...plan.levels,
-          {
-            id,
-            atticCablePlaneMm: level.ceilingHeightMm + ATTIC_CABLE_PLANE_ABOVE_CEILING_MM,
-            ...level,
-          },
-        ],
-        spaces: [...plan.spaces, outdoor],
-      };
-      return id;
+      edit({ type: "addLevel", level });
+      return lastIssuedId(plan.counters, "level");
     },
     removeLevel(id) {
-      if (!plan.levels.some((l) => l.id === id)) throw new Error(`level ${id} does not exist`);
-      plan = {
-        ...plan,
-        levels: plan.levels.filter((l) => l.id !== id),
-        spaces: plan.spaces.filter((s) => !(s.levelId === id && s.kind === "outdoor")),
-        underlays: plan.underlays.filter((u) => u.levelId !== id),
-      };
+      edit({ type: "removeLevel", levelId: id });
     },
     async setUnderlay(levelId, image, calibration, opacity = 1) {
       if (!plan.levels.some((l) => l.id === levelId)) throw new Error(`level ${levelId} does not exist`);

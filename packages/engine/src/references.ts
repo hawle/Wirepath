@@ -104,7 +104,7 @@ export function removeObjects(plan: Plan, collection: string, ids: readonly stri
   };
 
   for (const item of collectionAt(plan, collection)) if (ids.includes(item.id)) remove(collection, item);
-  for (let changed = true; changed; ) {
+  for (let changed = true; changed;) {
     changed = false;
     for (const rule of REFERENCE_RULES) {
       const isGone = gone(targetsOf(rule));
@@ -125,9 +125,8 @@ export function removeObjects(plan: Plan, collection: string, ids: readonly stri
       const isGone = gone(targetsOf(rule));
       if (!idsIn(value).some(isGone)) continue;
       const policy = policyOf(rule, value);
-      const field = rule.field.split(".");
-      if (policy === "filter") kept = setAt(kept, field, (value as string[]).filter((id) => !isGone(id)));
-      if (policy === "unset") kept = setAt(kept, field, undefined);
+      const left = policy === "filter" ? (value as string[]).filter((id) => !isGone(id)) : undefined;
+      if (policy !== "cascade") kept = setAt(kept, rule.field.split("."), left);
     }
     return kept;
   };

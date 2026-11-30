@@ -3,7 +3,7 @@ import { Point3 } from "./schema.ts";
 
 /*
  * Derived tier (ADR-0003): recomputed on load, never part of Plan, never written to plan.json.
- * Only the types live here; computing them belongs to later milestones.
+ * The types live here; `derive` (derive.ts) computes them.
  */
 
 export const ConductorRole = z.enum(["L", "N", "PE", "Ls", "Lp", "traveler"]);
@@ -58,11 +58,10 @@ export type Warning = z.infer<typeof Warning>;
 export type RouteSummary = z.infer<typeof RouteSummary>;
 export type Bom = z.infer<typeof Bom>;
 
-/** Everything recomputed from a Plan. */
+/**
+ * Everything `derive` recomputes from a Plan. Milestone 2 derives Warnings only; Conductors,
+ * Joints, the Route summary and the BOM join as their milestones compute them.
+ */
 export interface Derived {
-  conductors: Conductor[];
-  joints: Joint[];
   warnings: Warning[];
-  routeSummary: RouteSummary;
-  bom: Bom;
 }

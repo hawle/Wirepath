@@ -4,10 +4,12 @@ import {
   createMemoryFolder,
   createProject,
   createProjectFromSample,
+  derive,
   EditError,
   openProject,
   restorePlan,
   type Plan,
+  wallId,
 } from "../src/index.ts";
 import { clock, deepFreeze, planErrors } from "./helpers.ts";
 
@@ -70,6 +72,22 @@ describe("Level edits", () => {
     const folder = createMemoryFolder();
     const sample = await createProjectFromSample(folder);
     const upper = sample.addLevel({ ...groundFloor, name: "Upper", elevationMm: 3000 });
+    const wall = { thicknessMm: 300, heightMm: 2700, material: "brick", pinned: true };
+    sample.setPlan({
+      ...sample.plan,
+      walls: [
+        { ...wall, id: wallId(["wall-face-1"]), faceIds: ["wall-face-1"], spans: [{ fromMm: 0, toMm: 500 }] },
+        {
+          ...wall,
+          id: wallId(["wall-face-2", "wall-face-3"]),
+          faceIds: ["wall-face-2", "wall-face-3"],
+          spans: [
+            { fromMm: 0, toMm: 500 },
+            { fromMm: 0, toMm: 500 },
+          ],
+        },
+      ],
+    });
 
     sample.removeLevel("level-1");
 
@@ -81,6 +99,7 @@ describe("Level edits", () => {
     for (const collection of [
       "underlays",
       "wallFaces",
+      "walls",
       "openings",
       "atticAreas",
       "devices",
@@ -184,7 +203,9 @@ describe("room type and name", () => {
       name: "Study",
     });
     expect(next.spaces.find((s) => s.id === "space-2")).toMatchObject({ roomType: "office", name: "Study" });
-    expect(next.spaces.filter((s) => s.id !== "space-2")).toEqual(plan.spaces.filter((s) => s.id !== "space-2"));
+    expect(next.spaces.filter((s) => s.id !== "space-2")).toEqual(
+      plan.spaces.filter((s) => s.id !== "space-2"),
+    );
   });
 
   it("renames the Outdoor area but keeps its room type", async () => {
@@ -301,5 +322,19 @@ describe("setPlan and undo", () => {
     expect(project.plan.lastSnapshotId).toBe("snap-1");
     expect(await project.createSnapshot("empty again")).toBe("snap-2");
     expect((await project.listSnapshots()).map((s) => s.parentId)).toEqual([null, "snap-1"]);
+  });
+});
+
+describe("derive", () => {
+  it("returns the same Derived for the same Plan value and recomputes for a new one", async () => {
+    const plan = (await createProjectFromSample(createMemoryFolder())).plan;
+    const derived = derive(plan);
+
+    expect(derived.warnings).toEqual([]);
+    expect(derive(plan)).toBe(derived);
+    const edited = applyEdit(plan, { type: "setPreferences", preferences: { lengthUnit: "cm" } });
+    expect(derive(edited)).not.toBe(derived);
+    expect(derive(edited)).toBe(derive(edited));
+    expect(derive(structuredClone(plan))).not.toBe(derived);
   });
 });

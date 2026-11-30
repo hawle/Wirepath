@@ -14,6 +14,7 @@ export { Plan, Level, Roof, Underlay, Catalog, RuleSet, SCHEMA_VERSION } from ".
 export type { SnapshotInfo } from "./snapshot.ts";
 export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, Segment } from "./schema.ts";
 export { Conductor, Joint, Warning, RouteSummary, Bom, type Derived } from "./derived.ts";
+export { derive } from "./derive.ts";
 export {
   cableId,
   conductorId,

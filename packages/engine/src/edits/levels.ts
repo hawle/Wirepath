@@ -15,7 +15,8 @@ export const levelEdits = {
     const parsed = Level.safeParse({
       ...level,
       id,
-      atticCablePlaneMm: level.atticCablePlaneMm ?? level.ceilingHeightMm + ATTIC_CABLE_PLANE_ABOVE_CEILING_MM,
+      atticCablePlaneMm:
+        level.atticCablePlaneMm ?? level.ceilingHeightMm + ATTIC_CABLE_PLANE_ABOVE_CEILING_MM,
     });
     if (!parsed.success) throw new EditError(`invalid Level: ${formatIssues(parsed.error).join("; ")}`);
     // A new Level has no Wall faces yet, so none can be an Eave face.

@@ -10,10 +10,7 @@
 }
 
 .wordmark {
-  font-variation-settings: "SHRP" 100;
-  font-weight: 400;
-  font-size: var(--text-lg);
-  letter-spacing: -0.02em;
+  font-size: var(--text-xl);
 }
 
 .muted {

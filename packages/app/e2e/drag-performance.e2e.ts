@@ -223,6 +223,7 @@ const engine = (plan: Plan, preview: Edit, commit: Edit) => ({
 test("drag a corner and a face over 1,000 faces and a 10k px image", async ({ page }, testInfo) => {
   test.setTimeout(300_000);
   await openStartScreen(page);
+  await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("button", { name: "Empty" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
 

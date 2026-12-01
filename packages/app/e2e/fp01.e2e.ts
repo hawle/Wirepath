@@ -349,6 +349,7 @@ test.describe("fp-01: trace a 40' x 30' imperial floor plan from an empty projec
 
   test("build it, download the .zip, open the .zip again", async ({ page }, testInfo) => {
     await openStartScreen(page);
+    await page.getByRole("button", { name: "New project", exact: true }).click();
     await page.getByRole("button", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
     await only2d(page);
@@ -378,7 +379,7 @@ test.describe("fp-01: trace a 40' x 30' imperial floor plan from an empty projec
     // The .zip opens again with the same Plan and its image.
     await page.getByRole("button", { name: /Untitled project/ }).click();
     await page.getByRole("menuitem", { name: "Close project" }).click();
-    await expect(page.getByRole("heading", { name: "New project" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
     await openZip(page, file);
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
     const reopened = await planOf(page);

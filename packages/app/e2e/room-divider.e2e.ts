@@ -12,6 +12,7 @@ const roomNames = (page: Page) =>
 /** A 6 x 4 m room on an empty plan; returns a click at plan mm from the room's top left corner. */
 async function drawRoom(page: Page) {
   await openStartScreen(page);
+  await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("button", { name: "Empty" }).click();
   await only2d(page);
   const canvas = page.getByRole("img", { name: /floor plan/i });

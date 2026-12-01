@@ -6,6 +6,7 @@ test("Rectangle room: drag, type 4m Tab 3m Enter makes a 4000 x 3000 room and fo
 }) => {
   // An empty project: the sample's rooms cover the canvas, and a rectangle may not overlap one.
   await openStartScreen(page);
+  await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("button", { name: "Empty" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
   const before = await page.evaluate(() => ({

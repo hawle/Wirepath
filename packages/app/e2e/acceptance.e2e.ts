@@ -401,6 +401,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     page,
   }, testInfo) => {
     await openStartScreen(page);
+    await page.getByRole("button", { name: "New project", exact: true }).click();
     await page.getByRole("button", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
 
@@ -416,7 +417,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     await (await download).saveAs(file);
     await page.getByRole("button", { name: /Untitled project/ }).click();
     await page.getByRole("menuitem", { name: "Close project" }).click();
-    await expect(page.getByRole("heading", { name: "New project" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
 
     await openZip(page, file);
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
@@ -433,6 +434,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     await installFolderStub(page);
     await openStartScreen(page);
     await pickFolder(page, "acceptance-house");
+    await page.getByRole("button", { name: "New project", exact: true }).click();
     await page.getByRole("button", { name: "New project in a folder…" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
 

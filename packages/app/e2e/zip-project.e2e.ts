@@ -31,7 +31,7 @@ test("a zip project: edit, download, close, open the .zip and see the edit", asy
   });
   await projectMenu(page, "Sample house").click();
   await page.getByRole("menuitem", { name: "Close project" }).click();
-  await expect(page.getByRole("heading", { name: "New project" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
 
   await openZip(page, file);
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
@@ -105,7 +105,7 @@ test("a zip with an invalid plan.json shows every error with its JSON path, and 
   expect(await error.getByRole("listitem").count()).toBeGreaterThan(0);
 
   await page.getByRole("button", { name: "Back to start" }).click();
-  await expect(page.getByRole("heading", { name: "New project" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
 });
 
 test("a zip from a newer Wirepath says it needs a newer Wirepath", async ({ page }) => {

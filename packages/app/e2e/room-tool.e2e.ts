@@ -5,6 +5,7 @@ test("Room tool: a click inside a closed loop makes a room and leaves the Room t
   page,
 }) => {
   await openStartScreen(page);
+  await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("button", { name: "Empty" }).click();
   const canvas = page.getByRole("img", { name: /floor plan/i });
   const box = (await canvas.boundingBox())!;

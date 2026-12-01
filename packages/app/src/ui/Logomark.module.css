@@ -1,0 +1,9 @@
+.mark {
+  display: block;
+  flex: none;
+  color: var(--color-ink);
+}
+
+.box {
+  fill: var(--color-accent);
+}

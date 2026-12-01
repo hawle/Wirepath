@@ -1,8 +1,12 @@
+<img src="packages/app/public/favicon.svg" alt="Wirepath logo" width="96">
+
 # Wirepath
 
 A browser-based home electrical planner. It turns a floorplan and a device layout into a conductor-level wiring plan with real 3D cable routes through walls, ceilings and the attic, a suggested attic trunk layout, and an exact bill of materials.
 
-Status: milestone 1 (engine core) is done: the data model, the project folder with `plan.json` and Snapshots, schema migrations, validation, and a sample project. Milestone 2 (the 2D editor) is under way: the app shell with a read-only canvas exists; the drawing tools come next.
+![The example house in Wirepath: the 2D plan on the left, the 3D view with the roof and attic on the right](packages/app/public/start/sample-house.jpg)
+
+Status: milestones 1 to 3 are done. The engine core (data model, the project folder with `plan.json` and Snapshots, schema migrations, validation, a sample project), the 2D editor (calibration, walls, rooms, openings, levels and roof, devices, attic areas; save, open and snapshot) and the view-only 3D view (the building with see-through walls, devices at their heights, the roof and attic). Milestone 4, routing, comes next: cable routes through the house, shown in 3D.
 
 ## Repository
 

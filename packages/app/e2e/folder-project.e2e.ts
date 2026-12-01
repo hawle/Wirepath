@@ -114,7 +114,7 @@ test("after a reload the recent project reopens in one click, asking for permiss
 
   await lapseFolderPermission(page);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "New project" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   await page.getByRole("button", { name: "Reopen Sample house" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
   await hide3d(page);
@@ -139,6 +139,6 @@ test("closing a folder project with a change still waiting saves it first, witho
     .first()
     .click();
   await page.getByRole("menuitem", { name: "Close project" }).click();
-  await expect(page.getByRole("heading", { name: "New project" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   expect(await unitOnDisk(page)).toBe("cm");
 });

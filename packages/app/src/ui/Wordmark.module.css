@@ -1,0 +1,25 @@
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 300;
+  letter-spacing: var(--tracking-display);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* A dotless i, with the junction box as its dot. */
+.i {
+  position: relative;
+  display: inline-block;
+}
+
+.i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0.06em;
+  width: 0.15em;
+  height: 0.15em;
+  transform: translateX(-50%);
+  border-radius: 1px;
+  background: var(--color-accent);
+}

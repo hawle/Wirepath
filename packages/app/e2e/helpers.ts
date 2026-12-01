@@ -29,7 +29,7 @@ export function zipFile(name: string, files: Record<string, string>) {
 /** The start screen, with the test hook ready. */
 export async function openStartScreen(page: Page) {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "New project" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   await page.waitForFunction(() => window.__wirepath !== undefined);
 }
 
@@ -47,6 +47,7 @@ export async function hide3d(page: Page) {
 /** A new project from the sample house, open in the Workbench (3D panel off unless `with3d`). */
 export async function newSampleProject(page: Page, { with3d = false }: { with3d?: boolean } = {}) {
   await openStartScreen(page);
+  await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("button", { name: "From the sample house" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
   if (!with3d) await hide3d(page);
@@ -193,6 +194,7 @@ export const statusBar = (page: Page) => page.getByRole("contentinfo");
 /** A new sample-house project in the stubbed folder `folder`, open in the Workbench and saved. */
 export async function newFolderProject(page: Page, folder: string) {
   await pickFolder(page, folder);
+  await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("button", { name: /Sample house in a folder/ }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
   await hide3d(page);

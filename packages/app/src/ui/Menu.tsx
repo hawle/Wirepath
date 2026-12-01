@@ -12,10 +12,12 @@ interface Props {
   kind?: "menu" | "dialog";
   /** Which edge of the trigger the panel lines up with; `end` for a trigger at the right of the bar. */
   align?: "start" | "end";
+  /** Extra class for the trigger button, for a menu that needs to look like a button of its page. */
+  triggerClassName?: string;
 }
 
 /** A button with a drop-down menu that closes on a choice, an outside click or Esc. */
-export function Menu({ trigger, label, children, kind = "menu", align = "start" }: Props) {
+export function Menu({ trigger, label, children, kind = "menu", align = "start", triggerClassName }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
@@ -43,7 +45,7 @@ export function Menu({ trigger, label, children, kind = "menu", align = "start" 
     <div ref={root} className={styles.menu}>
       <button
         type="button"
-        className={styles.trigger}
+        className={[styles.trigger, triggerClassName].filter(Boolean).join(" ")}
         title={label}
         aria-haspopup={kind}
         aria-expanded={open}

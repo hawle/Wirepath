@@ -335,6 +335,7 @@ test.describe.serial("fp-02: trace a second floor plan from an empty project", (
 
   test("trace it, download the .zip and open it again", async ({ page }, testInfo) => {
     await openStartScreen(page);
+    await page.getByRole("button", { name: "New project", exact: true }).click();
     await page.getByRole("button", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
     await only2d(page);
@@ -371,7 +372,7 @@ test.describe.serial("fp-02: trace a second floor plan from an empty project", (
     await test.step("open the downloaded .zip again", async () => {
       await page.getByRole("button", { name: /Untitled project/ }).click();
       await page.getByRole("menuitem", { name: "Close project" }).click();
-      await expect(page.getByRole("heading", { name: "New project" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
       await openZip(page, file);
       await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
       const reopened = await planOf(page);

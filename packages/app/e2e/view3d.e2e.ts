@@ -90,7 +90,8 @@ test("panel layout and camera last for the session; a reload is back to the defa
     .poll(async () => (await page.getByTestId("panel-3d").locator("canvas").boundingBox())?.height ?? 0)
     .toBeGreaterThan(stage.height * 0.9);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "New project" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
+  await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("button", { name: "From the sample house" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
   await expect(page.getByTestId("panel-2d")).toBeVisible();

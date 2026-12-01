@@ -5,6 +5,7 @@ import { sortedLevels, isTopLevel } from "../session/levels.ts";
 import { isDirty, sessionStore, useSession } from "../session/store.ts";
 import { formatLength, LENGTH_UNITS } from "../units/length.ts";
 import { Button } from "../ui/Button.tsx";
+import { Wordmark } from "../ui/Wordmark.tsx";
 import { Menu } from "../ui/Menu.tsx";
 import { TextInput } from "../ui/TextInput.tsx";
 import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
@@ -53,7 +54,7 @@ export function TopBar() {
 
   return (
     <header className={styles.bar}>
-      <span className={styles.wordmark}>{t("app.name")}</span>
+      <Wordmark className={styles.wordmark} />
       <Menu
         label={t("bar.projectMenu")}
         trigger={

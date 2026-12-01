@@ -14,15 +14,16 @@ beforeEach(() => {
 });
 
 describe("start screen", () => {
-  it("offers a new project, empty or from the sample house", () => {
+  it("offers a new project, empty or from the sample house", async () => {
     render(<StartScreen />);
-    expect(screen.getByRole("heading", { name: "New project" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "New project" }));
     expect(screen.getByRole("button", { name: "Empty" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "From the sample house" })).toBeInTheDocument();
   });
 
   it("opens the sample house with its Wall faces and rooms", async () => {
     render(<StartScreen />);
+    await userEvent.click(screen.getByRole("button", { name: "New project" }));
     await userEvent.click(screen.getByRole("button", { name: "From the sample house" }));
     await waitFor(() => expect(sessionStore.getState().plan).not.toBeNull());
     const plan = sessionStore.getState().plan!;
@@ -34,6 +35,7 @@ describe("start screen", () => {
 
   it("opens an empty project with one Level and nothing drawn", async () => {
     render(<StartScreen />);
+    await userEvent.click(screen.getByRole("button", { name: "New project" }));
     await userEvent.click(screen.getByRole("button", { name: "Empty" }));
     await waitFor(() => expect(sessionStore.getState().plan).not.toBeNull());
     const plan = sessionStore.getState().plan!;
@@ -46,6 +48,7 @@ describe("start screen", () => {
 
   it("opens an empty project with only the 2D panel on", async () => {
     render(<StartScreen />);
+    await userEvent.click(screen.getByRole("button", { name: "New project" }));
     await userEvent.click(screen.getByRole("button", { name: "Empty" }));
     await waitFor(() => expect(sessionStore.getState().plan).not.toBeNull());
     expect(view3dStore.getState()).toMatchObject({ show2d: true, show3d: false });
@@ -53,6 +56,7 @@ describe("start screen", () => {
 
   it("opens the sample house with the panels as they were", async () => {
     render(<StartScreen />);
+    await userEvent.click(screen.getByRole("button", { name: "New project" }));
     await userEvent.click(screen.getByRole("button", { name: "From the sample house" }));
     await waitFor(() => expect(sessionStore.getState().plan).not.toBeNull());
     expect(view3dStore.getState()).toMatchObject({ show2d: true, show3d: true });
@@ -115,7 +119,7 @@ describe("start screen: Open .zip", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Back to start" }));
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "New project" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New project" })).toBeInTheDocument();
   });
 
   it("says a project from a newer Wirepath needs a newer Wirepath", async () => {

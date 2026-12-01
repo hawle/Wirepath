@@ -16,6 +16,9 @@ import { indexedDbRecent, type RecentProject, type RecentStore } from "../storag
 import { describeSaveError } from "../storage/saveError.ts";
 import { createZipFolder } from "../storage/zipFolder.ts";
 import { Button } from "../ui/Button.tsx";
+import { Logomark } from "../ui/Logomark.tsx";
+import { Menu } from "../ui/Menu.tsx";
+import { Wordmark } from "../ui/Wordmark.tsx";
 import { view3dStore } from "../view3d/view3dStore.ts";
 import { OpenErrorPage } from "./OpenErrorPage.tsx";
 import styles from "./StartScreen.module.css";
@@ -33,6 +36,21 @@ async function createEmptyProject(folder: Folder): Promise<Project> {
 
 /** An empty project has nothing to show in 3D yet, so it opens with only the 2D panel on. */
 const opensIn2dOnly = (create: (folder: Folder) => Promise<Project>) => create === createEmptyProject;
+
+/** The small down arrow on a menu button. */
+function Chevron() {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+      <path
+        d="M2 3.5 5 6.5 8 3.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 interface Props {
   /** Where the recent project is kept; a test hands in its own. */
@@ -121,89 +139,164 @@ export function StartScreen({ recent = indexedDbRecent }: Props) {
   return (
     <main className={styles.start}>
       <div className={styles.inner}>
-        <header className={styles.head}>
-          <span className={styles.wordmark}>{t("app.name")}</span>
-          <p className={styles.tagline}>{t("app.tagline")}</p>
+        <header className={styles.bar}>
+          <Logomark className={styles.logomark} />
+          <Wordmark className={styles.wordmark} />
         </header>
-        {recentProject !== undefined && (
-          <section className={styles.card} aria-labelledby="recent-project">
-            <h2 id="recent-project">{t("start.recent")}</h2>
-            <div className={styles.actions}>
-              <Button variant="primary" onClick={() => void openFolder(recentProject.handle)}>
-                {t("start.recentOpen", { name: recentProject.projectName })}
-              </Button>
-              <Button
-                variant="link"
-                onClick={() => {
-                  void recent.clear();
-                  setRecentProject(undefined);
-                }}
-              >
-                {t("start.recentForget")}
-              </Button>
-            </div>
-            <p className={styles.hint}>{t("start.recentFolder", { folder: recentProject.handle.name })}</p>
-          </section>
-        )}
-        <section className={styles.card} aria-labelledby="open-project">
-          <h2 id="open-project">{t("start.openProject")}</h2>
-          <div className={styles.actions}>
-            {folderMode && (
-              <Button variant="line" onClick={() => void pickAndOpen()}>
-                {t("start.openFolder")}
-              </Button>
+        <div className={styles.hero}>
+          <div className={styles.copy}>
+            <h1 className={styles.headline}>{t("app.tagline")}</h1>
+            {recentProject !== undefined && (
+              <section className={styles.group} aria-labelledby="recent-project">
+                <h2 id="recent-project" className={styles.label}>
+                  {t("start.recent")}
+                </h2>
+                <div className={styles.actions}>
+                  <Button
+                    variant="primary"
+                    className={styles.big}
+                    onClick={() => void openFolder(recentProject.handle)}
+                  >
+                    {t("start.recentOpen", { name: recentProject.projectName })}
+                  </Button>
+                  <Button
+                    variant="link"
+                    className={styles.quiet}
+                    onClick={() => {
+                      void recent.clear();
+                      setRecentProject(undefined);
+                    }}
+                  >
+                    {t("start.recentForget")}
+                  </Button>
+                </div>
+                <p className={styles.hint}>
+                  {t("start.recentFolder", { folder: recentProject.handle.name })}
+                </p>
+              </section>
             )}
-            <Button variant="line" onClick={() => picker.current?.click()}>
-              {t("start.openZip")}
-            </Button>
-            <input
-              ref={picker}
-              type="file"
-              accept=".zip,application/zip"
-              hidden
-              aria-label={t("start.openZipLabel")}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                // Cleared so that choosing the same file again (after fixing it) opens it again.
-                e.target.value = "";
-                if (file !== undefined) void openZip(file);
-              }}
-            />
+            <div className={styles.paths}>
+              <Menu
+                label={t("start.newProject")}
+                triggerClassName={recentProject === undefined ? styles.newTrigger : styles.openTrigger}
+                trigger={
+                  <>
+                    {t("start.newProject")}
+                    <Chevron />
+                  </>
+                }
+              >
+                {(close) => (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        close();
+                        void start((folder) => createProjectFromSample(folder))();
+                      }}
+                    >
+                      {t("start.fromSample")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        close();
+                        void start(createEmptyProject)();
+                      }}
+                    >
+                      {t("start.empty")}
+                    </button>
+                    <p className={styles.note}>{t("start.newProjectHint")}</p>
+                    {folderMode && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            close();
+                            void startInFolder(createEmptyProject)();
+                          }}
+                        >
+                          {t("start.newInFolder")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            close();
+                            void startInFolder((folder) => createProjectFromSample(folder))();
+                          }}
+                        >
+                          {t("start.sampleInFolder")}
+                        </button>
+                        <p className={styles.note}>{t("start.newInFolderHint")}</p>
+                      </>
+                    )}
+                  </>
+                )}
+              </Menu>
+              <Menu
+                label={t("start.openProject")}
+                triggerClassName={styles.openTrigger}
+                trigger={
+                  <>
+                    {t("start.openProject")}
+                    <Chevron />
+                  </>
+                }
+              >
+                {(close) => (
+                  <>
+                    {folderMode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          void pickAndOpen();
+                        }}
+                      >
+                        {t("start.openFolder")}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        close();
+                        picker.current?.click();
+                      }}
+                    >
+                      {t("start.openZip")}
+                    </button>
+                    <p className={styles.note}>
+                      {folderMode
+                        ? `${t("start.openFolderHint")} ${t("start.openZipHint")}`
+                        : t("start.openZipHint")}
+                    </p>
+                  </>
+                )}
+              </Menu>
+              <input
+                ref={picker}
+                type="file"
+                accept=".zip,application/zip"
+                hidden
+                aria-label={t("start.openZipLabel")}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  // Cleared so that choosing the same file again (after fixing it) opens it again.
+                  e.target.value = "";
+                  if (file !== undefined) void openZip(file);
+                }}
+              />
+            </div>
+            {error !== null && (
+              <p role="alert" className={styles.error}>
+                {error}
+              </p>
+            )}
           </div>
-          <p className={styles.hint}>
-            {folderMode ? `${t("start.openFolderHint")} ${t("start.openZipHint")}` : t("start.openZipHint")}
-          </p>
-        </section>
-        <section className={styles.card} aria-labelledby="new-project">
-          <h2 id="new-project">{t("start.newProject")}</h2>
-          <div className={styles.actions}>
-            <Button variant="line" onClick={start(createEmptyProject)}>
-              {t("start.empty")}
-            </Button>
-            <Button variant="line" onClick={start((folder) => createProjectFromSample(folder))}>
-              {t("start.fromSample")}
-            </Button>
-          </div>
-          <p className={styles.hint}>{t("start.newProjectHint")}</p>
-          {folderMode && (
-            <>
-              <div className={styles.actions}>
-                <Button variant="line" onClick={startInFolder(createEmptyProject)}>
-                  {t("start.newInFolder")}
-                </Button>
-                <Button variant="line" onClick={startInFolder((folder) => createProjectFromSample(folder))}>
-                  {t("start.sampleInFolder")}
-                </Button>
-              </div>
-              <p className={styles.hint}>{t("start.newInFolderHint")}</p>
-            </>
-          )}
-        </section>
-        {error !== null && (
-          <p role="alert" className={styles.error}>
-            {error}
-          </p>
-        )}
+          <figure className={styles.shot}>
+            <img src="/start/sample-house.jpg" width={2000} height={1250} alt={t("start.shotAlt")} />
+          </figure>
+        </div>
       </div>
     </main>
   );

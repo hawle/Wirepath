@@ -204,6 +204,10 @@ _Avoid_: via point, anchor
 The totals of a routing result (cable length, **Drill points**, share of attic cable inside **Trunk areas**) shown with the change since the previous result.
 _Avoid_: score, stats, KPIs
 
+**Re-optimize**:
+A full re-route of every cable, keeping **Waypoints** and **Room junction boxes**, whose result is shown beside the current routes with its gain so the user can accept or discard it.
+_Avoid_: re-route all, optimise, refresh
+
 ### Planning
 
 **Warning**:

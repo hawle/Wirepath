@@ -9,9 +9,8 @@ import { Wordmark } from "../ui/Wordmark.tsx";
 import { Menu } from "../ui/Menu.tsx";
 import { TextInput } from "../ui/TextInput.tsx";
 import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
-import { PanelToggles } from "../view3d/controls.tsx";
 import styles from "./TopBar.module.css";
-import { WiringToggle } from "../prototypeWiring/Variants.tsx";
+import { MainTabs } from "../prototypeWiring/Variants.tsx";
 
 const DOWNLOAD_BINDING = BINDINGS.find((b) => b.id === "project.download")!;
 
@@ -181,8 +180,7 @@ export function TopBar() {
           </>
         )}
       </Menu>
-      <PanelToggles />
-      <WiringToggle />
+      <MainTabs />
       <div className={styles.end}>
         <SnapshotsPopover />
         <Button variant="link" disabled={!canUndo} onClick={undo}>

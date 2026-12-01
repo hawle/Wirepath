@@ -3,7 +3,6 @@ import { useSession } from "../session/store.ts";
 import { SelectionWarnings } from "../warnings/SelectionWarnings.tsx";
 import { IDLE_SECTIONS } from "./idleSections.ts";
 import styles from "./Inspector.module.css";
-import { SwitchLinksSection } from "../prototypeWiring/parts.tsx";
 import { DeviceCircuitSection } from "../prototypeWiring/Variants.tsx";
 import { SELECTION_SECTIONS } from "./selectionSections.ts";
 
@@ -23,7 +22,6 @@ export function Inspector() {
   return (
     <aside className={styles.inspector} aria-label={t("inspector.label")}>
       <SelectionWarnings />
-      <SwitchLinksSection />
       <DeviceCircuitSection />
       {section !== undefined ? (
         <section.Component />

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { WiringOverlay } from "../prototypeWiring/WiringOverlay.tsx";
 import { PlanNotices } from "../prototypeWiring/parts.tsx";
+import { PlaceBoxButton } from "../prototypeWiring/Variants.tsx";
 import { useAtticView } from "../attic/atticStore.ts";
 import { AtticAreaLayer } from "../attic/AtticAreaLayer.tsx";
 import { HeadroomLayer } from "../attic/HeadroomLayer.tsx";
@@ -166,6 +167,7 @@ export function PlanCanvas() {
         </g>
       </svg>
       <PlanNotices />
+      <PlaceBoxButton />
       <ModeToggle />
       <ToolOptions />
       <ZoomControl />

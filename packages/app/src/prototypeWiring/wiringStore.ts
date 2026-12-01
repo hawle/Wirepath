@@ -4,7 +4,10 @@ import { create } from "zustand";
 import { useSession } from "../session/store.ts";
 import { computeTopology, GROUPS, NO_EDITS, type Topology, type WiringEdits } from "./topology.ts";
 
+export type MainTab = "plan" | "circuits" | "3d";
+
 interface WiringUi {
+  tab: MainTab;
   edits: WiringEdits;
   /** The Circuit drawn on the plan (hover or click in the list). */
   focus: string | null;
@@ -22,6 +25,7 @@ interface WiringUi {
 }
 
 export const wiringStore = create<WiringUi>((set) => ({
+  tab: (new URLSearchParams(location.search).get("tab") as MainTab | null) ?? "plan",
   edits: NO_EDITS,
   focus: null,
   hover: null,
@@ -32,6 +36,7 @@ export const wiringStore = create<WiringUi>((set) => ({
   set: (patch) => set(patch),
   edit: (fn) => set((s) => ({ edits: fn(s.edits) })),
 }));
+export const NO_EDITS_RESET = NO_EDITS;
 export const useWiring = <T,>(sel: (s: WiringUi) => T): T => wiringStore(sel);
 
 export function useTopology(): Topology | null {

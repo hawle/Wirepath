@@ -53,11 +53,11 @@ export function useCircuitDrop(c: TCircuit) {
 
 /* ---------- selection helpers ---------- */
 
-export function selectDevice(t: Topology, id: string) {
+export function selectDevice(t: Topology, id: string, reveal = true) {
   const dev = t.devices.get(id);
   sessionStore.getState().select([{ kind: "device", id }]);
   if (dev !== undefined) {
-    sessionStore.getState().reveal(dev.at);
+    if (reveal) sessionStore.getState().reveal(dev.at);
     if (dev.circuitId !== null) wiringStore.getState().set({ focus: dev.circuitId });
   }
 }
@@ -155,7 +155,7 @@ export function CircuitCard({ t, c, defaultOpen = false }: { t: Topology; c: TCi
   );
 }
 
-function HopRow({ t, c, hop, index }: { t: Topology; c: TCircuit; hop: THop; index: number }) {
+export function HopRow({ t, c, hop, index }: { t: Topology; c: TCircuit; hop: THop; index: number }) {
   const order = c.hops.map((h) => h.boxId);
   const move = (to: number) => actions.setOrder(c.id, moveItem(order, index, to));
   const drop = useDrop([hopType(c.id)], (_t, from) => actions.setOrder(c.id, moveItem(order, order.indexOf(from), index)));
@@ -251,7 +251,7 @@ export function DeviceRow({ t, dev, prefix, extra = {} }: { t: Topology; dev: TD
       className={`${s.row} ${draggable ? s.drag : ""} ${sel === dev.id ? s.selected : ""}`}
       draggable={draggable}
       onDragStart={(e) => startDrag(e, { [devType(dev.kind)]: dev.id, ...extra })}
-      onClick={() => selectDevice(t, dev.id)}
+      onClick={() => selectDevice(t, dev.id, false)}
       tabIndex={0}
       onKeyDown={(e) => e.key === "Enter" && selectDevice(t, dev.id)}
     >
@@ -346,7 +346,7 @@ export function SwitchLinksSection() {
                 </button>
               )}
               <button type="button" className={s.btn} aria-pressed={isPicking} onClick={() => wiringStore.getState().set({ picking: isPicking ? null : { switchId: sw.id, gang: g.gang }, placingBox: null })}>
-                {isPicking ? "Done picking" : "Pick lights on the plan"}
+                {isPicking ? "Done picking" : "Pick lights on the map"}
               </button>
               {g.lightIds.length === 0 && <p className={s.hint} style={{ color: "var(--warn)" }}>This gang controls no light.</p>}
               {others.length > 0 && (
@@ -378,7 +378,7 @@ export function PlanNotices() {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [picking, placing]);
   let body: ReactNode = null;
-  if (picking !== null) body = <span>Click lights to link or unlink them. Esc when done.</span>;
+  if (picking !== null) body = null;
   if (placing !== null)
     body = (
       <>

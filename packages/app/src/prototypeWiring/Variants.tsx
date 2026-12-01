@@ -1,184 +1,276 @@
 /*
- * PROTOTYPE (throwaway, branch prototype/circuit-list): where the Milestone 4 Circuit list lives,
- * three ways, switchable via ?variant=A|B|C on the Workbench (open with ?house=sample).
- *   A  Inspector tab: the right-hand column gets two tabs, Inspector and Circuits (a tree).
- *   B  Circuits drawer: a resizable drawer under the 2D / 3D panels, one column per Circuit.
- *   C  Schematic panel: a third panel beside 2D, one lane per Circuit: board, boxes, chains.
- * Shared by all three: the plan overlay (boxes, the focused Circuit's cables as straight lines),
- * switch-gang links in the inspector, Place box, and the topology Warnings in the status bar.
+ * PROTOTYPE (throwaway, branch prototype/circuit-list), round 2: the app as main tabs,
+ * Plan | Circuits | 3D (open with ?house=sample; ?tab=circuits opens that tab).
+ *   Plan      the 2D editor only: draw, place devices, Place box. The inspector shows a device's
+ *             Circuit with "Open in Circuits".
+ *   Circuits  connections only, no drawing. Two layouts via ?variant=A|B:
+ *               A  List and detail: Circuits on the left, the chosen Circuit's cables in the middle,
+ *                  locator map + switch links + Warnings on the right.
+ *               B  Schematic: one lane per Circuit (Board, Feeder, boxes, Hub links, chains), same
+ *                  right column.
+ *   3D        the result: the 3D view full width (routes come with the routes ticket).
  */
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Inspector } from "../workbench/Inspector.tsx";
 import { Stage } from "../workbench/Stage.tsx";
+import { ToolRail } from "../workbench/ToolRail.tsx";
 import type { TCircuit, THop, Topology } from "./topology.ts";
 import {
-  boxName, circuitHover, controlsText, CircuitCard, chainType, devType, hopType, PinTag,
-  PlacedBoxes, selectDevice, startDrag, TopologyWarnings, useCircuitDrop, useDrop, useSelectedDeviceId, WiringToolbar,
+  boxName, circuitHover, controlsText, chainType, devType, HopRow, hopType, PinTag, PlacedBoxes,
+  selectDevice, startDrag, SwitchLinksSection, TopologyWarnings, useCircuitDrop, useDrop, useSelectedDeviceId,
 } from "./parts.tsx";
-import { actions, moveItem, useTopology, useWiring, wiringStore } from "./wiringStore.ts";
+import { MiniMap } from "./MiniMap.tsx";
+import { actions, moveItem, NO_EDITS_RESET, useTopology, useWiring, wiringStore, type MainTab } from "./wiringStore.ts";
 import s from "./wiring.module.css";
 import { sessionStore } from "../session/store.ts";
-import { useView3d } from "../view3d/view3dStore.ts";
+import { useView3d, view3dStore } from "../view3d/view3dStore.ts";
+import { FrameButton, PresetButtons } from "../view3d/controls.tsx";
 
 export const VARIANTS = [
-  { key: "A", name: "Inspector tab" },
-  { key: "B", name: "Circuits drawer" },
-  { key: "C", name: "Schematic panel" },
+  { key: "A", name: "Circuits: list and detail" },
+  { key: "B", name: "Circuits: schematic" },
 ] as const;
 
 export const variantParam = (): string => new URLSearchParams(location.search).get("variant") ?? "A";
 
-/* ---------- A: Inspector | Circuits tabs ---------- */
+/* ---------- main tabs ---------- */
 
-export function InspectorA() {
-  const [tab, setTab] = useState<"inspector" | "circuits">("inspector");
+function setTab(tab: MainTab) {
+  wiringStore.getState().set({ tab, picking: null, placingBox: null });
+  if (tab === "plan") view3dStore.getState().showOnly("2d");
+  if (tab === "3d") view3dStore.getState().showOnly("3d");
+}
+
+/** Keep the 2D / 3D panels to one per tab; arming a 2D tool from anywhere goes to Plan. */
+function useTabSync() {
+  useEffect(() => {
+    setTab(wiringStore.getState().tab);
+    const offTool = sessionStore.subscribe((st, prev) => {
+      if (st.tool !== prev.tool && st.tool !== "select" && st.tool !== "pan" && wiringStore.getState().tab !== "plan") setTab("plan");
+    });
+    const offView = view3dStore.subscribe((v) => {
+      const tab = wiringStore.getState().tab;
+      if (tab === "plan" && (v.show3d || !v.show2d)) setTab(v.show3d && !v.show2d ? "3d" : "plan");
+      if (tab === "3d" && (v.show2d || !v.show3d)) setTab(v.show2d && !v.show3d ? "plan" : "3d");
+    });
+    return () => { offTool(); offView(); };
+  }, []);
+}
+
+export function MainTabs() {
+  const tab = useWiring((st) => st.tab);
   const t = useTopology();
+  const tabs: [MainTab, string, ReactNode][] = [
+    ["plan", "Plan", null],
+    ["circuits", "Circuits", t !== null && t.warnings.length > 0 ? <span className={s.tabCount}>{t.warnings.length}</span> : null],
+    ["3d", "3D", null],
+  ];
   return (
-    <aside style={{ gridArea: "insp", display: "grid", gridTemplateRows: "auto minmax(0, 1fr)", minHeight: 0, borderLeft: "var(--rule-hair) solid var(--color-rule)" }}>
-      <div className={s.tabs} role="tablist">
-        <button type="button" role="tab" className={s.tab} aria-selected={tab === "inspector"} onClick={() => setTab("inspector")}>Inspector</button>
-        <button type="button" role="tab" className={s.tab} aria-selected={tab === "circuits"} onClick={() => setTab("circuits")}>
-          Circuits
-          {t !== null && t.warnings.length > 0 && <span className={s.tabCount}>{t.warnings.length}</span>}
+    <nav className={s.mainTabs} role="tablist" aria-label="Views">
+      {tabs.map(([key, label, extra]) => (
+        <button key={key} type="button" role="tab" className={s.mainTab} aria-selected={tab === key} onClick={() => setTab(key)}>
+          {label}
+          {extra}
         </button>
-      </div>
-      <div style={{ overflowY: "auto", minHeight: 0, display: "grid", alignContent: "start" }}>
-        {tab === "inspector" ? <InspectorBody /> : t !== null && <CircuitsTree t={t} />}
-      </div>
-    </aside>
+      ))}
+    </nav>
   );
 }
 
-/** The normal inspector without its own aside border (variant A puts it under a tab). */
-function InspectorBody() {
-  return (
-    <div style={{ display: "contents" }} className="proto-insp-body">
-      <Inspector />
-    </div>
-  );
-}
-
-function CircuitsTree({ t }: { t: Topology }) {
+/** Everything between the top bar and the status bar, by tab. */
+export function TabBody() {
+  const tab = useWiring((st) => st.tab);
+  useTabSync();
+  useRefitOnTab(tab);
+  if (tab === "circuits") return variantParam() === "B" ? <CircuitsPageB /> : <CircuitsPageA />;
+  if (tab === "3d")
+    return (
+      <>
+        <div className={`${s.stage3d} proto-stage-wrap`} style={{ position: "relative" }}>
+          <Stage />
+          <div className={s.cam3d}>
+            <PresetButtons />
+            <FrameButton />
+          </div>
+        </div>
+        <Inspector />
+      </>
+    );
   return (
     <>
-      <section className={s.sec}>
-        <WiringToolbar t={t} />
-        <PlacedBoxes t={t} />
-      </section>
-      {t.warnings.length > 0 && (
-        <section className={s.sec}>
-          <TopologyWarnings t={t} />
-        </section>
-      )}
-      <section className={s.sec}>
-        <p className={s.hint}>Drag a socket or light onto another circuit. Drag a box row to change the order.</p>
-        <div className={s.listA}>
-          {t.circuits.map((c) => (
-            <CircuitCard key={c.id} t={t} c={c} />
-          ))}
-        </div>
-      </section>
+      <ToolRail />
+      <Stage />
+      <Inspector />
     </>
   );
 }
 
-/* ---------- B: Circuits drawer under the stage ---------- */
-
-/** Refit the plan when a panel opens or closes (the plan does not follow a resized panel yet). */
-function useRefit(dep: unknown) {
-  const show3d = useView3d((v) => v.show3d);
+function useRefitOnTab(tab: MainTab) {
   const show2d = useView3d((v) => v.show2d);
   useEffect(() => {
-    const ids = [150, 600, 1500].map((ms) => setTimeout(() => sessionStore.getState().fit(), ms));
+    if (tab !== "plan") return;
+    const ids = [100, 500].map((ms) => setTimeout(() => sessionStore.getState().fit(), ms));
     return () => ids.forEach(clearTimeout);
-  }, [dep, show3d, show2d]);
+  }, [tab, show2d]);
 }
 
-export function StageB() {
-  const open = useWiring((st) => st.panelOpen);
-  useRefit(open);
-  const [h, setH] = useState(300);
-  const t = useTopology();
-  const ref = useRef<HTMLDivElement>(null);
-  const drag = (e: PointerEvent) => {
-    const box = ref.current!.getBoundingClientRect();
-    const move = (ev: globalThis.PointerEvent) => setH(Math.max(140, Math.min(box.height - 160, box.bottom - ev.clientY)));
-    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    e.preventDefault();
-  };
+/** Plan tab: a stand-in for a Box tool in the rail. */
+export function PlaceBoxButton() {
+  const tab = useWiring((st) => st.tab);
+  const placing = useWiring((st) => st.placingBox);
+  if (tab !== "plan") return null;
   return (
-    <div ref={ref} className="proto-stage-wrap" style={{ gridArea: "stage", display: "grid", minHeight: 0, minWidth: 0, gridTemplateRows: open ? `minmax(0, 1fr) 6px ${h}px` : "minmax(0, 1fr)" }}>
-      <Stage />
-      {open && t !== null && (
-        <>
-          <div className={s.resize} role="separator" aria-orientation="horizontal" tabIndex={0} onPointerDown={drag} />
-          <section className={s.drawer} aria-label="Circuits">
-            <div className={s.drawerBar}>
-              <h2>Circuits</h2>
-              <span className={s.muted}>{t.circuits.length} circuits, {t.boxes.size} boxes</span>
-              <span style={{ flex: 1 }} />
-              <WiringToolbar t={t} />
-              <button type="button" className={s.iconBtn} onClick={() => wiringStore.getState().set({ panelOpen: false })}>Hide</button>
-            </div>
-            <div className={s.columns}>
-              <div className={s.drawerSide}>
-                <TopologyWarnings t={t} />
-                <PlacedBoxes t={t} />
-              </div>
-              {t.circuits.map((c) => (
-                <div key={c.id} className={s.column}>
-                  <CircuitCard t={t} c={c} defaultOpen />
-                </div>
-              ))}
-            </div>
-          </section>
-        </>
+    <button type="button" className={`${s.btn} ${s.floatBtn}`} aria-pressed={placing !== null} onClick={() => wiringStore.getState().set({ placingBox: placing === null ? 2.5 : null })}>
+      Place junction box
+    </button>
+  );
+}
+
+/* ---------- Circuits page: shared right column ---------- */
+
+function SideColumn({ t }: { t: Topology }) {
+  return (
+    <aside className={`${s.col} ${s.colR}`} aria-label="Map and links">
+      <section className={s.sec}>
+        <MiniMap t={t} />
+        <p className={s.hint}>Read-only map of the active Level. Select a switch to link its lights.</p>
+      </section>
+      <SwitchLinksSection />
+      {t.warnings.length > 0 && (
+        <section className={s.sec}>
+          <div className={s.secHead}><h2>Warnings</h2></div>
+          <TopologyWarnings t={t} />
+        </section>
       )}
+      <section className={s.sec}>
+        <PlacedBoxes t={t} />
+        <p className={s.hint}>Boxes are placed on the Plan tab and dragged in 3D.</p>
+      </section>
+    </aside>
+  );
+}
+
+function PageHead({ t }: { t: Topology }) {
+  const edits = useWiring((st) => st.edits);
+  const changed = Object.keys(edits.assign).length + Object.keys(edits.order).length + Object.keys(edits.chains).length + Object.keys(edits.links).length + edits.userCircuits.length;
+  return (
+    <div className={s.pageHead}>
+      <h1>Circuits</h1>
+      <p className={s.hint}>
+        {t.circuits.length} circuits and {t.boxes.size} junction boxes, proposed from your devices.{" "}
+        {changed > 0 ? `${changed} of your changes are pinned.` : "Change anything; what you change is pinned."}
+      </p>
+      <div className={s.toolbar}>
+        <button type="button" className={s.btn} onClick={() => actions.newCircuit("sockets", t)}>New socket circuit</button>
+        <button type="button" className={s.btn} onClick={() => actions.newCircuit("lights", t)}>New light circuit</button>
+        {changed > 0 && (
+          <button type="button" className={s.iconBtn} onClick={() => wiringStore.getState().edit((e) => ({ ...NO_EDITS_RESET, userBoxes: e.userBoxes }))}>
+            Back to the proposal
+          </button>
+        )}
+      </div>
     </div>
   );
 }
 
-/* ---------- C: schematic panel beside 2D ---------- */
+/* ---------- Circuits page A: list and detail ---------- */
 
-export function StageC() {
-  const open = useWiring((st) => st.panelOpen);
-  useRefit(open);
+const KIND_GROUP: Record<TCircuit["kind"], string> = { lights: "Lights", sockets: "Sockets", dedicated: "Dedicated", direct: "Direct connections" };
+
+function CircuitsPageA() {
   const t = useTopology();
-  const [split, setSplit] = useState(0.5);
-  const ref = useRef<HTMLDivElement>(null);
-  const drag = (e: PointerEvent) => {
-    const box = ref.current!.getBoundingClientRect();
-    const move = (ev: globalThis.PointerEvent) => setSplit(Math.max(0.25, Math.min(0.75, (ev.clientX - box.left) / box.width)));
-    const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    e.preventDefault();
-  };
+  const focus = useWiring((st) => st.focus);
+  useEffect(() => {
+    if (t !== null && (focus === null || !t.circuits.some((c) => c.id === focus))) wiringStore.getState().set({ focus: t.circuits[0]?.id ?? null });
+  }, [t, focus]);
+  if (t === null) return null;
+  const c = t.circuits.find((x) => x.id === focus) ?? t.circuits[0];
+  const kinds = [...new Set(t.circuits.map((x) => x.kind))];
   return (
-    <div ref={ref} className="proto-stage-wrap" style={{ gridArea: "stage", display: "grid", minHeight: 0, minWidth: 0, gridTemplateColumns: open ? `minmax(0, ${split}fr) 6px minmax(0, ${1 - split}fr)` : "minmax(0, 1fr)" }}>
-      <Stage />
-      {open && t !== null && (
-        <>
-          <div className={s.resize} style={{ cursor: "col-resize", height: "auto", width: 6 }} role="separator" aria-orientation="vertical" tabIndex={0} onPointerDown={drag} />
-          <section className={s.schematic} aria-label="Wiring schematic">
-            <div className={s.schemBar}>
-              <h2>Wiring</h2>
-              <WiringToolbar t={t} />
-              <span style={{ flex: 1 }} />
-              <button type="button" className={s.iconBtn} onClick={() => wiringStore.getState().set({ panelOpen: false })}>Hide</button>
-            </div>
-            <div className={s.lanes}>
-              <TopologyWarnings t={t} compact />
-              <PlacedBoxes t={t} />
-              {t.circuits.map((c) => (
-                <Lane key={c.id} t={t} c={c} />
-              ))}
-            </div>
-          </section>
-        </>
+    <div className={`${s.page} ${s.pageA}`}>
+      <nav className={`${s.col} ${s.colL}`} aria-label="Circuit list">
+        <PageHead t={t} />
+        {kinds.map((k) => (
+          <div key={k}>
+            <div className={s.cGroup}>{KIND_GROUP[k]}</div>
+            {t.circuits.filter((x) => x.kind === k).map((x) => (
+              <CircuitRow key={x.id} t={t} c={x} current={x.id === c?.id} />
+            ))}
+          </div>
+        ))}
+      </nav>
+      <main className={s.col} aria-label="Circuit">{c !== undefined && <Detail t={t} c={c} />}</main>
+      <SideColumn t={t} />
+    </div>
+  );
+}
+
+function CircuitRow({ t, c, current }: { t: Topology; c: TCircuit; current: boolean }) {
+  const drop = useCircuitDrop(c);
+  const pinned = c.orderPinned || c.hops.some((h) => h.chains.some((ch) => ch.pinned)) || c.deviceIds.some((id) => t.devices.get(id)?.pinned);
+  const warn = t.warnings.some((w) => w.objectIds.some((id) => c.deviceIds.includes(id)));
+  return (
+    <button type="button" {...drop.props} className={`${s.cRow} ${drop.over ? s.dropOk : ""}`} aria-current={current} onClick={() => wiringStore.getState().set({ focus: c.id })} {...circuitHover(c.id)}>
+      <span className={s.label}>{c.label}</span>
+      <span className={s.name}>{c.name}</span>
+      {pinned && <span className={s.pin} aria-label="Has pinned changes"><PinIconSmall /></span>}
+      {warn && <span className={s.tabCount}>!</span>}
+      <span className={s.muted}>{c.deviceIds.filter((id) => t.devices.get(id)?.kind !== "switch").length}</span>
+    </button>
+  );
+}
+
+function PinIconSmall() {
+  return (
+    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+      <path d="M3 1h4l-.6 3L8 5.5H5.6V9L5 9.6 4.4 9V5.5H2L3.6 4z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function Detail({ t, c }: { t: Topology; c: TCircuit }) {
+  const pinned = c.orderPinned || c.hops.some((h) => h.chains.some((ch) => ch.pinned));
+  return (
+    <div className={s.detail}>
+      <div className={s.detailHead}>
+        <span className={s.label}>{c.label}</span>
+        <h2>{c.name}</h2>
+        {pinned && <PinTag title="Order or chains changed by you" onUnpin={() => actions.unpinCircuit(c.id)} />}
+        {c.user && <button type="button" className={s.iconBtn} onClick={() => actions.deleteCircuit(c.id)}>Delete circuit</button>}
+      </div>
+      <p className={s.hint}>
+        {c.kind === "direct" ? "Direct connection: one cable from the board to the device." : c.kind === "dedicated" ? "Dedicated circuit through its room's junction box." : `${c.cross} mm². Drag a ${c.kind === "lights" ? "light" : "socket"} onto another circuit on the left to move it. Drag a box row to change the order.`}
+      </p>
+      {c.directDeviceId !== null && (
+        <div className={s.hopHead}>
+          <span className={s.cableKind}>Cable</span>
+          <span>Board to {t.devices.get(c.directDeviceId)?.name}, {t.devices.get(c.directDeviceId)?.roomName}</span>
+        </div>
       )}
+      {c.hops.length === 0 && c.directDeviceId === null && <p className={s.hint}>Empty. Drag {c.kind} here from another circuit.</p>}
+      {c.hops.map((hop, i) => (
+        <HopRow key={hop.boxId} t={t} c={c} hop={hop} index={i} />
+      ))}
+    </div>
+  );
+}
+
+/* ---------- Circuits page B: schematic ---------- */
+
+function CircuitsPageB() {
+  const t = useTopology();
+  if (t === null) return null;
+  return (
+    <div className={`${s.page} ${s.pageB}`}>
+      <main className={s.col} aria-label="Wiring schematic" style={{ overflowX: "auto" }}>
+        <PageHead t={t} />
+        <div className={s.lanes} style={{ overflow: "visible" }}>
+          {t.circuits.map((c) => (
+            <Lane key={c.id} t={t} c={c} />
+          ))}
+        </div>
+      </main>
+      <SideColumn t={t} />
     </div>
   );
 }
@@ -310,7 +402,7 @@ function Chip({ t, id, reorder }: { t: Topology; id: string; reorder?: { type: s
       className={`${s.chip} ${sel === id ? s.chipSel : ""} ${dev.pinned ? s.chipPinned : ""} ${drop.over ? s.dropOk : ""}`}
       draggable={draggable}
       onDragStart={(e) => startDrag(e, { [devType(dev.kind)]: id, ...(reorder === undefined ? {} : { [reorder.type]: id }) })}
-      onClick={() => selectDevice(t, id)}
+      onClick={() => selectDevice(t, id, false)}
       title={dev.pinned ? "Moved to this circuit by you (pinned). Select it and unpin in the inspector." : `${dev.name} in ${dev.roomName}`}
     >
       {dev.name} <span className={s.muted}>{dev.roomName}</span>
@@ -348,22 +440,10 @@ export function DeviceCircuitSection() {
           <span className={s.label}>{c?.label}</span> {c?.name}
         </span>
       )}
-      <button type="button" className={s.btn} style={{ justifySelf: "start" }} onClick={() => wiringStore.getState().set({ focus: c?.id ?? null, panelOpen: true })}>
-        Show circuit
+      <button type="button" className={s.btn} style={{ justifySelf: "start" }} onClick={() => { wiringStore.getState().set({ focus: c?.id ?? null }); setTab("circuits"); }}>
+        Open in Circuits
       </button>
     </section>
-  );
-}
-
-/* ---------- top bar toggle for B and C ---------- */
-
-export function WiringToggle() {
-  const open = useWiring((st) => st.panelOpen);
-  if (variantParam() === "A") return null;
-  return (
-    <button type="button" className={s.btn} aria-pressed={open} onClick={() => wiringStore.getState().set({ panelOpen: !open })}>
-      {variantParam() === "B" ? "Circuits" : "Wiring"}
-    </button>
   );
 }
 

@@ -211,7 +211,7 @@ export function computeTopology(plan: Plan, levelId: string, edits: WiringEdits)
   for (const sw of all.filter((d) => d.kind === "switch")) {
     for (let g = 1; g <= sw.gangs; g++) {
       const pinned = edits.links[`${sw.id}:${g}`];
-      const proposed = g === 1 ? all.filter((l) => l.kind === "light" && roomOf(l)?.id === roomOf(sw)?.id).map((l) => l.id) : [];
+      const proposed = g === 1 ? all.filter((l) => l.kind === "light" && l.spaceId === sw.spaceId).map((l) => l.id) : [];
       gangs.push({ switchId: sw.id, gang: g, lightIds: (pinned ?? proposed).filter((id) => devices.has(id)), pinned: pinned !== undefined });
     }
   }

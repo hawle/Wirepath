@@ -181,3 +181,49 @@
 .stackish { display: grid; gap: var(--space-3xs); }
 :global(.proto-stage-wrap) > main { grid-area: auto; }
 :global(.proto-insp-body) > aside { border-left: 0; }
+
+/* Main tabs and the Circuits page */
+.mainTabs { display: flex; gap: var(--space-3xs); align-self: stretch; align-items: stretch; }
+.mainTab {
+  font: inherit; font-size: var(--text-sm); color: var(--color-muted); background: transparent;
+  border: 0; border-bottom: 2px solid transparent; padding: 0 var(--space-md); cursor: pointer;
+  display: inline-flex; align-items: center; gap: var(--space-2xs);
+}
+.mainTab:hover { color: var(--color-ink); }
+.mainTab[aria-selected="true"] { color: var(--color-ink); border-bottom-color: var(--color-accent); }
+.mainTab:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.page { grid-column: 1 / -1; grid-row: 2; min-height: 0; display: grid; }
+.pageA { grid-template-columns: 280px minmax(0, 1fr) 340px; }
+.pageB { grid-template-columns: minmax(0, 1fr) 340px; }
+.col { min-height: 0; overflow-y: auto; display: grid; align-content: start; }
+.colL { border-right: var(--rule-hair) solid var(--color-rule); }
+.colR { border-left: var(--rule-hair) solid var(--color-rule); }
+.pageHead { padding: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-rule); display: grid; gap: var(--space-xs); }
+.pageHead h1 { margin: 0; font-size: var(--text-lg); font-weight: 400; }
+.cRow {
+  display: flex; align-items: center; gap: var(--space-xs); width: 100%;
+  padding: var(--space-xs) var(--space-md); background: transparent; border: 0;
+  border-left: 2px solid transparent; text-align: left; cursor: pointer; color: var(--color-ink);
+  font: inherit; font-size: var(--text-sm);
+}
+.cRow:hover { background: var(--color-paper-2); }
+.cRow[aria-current="true"] { background: var(--color-paper-2); border-left-color: var(--color-accent); }
+.cRow:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.cGroup { padding: var(--space-sm) var(--space-md) var(--space-2xs); font-size: var(--text-xs); color: var(--color-muted); }
+.detail { padding: var(--space-md) var(--space-lg); display: grid; gap: var(--space-sm); align-content: start; max-width: 760px; }
+.detailHead { display: flex; align-items: center; gap: var(--space-sm); }
+.detailHead h2 { margin: 0; font-size: var(--text-lg); font-weight: 400; flex: 1; }
+.minimap { width: 100%; height: auto; display: block; background: var(--color-paper-2); border-radius: var(--radius-card); }
+.mmRoom { fill: var(--color-paper-3); stroke: var(--color-rule-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mmName { fill: var(--color-muted); text-anchor: middle; font-family: var(--font-body); }
+.mmBox { fill: var(--color-paper); stroke: var(--color-ink-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mmBoxOn { fill: var(--color-accent); stroke: var(--color-accent-ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.mmDev { fill: var(--color-muted); cursor: pointer; }
+.mmDevOn { fill: var(--color-ink); }
+.mmDevSel { fill: var(--color-accent); }
+.floatBtn { position: absolute; right: var(--space-md); top: var(--space-md); z-index: var(--z-raised); }
+.stage3d { grid-column: 1 / 3; grid-row: 2; min-height: 0; min-width: 0; display: grid; }
+
+.col { grid-template-columns: minmax(0, 1fr); }
+.col > * { min-width: 0; }
+.cam3d { position: absolute; left: var(--space-md); bottom: var(--space-md); z-index: var(--z-raised); display: flex; gap: var(--space-xs); align-items: center; }

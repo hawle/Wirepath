@@ -185,15 +185,19 @@ A band of wall where cables may run, sized after DIN 18015-3 (horizontal 15–45
 _Avoid_: installation zone, chase, channel
 
 **Drop**:
-A vertical route segment from the attic down through a ceiling **Drill point** into a wall or to a ceiling device.
+A vertical route segment from the attic down through a ceiling **Drill point** into a wall or to a ceiling device; on a house with several Levels it may continue down a Wall that stands on a Wall of the Level below.
 _Avoid_: riser, down-run, switch drop
 
 **Device stub**:
 A vertical line straight above or below a device, used as the device's own **Wall zone** when the device sits outside the standard zones.
 _Avoid_: spur, tail, branch
 
+**Ceiling run**:
+A straight run across the ceiling of a Level with another Level above it, from the upper **Wall zone** to a ceiling light or between ceiling lights, used where no attic is above.
+_Avoid_: ceiling zone, slab route
+
 **Drill point**:
-A hole through a ceiling or partition wall where one or more cables pass.
+A hole through a ceiling, floor, partition wall or exterior wall where one or more cables pass.
 _Avoid_: penetration, drill hole, bore
 
 **Waypoint**:

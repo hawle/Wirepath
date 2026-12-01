@@ -183,13 +183,15 @@ Areas are designations only: they keep no tie to any cable. Adding, moving or de
 | 3 | Shortest length | Fewest bends |
 | 4 | Fewest bends | Shared runs |
 
-Trunk areas lower the cost; avoid areas raise it sharply.
+All costs are integer mm-equivalents and multiply. Defaults: shared edge ×0.4 attic / ×0.9 room level; Drill point +3000 / +1500; bend +150 (45°) / +300 (90°); Trunk area ×0.5; Avoid area ×10; Headroom under 0.5 m ×1.5, 0.5–1.2 m ×1.2. Weights are saved in the project and edited under Routing settings (with Reset to defaults); a change re-routes everything. A cable with a Waypoint inside a Keep-out area may cross it (×1000) and raises "Route through keep-out". A box above its Level's ceiling raises "Box in the attic" (Suggested fix: move it into the upper wall zone).
 
 **Room level**
 
 - Wall zones and the attic are both allowed. Each drill point (ceiling or partition wall) adds a fixed, editable cost; the attic wins only when it saves enough length.
 - A wall device is reached either by a drop straight above it continuing as its device stub (default), or by a shared drop along the upper horizontal wall zone and then its device stub. Drill point cost decides.
 - **Wall zones:** project default with per-room override. Modes: vertical only, + upper horizontal zone, + lower horizontal zone. Sizes from DIN 18015-3: horizontal 15–45 cm below the ceiling and above the floor, vertical 10–30 cm beside openings and corners. Device stubs are vertical only and run from the nearest horizontal zone to a device outside the zones (DIN 18015-3; secondary sources). A drop straight above a device passes through the upper horizontal zone and continues as its device stub.
+- Cables run on the zone centre lines (30 cm below the ceiling or above the floor, 20 cm beside corners and opening jambs); project default mode: vertical + upper zone. No wall zone through an opening; outer Wall faces carry only device stubs, reached through an exterior-wall Drill point behind the device.
+- **Several Levels:** a Drop may continue down a Wall that stands on a Wall of the Level below (faces within 10 cm), through a floor Drill point. Ceiling lights under an occupied Level are reached by **Ceiling runs**: right-angled, from the upper wall zone of the nearest Wall face, at twice the length cost, no Drill point. Otherwise: "No route found".
 
 ## Circuits and board
 

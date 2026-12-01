@@ -6,7 +6,7 @@ A browser-based home electrical planner. It turns a floorplan and a device layou
 
 ![The example house in Wirepath: the 2D plan on the left, the 3D view with the roof and attic on the right](packages/app/public/start/sample-house.jpg)
 
-Status: milestones 1 to 3 are done. The engine core (data model, the project folder with `plan.json` and Snapshots, schema migrations, validation, a sample project), the 2D editor (calibration, walls, rooms, openings, levels and roof, devices, attic areas; save, open and snapshot) and the view-only 3D view (the building with see-through walls, devices at their heights, the roof and attic). Milestone 4, routing, comes next: cable routes through the house, shown in 3D.
+Status: milestones 1 to 3 are done: the engine core (data model, the project folder with `plan.json` and Snapshots, schema migrations, validation, a sample project), the 2D editor (calibration, walls, rooms, openings, levels and roof, devices, attic areas; save, open and snapshot) and the view-only 3D view (the building with see-through walls, devices at their heights, the roof and attic). Milestone 4, routing, comes next: cable routes through the house, shown in 3D.
 
 ## Repository
 

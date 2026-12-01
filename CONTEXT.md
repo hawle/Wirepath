@@ -164,13 +164,9 @@ _Avoid_: conduit fill, occupancy, kitöltöttség (in English text)
 
 ### Routing
 
-**Trunk**:
-A route path the tool proposes in the attic that several cables share; the user can drag and pin it.
-_Avoid_: bundle, main run, backbone
-
 **Trunk area**:
-A user-drawn attic region where the router prefers to run **Trunks** (lower cost), e.g. along the eaves near the walls.
-_Avoid_: corridor, cable zone (zone is reserved for wall zones)
+A user-drawn attic region where the router prefers to run cables (lower cost), e.g. along the eaves near the walls; "Trunk" alone means the same.
+_Avoid_: corridor, cable zone (zone is reserved for wall zones), backbone
 
 **Keep-out area**:
 A user-drawn attic region the router must not use, e.g. a chimney or hatch.
@@ -181,7 +177,7 @@ A user-drawn attic region the router crosses only when there is no other way, wi
 _Avoid_: soft keep-out, penalty zone
 
 **Crossing**:
-The place where a **Trunk** passes through an **Avoid area**; a **Proposal** the user can drag or dismiss.
+The place where a cable's route passes through an **Avoid area**.
 _Avoid_: pass-through, bridge
 
 **Wall zone**:
@@ -205,7 +201,7 @@ A pinned point a single cable's route must pass through, created by dropping the
 _Avoid_: via point, anchor
 
 **Route summary**:
-The totals of a routing result (cable length, **Drill points**, share of cable in **Trunks**) shown with the change since the previous result.
+The totals of a routing result (cable length, **Drill points**, share of attic cable inside **Trunk areas**) shown with the change since the previous result.
 _Avoid_: score, stats, KPIs
 
 ### Planning
@@ -268,7 +264,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A **Circuit** may serve devices in more than one room
 - Every **Direct connection** is a **Dedicated circuit**; a **Dedicated circuit** may still go through a **Room junction box**
 - Each appliance type in the catalog sets default `dedicated` and `direct` flags and a default ending (socket or hardwired connection box); all three can be overridden per device
-- A **Hub link** may run through the attic trunks or through a wall zone between adjacent rooms
+- A **Hub link** may run through the attic or through a wall zone between adjacent rooms
 - A room has one **Room junction box** per **Cross-section** it uses (when the no-mixing preference is on), or one in total (when it is off)
 - A **Room junction box** may hold joints of several **Circuits** of the same **Cross-section**
 - A **Circuit** may have several **Socket chains** starting from the same **Room junction box**
@@ -286,14 +282,16 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A **Hub link** between adjacent rooms may pass a partition wall through a **Drill point**, costed like a ceiling **Drill point**
 - A wall device is reached either by a **Drop** straight above it continuing as its **Device stub**, or along a horizontal **Wall zone** and then its **Device stub**; **Drill point** cost decides
 - Restoring a **Snapshot** replaces the **Working state**; saving creates a new **Snapshot** whose parent is the one restored, so **Snapshots** form a tree and none is ever lost
-- Dismissing a **Crossing** makes its **Avoid area** behave as a **Keep-out area**; the router then goes around, or warns when no route exists
-- **Trunks** may run anywhere in the attic except **Keep-out areas**; inside a **Trunk area** they cost less
+- Cables are the only routed things; **Trunk areas**, **Avoid areas** and **Keep-out areas** only steer them and keep no tie to any cable
+- Cables may run anywhere in the attic except **Keep-out areas**; inside a **Trunk area** they cost less
+- To stop cables crossing an **Avoid area**, the user makes it a **Keep-out area**; the router then goes around, or warns when no route exists
+- **Waypoints** and **Room junction boxes** are the only routing pins; a **Waypoint** whose cable no longer exists is kept and raises a **Warning**
 - Attic areas may overlap; where they do, the strongest kind applies: **Keep-out area** over **Avoid area** over **Trunk area**
 - Attic areas belong to the top Level; adding a Level above moves them, with the roof, to the new top Level, and its **Eave faces** must be clicked again
 - A **Room junction box** position is proposed once, when the room first needs that box, and is **Pinned** from then on; the user may drag it, or unpin it so the tool proposes again
 - A **Wall** is **Pinned** by default: editing **Wall faces** re-pairs only the **Walls** whose faces changed, and the user's thickness and material stay on every **Wall** whose faces remain
 - A cable run is a **Proposal** until the user pins it; unpinned runs are kept as last routed, but any re-route may change them
-- Dragging a **Trunk** moves all its cables; dragging one cable onto another **Trunk** pins that cable to that **Trunk**, and the router solves the rest of its route
+- Dragging a run of several cables gives each of them a **Waypoint** there
 
 ## Example dialogue
 

@@ -6,7 +6,7 @@ Terms in **bold** are defined in [`CONTEXT.md`](../CONTEXT.md). Architectural de
 
 ## Goal and scope
 
-Wirepath turns a floorplan and a device layout into a complete house wiring plan, with real 3D cable routes, a suggested attic trunk layout and an exact bill of materials. Other tools draw straight lines from switch to light. Wirepath routes each cable through walls, ceilings and the attic, the way it is really installed, and bundles cables into the best shared **Trunks**.
+Wirepath turns a floorplan and a device layout into a complete house wiring plan, with real 3D cable routes, attic routes steered by the user's Trunk areas and an exact bill of materials. Other tools draw straight lines from switch to light. Wirepath routes each cable through walls, ceilings and the attic, the way it is really installed, and bundles cables into shared runs inside the user's **Trunk areas**.
 
 **User:** one homeowner with strong electrical knowledge, who plans everything from the main board to every end point.
 
@@ -16,7 +16,7 @@ Wirepath turns a floorplan and a device layout into a complete house wiring plan
 - Devices: board, **Sockets**, switches, lights, junction boxes, appliances. Generic catalog.
 - Automatic circuit proposal, RCD groups, 1-phase or 3-phase supply, DIN rail layout proposal.
 - Conductor-level wiring model with real 3D routes.
-- Trunk proposal in the attic, with a conduit size suggestion per segment.
+- Attic routes bundled along user-drawn **Trunk areas**, with a conduit size suggestion per segment.
 - Rule checks with **Warnings** and **Suggested fixes**, based on Hungarian practice and DIN 18015-3 installation zones.
 - Bill of materials: cable meters per type, boxes, Wago connectors, conduits, cable lists per route segment.
 - **Snapshots**: save, restore and branch from any saved state of the plan.
@@ -79,8 +79,8 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 | Cable | type (e.g. NYM-J 3×2.5), cores (derived), from, to, circuitId, kind (feeder, hub link, chain hop, switch cable, direct), route | Core count derived, never entered |
 | Conductor | cableId, role (L, N, PE, Ls, Lp, traveler), csa mm² | One per core |
 | Joint | location (box or device terminal), conductors, connector (Wago 2-, 3-, 5-way or terminal) | Counted in the BOM |
-| Route | ordered list of segments, waypoints, pinnedTrunkIds | Owned by one cable |
-| Segment | path (3D polyline), kind (trunk, crossing, drop, wall zone, device stub), trunkId, drillPoints, pinned | Shared segments give the cable lists and conduit suggestions |
+| Route | ordered list of segments, waypoints | Owned by one cable; a cable with no path has no Route (Warning "No route found") |
+| Segment | path (3D polyline, integer mm), kind (attic, drop, wall zone, device stub) | Each cable stores its own path; where paths coincide they give the cable lists and conduit suggestions. **Drill points** and Crossings are derived from the paths, never saved. There are no Trunk or Crossing objects ([Routing data model](https://github.com/hawle/Wirepath/issues/157)) |
 | Warning | ruleId, severity, objectIds, params, message, suggestedFix | Never blocks a change. `params` are the values the UI's message catalog fills into the text for `ruleId`; `message` is the English fallback |
 
 ## Floorplan editor workflow
@@ -104,7 +104,7 @@ The house uses the room-hub model ([ADR-0001](adr/0001-room-hub-wiring.md)).
 
 **Distribution**
 
-- **Feeder:** one cable per **Circuit** from the board to the first **Room junction box** it serves, through the attic **Trunks**.
+- **Feeder:** one cable per **Circuit** from the board to the first **Room junction box** it serves, through the attic, preferring **Trunk areas**.
 - **Hub link:** continues a circuit from one room junction box to the next, through the attic or through a partition wall.
 - **Direct connection:** a cable from the board straight to one device, with no room junction box. Every direct connection is a **Dedicated circuit**.
 - **Circuit groups** follow room type and/or cross-section, e.g. lighting circuits "Kitchen/Dining", "Living/Bath", "Bedrooms 1–3", "Outdoor", "Other (Garage, Shed)".
@@ -135,7 +135,7 @@ Routing runs in two stages on a 3D graph. Each stage obeys hard constraints and 
 
 **Stages**
 
-1. **Trunk level:** board → room junction boxes (feeders), between boxes (hub links), and board → direct connections. Searches the whole attic floor.
+1. **Attic level:** board → room junction boxes (feeders), between boxes (hub links), and board → direct connections. Searches the whole attic floor.
 2. **Room level:** room junction box → devices, through **Wall zones**, **Device stubs** and, when it pays off, the attic.
 
 **Attic areas (drawn by the user)**
@@ -148,25 +148,25 @@ Routing runs in two stages on a 3D graph. Each stage obeys hard constraints and 
 
 Drawn in the 2D editor's Attic mode with one tool per kind, as polygons or dragged rectangles that snap to other areas, Wall faces, **Headroom** band lines and a 10 cm grid. Snaps are tried in that order, and angles snap to 0, 45 and 90° from the nearest Wall face (Shift frees the angle, Alt turns snapping off). Areas may overlap; the strongest kind applies (keep-out over avoid over trunk). A polygon that crosses itself, or an area under 0.05 m², is refused. An area with part of it outside the building (the top Level's rooms and paired Wall bands) raises the Warning "Attic area outside the building"; a Level without rooms or paired Walls has no building to be outside of, so raises none. Select drags an area whole, by a corner, or by an edge (which stays parallel to itself); double-clicking an edge adds a corner; Delete removes the picked corner (down to 3) or the area. Adding a Level above the top Level, or raising a Level above it, moves the attic areas and roof up and clears the **Eave faces**.
 
-A **Crossing** is a proposal: drag it, or dismiss it. Dismissing makes its avoid area act as a keep-out area; the router goes around or warns when no route exists.
+Areas are designations only: they keep no tie to any cable. Adding, moving or deleting one re-routes. A **Crossing** is where a route passes an Avoid area; it is derived, not saved. To forbid crossing a walkway, change its Avoid area to a Keep-out area; the router goes around or warns when no route exists.
 
 **Routing graph**
 
 - Nodes: device and box positions, **Drill points**, attic grid points, attic area corners, wall zone corners.
 - Edges: straight runs in the attic, along wall zones and device stubs, vertical **Drops**.
-- Shortest path (A\* or Dijkstra) on edge costs. To form shared trunks, edges that already carry cables get cheaper.
+- Shortest path (A\* or Dijkstra) on edge costs. To bundle cables, edges that already carry cables get cheaper.
 
 **Router quality**
 
 - Cables are routed in a fixed order (farthest box first), then improved by rip-up-and-reroute passes (max 3, or until nothing changes). Deterministic.
-- Pinned trunks, segments and boxes stay fixed in every pass.
+- **Waypoints** and pinned boxes stay fixed in every pass; they are the only routing pins.
 - **Incremental by default:** after a change, only affected cables are re-routed; the rest are kept. **Re-optimize** runs the full router and shows the gain before the user accepts.
-- A **Route summary** (total cable length, drill points, trunk share, with the change since the previous result) is shown after every re-route.
+- A **Route summary** (total cable length, drill points, share of attic cable inside Trunk areas, with the change since the previous result) is shown after every re-route.
 
 **Dragging in 3D**
 
-- Every trunk has a drag handle: it moves the whole trunk with all its cables, sideways in the attic plane, snapped to 10 cm. The trunk becomes pinned and neighbours re-route incrementally. Dropping into a keep-out area is refused.
-- Every cable in a trunk has its own handle: drop it on another trunk and the router re-routes it through that trunk (pinned assignment); drop it on empty attic space and it gets a pinned **Waypoint**. Delete or drag a waypoint back onto the path to remove it.
+- Every cable has its own handle: drop it on empty attic space and it gets a pinned **Waypoint**. Dragging a run of several cables gives each of them a Waypoint there. Delete or drag a waypoint back onto the path to remove it. Handle details: Milestone 4 map.
+- A Waypoint whose cable no longer exists (chain reordered, device moved to another Circuit or deleted) is kept and raises "Waypoint has no cable" (Suggested fix: delete it).
 
 **Hard constraints**
 
@@ -176,12 +176,12 @@ A **Crossing** is a proposal: drag it, or dismiss it. Dismissing makes its avoid
 
 **Cost weights (defaults, editable per stage)**
 
-| Rank | Trunk level | Room level |
+| Rank | Attic level | Room level |
 | --- | --- | --- |
-| 1 | Most cables in shared trunks | Shortest length |
+| 1 | Most cables in shared runs | Shortest length |
 | 2 | Fewest drill points | Fewest drill points |
 | 3 | Shortest length | Fewest bends |
-| 4 | Fewest bends | Shared trunks |
+| 4 | Fewest bends | Shared runs |
 
 Trunk areas lower the cost; avoid areas raise it sharply.
 
@@ -267,7 +267,7 @@ The tool warns about rule violations but never blocks a change. Each change star
 | 30 mA RCD | Socket circuits ≤ 32 A and dwelling lighting circuits (MSZ HD 60364-4-41:2018, clause 411.3.3/411.3.4 — verify). Outdoor: HU allows 100 mA, not as sole protection | Assign to an RCD group |
 | IP rating by room type | IP44: outdoor, bathroom, utility, laundry, garage, workshop, shed. IP20: all others (common practice, `verify`) | Set device to the minimum IP rating |
 | Roof too steep to draw (rule 12) | Top Level only: the roof would rise more than 10 m above the attic cable plane anywhere over the building. The roof is drawn cut off at 10 m; the pitch is never changed. The row selects the Level and frames its roof in 3D (if 3D is on) | Check the roof pitch on the top Level (a typo such as 450° instead of 45°) |
-| Topology | Box in the attic; route through an opening or keep-out area; no route found; feeder core overflow | Move box; dismiss/drag crossing |
+| Topology | Box in the attic; route through an opening or keep-out area; no route found; feeder core overflow | Move box; add a Waypoint; change an Avoid area to Keep-out |
 
 **Later:** terminal capacity, bathroom zones (MSZ HD 60364-7-701), pure DIN 18015 rule set.
 
@@ -299,7 +299,7 @@ Socket and light chains: one cable piece per hop, with slack at both ends.
 
 **3. Cable list and conduit suggestion per segment**
 
-For each trunk, crossing or drop segment: length, cables in it (count × type), and the smallest catalog conduit (or n equal conduits) whose **Fill ratio** stays within the limit for its cable count. Method: [`docs/reference/conduit-fill.md`](reference/conduit-fill.md). Fill uses the cables' outer diameter. The suggestion is advisory; the user decides on site.
+For each shared attic run, crossing or drop: length, cables in it (count × type), and the smallest catalog conduit (or n equal conduits) whose **Fill ratio** stays within the limit for its cable count. Method: [`docs/reference/conduit-fill.md`](reference/conduit-fill.md). Fill uses the cables' outer diameter. The suggestion is advisory; the user decides on site.
 
 **Export:** CSV and a printable page.
 
@@ -321,7 +321,7 @@ All views show the same **Working state**. A change in one view updates all the 
 | View | Purpose | Key functions |
 | --- | --- | --- |
 | 2D plan editor | Build the building and place devices | Draw walls, openings, rooms (with room type); trace over an image; set levels; place devices and boxes; draw trunk, avoid and keep-out areas |
-| 3D view | Check the real routes (Milestones 4–5) | Translucent walls and ceilings, attic visible; color per circuit; click a segment for its cable list and conduit suggestion; drag and pin segments, boxes and crossings; filter by circuit or level; route summary; Re-optimize. **Milestone 3 ships the view-only subset:** every Level at its elevation, Walls with Openings cut in (glass in windows), floor slabs, devices as boxes with their symbol at their height, room floors, the roof with knee walls and gable infills, and the attic areas; see-through Walls and upper slabs; click selects in the shared inspector; "Show Levels up to …" and Roof switch; Oblique / Top / Front presets and Frame (with 2D off, the presets and Frame sit on the 3D rail). Routes, circuit colours, dragging and pinning arrive in Milestones 4–5 |
+| 3D view | Check the real routes (Milestones 4–5) | Translucent walls and ceilings, attic visible; color per circuit; click a segment for its cable list and conduit suggestion; drag cables (Waypoints) and boxes; filter by circuit or level; route summary; Re-optimize. **Milestone 3 ships the view-only subset:** every Level at its elevation, Walls with Openings cut in (glass in windows), floor slabs, devices as boxes with their symbol at their height, room floors, the roof with knee walls and gable infills, and the attic areas; see-through Walls and upper slabs; click selects in the shared inspector; "Show Levels up to …" and Roof switch; Oblique / Top / Front presets and Frame (with 2D off, the presets and Frame sit on the 3D rail). Routes, circuit colours, dragging and pinning arrive in Milestones 4–5 |
 | Circuit list | Check and change circuits | Devices per circuit, breaker, RCD group, phase, assessed load, length, voltage drop; drag devices between circuits |
 | Board layout | Prepare eDesign input | Proposed DIN rail rows and modules; printable |
 | BOM | Order materials | Cable totals, parts count, segment cable lists and conduits; CSV export |
@@ -349,7 +349,7 @@ Each milestone ends with something you can use on your own house.
 1. **Engine core:** data model, JSON schema, project folder with snapshots, sample project. Unit tests only, no UI.
 2. **2D editor:** image calibration, wall face tracing and wall pairing, room dividers, rooms with room types, openings, levels and roof, headroom shading, device placement, attic areas. Save, open and snapshot.
 3. **3D view (view only):** 2D / 3D panels; the building with see-through Walls, Openings, floor slabs, devices at their heights, the roof and the attic areas; derived, editable **Floor thickness**; an **Alignment point** on Underlays to line up Levels; the "Roof too steep to draw" Warning. No routes, circuit colours, dragging or pinning (Milestones 4–5).
-4. **Routing:** routing graph, two-stage router, trunk proposal, crossings, drops and device stubs, rip-up-and-reroute, incremental re-route, route summary. Routes shown in 3D with drag and pin.
+4. **Routing:** routing graph, two-stage router steered by attic areas, drops and device stubs, rip-up-and-reroute, incremental re-route, route summary. Routes shown in 3D with drag and pin.
 5. **Wiring and BOM:** conductors, joints, chains, switched outputs, Wago count, slack, cable totals, segment cable lists, conduit suggestion.
 6. **Circuits and rules:** circuit proposal, load model, RCD groups, phases, validator, warnings with suggested fixes.
 7. **Board layout:** DIN rail proposal (incl. SPD and impulse relays) and print view.

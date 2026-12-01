@@ -13,6 +13,7 @@ import { TopBar } from "./TopBar.tsx";
 import { useAutosave } from "./useAutosave.ts";
 import { useLeaveWarning } from "./useLeaveWarning.ts";
 import styles from "./Workbench.module.css";
+import { InspectorA, PrototypeSwitcher, StageB, StageC, variantParam } from "../prototypeWiring/Variants.tsx";
 
 /** The editor: top bar, tool rail (or the 3D rail), the 2D and 3D panels, inspector and status bar. */
 export function Workbench() {
@@ -24,13 +25,14 @@ export function Workbench() {
     <div className={styles.workbench}>
       <TopBar />
       {show2d ? <ToolRail /> : <Rail3D />}
-      <Stage />
-      <Inspector />
+      {variantParam() === "B" ? <StageB /> : variantParam() === "C" ? <StageC /> : <Stage />}
+      {variantParam() === "A" ? <InspectorA /> : <Inspector />}
       <StatusBar />
       <ShortcutSheet />
       <DiskChangedDialog />
       <MergeRoomsDialog />
       <SplitRoomDialog />
+      <PrototypeSwitcher />
     </div>
   );
 }

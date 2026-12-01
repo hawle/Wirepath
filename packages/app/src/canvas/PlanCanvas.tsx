@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { WiringOverlay } from "../prototypeWiring/WiringOverlay.tsx";
+import { PlanNotices } from "../prototypeWiring/parts.tsx";
 import { useAtticView } from "../attic/atticStore.ts";
 import { AtticAreaLayer } from "../attic/AtticAreaLayer.tsx";
 import { HeadroomLayer } from "../attic/HeadroomLayer.tsx";
@@ -147,6 +149,7 @@ export function PlanCanvas() {
           {mode === "floor" && <OpeningsLayer plan={plan} levelId={levelId} scale={view.scale} />}
           {mode === "attic" && <AtticAreaLayer plan={plan} levelId={levelId} scale={view.scale} />}
           {mode === "floor" && <DevicesLayer plan={plan} levelId={levelId} scale={view.scale} />}
+          {mode === "floor" && <WiringOverlay plan={plan} levelId={levelId} scale={view.scale} />}
           {warningPlan !== null && (
             <WarningMarkers
               plan={warningPlan}
@@ -162,6 +165,7 @@ export function PlanCanvas() {
           <ToolOverlay scale={view.scale} />
         </g>
       </svg>
+      <PlanNotices />
       <ModeToggle />
       <ToolOptions />
       <ZoomControl />

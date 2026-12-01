@@ -60,4 +60,8 @@ export const WARNING_UI: WarningUiRegistry = {
   // A ring round the device; the row selects the device (and pans to it).
   "device-outside-room": { marker: deviceMarker },
   "device-in-opening": { marker: deviceMarker },
+  // PROTOTYPE (prototype/circuit-list): topology Warnings ring their device.
+  "proto-light-unswitched": { marker: deviceMarker },
+  "proto-gang-unlinked": { marker: deviceMarker },
+  "proto-boards": { marker: deviceMarker },
 };

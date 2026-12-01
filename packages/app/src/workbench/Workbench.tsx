@@ -8,7 +8,7 @@ import { TopBar } from "./TopBar.tsx";
 import { useAutosave } from "./useAutosave.ts";
 import { useLeaveWarning } from "./useLeaveWarning.ts";
 import styles from "./Workbench.module.css";
-import { PrototypeSwitcher, TabBody } from "../prototypeWiring/Variants.tsx";
+import { TabBody } from "../prototypeWiring/Variants.tsx";
 
 /** The editor: top bar, tool rail (or the 3D rail), the 2D and 3D panels, inspector and status bar. */
 export function Workbench() {
@@ -24,7 +24,6 @@ export function Workbench() {
       <DiskChangedDialog />
       <MergeRoomsDialog />
       <SplitRoomDialog />
-      <PrototypeSwitcher />
     </div>
   );
 }

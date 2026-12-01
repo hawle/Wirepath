@@ -4,7 +4,7 @@ import { create } from "zustand";
 import { useSession } from "../session/store.ts";
 import { computeTopology, GROUPS, NO_EDITS, type Topology, type WiringEdits } from "./topology.ts";
 
-export type MainTab = "plan" | "circuits" | "3d";
+export type MainTab = "plan" | "circuits" | "diagram" | "3d";
 
 interface WiringUi {
   tab: MainTab;
@@ -16,6 +16,12 @@ interface WiringUi {
   picking: { switchId: string; gang: number } | null;
   /** Placing a Room junction box: the next click on the plan. */
   placingBox: number | null;
+  /** The drop hint shown next to the pointer while dragging in the Circuit diagram. */
+  hint: { text: string; x: number; y: number } | null;
+  /** The device being dragged (dataTransfer is unreadable during dragover). */
+  dragId: string | null;
+  /** The Circuits tab's open dialog: a Circuit to edit, or "new". */
+  dialog: string | null;
   /** Show every Circuit on the plan, not just the focused one. */
   showAll: boolean;
   /** Variant C (schematic) and B (drawer) panel open. */
@@ -32,6 +38,9 @@ export const wiringStore = create<WiringUi>((set) => ({
   picking: null,
   placingBox: null,
   showAll: false,
+  hint: null,
+  dragId: null,
+  dialog: null,
   panelOpen: true,
   set: (patch) => set(patch),
   edit: (fn) => set((s) => ({ edits: fn(s.edits) })),
@@ -54,12 +63,12 @@ export function useTopology(): Topology | null {
 const ed = (fn: (e: WiringEdits) => WiringEdits) => wiringStore.getState().edit(fn);
 
 export const actions = {
-  newCircuit(kind: "lights" | "sockets", t: Topology): string {
+  newCircuit(kind: "lights" | "sockets", t: Topology, name?: string): string {
     const prefix = kind === "lights" ? "L" : "S";
     const n = Math.max(0, ...t.circuits.filter((c) => c.label.startsWith(prefix)).map((c) => Number(c.label.slice(1)) || 0)) + 1;
     const id = `uc-${Date.now()}`;
     const groupId = kind === "lights" ? GROUPS[0].id : GROUPS[1].id;
-    ed((e) => ({ ...e, userCircuits: [...e.userCircuits, { id, label: `${prefix}${n}`, kind, groupId }] }));
+    ed((e) => ({ ...e, userCircuits: [...e.userCircuits, { id, label: `${prefix}${n}`, kind, groupId, ...(name ? { name } : {}) }] }));
     wiringStore.getState().set({ focus: id });
     return id;
   },
@@ -72,6 +81,12 @@ export const actions = {
   },
   assign(deviceId: string, circuitId: string) {
     ed((e) => ({ ...e, assign: { ...e.assign, [deviceId]: circuitId } }));
+  },
+  rename(circuitId: string, name: string) {
+    ed((e) => ({ ...e, names: { ...e.names, [circuitId]: name } }));
+  },
+  takeOff(deviceId: string) {
+    ed((e) => ({ ...e, assign: { ...e.assign, [deviceId]: "none" } }));
   },
   unassign(deviceId: string) {
     ed((e) => {

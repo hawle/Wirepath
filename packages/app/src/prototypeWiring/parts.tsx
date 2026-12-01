@@ -15,6 +15,8 @@ export const chainType = (circuitId: string, boxId: string) => `application/x-wp
 
 export function startDrag(e: DragEvent, entries: Record<string, string>) {
   for (const [k, v] of Object.entries(entries)) e.dataTransfer.setData(k, v);
+  const dev = Object.entries(entries).find(([k]) => k.startsWith("application/x-wp-dev-"));
+  wiringStore.getState().set({ dragId: dev?.[1] ?? null });
   e.dataTransfer.effectAllowed = "move";
   e.stopPropagation();
 }

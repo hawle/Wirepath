@@ -13,6 +13,7 @@ export interface UserCircuit {
   label: string;
   kind: "lights" | "sockets";
   groupId: string;
+  name?: string;
 }
 export interface UserBox {
   id: string;
@@ -32,8 +33,12 @@ export interface WiringEdits {
   /** `${switchId}:${gang}` → lights, set in the inspector. */
   links: Record<string, string[]>;
   userBoxes: UserBox[];
+  /** Circuit → name given by the user. */
+  names: Record<string, string>;
 }
-export const NO_EDITS: WiringEdits = { userCircuits: [], assign: {}, order: {}, chains: {}, links: {}, userBoxes: [] };
+export const NO_EDITS: WiringEdits = { userCircuits: [], assign: {}, order: {}, chains: {}, links: {}, userBoxes: [], names: {} };
+/** `assign` value for a device taken off every Circuit. */
+export const UNASSIGNED = "none";
 
 export interface TBox {
   id: string;
@@ -45,6 +50,7 @@ export interface TBox {
 }
 export interface TDevice {
   id: string;
+  type: string;
   name: string;
   kind: "board" | "socket" | "switch" | "light" | "appliance";
   roomName: string;
@@ -187,7 +193,7 @@ export function computeTopology(plan: Plan, levelId: string, edits: WiringEdits)
     const key = `${d.spaceId}|${base}`;
     counts.set(key, (counts.get(key) ?? 0) + 1);
     devices.set(d.id, {
-      id: d.id, name: base, kind: type.kind, roomName: spaceName(d.spaceId), spaceId: d.spaceId, at,
+      id: d.id, type: d.type, name: base, kind: type.kind, roomName: spaceName(d.spaceId), spaceId: d.spaceId, at,
       gangs: d.gangs ?? type.gangs, circuitId: null, pinned: false,
     });
   }
@@ -241,7 +247,7 @@ export function computeTopology(plan: Plan, levelId: string, edits: WiringEdits)
   }
   for (const u of edits.userCircuits) {
     const g = GROUPS.find((x) => x.id === u.groupId)!;
-    mk({ id: u.id, label: u.label, name: `${g.name} (added)`, kind: u.kind, cross: g.cross, groupId: g.id, user: true });
+    mk({ id: u.id, label: u.label, name: u.name ?? `${g.name} (added)`, kind: u.kind, cross: g.cross, groupId: g.id, user: true });
     used.set(LABEL_PREFIX[u.kind], Math.max(used.get(LABEL_PREFIX[u.kind]) ?? 0, Number(u.label.slice(1))));
   }
   const byId = new Map(circuits.map((c) => [c.id, c]));
@@ -257,17 +263,22 @@ export function computeTopology(plan: Plan, levelId: string, edits: WiringEdits)
       continue;
     }
     const pinnedTo = edits.assign[dev.id];
+    if (pinnedTo === UNASSIGNED) {
+      dev.pinned = true;
+      continue;
+    }
     const target = (pinnedTo !== undefined ? byId.get(pinnedTo) : undefined) ?? groupCircuit.get(groupOf(dev).id);
     if (target === undefined) continue;
     target.deviceIds.push(dev.id);
     dev.circuitId = target.id;
     dev.pinned = pinnedTo !== undefined && byId.has(pinnedTo);
   }
+  for (const c of circuits) if (edits.names[c.id] !== undefined) c.name = edits.names[c.id]!;
   // Switches follow the circuit of the first light they control.
   for (const sw of all.filter((d) => d.kind === "switch")) {
     const first = gangs.find((g) => g.switchId === sw.id && g.lightIds.length > 0)?.lightIds[0];
     const cid = first === undefined ? sw.circuitId : devices.get(first)?.circuitId;
-    if (cid !== sw.circuitId && cid != null) {
+    if (cid !== sw.circuitId && cid != null && sw.circuitId !== null) {
       byId.get(sw.circuitId!)!.deviceIds = byId.get(sw.circuitId!)!.deviceIds.filter((x) => x !== sw.id);
       byId.get(cid)!.deviceIds.push(sw.id);
       sw.circuitId = cid;

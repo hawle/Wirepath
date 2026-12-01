@@ -20,6 +20,7 @@ import {
   selectDevice, startDrag, SwitchLinksSection, TopologyWarnings, useCircuitDrop, useDrop, useSelectedDeviceId,
 } from "./parts.tsx";
 import { MiniMap } from "./MiniMap.tsx";
+import { CircuitsCardsPage, DiagramPage, DragHint } from "./pages.tsx";
 import { actions, moveItem, NO_EDITS_RESET, useTopology, useWiring, wiringStore, type MainTab } from "./wiringStore.ts";
 import s from "./wiring.module.css";
 import { sessionStore } from "../session/store.ts";
@@ -63,6 +64,7 @@ export function MainTabs() {
   const tabs: [MainTab, string, ReactNode][] = [
     ["plan", "Plan", null],
     ["circuits", "Circuits", t !== null && t.warnings.length > 0 ? <span className={s.tabCount}>{t.warnings.length}</span> : null],
+    ["diagram", "Circuit diagram", null],
     ["3d", "3D", null],
   ];
   return (
@@ -82,7 +84,8 @@ export function TabBody() {
   const tab = useWiring((st) => st.tab);
   useTabSync();
   useRefitOnTab(tab);
-  if (tab === "circuits") return variantParam() === "B" ? <CircuitsPageB /> : <CircuitsPageA />;
+  if (tab === "circuits") return <><CircuitsCardsPage /><DragHint /></>;
+  if (tab === "diagram") return <><DiagramPage /><DragHint /></>;
   if (tab === "3d")
     return (
       <>

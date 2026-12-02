@@ -1,5 +1,5 @@
 // PROTOTYPE (throwaway, round 4): the floating bar that switches the readability themes (?theme=).
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import "./themes.css";
 
 const THEMES = [
@@ -19,6 +19,7 @@ export function applyTheme() {
 }
 
 export function ThemeSwitcher() {
+  const [, bump] = useState(0);
   const i = Math.max(0, THEMES.findIndex((t) => t.key === current()));
   const go = (d: number) => {
     const next = THEMES[(i + d + THEMES.length) % THEMES.length]!;
@@ -26,7 +27,7 @@ export function ThemeSwitcher() {
     url.searchParams.set("theme", next.key);
     history.replaceState(null, "", url);
     applyTheme();
-    window.dispatchEvent(new Event("pt-theme"));
+    bump((n) => n + 1);
   };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

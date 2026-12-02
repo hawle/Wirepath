@@ -3,7 +3,9 @@
    now  the current look (no attribute)
    a    Light: white paper, near-black ink, Geologica at 400/500, 15 px body, 13 px labels
    b    Dark, high contrast: same type as a, brighter text and rules on the dark paper
-   c    Light with the system UI font (SF Pro / Segoe UI): checks whether Geologica is the problem */
+   c    Light with the system UI font (SF Pro / Segoe UI): checks whether Geologica is the problem
+   d    Clean, 13 px: system font, light, a 4 px rhythm (line heights 16 / 20 / 24), semibold heads
+   e    Clean, 14 px: as d, one step larger */
 
 html[data-pt] {
   --text-xs: 0.8125rem;
@@ -17,7 +19,7 @@ html[data-pt] body { font-weight: 400; font-size: var(--text-sm); line-height: 1
 html[data-pt] h1, html[data-pt] h2, html[data-pt] h3 { font-weight: 500; }
 
 /* a and c: light */
-html[data-pt="a"], html[data-pt="c"] {
+html[data-pt="a"], html[data-pt="c"], html[data-pt="d"], html[data-pt="e"] {
   color-scheme: light;
   --color-paper: oklch(99% 0.002 240);
   --color-paper-2: oklch(97% 0.004 240);
@@ -44,9 +46,9 @@ html[data-pt="a"], html[data-pt="c"] {
   --label-bg: color-mix(in oklab, var(--color-paper) 88%, transparent);
   --shadow-pop: 0 8px 24px oklch(20% 0.02 250 / 0.14);
 }
-html[data-pt="a"] body, html[data-pt="c"] body { -webkit-font-smoothing: auto; }
+html[data-pt="a"] body, html[data-pt="c"] body, html[data-pt="d"] body, html[data-pt="e"] body { -webkit-font-smoothing: auto; }
 
-html[data-pt="c"] {
+html[data-pt="c"], html[data-pt="d"], html[data-pt="e"] {
   --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -63,3 +65,33 @@ html[data-pt="b"] {
   --color-rule-2: oklch(45% 0.016 235);
   --warn: oklch(84% 0.13 75);
 }
+
+/* d and e: clean, with a vertical rhythm. Line heights are fixed so rows land on a 4 px grid. */
+html[data-pt="d"] {
+  --text-xs: 0.75rem;    /* 12 */
+  --text-sm: 0.8125rem;  /* 13 */
+  --text-md: 0.875rem;   /* 14 */
+  --text-lg: 1rem;       /* 16 */
+  --text-xl: 1.25rem;    /* 20 */
+  --lh-xs: 16px; --lh-sm: 20px; --lh-md: 20px; --lh-lg: 24px;
+}
+html[data-pt="e"] {
+  --text-xs: 0.78125rem; /* 12.5 */
+  --text-sm: 0.875rem;   /* 14 */
+  --text-md: 0.9375rem;  /* 15 */
+  --text-lg: 1.0625rem;  /* 17 */
+  --text-xl: 1.3125rem;  /* 21 */
+  --lh-xs: 16px; --lh-sm: 20px; --lh-md: 24px; --lh-lg: 24px;
+}
+html[data-pt="d"], html[data-pt="e"] {
+  --display-weight: 600;
+  --tracking-display: 0;
+  --color-paper-2: oklch(98% 0.003 240);
+  --color-rule: oklch(91.5% 0.005 240);
+  --color-rule-2: oklch(84% 0.007 240);
+  --color-muted: oklch(47% 0.01 250);
+  --radius-card: 6px;
+}
+html[data-pt="d"] body, html[data-pt="e"] body { line-height: var(--lh-sm); }
+html[data-pt="d"] h1, html[data-pt="d"] h2, html[data-pt="d"] h3,
+html[data-pt="e"] h1, html[data-pt="e"] h2, html[data-pt="e"] h3 { font-weight: 600; line-height: var(--lh-lg); letter-spacing: 0; }

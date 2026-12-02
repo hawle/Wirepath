@@ -7,9 +7,11 @@ const THEMES = [
   { key: "a", name: "Light" },
   { key: "b", name: "Dark, high contrast" },
   { key: "c", name: "Light, system font" },
+  { key: "d", name: "Clean, 13 px" },
+  { key: "e", name: "Clean, 14 px" },
 ] as const;
 
-const current = () => new URLSearchParams(location.search).get("theme") ?? "a";
+const current = () => new URLSearchParams(location.search).get("theme") ?? "d";
 
 /** Applied before the first render, so the page never flashes the other theme. */
 export function applyTheme() {

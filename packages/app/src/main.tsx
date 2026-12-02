@@ -9,6 +9,9 @@ if (import.meta.env.DEV || import.meta.env.VITE_TEST_HOOK === "1")
 
 void import("./prototypeWiring/boot.ts").then((b) => b.bootPrototypeHouse());
 
+import { applyTheme } from "./prototypeWiring/ThemeSwitcher.tsx";
+applyTheme();
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

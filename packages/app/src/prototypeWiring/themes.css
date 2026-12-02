@@ -1,0 +1,65 @@
+/* PROTOTYPE (throwaway, branch prototype/circuit-list, round 4): readability themes over the
+   whole app, by html[data-pt]. Each overrides tokens.css and global.css; nothing else changes.
+   now  the current look (no attribute)
+   a    Light: white paper, near-black ink, Geologica at 400/500, 15 px body, 13 px labels
+   b    Dark, high contrast: same type as a, brighter text and rules on the dark paper
+   c    Light with the system UI font (SF Pro / Segoe UI): checks whether Geologica is the problem */
+
+html[data-pt] {
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-md: 1rem;
+  --text-lg: 1.2rem;
+  --display-weight: 500;
+  --tracking-display: -0.01em;
+}
+html[data-pt] body { font-weight: 400; font-size: var(--text-sm); line-height: 1.5; }
+html[data-pt] h1, html[data-pt] h2, html[data-pt] h3 { font-weight: 500; }
+
+/* a and c: light */
+html[data-pt="a"], html[data-pt="c"] {
+  color-scheme: light;
+  --color-paper: oklch(99% 0.002 240);
+  --color-paper-2: oklch(97% 0.004 240);
+  --color-paper-3: oklch(93.5% 0.006 240);
+  --color-ink: oklch(21% 0.012 250);
+  --color-ink-2: oklch(33% 0.012 250);
+  --color-muted: oklch(45% 0.012 250);
+  --color-rule: oklch(90% 0.006 240);
+  --color-rule-2: oklch(80% 0.008 240);
+  /* The lime stays the brand fill (buttons, selection) with dark text on it; lines and links use a deep green. */
+  --color-accent: oklch(46% 0.15 145);
+  --color-accent-hi: oklch(40% 0.15 145);
+  --color-accent-ink: oklch(99% 0.01 126);
+  --color-focus: oklch(55% 0.2 255);
+  --color-error: oklch(52% 0.19 27);
+  --color-success: oklch(50% 0.13 150);
+  --point-lo: oklch(80% 0.02 245);
+  --point-mid: oklch(55% 0.03 240);
+  --point-hi: oklch(25% 0.02 240);
+  --color-slot: oklch(93.5% 0.006 240);
+  --warn: oklch(52% 0.13 60);
+  --warn-ink: oklch(99% 0.01 75);
+  --keepout: oklch(55% 0.19 25);
+  --label-bg: color-mix(in oklab, var(--color-paper) 88%, transparent);
+  --shadow-pop: 0 8px 24px oklch(20% 0.02 250 / 0.14);
+}
+html[data-pt="a"] body, html[data-pt="c"] body { -webkit-font-smoothing: auto; }
+
+html[data-pt="c"] {
+  --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* b: dark, high contrast */
+html[data-pt="b"] {
+  --color-paper: oklch(15% 0.012 235);
+  --color-paper-2: oklch(19.5% 0.014 235);
+  --color-paper-3: oklch(24% 0.016 235);
+  --color-ink: oklch(98% 0.004 230);
+  --color-ink-2: oklch(91% 0.008 230);
+  --color-muted: oklch(80% 0.012 230);
+  --color-rule: oklch(33% 0.014 235);
+  --color-rule-2: oklch(45% 0.016 235);
+  --warn: oklch(84% 0.13 75);
+}

@@ -8,6 +8,7 @@
    e    Clean, 14 px: as d, one step larger */
 
 html[data-pt] {
+  --font-brand: "Geologica", ui-sans-serif, system-ui, sans-serif;
   --text-xs: 0.8125rem;
   --text-sm: 0.9375rem;
   --text-md: 1rem;

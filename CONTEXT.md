@@ -205,7 +205,7 @@ A hole through a ceiling, floor, partition wall or exterior wall where one or mo
 _Avoid_: penetration, drill hole, bore
 
 **Waypoint**:
-A pinned point a single cable's route must pass through, created by dropping the cable on empty attic space.
+A pinned point a single cable's route must pass through, created by dragging a run (each cable on it gets its own Waypoint, or only one cable with Alt) in the attic plane or the wall zone. A Waypoint at the ceiling, tied to one end of the cable, moves that end's **Drop** and so its **Drill point**.
 _Avoid_: via point, anchor
 
 **Route summary**:

@@ -3,7 +3,7 @@
 // split, drag the divider) puts the 3D view beside it. Clicking a run lists its cables in the
 // Inspector.
 import { useEffect, useState } from "react";
-import { ArrowUp01Icon, Cancel01Icon, Route01Icon, SidebarRightIcon } from "@hugeicons/core-free-icons";
+import { ArrowUp01Icon, Cancel01Icon, Home01Icon, Route01Icon, Target02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { InspectorPanel, Muted } from "@/components/inspector";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { sessionStore, useSession } from "../session/store.ts";
 import { useView3d, view3dStore } from "../view3d/view3dStore.ts";
+import { LevelsUpTo } from "../view3d/controls.tsx";
 import { Inspector } from "../workbench/Inspector.tsx";
 import { CodeChip, Tip } from "./parts.tsx";
 import { circuitColour, type CableRun, type RouteResult } from "./routes.ts";
@@ -94,7 +95,6 @@ export function CircuitsDrawer() {
   const r = useRoutes();
   const on = useRoutesUi((s) => s.routesOn);
   const open = useRoutesUi((s) => s.legendOpen);
-  const inspOpen = useRoutesUi((s) => s.inspOpen);
   const hidden = useRoutesUi((s) => s.hidden);
   useEffect(() => {
     if (routesStore.getState().routesOn) view3dStore.getState().setRoof(false);
@@ -136,10 +136,9 @@ export function CircuitsDrawer() {
             <HugeiconsIcon icon={Route01Icon} />
             Routes
           </Toggle>
-          <Toggle variant="outline" pressed={inspOpen} onPressedChange={(v) => set({ inspOpen: v })}>
-            <HugeiconsIcon icon={SidebarRightIcon} />
-            Inspector
-          </Toggle>
+          <RoofToggle />
+          <IsolateToggle />
+          <LevelsUpTo />
           <Separator orientation="vertical" className="mx-1 h-5" />
           {canOpen ? (
             <button
@@ -154,9 +153,7 @@ export function CircuitsDrawer() {
                 ))}
               </span>
               <span className="truncate text-muted-foreground">
-                {hiddenList.length === 0
-                  ? `all ${list.length} shown`
-                  : `${shown.length} of ${list.length} shown · hidden: ${hiddenList.map((c) => c.label).join(", ")}`}
+                {hiddenList.length === 0 ? `all ${list.length} shown` : `${shown.length} of ${list.length} shown`}
               </span>
               <span className="ml-auto flex shrink-0 items-center gap-1 text-muted-foreground">
                 {open ? "Hide" : "Show"} legend
@@ -216,6 +213,67 @@ export function CircuitsDrawer() {
     )}
     </>
   );
+}
+
+function RoofToggle() {
+  const roof = useView3d((v) => v.roof);
+  return (
+    <Tip text="Show the roof in 3D. Routes run under it, so Routes turns it off.">
+      <Toggle variant="outline" pressed={roof} onPressedChange={(v) => view3dStore.getState().setRoof(v)}>
+        <HugeiconsIcon icon={Home01Icon} />
+        Roof
+      </Toggle>
+    </Tip>
+  );
+}
+
+/** The room to isolate: the selected room, or the room of the selected device. */
+function useIsolateTarget(): { id: string; name: string } | null {
+  const plan = useSession((s) => s.plan);
+  const sel = useSession((s) => s.selection);
+  if (plan === null || sel.length !== 1) return null;
+  const item = sel[0]!;
+  const spaceId =
+    item.kind === "space" ? item.id : item.kind === "device" ? plan.devices.find((d) => d.id === item.id)?.spaceId : undefined;
+  const sp = plan.spaces.find((x) => x.id === spaceId && x.kind !== "outdoor");
+  return sp === undefined ? null : { id: sp.id, name: sp.name };
+}
+
+function IsolateToggle() {
+  const plan = useSession((s) => s.plan);
+  const isolate = useRoutesUi((s) => s.isolate);
+  const target = useIsolateTarget();
+  const current = isolate === null ? null : plan?.spaces.find((x) => x.id === isolate);
+  const label = current != null ? `Isolated: ${current.name}` : target !== null ? `Isolate ${target.name}` : "Isolate";
+  return (
+    <Tip text={current != null ? "Show the whole plan again" : target !== null ? `Show only ${target.name} in 2D and 3D; the rest fades` : "Select a room or a device to isolate its room"}>
+      <span>
+        <Toggle
+          variant="outline"
+          pressed={current != null}
+          disabled={current == null && target === null}
+          onPressedChange={(v) => {
+            set({ isolate: v && target !== null ? target.id : null });
+            if (v) view3dStore.getState().frame();
+          }}
+        >
+          <HugeiconsIcon icon={Target02Icon} />
+          {label}
+        </Toggle>
+      </span>
+    </Tip>
+  );
+}
+
+/** Round 8: the isolated room in 2D; everything else faded under a veil. */
+export function IsolateMask2D() {
+  const plan = useSession((s) => s.plan);
+  const isolate = useRoutesUi((s) => s.isolate);
+  const sp = plan?.spaces.find((x) => x.id === isolate);
+  if (sp === undefined || sp.kind === "outdoor") return null;
+  const ring = sp.polygon.outline;
+  const d = `M-1e7 -1e7H1e7V1e7H-1e7Z M${ring.map((p) => `${p.x} ${p.y}`).join("L")}Z`;
+  return <path d={d} fillRule="evenodd" className="pointer-events-none fill-background/75" />;
 }
 
 /** The Route summary, in the top bar while Routes is on. */

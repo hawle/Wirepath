@@ -104,20 +104,14 @@ export function Header3D() {
       role="toolbar"
       aria-label={t("view3d.cameraToolbar")}
     >
-      {show2d && (
-        <>
-          <PresetButtons />
-          <FrameButton />
-        </>
-      )}
-      <LevelsUpTo />
-      <RoofSwitch />
+      {/* PROTOTYPE #162: Frame became Isolate; Show Levels up to and Roof moved to the bottom drawer. */}
+      {show2d && <PresetButtons />}
     </div>
   );
 }
 
 /** Show Levels up to …: independent of the 2D active Level and of Floor / Attic mode. */
-function LevelsUpTo() {
+export function LevelsUpTo() {
   const plan = useSession((s) => s.plan);
   const upTo = useView3d((s) => s.upTo);
   const sorted = plan === null ? [] : levelsByElevation(plan);
@@ -164,7 +158,6 @@ export function Rail3D() {
       <Separator className="mx-auto w-3/5" />
       <span className="text-center text-[0.625rem] text-muted-foreground">{t("view3d.camera")}</span>
       <PresetButtons vertical />
-      <FrameButton />
     </nav>
   );
 }

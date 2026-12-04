@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { WiringOverlay } from "../prototypeWiring/WiringOverlay.tsx";
 import { PlanNotices } from "../prototypeWiring/parts.tsx";
 import { PlaceBoxButton } from "../prototypeWiring/shell.tsx";
-import { RoutesLayer2D } from "../prototypeWiring/RoutesPlan.tsx";
+import { IsolateMask2D, RoutesLayer2D } from "../prototypeWiring/RoutesPlan.tsx";
 import { useAtticView } from "../attic/atticStore.ts";
 import { AtticAreaLayer } from "../attic/AtticAreaLayer.tsx";
 import { HeadroomLayer } from "../attic/HeadroomLayer.tsx";
@@ -155,6 +155,7 @@ export function PlanCanvas() {
           {mode === "floor" && <DevicesLayer plan={plan} levelId={levelId} scale={view.scale} />}
           {/* PROTOTYPE (prototype/circuit-list-shadcn) */}
           {mode === "floor" && <WiringOverlay plan={plan} levelId={levelId} scale={view.scale} />}
+          <IsolateMask2D /> {/* PROTOTYPE (#162) */}
           {warningPlan !== null && (
             <WarningMarkers
               plan={warningPlan}

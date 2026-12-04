@@ -241,3 +241,76 @@ function RoutesScene({ r }: { r: RouteResult }) {
     </group>
   );
 }
+
+/* ---------- round 8: Isolate in 3D ---------- */
+
+const ghostOf = new WeakMap<THREE.Material, THREE.Material>();
+const originals = new Map<THREE.Mesh | THREE.Line, THREE.Material | THREE.Material[]>();
+function ghost(m: THREE.Material): THREE.Material {
+  let g = ghostOf.get(m);
+  if (g === undefined) {
+    g = m.clone();
+    g.transparent = true;
+    g.opacity = Math.min(m.opacity, 0.07);
+    g.depthWrite = false;
+    ghostOf.set(m, g);
+  }
+  return g;
+}
+
+/** Fades every object whose middle lies outside the isolated room (walls on its edge stay). */
+export function Isolate3D({ build }: { build: unknown }) {
+  const { scene, invalidate } = useThree();
+  const plan = useSession((s) => s.plan);
+  const isolate = useRoutesUi((s) => s.isolate);
+  const routesKey = useRoutesUi((s) => [s.hidden.join(","), s.picked, s.cable, s.hoverCable, s.hoverCircuit, s.routesOn].join("|"));
+  useEffect(() => {
+    const restore = () => {
+      for (const [o, m] of originals) o.material = m;
+      originals.clear();
+    };
+    restore();
+    const sp = plan?.spaces.find((x) => x.id === isolate);
+    if (sp === undefined || sp.kind === "outdoor") {
+      invalidate();
+      return;
+    }
+    const ring = sp.polygon.outline;
+    const xs = ring.map((p) => p.x), ys = ring.map((p) => p.y);
+    const span = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 1000;
+    const near = (x: number, y: number) => {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const a = ring[i]!, b = ring[j]!;
+        if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+      }
+      if (inside) return true;
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i]!, b = ring[(i + 1) % ring.length]!;
+        const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy || 1;
+        const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l));
+        if (Math.hypot(x - a.x - t * dx, y - a.y - t * dy) < 250) return true;
+      }
+      return false;
+    };
+    const box = new THREE.Box3(), c = new THREE.Vector3(), size = new THREE.Vector3();
+    // After React has applied the routes' own materials.
+    const id = requestAnimationFrame(() => {
+      scene.traverse((o) => {
+        if (!(o instanceof THREE.Mesh || o instanceof THREE.Line) || !o.visible) return;
+        const mat = o.material as THREE.Material | THREE.Material[];
+        if (!Array.isArray(mat) && (mat.colorWrite === false || mat.opacity === 0)) return; // pick rods
+        box.setFromObject(o).getCenter(c);
+        box.getSize(size);
+        if (Math.max(size.x, size.z) > span * 1.6) return; // slabs and ground: keep
+        if (near(c.x * 1000, c.z * 1000)) return;
+        originals.set(o, mat);
+        o.material = Array.isArray(mat) ? mat.map(ghost) : ghost(mat);
+      });
+      invalidate();
+    });
+    return () => cancelAnimationFrame(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, plan, isolate, build, routesKey]);
+  return null;
+}

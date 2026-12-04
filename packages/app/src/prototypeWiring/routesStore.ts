@@ -35,6 +35,8 @@ interface RoutesUi {
   /** Round 4: the Circuit legend and the Inspector are drawers over the stage. */
   legendOpen: boolean;
   inspOpen: boolean;
+  /** Round 8: the room shown on its own in 2D and 3D (everything else faded). */
+  isolate: string | null;
   set: (patch: Partial<Omit<RoutesUi, "set">>) => void;
 }
 
@@ -55,6 +57,7 @@ export const routesStore = create<RoutesUi>((set) => ({
   routesOn: true,
   legendOpen: false,
   inspOpen: false,
+  isolate: null,
   set: (patch) => set(patch),
 }));
 export const useRoutesUi = <T,>(f: (s: RoutesUi) => T) => routesStore(f);

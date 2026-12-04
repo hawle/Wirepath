@@ -1,15 +1,102 @@
 // PROTOTYPE (throwaway, branch prototype/circuit-list-shadcn): pieces the pages share: drag and
 // drop, selection helpers, the Pinned tag, the switch-gang links and the plan notices.
-import { useEffect, useState, type DragEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type DragEvent } from "react";
 import { Pin02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
+import { DeviceSymbol } from "../devices/symbols.tsx";
 import { sessionStore, useSession } from "../session/store.ts";
-import type { TChain, Topology } from "./topology.ts";
+import type { TChain, TCircuit, TDevice, Topology } from "./topology.ts";
 import { actions, useTopology, useWiring, wiringStore } from "./wiringStore.ts";
+
+/* ---------- shared bits of the round 8 pages ---------- */
+
+export const placeholderCable = (c: TCircuit) => `NYM-J 3×${c.cross}`;
+
+/** A device symbol as an icon, centred on its own drawing (wall symbols are drawn from the wall). */
+export function DeviceIcon({ dev, className }: { dev: TDevice; className?: string }) {
+  const plan = useSession((st) => st.plan);
+  const type = plan?.catalog.deviceTypes.find((d) => d.id === dev.type);
+  const group = useRef<SVGGElement>(null);
+  const [viewBox, setViewBox] = useState("-12 -16 24 24");
+  useLayoutEffect(() => {
+    const box = group.current?.getBBox?.();
+    if (box === undefined || box.width === 0) return;
+    const size = Math.max(box.width, box.height) + 4;
+    setViewBox(`${box.x + box.width / 2 - size / 2} ${box.y + box.height / 2 - size / 2} ${size} ${size}`);
+  }, [type, dev.gangs]);
+  if (type === undefined) return null;
+  return (
+    <svg className={cn("size-4 shrink-0", className)} viewBox={viewBox} aria-hidden="true">
+      <g ref={group}>
+        <DeviceSymbol type={type} gangs={dev.gangs} />
+      </g>
+    </svg>
+  );
+}
+
+/** The junction box glyph: a small rounded square. */
+export function BoxGlyph({ className, solid = false }: { className?: string; solid?: boolean }) {
+  return (
+    <svg className={cn("size-4 shrink-0", className)} viewBox="-8 -8 16 16" aria-hidden="true">
+      <rect x="-6" y="-6" width="12" height="12" rx="1.5" className={solid ? "fill-current" : "fill-none stroke-current [stroke-width:1.4]"} />
+    </svg>
+  );
+}
+
+/** The Circuit's code: L1, S2, D3. */
+export function CodeChip({ label, className }: { label: string; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-[18px] shrink-0 items-center rounded-[5px] bg-muted px-1.5 text-[11px] leading-4 font-semibold text-foreground/80 tabular-nums",
+        className,
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+
+/** How many changes the user made (each one a pin). */
+export function changedCount(): number {
+  const e = wiringStore.getState().edits;
+  return (
+    Object.keys(e.assign).length +
+    Object.keys(e.order).length +
+    Object.keys(e.chains).length +
+    Object.keys(e.links).length +
+    e.userCircuits.length +
+    Object.keys(e.names).length
+  );
+}
+
+/** "Living socket 3": a device named with its room, for sentences. */
+export const devPhrase = (d: TDevice) => `${d.roomName} ${d.name.charAt(0).toLowerCase()}${d.name.slice(1)}`;
+
+/** "a, b and c" */
+export function andList(items: string[]): string {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** The hint next to the pointer while dragging. */
+export function DragHint() {
+  const hint = useWiring((st) => st.hint);
+  if (hint === null) return null;
+  return (
+    <div
+      className="pointer-events-none fixed z-50 rounded-md bg-foreground px-2 py-1 text-background shadow-md"
+      style={{ left: hint.x + 14, top: hint.y + 12 }}
+      role="status"
+    >
+      {hint.text}
+    </div>
+  );
+}
 
 /* ---------- drag and drop ---------- */
 

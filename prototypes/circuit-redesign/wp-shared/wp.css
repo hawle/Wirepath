@@ -1,0 +1,96 @@
+@import url('https://fonts.googleapis.com/css2?family=Geologica:wght@400;500&display=swap');
+
+/* Wirepath, light, as shipped in the shadcn rebuild (base-mira, neutral):
+   white surfaces, neutral greys, a near-black primary, amber for Warnings.
+   System font 13px on a 4px rhythm. The logo keeps its green square. */
+.wp-stage .ss-stage {
+  --gutter: 32px;
+  --wp-brand: #5d9a07;
+  --wp-ink: oklch(0.145 0 0);
+  --wp-ink-2: oklch(0.32 0 0);
+  --wp-muted: oklch(0.556 0 0);
+  --wp-faint: oklch(0.72 0 0);
+  --wp-line: oklch(0.922 0 0);
+  --wp-line-2: oklch(0.87 0 0);
+  --wp-paper: oklch(1 0 0);
+  --wp-canvas: oklch(0.985 0 0);
+  --wp-muted-bg: oklch(0.97 0 0);
+  --wp-primary: oklch(0.205 0 0);
+  --wp-warn: oklch(0.769 0.165 70.08);
+  --wp-warn-ink: oklch(0.52 0.13 58);
+  --wp-warn-soft: oklch(0.97 0.035 85);
+  --wp-sel: oklch(0.205 0 0);
+  --wp-sel-soft: oklch(0.955 0 0);
+  --wp-route: oklch(0.205 0 0);
+  --ss-surface: var(--wp-paper);
+  --ss-canvas: var(--wp-canvas);
+  --ss-chrome: var(--wp-paper);
+  --ss-text: var(--wp-muted);
+  --ss-text-strong: var(--wp-ink);
+  --ss-line: var(--wp-line);
+
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--ss-well);
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--wp-ink);
+}
+
+/* Window: a gutter in on top, left and right; runs off the bottom */
+.wp-stage .wp-window {
+  position: absolute;
+  top: var(--gutter);
+  left: var(--gutter);
+  right: var(--gutter);
+  height: 900px;
+  box-shadow: var(--ss-shadow-hero);
+}
+.wp-stage .wp-body { background: var(--wp-paper); display: flex; flex-direction: column; }
+
+.wp-stage .wp-lead { display: flex; align-items: center; gap: 4px; }
+.wp-stage .wp-logo { display: inline-flex; align-items: center; gap: 6px; color: var(--wp-ink); margin-right: 12px; }
+.wp-stage .wp-logotype { font-family: 'Geologica', system-ui, sans-serif; font-size: 15px; font-weight: 400; letter-spacing: -0.01em; line-height: 20px; }
+.wp-stage .wp-project, .wp-stage .wp-level { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px; border-radius: 6px; font-weight: 500; color: var(--wp-ink); }
+.wp-stage .wp-level { color: var(--wp-muted); font-weight: 400; }
+.wp-stage .wp-project svg, .wp-stage .wp-level svg { color: var(--wp-faint); }
+.wp-stage .wp-tools { display: flex; gap: 2px; }
+.wp-stage .wp-icon-btn { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--wp-ink-2); flex: none; }
+.wp-stage .wp-icon-btn[data-off] { color: var(--wp-faint); }
+
+/* Main tabs: an underline row under the window bar, one job per page */
+.wp-stage .wp-maintabs { display: flex; gap: 24px; height: 40px; padding: 0 24px; border-bottom: 1px solid var(--wp-line); flex: none; }
+.wp-stage .wp-maintab { position: relative; display: flex; align-items: center; gap: 6px; color: var(--wp-muted); font-weight: 500; }
+.wp-stage .wp-maintab[data-on] { color: var(--wp-ink); }
+.wp-stage .wp-maintab[data-on]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--wp-ink); }
+.wp-stage .wp-maintab__count { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center; font-size: 11px; font-weight: 600; line-height: 1; color: var(--wp-warn-ink); background: var(--wp-warn-soft); font-variant-numeric: tabular-nums; }
+
+/* Symbols */
+.wp-stage .wp-sym { overflow: visible; flex: none; }
+.wp-stage .wp-sym * { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.wp-stage .wp-sym .wp-solid { fill: currentColor; stroke: none; }
+
+/* Plans */
+.wp-stage .wp-plan__room { fill: var(--wp-paper); stroke: var(--wp-line-2); stroke-width: 1.5; }
+.wp-stage .wp-plan__room[data-dim] { fill: var(--wp-canvas); }
+.wp-stage .wp-plan__label { font-size: 11px; fill: var(--wp-muted); text-anchor: middle; dominant-baseline: middle; font-family: system-ui, -apple-system, sans-serif; }
+
+/* Small shared bits */
+.wp-stage .wp-code {
+  flex: none; font-size: 11px; font-weight: 600; line-height: 16px; padding: 1px 6px; border-radius: 5px;
+  background: var(--wp-muted-bg); color: var(--wp-ink-2); font-variant-numeric: tabular-nums;
+}
+.wp-stage .wp-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 8px; flex: none;
+  font-weight: 500; color: var(--wp-ink); background: var(--wp-paper); box-shadow: inset 0 0 0 1px var(--wp-line-2);
+}
+.wp-stage .wp-btn[data-primary] { color: var(--wp-paper); background: var(--wp-primary); box-shadow: none; }
+.wp-stage .wp-btn[data-ghost] { box-shadow: none; color: var(--wp-ink-2); }
+.wp-stage .wp-btn svg { flex: none; }
+.wp-stage .wp-search {
+  display: flex; align-items: center; gap: 8px; height: 30px; width: 240px; padding: 0 10px; border-radius: 8px;
+  color: var(--wp-muted); box-shadow: inset 0 0 0 1px var(--wp-line-2);
+}
+.wp-stage .wp-warnline { display: flex; align-items: center; gap: 8px; color: var(--wp-warn-ink); }
+.wp-stage .wp-warnline svg { flex: none; color: var(--wp-warn); }

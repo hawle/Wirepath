@@ -22,6 +22,8 @@ interface WiringUi {
   dragId: string | null;
   /** The Circuits tab's open dialog: a Circuit to edit, or "new". */
   dialog: string | null;
+  /** Which tab of the dialog's right pane opens first. */
+  dialogTab: "devices" | "links";
   /** Show every Circuit on the plan, not just the focused one. */
   showAll: boolean;
   /** Variant C (schematic) and B (drawer) panel open. */
@@ -41,6 +43,7 @@ export const wiringStore = create<WiringUi>((set) => ({
   hint: null,
   dragId: null,
   dialog: null,
+  dialogTab: "devices",
   panelOpen: true,
   set: (patch) => set(patch),
   edit: (fn) => set((s) => ({ edits: fn(s.edits) })),

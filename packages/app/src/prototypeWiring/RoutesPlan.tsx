@@ -287,19 +287,24 @@ export function TopSummary() {
   return <Summary r={r} />;
 }
 
-/** The Inspector: a shadcn Drawer that slides in from the right edge; opens on a selection or a picked run. */
+/** The Inspector: a shadcn Drawer that slides in from the right edge; opens on a selection, a picked run or a drawing tool. */
 export function InspectorDrawer() {
   const open = useRoutesUi((s) => s.inspOpen);
   const selection = useSession((s) => s.selection);
   const picked = useRoutesUi((s) => s.picked);
+  const tool = useSession((s) => s.tool);
   useEffect(() => {
     if (selection.length > 0 || picked !== null) set({ inspOpen: true });
   }, [selection, picked]);
+  // Arming a drawing tool opens it too: the tool's options (Device types, Opening types) live there.
+  useEffect(() => {
+    if (tool !== "select" && tool !== "pan") set({ inspOpen: true });
+  }, [tool]);
   return (
     <Drawer open={open} onOpenChange={(o) => set({ inspOpen: o })} modal={false} disablePointerDismissal swipeDirection="right" showSwipeHandle>
       <DrawerContent className="top-(--bar-h)! bottom-[calc(var(--status-h)+48px)]! w-80! shadow-lg">
         <DrawerTitle className="sr-only">Inspector</DrawerTitle>
-        <div className="relative flex min-h-0 flex-1 flex-col [&>aside]:flex-1 [&>aside]:border-l-0 [&>aside]:bg-transparent">
+        <div className="relative flex min-h-0 flex-1 flex-col [&>aside]:flex-1 [&>aside]:border-l-0 [&>aside]:bg-transparent [&>aside>section:first-of-type>div:first-child]:pr-7">
           <DrawerClose render={<Button variant="ghost" size="icon-xs" aria-label="Close the Inspector" className="absolute top-2 right-2 z-10" />}>
             <HugeiconsIcon icon={Cancel01Icon} />
           </DrawerClose>

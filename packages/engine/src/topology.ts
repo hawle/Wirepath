@@ -224,7 +224,12 @@ export function circuitSummary(plan: Plan, circuitId: string): CircuitSummary | 
   const circuit = plan.circuits.find((c) => c.id === circuitId);
   if (circuit === undefined) return undefined;
   const feeds = feedsOf(plan, circuit);
-  const types = circuit.deviceIds.map((id) => typeOf(plan, plan.devices.find((d) => d.id === id)));
+  const types = circuit.deviceIds.map((id) =>
+    typeOf(
+      plan,
+      plan.devices.find((d) => d.id === id),
+    ),
+  );
   const phases = types.some((t) => t?.phases === 3) ? 3 : 1;
   if (circuit.groupId !== undefined) {
     const group = plan.circuitGroups.find((g) => g.id === circuit.groupId);
@@ -235,5 +240,10 @@ export function circuitSummary(plan: Plan, circuitId: string): CircuitSummary | 
       phases,
     };
   }
-  return { feeds, name: types[0]?.name ?? circuit.label, crossSectionMm2: DEDICATED_CROSS_SECTION_MM2, phases };
+  return {
+    feeds,
+    name: types[0]?.name ?? circuit.label,
+    crossSectionMm2: DEDICATED_CROSS_SECTION_MM2,
+    phases,
+  };
 }

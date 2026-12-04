@@ -11,7 +11,16 @@ const PAD = 2;
  * A device type's plan symbol as a small icon, centred on its own drawing. Symbols are drawn from
  * where they meet the wall, so a fixed viewBox would sit wall symbols high and ceiling ones low.
  */
-export function DeviceGlyph({ type, className }: { type: DeviceType; className?: string }) {
+export function DeviceGlyph({
+  type,
+  gangs,
+  className,
+}: {
+  type: DeviceType;
+  /** A device's own gang count, when it overrides the type's. */
+  gangs?: number;
+  className?: string;
+}) {
   const group = useRef<SVGGElement>(null);
   const [viewBox, setViewBox] = useState("-12 -16 24 24");
   useLayoutEffect(() => {
@@ -21,11 +30,11 @@ export function DeviceGlyph({ type, className }: { type: DeviceType; className?:
     const cx = box.x + box.width / 2;
     const cy = box.y + box.height / 2;
     setViewBox(`${cx - size / 2} ${cy - size / 2} ${size} ${size}`);
-  }, [type]);
+  }, [type, gangs]);
   return (
     <svg className={className ?? "size-4"} viewBox={viewBox} aria-hidden="true">
       <g ref={group}>
-        <DeviceSymbol type={type} />
+        <DeviceSymbol type={type} gangs={gangs} />
       </g>
     </svg>
   );

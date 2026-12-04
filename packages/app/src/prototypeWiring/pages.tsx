@@ -29,7 +29,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { cn } from "@/lib/utils";
 import { AddSwitchButton } from "./AddSwitchUi.tsx";
 import { CircuitDialog } from "./CircuitDialog.tsx";
-import { changedCount, CodeChip, DeviceIcon, devType, placeholderCable, startDrag } from "./parts.tsx";
+import { changedCount, CodeChip, DeviceIcon, devType, placeholderCable, startDrag, Tip } from "./parts.tsx";
 import { setTab } from "./shell.tsx";
 import type { TCircuit, TDevice, Topology } from "./topology.ts";
 import { actions, NO_EDITS_RESET, useTopology, useWiring, wiringStore } from "./wiringStore.ts";
@@ -45,14 +45,24 @@ export function circuitWarnings(t: Topology, c: TCircuit): { key: string; text: 
   const mine = t.warnings.filter((w) => w.objectIds.some((id) => c.deviceIds.includes(id)));
   const out: { key: string; text: string; fix: string }[] = [];
   const unswitched = mine.filter((w) => w.ruleId === "proto-light-unswitched").length;
-  if (unswitched > 0) out.push({ key: "unswitched", text: unswitched === 1 ? "1 light has no switch" : `${unswitched} lights have no switch`, fix: "Link switches" });
+  if (unswitched > 0)
+    out.push({
+      key: "unswitched",
+      text: unswitched === 1 ? "1 light has no switch" : `${unswitched} lights have no switch`,
+      fix: "Link switches",
+    });
   const unlinked = mine.filter((w) => w.ruleId === "proto-gang-unlinked").length;
   if (unlinked > 0)
-    out.push({ key: "unlinked", text: unlinked === 1 ? "1 switch gang turns on no light" : `${unlinked} switch gangs turn on no light`, fix: "Link switches" });
+    out.push({
+      key: "unlinked",
+      text: unlinked === 1 ? "1 switch gang turns on no light" : `${unlinked} switch gangs turn on no light`,
+      fix: "Link switches",
+    });
   return out;
 }
 
-const openDialog = (id: string, tab: "devices" | "links" = "devices") => wiringStore.getState().set({ dialog: id, dialogTab: tab });
+const openDialog = (id: string, tab: "devices" | "links" = "devices") =>
+  wiringStore.getState().set({ dialog: id, dialogTab: tab });
 
 export function CircuitsCardsPage() {
   const t = useTopology();
@@ -63,7 +73,13 @@ export function CircuitsCardsPage() {
   const query = q.trim().toLowerCase();
   const matches = (c: TCircuit) => {
     if (query === "") return true;
-    const text = [c.label, c.name, ...c.deviceIds.map((id) => `${t.devices.get(id)?.name} ${t.devices.get(id)?.roomName}`)].join(" ").toLowerCase();
+    const text = [
+      c.label,
+      c.name,
+      ...c.deviceIds.map((id) => `${t.devices.get(id)?.name} ${t.devices.get(id)?.roomName}`),
+    ]
+      .join(" ")
+      .toLowerCase();
     return text.includes(query);
   };
   const lights = t.circuits.filter((c) => c.kind === "lights");
@@ -86,19 +102,30 @@ export function CircuitsCardsPage() {
             <InputGroupAddon>
               <HugeiconsIcon icon={Search01Icon} strokeWidth={1.75} />
             </InputGroupAddon>
-            <InputGroupInput type="search" placeholder="Search room or device" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
+            <InputGroupInput
+              type="search"
+              placeholder="Search room or device"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              aria-label="Search"
+            />
           </InputGroup>
           {changed > 0 && (
-            <Button
-              variant="ghost"
-              className="h-8 text-[13px]"
-              title="Drop every change you made and take the tool's suggestion again"
-              onClick={() => wiringStore.getState().edit((e) => ({ ...NO_EDITS_RESET, userBoxes: e.userBoxes }))}
-            >
-              <HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={1.75} data-icon="inline-start" />
-              Back to suggestions
-              <span className="ml-0.5 rounded-full bg-muted px-1.5 text-[11px] leading-4 font-semibold text-foreground/80">{changed} pinned</span>
-            </Button>
+            <Tip text="Drop every change you made and take the tool's suggestion again">
+              <Button
+                variant="ghost"
+                className="h-8 text-[13px]"
+                onClick={() =>
+                  wiringStore.getState().edit((e) => ({ ...NO_EDITS_RESET, userBoxes: e.userBoxes }))
+                }
+              >
+                <HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={1.75} data-icon="inline-start" />
+                Back to suggestions
+                <span className="ml-0.5 rounded-full bg-muted px-1.5 text-[11px] leading-4 font-semibold text-foreground/80">
+                  {changed} pinned
+                </span>
+              </Button>
+            </Tip>
           )}
           <Button className="h-8 text-[13px]" onClick={() => openDialog("new")}>
             <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} data-icon="inline-start" />
@@ -220,7 +247,9 @@ function CircuitMenu({ c }: { c: TCircuit }) {
         <DropdownMenuItem onClick={() => go("diagram")}>Circuit diagram</DropdownMenuItem>
         <DropdownMenuItem onClick={() => go("plan")}>Show on plan</DropdownMenuItem>
         {pinned && (
-          <DropdownMenuItem onClick={() => actions.unpinCircuit(c.id)}>Back to suggested order</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => actions.unpinCircuit(c.id)}>
+            Back to suggested order
+          </DropdownMenuItem>
         )}
         {c.user && (
           <>
@@ -249,32 +278,37 @@ function roomRows(t: Topology, c: TCircuit): { room: string; devices: TDevice[] 
   for (const d of devices) if (!order.includes(d.roomName)) order.push(d.roomName);
   return order.map((room) => ({
     room,
-    devices: devices.filter((d) => d.roomName === room).sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9)),
+    devices: devices
+      .filter((d) => d.roomName === room)
+      .sort((a, b) => (KIND_ORDER[a.kind] ?? 9) - (KIND_ORDER[b.kind] ?? 9)),
   }));
 }
 
 function DevSymbol({ d, warn }: { d: TDevice; warn: boolean }) {
   const draggable = d.kind === "socket" || d.kind === "light";
   return (
-    <span
-      className={cn(
-        "relative grid size-[26px] shrink-0 place-items-center rounded-md text-foreground transition-colors",
-        warn && "bg-warning/15 text-warning-foreground dark:bg-warning/20",
-        draggable && "cursor-grab hover:bg-muted active:cursor-grabbing",
-        draggable && warn && "hover:bg-warning/25",
-      )}
-      title={`${d.name}, ${d.roomName}${warn ? ": no switch turns it on" : ""}${d.pinned ? " (moved here by you)" : ""}${draggable ? ". Drag onto another circuit to move it." : ""}`}
-      draggable={draggable}
-      onDragStart={(e) => startDrag(e, { [devType(d.kind)]: d.id })}
-      onClick={(e) => e.stopPropagation()}
+    <Tip
+      text={`${d.name}, ${d.roomName}${warn ? ": no switch turns it on" : ""}${d.pinned ? " (moved here by you)" : ""}${draggable ? ". Drag onto another circuit to move it." : ""}`}
     >
-      <DeviceIcon dev={d} className="size-[22px]" />
-      {d.pinned && (
-        <span className="absolute -top-[3px] -right-[5px] grid size-3.5 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-card">
-          <HugeiconsIcon icon={Pin02Icon} strokeWidth={2.5} className="size-[9px]" />
-        </span>
-      )}
-    </span>
+      <span
+        className={cn(
+          "relative grid size-[26px] shrink-0 place-items-center rounded-md text-foreground transition-colors",
+          warn && "bg-warning/15 text-warning-foreground dark:bg-warning/20",
+          draggable && "cursor-grab hover:bg-muted active:cursor-grabbing",
+          draggable && warn && "hover:bg-warning/25",
+        )}
+        draggable={draggable}
+        onDragStart={(e) => startDrag(e, { [devType(d.kind)]: d.id })}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <DeviceIcon dev={d} className="size-[22px]" />
+        {d.pinned && (
+          <span className="absolute -top-[3px] -right-[5px] grid size-3.5 place-items-center rounded-full bg-primary text-primary-foreground ring-2 ring-card">
+            <HugeiconsIcon icon={Pin02Icon} strokeWidth={2.5} className="size-[9px]" />
+          </span>
+        )}
+      </span>
+    </Tip>
   );
 }
 
@@ -283,11 +317,16 @@ function CircuitCard({ t, c }: { t: Topology; c: TCircuit }) {
   const accepts = c.kind === "lights" ? [devType("light")] : [devType("socket")];
   const drop = useDrop(accepts, (id) => actions.assign(id, c.id));
   const rows = roomRows(t, c);
-  const unswitched = new Set(t.warnings.filter((w) => w.ruleId === "proto-light-unswitched").flatMap((w) => w.objectIds));
+  const unswitched = new Set(
+    t.warnings.filter((w) => w.ruleId === "proto-light-unswitched").flatMap((w) => w.objectIds),
+  );
   const warns = circuitWarnings(t, c);
   // Round 10: the card shows the bulk Add switch only; "or pick one" opens the per-light rows.
   const [pickOne, setPickOne] = useState(false);
-  const unswitchedHere = c.deviceIds.filter((id) => unswitched.has(id)).map((id) => t.devices.get(id)!).filter(Boolean);
+  const unswitchedHere = c.deviceIds
+    .filter((id) => unswitched.has(id))
+    .map((id) => t.devices.get(id)!)
+    .filter(Boolean);
   const unswitchedRooms = new Set(unswitchedHere.map((d) => d.spaceId)).size;
   const sockets = c.deviceIds.filter((id) => t.devices.get(id)?.kind === "socket").length;
   const meta = [
@@ -324,7 +363,9 @@ function CircuitCard({ t, c }: { t: Topology; c: TCircuit }) {
       <div className="mt-0.5 text-xs leading-4 text-muted-foreground">{meta}</div>
       <div className="mt-2.5">
         {rows.length === 0 && (
-          <p className="border-t py-2 text-muted-foreground">No devices yet. Open it to pick some, or drag a symbol here.</p>
+          <p className="border-t py-2 text-muted-foreground">
+            No devices yet. Open it to pick some, or drag a symbol here.
+          </p>
         )}
         {rows.map((r) => (
           <div key={r.room} className="grid min-h-8 grid-cols-[84px_minmax(0,1fr)] items-center border-t">
@@ -338,11 +379,18 @@ function CircuitCard({ t, c }: { t: Topology; c: TCircuit }) {
         ))}
       </div>
       {warns.length > 0 && (
-        <div className="-mx-3 mt-2 flex flex-col gap-1 rounded-lg bg-warning/15 px-3 py-2 dark:bg-warning/20" role="note">
+        <div
+          className="-mx-3 mt-2 flex flex-col gap-1 rounded-lg bg-warning/15 px-3 py-2 dark:bg-warning/20"
+          role="note"
+        >
           {warns.map((w) => (
             <div key={w.key} className="flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-warning-foreground">
-                <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} className="size-3.5 shrink-0 text-warning" />
+                <HugeiconsIcon
+                  icon={Alert02Icon}
+                  strokeWidth={2}
+                  className="size-3.5 shrink-0 text-warning"
+                />
                 {w.text}
               </span>
               <button
@@ -362,7 +410,9 @@ function CircuitCard({ t, c }: { t: Topology; c: TCircuit }) {
               <div className="flex items-center justify-between gap-2">
                 <AddSwitchButton
                   lightIds={unswitchedHere.map((d) => d.id)}
-                  label={unswitchedRooms > 1 ? `Add a switch in each room (${unswitchedRooms})` : "Add switch"}
+                  label={
+                    unswitchedRooms > 1 ? `Add a switch in each room (${unswitchedRooms})` : "Add switch"
+                  }
                   className="-ml-1.5 hover:bg-warning/25"
                 />
                 {unswitchedHere.length > 1 && (
@@ -402,7 +452,10 @@ function CircuitCard({ t, c }: { t: Topology; c: TCircuit }) {
 
 function ApplianceRow({ t, c }: { t: Topology; c: TCircuit }) {
   const d = t.devices.get(c.deviceIds[0] ?? "");
-  const sub = c.kind === "direct" ? "direct from the board" : `own circuit, ${plural(c.hops.length, "junction box", "junction boxes")}`;
+  const sub =
+    c.kind === "direct"
+      ? "direct from the board"
+      : `own circuit, ${plural(c.hops.length, "junction box", "junction boxes")}`;
   return (
     <div
       role="button"

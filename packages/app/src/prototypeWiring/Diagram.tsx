@@ -36,6 +36,7 @@ import {
   placeholderCable,
   startDrag,
   SwitchLinksSection,
+  Tip,
   useSelectedDeviceId,
 } from "./parts.tsx";
 import { setTab } from "./shell.tsx";
@@ -46,10 +47,13 @@ type Sel = { kind: "circuit" | "box"; circuitId: string; boxId?: string } | null
 type Guide = "line" | "end" | "none";
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const hintAt = (e: DragEvent, text: string) => wiringStore.getState().set({ hint: { text, x: e.clientX, y: e.clientY } });
+const hintAt = (e: DragEvent, text: string) =>
+  wiringStore.getState().set({ hint: { text, x: e.clientX, y: e.clientY } });
 const clearHint = () => wiringStore.getState().set({ hint: null });
-const accepts = (c: TCircuit) => (c.kind === "lights" ? devType("light") : c.kind === "sockets" ? devType("socket") : null);
-const draggedDevice = (e: DragEvent) => e.dataTransfer.getData(devType("socket")) || e.dataTransfer.getData(devType("light"));
+const accepts = (c: TCircuit) =>
+  c.kind === "lights" ? devType("light") : c.kind === "sockets" ? devType("socket") : null;
+const draggedDevice = (e: DragEvent) =>
+  e.dataTransfer.getData(devType("socket")) || e.dataTransfer.getData(devType("light"));
 const boxLabel = (t: Topology, id: string) => {
   const b = t.boxes.get(id);
   return b === undefined ? "?" : `${b.roomName} box${b.user ? " (placed)" : ""}`;
@@ -58,7 +62,8 @@ const switchLabel = (d: TDevice) => (d.gangs > 1 ? `${d.name}, ${d.gangs} gangs`
 const defaultOpen = (c: TCircuit) => c.kind === "lights" || c.kind === "sockets";
 
 /** The unswitched lights (no gang turns them on). */
-const unswitchedIds = (t: Topology) => new Set(t.warnings.filter((w) => w.ruleId === "proto-light-unswitched").flatMap((w) => w.objectIds));
+const unswitchedIds = (t: Topology) =>
+  new Set(t.warnings.filter((w) => w.ruleId === "proto-light-unswitched").flatMap((w) => w.objectIds));
 
 export function DiagramPage() {
   const t = useTopology();
@@ -80,7 +85,9 @@ export function DiagramPage() {
   useEffect(() => {
     if (focus === null) return;
     setOpen((o) => ({ ...o, [focus]: true }));
-    requestAnimationFrame(() => document.querySelector(`[data-circuit-block="${focus}"]`)?.scrollIntoView({ block: "nearest" }));
+    requestAnimationFrame(() =>
+      document.querySelector(`[data-circuit-block="${focus}"]`)?.scrollIntoView({ block: "nearest" }),
+    );
   }, [focus]);
   if (t === null) return null;
   const isOpen = (c: TCircuit) => open[c.id] ?? defaultOpen(c);
@@ -107,7 +114,15 @@ export function DiagramPage() {
     sessionStore.getState().clearSelection();
   };
   const active = deviceSel !== null ? null : sel;
-  const ctx: Ctx = { t, sel: active, deviceSel, pickCircuit, pickBox, pickDevice, unswitched: unswitchedIds(t) };
+  const ctx: Ctx = {
+    t,
+    sel: active,
+    deviceSel,
+    pickCircuit,
+    pickBox,
+    pickDevice,
+    unswitched: unswitchedIds(t),
+  };
 
   return (
     <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_20rem] text-[13px] leading-5">
@@ -115,7 +130,9 @@ export function DiagramPage() {
         <header className="flex h-13 shrink-0 items-center gap-3 pr-4 pl-6">
           <h1 className="text-[15px] font-semibold">Board tree</h1>
           <OffPill count={off.length} open={showOff} onToggle={() => setShowOff((s) => !s)} />
-          <span className="ml-auto text-xs text-muted-foreground">Drag a box or device to change the order.</span>
+          <span className="ml-auto text-xs text-muted-foreground">
+            Drag a box or device to change the order.
+          </span>
           <Button
             variant="ghost"
             className="h-8 text-[13px]"
@@ -129,7 +146,10 @@ export function DiagramPage() {
           </Button>
         </header>
         {showOff && off.length > 0 && (
-          <div className="mx-6 mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 animate-in fade-in-0 slide-in-from-top-1" aria-label="Not on a circuit">
+          <div
+            className="mx-6 mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 animate-in fade-in-0 slide-in-from-top-1"
+            aria-label="Not on a circuit"
+          >
             <span className="text-xs text-muted-foreground">Drag one into a circuit:</span>
             {off.map((d) => (
               <DevItem key={d.id} ctx={ctx} id={d.id} room />
@@ -186,36 +206,53 @@ interface Ctx {
 function OffPill({ count, open, onToggle }: { count: number; open: boolean; onToggle: () => void }) {
   const [over, setOver] = useState(false);
   return (
-    <button
-      type="button"
-      className={cn(
-        "inline-flex h-5 items-center gap-1 rounded-full bg-muted px-2 text-xs leading-4 font-medium text-foreground/80 transition-colors",
-        count > 0 && "bg-warning/15 text-warning-foreground hover:bg-warning/25 dark:bg-warning/20",
-        count === 0 && "cursor-default",
-        over && "ring-2 ring-primary",
-      )}
-      aria-expanded={count > 0 ? open : undefined}
-      title={count > 0 ? "Show the devices no circuit serves" : "Every device is on a circuit. Drop one here to take it off."}
-      onClick={() => count > 0 && onToggle()}
-      onDragOver={(e) => {
-        if (!e.dataTransfer.types.includes(devType("socket")) && !e.dataTransfer.types.includes(devType("light"))) return;
-        e.preventDefault();
-        setOver(true);
-        hintAt(e, "Take it off its circuit");
-      }}
-      onDragLeave={() => setOver(false)}
-      onDrop={(e) => {
-        setOver(false);
-        const id = draggedDevice(e);
-        if (id === "") return;
-        e.preventDefault();
-        clearHint();
-        actions.takeOff(id);
-      }}
+    <Tip
+      text={
+        count > 0
+          ? "Show the devices no circuit serves"
+          : "Every device is on a circuit. Drop one here to take it off."
+      }
     >
-      Not on a circuit: {count}
-      {count > 0 && <HugeiconsIcon icon={open ? ArrowDown01Icon : ArrowRight01Icon} strokeWidth={2} className="size-3" />}
-    </button>
+      <button
+        type="button"
+        className={cn(
+          "inline-flex h-5 items-center gap-1 rounded-full bg-muted px-2 text-xs leading-4 font-medium text-foreground/80 transition-colors",
+          count > 0 && "bg-warning/15 text-warning-foreground hover:bg-warning/25 dark:bg-warning/20",
+          count === 0 && "cursor-default",
+          over && "ring-2 ring-primary",
+        )}
+        aria-expanded={count > 0 ? open : undefined}
+        onClick={() => count > 0 && onToggle()}
+        onDragOver={(e) => {
+          if (
+            !e.dataTransfer.types.includes(devType("socket")) &&
+            !e.dataTransfer.types.includes(devType("light"))
+          )
+            return;
+          e.preventDefault();
+          setOver(true);
+          hintAt(e, "Take it off its circuit");
+        }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => {
+          setOver(false);
+          const id = draggedDevice(e);
+          if (id === "") return;
+          e.preventDefault();
+          clearHint();
+          actions.takeOff(id);
+        }}
+      >
+        Not on a circuit: {count}
+        {count > 0 && (
+          <HugeiconsIcon
+            icon={open ? ArrowDown01Icon : ArrowRight01Icon}
+            strokeWidth={2}
+            className="size-3"
+          />
+        )}
+      </button>
+    </Tip>
   );
 }
 
@@ -242,14 +279,33 @@ function Indent({ guides }: { guides: Guide[] }) {
     <>
       {guides.map((g, i) => (
         <span key={i} className="relative w-5 shrink-0 self-stretch" aria-hidden="true">
-          {g !== "none" && <span className={cn("absolute top-0 left-[9px] w-px bg-foreground/15", g === "line" ? "bottom-0" : "h-4")} />}
+          {g !== "none" && (
+            <span
+              className={cn(
+                "absolute top-0 left-[9px] w-px bg-foreground/15",
+                g === "line" ? "bottom-0" : "h-4",
+              )}
+            />
+          )}
         </span>
       ))}
     </>
   );
 }
 
-function CircuitBlock({ ctx, c, last, open, onToggle }: { ctx: Ctx; c: TCircuit; last: boolean; open: boolean; onToggle: () => void }) {
+function CircuitBlock({
+  ctx,
+  c,
+  last,
+  open,
+  onToggle,
+}: {
+  ctx: Ctx;
+  c: TCircuit;
+  last: boolean;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const { t, sel } = ctx;
   const [over, setOver] = useState(false);
   const type = accepts(c);
@@ -310,7 +366,9 @@ function CircuitBlock({ ctx, c, last, open, onToggle }: { ctx: Ctx; c: TCircuit;
               <span className="w-6 shrink-0" />
               <Indent guides={[last ? "none" : "line", "end"]} />
               <span className="w-[22px] shrink-0" />
-              <span className="flex h-8 w-[132px] shrink-0 items-center text-muted-foreground">Own cable</span>
+              <span className="flex h-8 w-[132px] shrink-0 items-center text-muted-foreground">
+                Own cable
+              </span>
               <span className="flex min-h-8 items-center gap-3">
                 <DevItem ctx={ctx} id={c.directDeviceId} />
                 <span className="text-xs text-muted-foreground/70">direct from the board</span>
@@ -321,11 +379,20 @@ function CircuitBlock({ ctx, c, last, open, onToggle }: { ctx: Ctx; c: TCircuit;
             <div className="flex min-h-8 items-start pr-2">
               <span className="w-6 shrink-0" />
               <Indent guides={[last ? "none" : "line", "end"]} />
-              <span className="leading-8 text-muted-foreground">Empty: drag {c.kind === "lights" ? "a light" : "a socket"} onto {c.label}.</span>
+              <span className="leading-8 text-muted-foreground">
+                Empty: drag {c.kind === "lights" ? "a light" : "a socket"} onto {c.label}.
+              </span>
             </div>
           )}
           {c.hops.map((h, i) => (
-            <BoxRow key={h.boxId} ctx={ctx} c={c} hop={h} index={i} guides={[last ? "none" : "line", i === c.hops.length - 1 ? "end" : "line"]} />
+            <BoxRow
+              key={h.boxId}
+              ctx={ctx}
+              c={c}
+              hop={h}
+              index={i}
+              guides={[last ? "none" : "line", i === c.hops.length - 1 ? "end" : "line"]}
+            />
           ))}
         </>
       )}
@@ -340,8 +407,13 @@ function switchingNote(t: Topology, c: TCircuit, hop: THop): string | null {
   const notes: string[] = [];
   const names = (ids: string[]) => {
     const ls = ids.map((id) => t.devices.get(id)!);
-    if (ls.length === 1) return ls[0]!.spaceId === t.boxes.get(hop.boxId)?.spaceId ? ls[0]!.name : `${ls[0]!.roomName} ${ls[0]!.name.toLowerCase()}`;
-    return ls.every((l) => l.spaceId === t.boxes.get(hop.boxId)?.spaceId) ? "Lights" : ls.map((l) => `${l.roomName} ${l.name.toLowerCase()}`).join(", ");
+    if (ls.length === 1)
+      return ls[0]!.spaceId === t.boxes.get(hop.boxId)?.spaceId
+        ? ls[0]!.name
+        : `${ls[0]!.roomName} ${ls[0]!.name.toLowerCase()}`;
+    return ls.every((l) => l.spaceId === t.boxes.get(hop.boxId)?.spaceId)
+      ? "Lights"
+      : ls.map((l) => `${l.roomName} ${l.name.toLowerCase()}`).join(", ");
   };
   for (const ch of hop.chains) {
     if (ch.kind !== "light" || ch.controls.length < 2) continue;
@@ -350,18 +422,34 @@ function switchingNote(t: Topology, c: TCircuit, hop: THop): string | null {
       const where = d.spaceId === t.boxes.get(hop.boxId)?.spaceId ? "" : ` (${d.roomName})`;
       return `${d.name}${d.gangs > 1 ? ` gang ${x.gang}` : ""}${where}`;
     });
-    notes.push(`${names(ch.deviceIds)} switched by ${sw.join(" + ")}, ${ch.controls.length === 2 ? "two-way" : `${ch.controls.length}-way`}`);
+    notes.push(
+      `${names(ch.deviceIds)} switched by ${sw.join(" + ")}, ${ch.controls.length === 2 ? "two-way" : `${ch.controls.length}-way`}`,
+    );
   }
   const multi = hop.switchIds.map((id) => t.devices.get(id)!).filter((d) => d.gangs > 1);
   for (const sw of multi) {
     const gs = t.gangs.filter((g) => g.switchId === sw.id);
-    const parts = gs.map((g) => (g.lightIds.length > 0 ? `${names(g.lightIds)} switched by gang ${g.gang}` : `gang ${g.gang} not linked`));
+    const parts = gs.map((g) =>
+      g.lightIds.length > 0 ? `${names(g.lightIds)} switched by gang ${g.gang}` : `gang ${g.gang} not linked`,
+    );
     notes.push(`${multi.length > 1 ? `${sw.name}: ` : ""}${parts.join(" · ")}`);
   }
   return notes.length === 0 ? null : notes.join("; ");
 }
 
-function BoxRow({ ctx, c, hop, index, guides }: { ctx: Ctx; c: TCircuit; hop: THop; index: number; guides: Guide[] }) {
+function BoxRow({
+  ctx,
+  c,
+  hop,
+  index,
+  guides,
+}: {
+  ctx: Ctx;
+  c: TCircuit;
+  hop: THop;
+  index: number;
+  guides: Guide[];
+}) {
   const { t, sel } = ctx;
   const [over, setOver] = useState<"box" | "dev" | null>(null);
   const order = c.hops.map((h) => h.boxId);
@@ -402,8 +490,10 @@ function BoxRow({ ctx, c, hop, index, guides }: { ctx: Ctx; c: TCircuit; hop: TH
       onKeyDown={(e) => {
         if (e.target !== e.currentTarget) return;
         if (e.key === "Enter") ctx.pickBox(c.id, hop.boxId);
-        if (e.altKey && e.key === "ArrowUp" && index > 0) actions.setOrder(c.id, moveItem(order, index, index - 1));
-        if (e.altKey && e.key === "ArrowDown" && index < order.length - 1) actions.setOrder(c.id, moveItem(order, index, index + 2));
+        if (e.altKey && e.key === "ArrowUp" && index > 0)
+          actions.setOrder(c.id, moveItem(order, index, index - 1));
+        if (e.altKey && e.key === "ArrowDown" && index < order.length - 1)
+          actions.setOrder(c.id, moveItem(order, index, index + 2));
       }}
       onDragStart={(e) => startDrag(e, { [ht]: hop.boxId })}
       onDragOver={(e) => {
@@ -433,14 +523,15 @@ function BoxRow({ ctx, c, hop, index, guides }: { ctx: Ctx; c: TCircuit; hop: TH
         if (id !== "") insert(id, null, Math.max(0, all.length - 1));
       }}
     >
-      <span
-        className="grid h-8 w-6 shrink-0 cursor-grab place-items-center text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-visible/row:opacity-100 group-data-[sel=true]/row:opacity-100"
-        title="Drag up or down to change the order the cable visits the boxes"
-      >
-        <HugeiconsIcon icon={DragDropVerticalIcon} strokeWidth={1.75} className="size-3.5" />
-      </span>
+      <Tip text="Drag up or down to change the order the cable visits the boxes" side="left">
+        <span className="grid h-8 w-6 shrink-0 cursor-grab place-items-center text-muted-foreground opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-visible/row:opacity-100 group-data-[sel=true]/row:opacity-100">
+          <HugeiconsIcon icon={DragDropVerticalIcon} strokeWidth={1.75} className="size-3.5" />
+        </span>
+      </Tip>
       <Indent guides={guides} />
-      <span className="w-[22px] shrink-0 text-center text-xs leading-8 font-semibold text-muted-foreground tabular-nums">{index + 1}</span>
+      <span className="w-[22px] shrink-0 text-center text-xs leading-8 font-semibold text-muted-foreground tabular-nums">
+        {index + 1}
+      </span>
       <span className="flex h-8 w-[132px] shrink-0 items-center gap-1.5 font-medium">
         <BoxGlyph className="text-foreground/70" />
         <span className="truncate">{boxLabel(t, hop.boxId)}</span>
@@ -454,7 +545,11 @@ function BoxRow({ ctx, c, hop, index, guides }: { ctx: Ctx; c: TCircuit; hop: TH
                 <span key={id} className="inline-flex items-center">
                   {i > 0 &&
                     (ch.kind === "socket" ? (
-                      <HugeiconsIcon icon={ArrowRight02Icon} strokeWidth={1.75} className="mx-1.5 size-3 text-muted-foreground/60" />
+                      <HugeiconsIcon
+                        icon={ArrowRight02Icon}
+                        strokeWidth={1.75}
+                        className="mx-1.5 size-3 text-muted-foreground/60"
+                      />
                     ) : (
                       <span className="w-3" />
                     ))}
@@ -487,15 +582,28 @@ function BoxRow({ ctx, c, hop, index, guides }: { ctx: Ctx; c: TCircuit; hop: TH
           ))}
           {index === 0 && <span className="text-xs text-muted-foreground/70">feeder from the board</span>}
         </span>
-        {note !== null && <span className="mt-0.5 ml-[22px] text-xs leading-4 text-muted-foreground">{note}</span>}
+        {note !== null && (
+          <span className="mt-0.5 ml-[22px] text-xs leading-4 text-muted-foreground">{note}</span>
+        )}
       </span>
     </div>
   );
 }
 
 /** A device in the tree: its symbol and name as text. Drag it; drop one on it to insert before it. */
-function DevItem({ ctx, id, warn = false, room = false, boxSpaceId, drop }: {
-  ctx: Ctx; id: string; warn?: boolean; room?: boolean; boxSpaceId?: string;
+function DevItem({
+  ctx,
+  id,
+  warn = false,
+  room = false,
+  boxSpaceId,
+  drop,
+}: {
+  ctx: Ctx;
+  id: string;
+  warn?: boolean;
+  room?: boolean;
+  boxSpaceId?: string;
   drop?: { types: string[]; hint: (devId: string) => string; onDrop: (devId: string) => void };
 }) {
   const { t, deviceSel } = ctx;
@@ -507,49 +615,59 @@ function DevItem({ ctx, id, warn = false, room = false, boxSpaceId, drop }: {
   const on = deviceSel === id;
   return (
     <span className="inline-flex items-center gap-2">
-      <button
-        type="button"
-        className={cn(
-          "-mx-1 inline-flex h-6 items-center gap-1 rounded-md px-1 whitespace-nowrap text-foreground/80 transition-colors hover:bg-muted hover:text-foreground",
-          draggable && "cursor-grab active:cursor-grabbing",
-          d.pinned && "underline decoration-foreground/30 decoration-dashed underline-offset-4",
-          over && "bg-muted shadow-[inset_2px_0_0_var(--primary)]",
-          on && "bg-foreground text-background hover:bg-foreground hover:text-background",
-        )}
-        draggable={draggable}
-        title={`${d.name}, ${d.roomName}${d.pinned ? " (pinned by you)" : ""}${warn ? ": no switch turns it on" : ""}`}
-        onDragStart={(e) => startDrag(e, { [devType(d.kind)]: id })}
-        onDragOver={(e) => {
-          if (drop === undefined || match(e) === undefined) return;
-          e.preventDefault();
-          e.stopPropagation();
-          setOver(true);
-          hintAt(e, drop.hint(wiringStore.getState().dragId ?? ""));
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={(e) => {
-          setOver(false);
-          if (drop === undefined || match(e) === undefined) return;
-          e.preventDefault();
-          e.stopPropagation();
-          clearHint();
-          const devId = draggedDevice(e);
-          if (devId !== "" && devId !== id) drop.onDrop(devId);
-        }}
-        onClick={(e) => {
-          e.stopPropagation();
-          ctx.pickDevice(id);
-        }}
+      <Tip
+        text={`${d.name}, ${d.roomName}${d.pinned ? " (pinned by you)" : ""}${warn ? ": no switch turns it on" : ""}`}
       >
-        <DeviceIcon dev={d} className="size-[18px]" />
-        {boxSpaceId !== undefined && d.spaceId !== boxSpaceId ? `${d.roomName} ${d.name.toLowerCase()}` : d.kind === "switch" ? switchLabel(d) : d.name}
-        {room && <span className={on ? "text-background/70" : "text-muted-foreground"}>{d.roomName}</span>}
-      </button>
+        <button
+          type="button"
+          className={cn(
+            "-mx-1 inline-flex h-6 items-center gap-1 rounded-md px-1 whitespace-nowrap text-foreground/80 transition-colors hover:bg-muted hover:text-foreground",
+            draggable && "cursor-grab active:cursor-grabbing",
+            d.pinned && "underline decoration-foreground/30 decoration-dashed underline-offset-4",
+            over && "bg-muted shadow-[inset_2px_0_0_var(--primary)]",
+            on && "bg-foreground text-background hover:bg-foreground hover:text-background",
+          )}
+          draggable={draggable}
+          onDragStart={(e) => startDrag(e, { [devType(d.kind)]: id })}
+          onDragOver={(e) => {
+            if (drop === undefined || match(e) === undefined) return;
+            e.preventDefault();
+            e.stopPropagation();
+            setOver(true);
+            hintAt(e, drop.hint(wiringStore.getState().dragId ?? ""));
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => {
+            setOver(false);
+            if (drop === undefined || match(e) === undefined) return;
+            e.preventDefault();
+            e.stopPropagation();
+            clearHint();
+            const devId = draggedDevice(e);
+            if (devId !== "" && devId !== id) drop.onDrop(devId);
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            ctx.pickDevice(id);
+          }}
+        >
+          <DeviceIcon dev={d} className="size-[18px]" />
+          {boxSpaceId !== undefined && d.spaceId !== boxSpaceId
+            ? `${d.roomName} ${d.name.toLowerCase()}`
+            : d.kind === "switch"
+              ? switchLabel(d)
+              : d.name}
+          {room && <span className={on ? "text-background/70" : "text-muted-foreground"}>{d.roomName}</span>}
+        </button>
+      </Tip>
       {warn && (
         <span className="inline-flex h-5 items-center rounded-full bg-warning/15 pl-[7px] text-xs leading-4 font-medium text-warning-foreground dark:bg-warning/20">
           no switch
           <span className="mx-1 h-3 w-px bg-warning/40" aria-hidden="true" />
-          <AddSwitchButton lightIds={[id]} className="-my-px h-5 rounded-l-none rounded-r-full pr-2 pl-0.5 text-warning-foreground hover:bg-warning/20" />
+          <AddSwitchButton
+            lightIds={[id]}
+            className="-my-px h-5 rounded-l-none rounded-r-full pr-2 pl-0.5 text-warning-foreground hover:bg-warning/20"
+          />
         </span>
       )}
     </span>
@@ -570,16 +688,36 @@ function Section({ title, children, action }: { title: string; children: ReactNo
   );
 }
 
-function Head({ icon, title, meta, action, onClose }: { icon: ReactNode; title: ReactNode; meta: ReactNode; action?: ReactNode; onClose: () => void }) {
+function Head({
+  icon,
+  title,
+  meta,
+  action,
+  onClose,
+}: {
+  icon: ReactNode;
+  title: ReactNode;
+  meta: ReactNode;
+  action?: ReactNode;
+  onClose: () => void;
+}) {
   return (
     <header className="flex items-start gap-2.5 border-b px-4 pt-4 pb-3.5">
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground">{icon}</span>
+      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-muted text-foreground">
+        {icon}
+      </span>
       <div className="min-w-0 flex-1">
         <h2 className="truncate text-sm leading-5 font-semibold">{title}</h2>
         <p className="mt-0.5 text-xs leading-4 text-muted-foreground">{meta}</p>
       </div>
       {action}
-      <Button variant="ghost" size="icon-sm" className="text-muted-foreground" onClick={onClose} aria-label="Close">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="text-muted-foreground"
+        onClick={onClose}
+        aria-label="Close"
+      >
         <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.75} />
       </Button>
     </header>
@@ -590,7 +728,11 @@ function LinkRow({ from, to, warn = false }: { from: string; to: string; warn?: 
   return (
     <div className="flex items-start gap-2 text-foreground/80">
       <span className="w-[5.5rem] shrink-0 font-medium text-foreground">{from}</span>
-      <HugeiconsIcon icon={ArrowRight02Icon} strokeWidth={1.75} className="mt-1 size-3 shrink-0 text-muted-foreground/60" />
+      <HugeiconsIcon
+        icon={ArrowRight02Icon}
+        strokeWidth={1.75}
+        className="mt-1 size-3 shrink-0 text-muted-foreground/60"
+      />
       <span className={cn(warn && "text-warning-foreground")}>{to}</span>
     </div>
   );
@@ -616,7 +758,10 @@ function DiagramInspector({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
         <Empty className="m-4 flex-none border border-dashed">
           <EmptyHeader>
             <EmptyTitle>Nothing selected</EmptyTitle>
-            <EmptyDescription>Select a box, a device or a circuit to see what it joins, its switch links and where it is on the plan.</EmptyDescription>
+            <EmptyDescription>
+              Select a box, a device or a circuit to see what it joins, its switch links and where it is on
+              the plan.
+            </EmptyDescription>
           </EmptyHeader>
         </Empty>
       )}
@@ -624,14 +769,26 @@ function DiagramInspector({ ctx, onClose }: { ctx: Ctx; onClose: () => void }) {
   );
 }
 
-function BoxInspector({ ctx, c, index, onClose }: { ctx: Ctx; c: TCircuit; index: number; onClose: () => void }) {
+function BoxInspector({
+  ctx,
+  c,
+  index,
+  onClose,
+}: {
+  ctx: Ctx;
+  c: TCircuit;
+  index: number;
+  onClose: () => void;
+}) {
   const { t } = ctx;
   const hop = c.hops[index]!;
   const b = t.boxes.get(hop.boxId)!;
   const order = c.hops.map((h) => h.boxId);
   const ids = [...hop.chains.flatMap((ch) => ch.deviceIds), ...hop.switchIds];
   const lightIds = hop.chains.filter((ch) => ch.kind === "light").flatMap((ch) => ch.deviceIds);
-  const gangs = t.gangs.filter((g) => hop.switchIds.includes(g.switchId) || g.lightIds.some((l) => lightIds.includes(l)));
+  const gangs = t.gangs.filter(
+    (g) => hop.switchIds.includes(g.switchId) || g.lightIds.some((l) => lightIds.includes(l)),
+  );
   const name = (id: string) => {
     const d = t.devices.get(id)!;
     return d.spaceId === b.spaceId ? d.name : `${d.roomName} ${d.name.toLowerCase()}`;
@@ -644,7 +801,11 @@ function BoxInspector({ ctx, c, index, onClose }: { ctx: Ctx; c: TCircuit; index
         icon={<BoxGlyph className="size-5" />}
         title={`${b.roomName} box${b.user ? " (placed)" : ""}`}
         meta={`${c.label} ${c.name} · box ${index + 1} of ${c.hops.length}`}
-        action={c.orderPinned ? <PinTag title="Order set by you" onUnpin={() => actions.unpinCircuit(c.id)} /> : undefined}
+        action={
+          c.orderPinned ? (
+            <PinTag title="Order set by you" onUnpin={() => actions.unpinCircuit(c.id)} />
+          ) : undefined
+        }
         onClose={onClose}
       />
       <Section title="In this box">
@@ -665,7 +826,9 @@ function BoxInspector({ ctx, c, index, onClose }: { ctx: Ctx; c: TCircuit; index
           })}
         </div>
         <p className="text-xs leading-4 text-muted-foreground">
-          {index === 0 ? "Fed from the main board." : `Fed from the ${boxLabel(t, order[index - 1]!)} (box ${index}).`}{" "}
+          {index === 0
+            ? "Fed from the main board."
+            : `Fed from the ${boxLabel(t, order[index - 1]!)} (box ${index}).`}{" "}
           {b.user ? "Placed by you." : "Suggested above the door."}
         </p>
       </Section>
@@ -676,23 +839,43 @@ function BoxInspector({ ctx, c, index, onClose }: { ctx: Ctx; c: TCircuit; index
               const sw = t.devices.get(g.switchId)!;
               const from = `${sw.spaceId === b.spaceId ? sw.name : `${sw.roomName} ${sw.name.toLowerCase()}`}${sw.gangs > 1 ? `, gang ${g.gang}` : ""}`;
               return (
-                <button key={`${g.switchId}:${g.gang}`} type="button" className="-mx-1 rounded-md px-1 py-0.5 text-left hover:bg-muted" onClick={() => ctx.pickDevice(g.switchId)}>
-                  <LinkRow from={from} to={g.lightIds.length > 0 ? g.lightIds.map(name).join(", ") : "not linked"} warn={g.lightIds.length === 0} />
+                <button
+                  key={`${g.switchId}:${g.gang}`}
+                  type="button"
+                  className="-mx-1 rounded-md px-1 py-0.5 text-left hover:bg-muted"
+                  onClick={() => ctx.pickDevice(g.switchId)}
+                >
+                  <LinkRow
+                    from={from}
+                    to={g.lightIds.length > 0 ? g.lightIds.map(name).join(", ") : "not linked"}
+                    warn={g.lightIds.length === 0}
+                  />
                 </button>
               );
             })}
             {unswitched.map((id) => (
               <div key={id} className="flex items-start justify-between gap-2">
                 <LinkRow from={name(id)} to="no switch turns it on" warn />
-                <AddSwitchButton lightIds={[id]} className="-my-0.5 border bg-background shadow-xs hover:bg-muted" />
+                <AddSwitchButton
+                  lightIds={[id]}
+                  className="-my-0.5 border bg-background shadow-xs hover:bg-muted"
+                />
               </div>
             ))}
             {twoWay.length > 0 && (
               <p className="text-xs leading-4 text-muted-foreground">
-                Two-way: either switch turns {twoWay[0]!.deviceIds.length === 1 ? "the light" : twoWay[0]!.deviceIds.length === 2 ? "both lights" : "all the lights"} on.
+                Two-way: either switch turns{" "}
+                {twoWay[0]!.deviceIds.length === 1
+                  ? "the light"
+                  : twoWay[0]!.deviceIds.length === 2
+                    ? "both lights"
+                    : "all the lights"}{" "}
+                on.
               </p>
             )}
-            <p className="text-xs leading-4 text-muted-foreground">Select a switch to change what it turns on.</p>
+            <p className="text-xs leading-4 text-muted-foreground">
+              Select a switch to change what it turns on.
+            </p>
           </div>
         </Section>
       )}
@@ -700,7 +883,12 @@ function BoxInspector({ ctx, c, index, onClose }: { ctx: Ctx; c: TCircuit; index
         <MiniMap t={t} focusSpaceId={b.spaceId} boxId={b.id} deviceIds={ids} />
       </Section>
       <div className="flex flex-wrap items-center gap-2 px-4 py-3.5">
-        <Button variant="outline" className="h-8 text-[13px]" disabled={index === 0} onClick={() => actions.setOrder(c.id, moveItem(order, index, index - 1))}>
+        <Button
+          variant="outline"
+          className="h-8 text-[13px]"
+          disabled={index === 0}
+          onClick={() => actions.setOrder(c.id, moveItem(order, index, index - 1))}
+        >
           <HugeiconsIcon icon={ArrowUp02Icon} strokeWidth={1.75} data-icon="inline-start" />
           Move up
         </Button>
@@ -733,7 +921,11 @@ function CircuitInspector({ ctx, c, onClose }: { ctx: Ctx; c: TCircuit; onClose:
         icon={<CodeChip label={c.label} className="bg-transparent" />}
         title={c.name}
         meta={`${c.kind === "direct" ? "Direct from the board" : placeholderCable(c)} · ${plural(c.hops.length, "box", "boxes")} · ${plural(c.deviceIds.length, "device")}`}
-        action={pinned ? <PinTag title="Order or chains set by you" onUnpin={() => actions.unpinCircuit(c.id)} /> : undefined}
+        action={
+          pinned ? (
+            <PinTag title="Order or chains set by you" onUnpin={() => actions.unpinCircuit(c.id)} />
+          ) : undefined
+        }
         onClose={onClose}
       />
       {c.hops.length > 0 && (
@@ -741,8 +933,14 @@ function CircuitInspector({ ctx, c, onClose }: { ctx: Ctx; c: TCircuit; onClose:
           <ol className="m-0 flex list-none flex-col p-0">
             {c.hops.map((h, i) => (
               <li key={h.boxId}>
-                <button type="button" className="-mx-1 flex h-7 w-full items-center gap-2 rounded-md px-1 text-left hover:bg-muted" onClick={() => ctx.pickBox(c.id, h.boxId)}>
-                  <span className="w-4 text-center text-xs font-semibold text-muted-foreground tabular-nums">{i + 1}</span>
+                <button
+                  type="button"
+                  className="-mx-1 flex h-7 w-full items-center gap-2 rounded-md px-1 text-left hover:bg-muted"
+                  onClick={() => ctx.pickBox(c.id, h.boxId)}
+                >
+                  <span className="w-4 text-center text-xs font-semibold text-muted-foreground tabular-nums">
+                    {i + 1}
+                  </span>
                   <BoxGlyph className="text-foreground/70" />
                   {boxLabel(t, h.boxId)}
                   {i === 0 && <span className="ml-auto text-xs text-muted-foreground/70">feeder</span>}
@@ -761,7 +959,11 @@ function CircuitInspector({ ctx, c, onClose }: { ctx: Ctx; c: TCircuit; onClose:
             </span>
             <AddSwitchButton
               lightIds={c.deviceIds.filter((id) => ctx.unswitched.has(id))}
-              label={warns === 1 ? "Add switch" : `Add a switch in each room (${new Set(c.deviceIds.filter((id) => ctx.unswitched.has(id)).map((id) => t.devices.get(id)?.spaceId)).size})`}
+              label={
+                warns === 1
+                  ? "Add switch"
+                  : `Add a switch in each room (${new Set(c.deviceIds.filter((id) => ctx.unswitched.has(id)).map((id) => t.devices.get(id)?.spaceId)).size})`
+              }
               className="-my-0.5 border bg-background shadow-xs hover:bg-muted"
             />
           </span>
@@ -790,8 +992,12 @@ function CircuitInspector({ ctx, c, onClose }: { ctx: Ctx; c: TCircuit; onClose:
 function DeviceInspector({ ctx, d, onClose }: { ctx: Ctx; d: TDevice; onClose: () => void }) {
   const { t } = ctx;
   const c = t.circuits.find((x) => x.id === d.circuitId);
-  const options = t.circuits.filter((x) => (d.kind === "socket" ? x.kind === "sockets" : d.kind === "light" ? x.kind === "lights" : false));
-  const hop = c?.hops.find((h) => h.chains.some((ch) => ch.deviceIds.includes(d.id)) || h.switchIds.includes(d.id));
+  const options = t.circuits.filter((x) =>
+    d.kind === "socket" ? x.kind === "sockets" : d.kind === "light" ? x.kind === "lights" : false,
+  );
+  const hop = c?.hops.find(
+    (h) => h.chains.some((ch) => ch.deviceIds.includes(d.id)) || h.switchIds.includes(d.id),
+  );
   const chainIdx = hop?.chains.findIndex((ch) => ch.deviceIds.includes(d.id)) ?? -1;
   const pos = hop === undefined || chainIdx < 0 ? -1 : hop.chains[chainIdx]!.deviceIds.indexOf(d.id);
   return (
@@ -800,7 +1006,9 @@ function DeviceInspector({ ctx, d, onClose }: { ctx: Ctx; d: TDevice; onClose: (
         icon={<DeviceIcon dev={d} className="size-5" />}
         title={d.kind === "switch" ? switchLabel(d) : d.name}
         meta={`${d.roomName} · ${c === undefined ? "Not on a circuit" : `${c.label} ${c.name}`}${hop !== undefined ? ` · ${boxLabel(t, hop.boxId)}` : ""}`}
-        action={d.pinned ? <PinTag title="Circuit set by you" onUnpin={() => actions.unassign(d.id)} /> : undefined}
+        action={
+          d.pinned ? <PinTag title="Circuit set by you" onUnpin={() => actions.unassign(d.id)} /> : undefined
+        }
         onClose={onClose}
       />
       <Section title="Circuit">
@@ -809,7 +1017,9 @@ function DeviceInspector({ ctx, d, onClose }: { ctx: Ctx; d: TDevice; onClose: (
             className="w-full"
             aria-label="Circuit"
             value={d.circuitId ?? ""}
-            onChange={(e) => (e.target.value === "" ? actions.takeOff(d.id) : actions.assign(d.id, e.target.value))}
+            onChange={(e) =>
+              e.target.value === "" ? actions.takeOff(d.id) : actions.assign(d.id, e.target.value)
+            }
           >
             <NativeSelectOption value="">No circuit</NativeSelectOption>
             {options.map((o) => (
@@ -834,7 +1044,11 @@ function DeviceInspector({ ctx, d, onClose }: { ctx: Ctx; d: TDevice; onClose: (
             Start a new chain here
           </Button>
         )}
-        {d.kind === "switch" && <p className="text-xs leading-4 text-muted-foreground">A switch follows the circuit of the first light it turns on.</p>}
+        {d.kind === "switch" && (
+          <p className="text-xs leading-4 text-muted-foreground">
+            A switch follows the circuit of the first light it turns on.
+          </p>
+        )}
       </Section>
       {d.kind === "switch" && (
         <Section title="Switch links">
@@ -845,9 +1059,15 @@ function DeviceInspector({ ctx, d, onClose }: { ctx: Ctx; d: TDevice; onClose: (
         <Section title="Switch links">
           <div className="flex items-start justify-between gap-2">
             <LinkRow from={d.name} to="no switch turns it on" warn />
-            <AddSwitchButton lightIds={[d.id]} className="-my-0.5 border bg-background shadow-xs hover:bg-muted" />
+            <AddSwitchButton
+              lightIds={[d.id]}
+              className="-my-0.5 border bg-background shadow-xs hover:bg-muted"
+            />
           </div>
-          <p className="text-xs leading-4 text-muted-foreground">Adds a wall switch beside the {d.roomName === "Outdoor" ? "entrance" : "room's door"}. Drag it on the plan to move it.</p>
+          <p className="text-xs leading-4 text-muted-foreground">
+            Adds a wall switch beside the {d.roomName === "Outdoor" ? "entrance" : "room's door"}. Drag it on
+            the plan to move it.
+          </p>
         </Section>
       )}
       <Section title="On the plan">

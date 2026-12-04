@@ -1,10 +1,19 @@
 // PROTOTYPE (throwaway, branch prototype/circuit-list-shadcn): pieces the pages share: drag and
 // drop, selection helpers, the Pinned tag, the switch-gang links and the plan notices.
-import { useEffect, useLayoutEffect, useRef, useState, type DragEvent } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { Pin02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { DeviceSymbol } from "../devices/symbols.tsx";
@@ -42,7 +51,14 @@ export function DeviceIcon({ dev, className }: { dev: TDevice; className?: strin
 export function BoxGlyph({ className, solid = false }: { className?: string; solid?: boolean }) {
   return (
     <svg className={cn("size-4 shrink-0", className)} viewBox="-8 -8 16 16" aria-hidden="true">
-      <rect x="-6" y="-6" width="12" height="12" rx="1.5" className={solid ? "fill-current" : "fill-none stroke-current [stroke-width:1.4]"} />
+      <rect
+        x="-6"
+        y="-6"
+        width="12"
+        height="12"
+        rx="1.5"
+        className={solid ? "fill-current" : "fill-none stroke-current [stroke-width:1.4]"}
+      />
     </svg>
   );
 }
@@ -102,7 +118,8 @@ export function DragHint() {
 
 export const devType = (kind: string) => `application/x-wp-dev-${kind}`;
 export const hopType = (circuitId: string) => `application/x-wp-hop-${circuitId}`.toLowerCase();
-export const chainType = (circuitId: string, boxId: string) => `application/x-wp-ch-${circuitId}|${boxId}`.toLowerCase();
+export const chainType = (circuitId: string, boxId: string) =>
+  `application/x-wp-ch-${circuitId}|${boxId}`.toLowerCase();
 
 export function startDrag(e: DragEvent, entries: Record<string, string>) {
   for (const [k, v] of Object.entries(entries)) e.dataTransfer.setData(k, v);
@@ -124,26 +141,50 @@ export function selectDevice(t: Topology, id: string, reveal = true) {
 }
 
 export function useSelectedDeviceId(): string | null {
-  return useSession((st) => (st.selection.length === 1 && st.selection[0]!.kind === "device" ? st.selection[0]!.id : null));
+  return useSession((st) =>
+    st.selection.length === 1 && st.selection[0]!.kind === "device" ? st.selection[0]!.id : null,
+  );
 }
 
 /* ---------- small pieces ---------- */
 
 /** Something the user changed: click to unpin, the tool suggests again. */
+/** A shadcn Tooltip on any element (HTML or SVG), in place of the browser's title text. No text, no tooltip. */
+export function Tip({
+  text,
+  children,
+  side,
+}: {
+  text?: ReactNode;
+  children: ReactElement;
+  side?: "top" | "bottom" | "left" | "right";
+}) {
+  if (text === undefined || text === null || text === "") return children;
+  return (
+    <Tooltip>
+      <TooltipTrigger render={children} />
+      <TooltipContent side={side} className="max-w-64">
+        {text}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function PinTag({ title, onUnpin }: { title: string; onUnpin: () => void }) {
   return (
-    <Button
-      variant="secondary"
-      size="xs"
-      title={`${title}. Click to unpin: the tool suggests again.`}
-      onClick={(e) => {
-        e.stopPropagation();
-        onUnpin();
-      }}
-    >
-      <HugeiconsIcon icon={Pin02Icon} strokeWidth={2} data-icon="inline-start" />
-      Pinned
-    </Button>
+    <Tip text={`${title}. Click to unpin: the tool suggests again.`}>
+      <Button
+        variant="secondary"
+        size="xs"
+        onClick={(e) => {
+          e.stopPropagation();
+          onUnpin();
+        }}
+      >
+        <HugeiconsIcon icon={Pin02Icon} strokeWidth={2} data-icon="inline-start" />
+        Pinned
+      </Button>
+    </Tip>
   );
 }
 
@@ -155,7 +196,10 @@ export function boxName(t: Topology, boxId: string): string {
 export function controlsText(t: Topology, ch: TChain): string {
   if (ch.controls.length === 0) return "No switch";
   return ch.controls
-    .map((c) => `${t.devices.get(c.switchId)?.name ?? "?"}${(t.devices.get(c.switchId)?.gangs ?? 1) > 1 ? ` gang ${c.gang}` : ""}`)
+    .map(
+      (c) =>
+        `${t.devices.get(c.switchId)?.name ?? "?"}${(t.devices.get(c.switchId)?.gangs ?? 1) > 1 ? ` gang ${c.gang}` : ""}`,
+    )
     .join(" and ");
 }
 
@@ -177,19 +221,27 @@ export function SwitchLinksSection() {
     <section className="flex flex-col gap-3" aria-label="Switch links">
       {gangs.map((g) => {
         const isPicking = picking?.switchId === sw.id && picking.gang === g.gang;
-        const others = t.gangs.filter((o) => o.switchId !== sw.id && o.lightIds.some((l) => g.lightIds.includes(l)));
+        const others = t.gangs.filter(
+          (o) => o.switchId !== sw.id && o.lightIds.some((l) => g.lightIds.includes(l)),
+        );
         return (
           <div key={g.gang} className="flex flex-col gap-2 rounded-md border p-2">
             <div className="flex min-h-6 items-center justify-between gap-2">
               <h3 className="font-medium">{gangs.length > 1 ? `Gang ${g.gang} turns on` : "Turns on"}</h3>
-              {g.pinned && <PinTag title="Links set by you" onUnpin={() => actions.unpinLink(sw.id, g.gang)} />}
+              {g.pinned && (
+                <PinTag title="Links set by you" onUnpin={() => actions.unpinLink(sw.id, g.gang)} />
+              )}
             </div>
             {lights.map((l) => (
               <label key={l.id} className="flex items-center gap-2">
                 <Checkbox
                   checked={g.lightIds.includes(l.id)}
                   onCheckedChange={(on) =>
-                    actions.setLink(sw.id, g.gang, on ? [...g.lightIds, l.id] : g.lightIds.filter((x) => x !== l.id))
+                    actions.setLink(
+                      sw.id,
+                      g.gang,
+                      on ? [...g.lightIds, l.id] : g.lightIds.filter((x) => x !== l.id),
+                    )
                   }
                 />
                 {l.name} <span className="text-muted-foreground">{l.roomName}</span>
@@ -199,7 +251,11 @@ export function SwitchLinksSection() {
               <Button
                 variant={isPicking ? "default" : "outline"}
                 size="sm"
-                onClick={() => wiringStore.getState().set({ picking: isPicking ? null : { switchId: sw.id, gang: g.gang }, placingBox: null })}
+                onClick={() =>
+                  wiringStore
+                    .getState()
+                    .set({ picking: isPicking ? null : { switchId: sw.id, gang: g.gang }, placingBox: null })
+                }
               >
                 {isPicking ? "Done picking" : "Pick lights on the map"}
               </Button>
@@ -209,11 +265,20 @@ export function SwitchLinksSection() {
                 </Button>
               )}
             </div>
-            {g.lightIds.length === 0 && <p className="text-warning-foreground">This gang turns on no light.</p>}
+            {g.lightIds.length === 0 && (
+              <p className="text-warning-foreground">This gang turns on no light.</p>
+            )}
             {others.length > 0 && (
               <p className="text-muted-foreground">
                 Two-way with{" "}
-                {[...new Set(others.map((o) => `${t.devices.get(o.switchId)!.name} in ${t.devices.get(o.switchId)!.roomName}`))].join(", ")}.
+                {[
+                  ...new Set(
+                    others.map(
+                      (o) => `${t.devices.get(o.switchId)!.name} in ${t.devices.get(o.switchId)!.roomName}`,
+                    ),
+                  ),
+                ].join(", ")}
+                .
               </p>
             )}
           </div>
@@ -264,7 +329,11 @@ export function PlanNotices() {
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <Button variant="ghost" size="sm" onClick={() => wiringStore.getState().set({ picking: null, placingBox: null })}>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={() => wiringStore.getState().set({ picking: null, placingBox: null })}
+      >
         Esc
       </Button>
     </div>

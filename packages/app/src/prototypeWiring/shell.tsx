@@ -19,7 +19,7 @@ import { ToolRail } from "../workbench/ToolRail.tsx";
 import { sessionStore } from "../session/store.ts";
 import { useView3d, view3dStore } from "../view3d/view3dStore.ts";
 import { FrameButton, PresetButtons } from "../view3d/controls.tsx";
-import { PinTag, useSelectedDeviceId } from "./parts.tsx";
+import { PinTag, Tip, useSelectedDeviceId } from "./parts.tsx";
 import { AddSwitchToast } from "./AddSwitchUi.tsx";
 import { CircuitsCardsPage, DiagramPage, DragHint } from "./pages.tsx";
 import { actions, useTopology, useWiring, wiringStore, type MainTab } from "./wiringStore.ts";
@@ -40,7 +40,13 @@ function useTabSync() {
   useEffect(() => {
     setTab(wiringStore.getState().tab);
     const offTool = sessionStore.subscribe((st, prev) => {
-      if (st.tool !== prev.tool && st.tool !== "select" && st.tool !== "pan" && wiringStore.getState().tab !== "plan") setTab("plan");
+      if (
+        st.tool !== prev.tool &&
+        st.tool !== "select" &&
+        st.tool !== "pan" &&
+        wiringStore.getState().tab !== "plan"
+      )
+        setTab("plan");
     });
     const offView = view3dStore.subscribe((v) => {
       const tab = wiringStore.getState().tab;
@@ -68,21 +74,23 @@ export function MainTabs() {
   const warnings = t?.warnings.length ?? 0;
   return (
     <>
-    <Tabs value={tab} onValueChange={(v) => setTab(v as MainTab)} className="mx-2">
-      <TabsList aria-label="Views">
-        {TABS.map(([key, label]) => (
-          <TabsTrigger key={key} value={key} className="px-3">
-            {label}
-            {key === "circuits" && warnings > 0 && (
-              <Badge variant="warning" className="h-4 min-w-4 px-1" title={`${warnings} wiring warnings`}>
-                {warnings}
-              </Badge>
-            )}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
-    <AddSwitchToast />
+      <Tabs value={tab} onValueChange={(v) => setTab(v as MainTab)} className="mx-2">
+        <TabsList aria-label="Views">
+          {TABS.map(([key, label]) => (
+            <TabsTrigger key={key} value={key} className="px-3">
+              {label}
+              {key === "circuits" && warnings > 0 && (
+                <Tip text={`${warnings} wiring warnings`}>
+                  <Badge variant="warning" className="h-4 min-w-4 px-1">
+                    {warnings}
+                  </Badge>
+                </Tip>
+              )}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+      <AddSwitchToast />
     </>
   );
 }
@@ -155,15 +163,25 @@ export function DeviceCircuitSection() {
   const dev = id === null ? undefined : t?.devices.get(id);
   if (t === null || dev === undefined || dev.kind === "board") return null;
   const c = t.circuits.find((x) => x.id === dev.circuitId);
-  const options = t.circuits.filter((x) => (dev.kind === "socket" ? x.kind === "sockets" : dev.kind === "light" ? x.kind === "lights" : false));
+  const options = t.circuits.filter((x) =>
+    dev.kind === "socket" ? x.kind === "sockets" : dev.kind === "light" ? x.kind === "lights" : false,
+  );
   return (
     <InspectorPanel
       title="Circuit"
       aria-label="Circuit"
-      action={dev.pinned ? <PinTag title="Moved to this circuit by you" onUnpin={() => actions.unassign(dev.id)} /> : undefined}
+      action={
+        dev.pinned ? (
+          <PinTag title="Moved to this circuit by you" onUnpin={() => actions.unassign(dev.id)} />
+        ) : undefined
+      }
     >
       {options.length > 1 ? (
-        <NativeSelect className="w-full" value={dev.circuitId ?? ""} onChange={(e) => actions.assign(dev.id, e.target.value)}>
+        <NativeSelect
+          className="w-full"
+          value={dev.circuitId ?? ""}
+          onChange={(e) => actions.assign(dev.id, e.target.value)}
+        >
           {options.map((o) => (
             <NativeSelectOption key={o.id} value={o.id}>
               {o.label} {o.name}

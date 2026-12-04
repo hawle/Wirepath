@@ -20,7 +20,26 @@ export const SAMPLE_INPUT: SampleInput = {
   "preferences": {
     "noMixingCrossSections": true,
     "neutralAtSwitch": true,
-    "lengthUnit": "mm"
+    "lengthUnit": "mm",
+    "routingWeights": {
+      "attic": {
+        "sharedEdgePercent": 40,
+        "drillPoint": 3000,
+        "bend45": 150,
+        "bend90": 300,
+        "trunkAreaPercent": 50,
+        "avoidAreaPercent": 1000,
+        "headroomBelow500Percent": 150,
+        "headroomBelow1200Percent": 120
+      },
+      "room": {
+        "sharedEdgePercent": 90,
+        "drillPoint": 1500,
+        "bend45": 150,
+        "bend90": 300
+      }
+    },
+    "wallZoneDefault": "vertical+upper"
   },
   "counters": {
     "level": 1,
@@ -1271,7 +1290,6 @@ export const SAMPLE_INPUT: SampleInput = {
   ],
   "circuitGroups": [],
   "waypoints": [],
-  "dismissedCrossings": [],
   "walls": [
     {
       "id": "wall:wall-face-1:wall-face-5",

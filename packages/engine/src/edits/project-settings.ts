@@ -2,8 +2,6 @@ import { Preferences, type Plan } from "../schema.ts";
 import { formatIssues } from "../serialize.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
-type Preferences = Plan["preferences"];
-
 export const projectSettingsEdits = {
   /** Rename the project (trimmed); an empty name is refused. */
   setProjectName(plan: Plan, { name }: { name: string }): Plan {

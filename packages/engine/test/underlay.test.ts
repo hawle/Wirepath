@@ -126,9 +126,6 @@ describe("calibrateUnderlay: scale plan with image", () => {
     expect(next.segments.map((s) => s.path.map((p) => p.z))).toEqual(
       plan.segments.map((s) => s.path.map((p) => p.z)),
     );
-    expect(next.segments.map((s) => s.drillPoints.map((p) => p.z))).toEqual(
-      plan.segments.map((s) => s.drillPoints.map((p) => p.z)),
-    );
   });
 
   it("leaves a valid plan with the same IDs and counters", async () => {

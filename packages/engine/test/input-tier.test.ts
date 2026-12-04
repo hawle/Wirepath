@@ -188,7 +188,6 @@ async function folderWithEveryInputObject(): Promise<Folder> {
         position: { x: 3000, y: 3000, z: 2950 },
       },
     ],
-    dismissedCrossings: [{ id: "crossing-attic-area-2-1", atticAreaId: "attic-area-2" }],
   });
   await folder.write("plan.json", enc.encode(JSON.stringify(plan)));
   return folder;
@@ -216,7 +215,6 @@ describe("input tier", () => {
       "devices",
       "circuitGroups",
       "waypoints",
-      "dismissedCrossings",
     ]) {
       expect(json[key].length, key).toBeGreaterThan(0);
     }
@@ -402,7 +400,6 @@ describe("generated JSON Schema", () => {
       "devices",
       "circuitGroups",
       "waypoints",
-      "dismissedCrossings",
       "catalog",
       "ruleSet",
     ]) {

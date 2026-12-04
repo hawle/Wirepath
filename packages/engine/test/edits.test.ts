@@ -118,7 +118,7 @@ describe("Level edits", () => {
     // Circuits and Switched outputs are not on a Level: they stay, without the removed devices.
     expect(plan.circuits).toHaveLength(13);
     expect(plan.circuits.flatMap((c) => [...c.deviceIds, ...c.pinnedDeviceIds])).toEqual([]);
-    expect(plan.switchedOutputs.flatMap((o) => [...o.lightIds, ...o.switchIds])).toEqual([]);
+    expect(plan.switchedOutputs.flatMap((o) => [...o.lightIds, ...o.switches])).toEqual([]);
     await sample.save();
     expect((await openProject(folder)).plan.levels.map((l) => l.id)).toEqual([upper]);
   });

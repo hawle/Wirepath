@@ -13,7 +13,26 @@
   "preferences": {
     "noMixingCrossSections": true,
     "neutralAtSwitch": true,
-    "lengthUnit": "mm"
+    "lengthUnit": "mm",
+    "routingWeights": {
+      "attic": {
+        "sharedEdgePercent": 40,
+        "drillPoint": 3000,
+        "bend45": 150,
+        "bend90": 300,
+        "trunkAreaPercent": 50,
+        "avoidAreaPercent": 1000,
+        "headroomBelow500Percent": 150,
+        "headroomBelow1200Percent": 120
+      },
+      "room": {
+        "sharedEdgePercent": 90,
+        "drillPoint": 1500,
+        "bend45": 150,
+        "bend90": 300
+      }
+    },
+    "wallZoneDefault": "vertical+upper"
   },
   "counters": {
     "attic-area": 3,
@@ -1264,7 +1283,6 @@
   ],
   "circuitGroups": [],
   "waypoints": [],
-  "dismissedCrossings": [],
   "catalog": {
     "deviceTypes": [
       {

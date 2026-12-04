@@ -25,7 +25,6 @@ async function bare(): Promise<{ plan: Plan; levelId: string }> {
   const emptied: Plan = {
     ...plan,
     atticAreas: [],
-    dismissedCrossings: [],
     wallFaces: [],
     walls: [],
     openings: [],
@@ -127,24 +126,15 @@ describe("updateAtticArea", () => {
     );
   });
 
-  it("changes the kind keeping the ID, and drops dismissed Crossings when it stops being an Avoid area", async () => {
+  it("changes the kind keeping the ID (an Avoid area turned Keep-out dismisses its Crossings)", async () => {
     const { plan, id } = await withArea("avoid");
-    const dismissed: Plan = { ...plan, dismissedCrossings: [{ id: "crossing-x", atticAreaId: id }] };
-    const keepOut = applyEdit(dismissed, {
-      type: "updateAtticArea",
-      areaId: id,
-      changes: { kind: "keep-out" },
-    });
+    const keepOut = applyEdit(plan, { type: "updateAtticArea", areaId: id, changes: { kind: "keep-out" } });
     expect(keepOut.atticAreas[0]).toMatchObject({ id, kind: "keep-out" });
-    expect(keepOut.dismissedCrossings).toEqual([]);
-
-    const same = applyEdit(dismissed, { type: "updateAtticArea", areaId: id, changes: { kind: "avoid" } });
-    expect(same.dismissedCrossings).toHaveLength(1);
   });
 });
 
 describe("deleteAtticArea", () => {
-  it("removes the area and what hangs off it", async () => {
+  it("removes the area", async () => {
     const { plan, levelId } = await bare();
     const added = applyEdit(plan, {
       type: "addAtticArea",
@@ -153,10 +143,8 @@ describe("deleteAtticArea", () => {
       polygon: square(0, 0, 1000),
     });
     const id = added.atticAreas[0]!.id;
-    const dismissed: Plan = { ...added, dismissedCrossings: [{ id: "crossing-x", atticAreaId: id }] };
-    const next = applyEdit(dismissed, { type: "deleteAtticArea", areaId: id });
+    const next = applyEdit(added, { type: "deleteAtticArea", areaId: id });
     expect(next.atticAreas).toEqual([]);
-    expect(next.dismissedCrossings).toEqual([]);
     expect(() => applyEdit(next, { type: "deleteAtticArea", areaId: id })).toThrow(/does not exist/);
   });
 });

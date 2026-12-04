@@ -7,7 +7,8 @@ import { createStore, useStore } from "zustand";
  */
 
 export type Panel = "2d" | "3d";
-export type Preset = "oblique" | "top" | "front";
+/** PROTOTYPE #162: "oblique" is ISO; sw / se / ne / nw are the AutoCAD-style isometric views. */
+export type Preset = "oblique" | "top" | "front" | "sw" | "se" | "ne" | "nw";
 
 /** The 2D panel's share of the stage when both panels are on. */
 export const SPLIT_MIN = 0.2;

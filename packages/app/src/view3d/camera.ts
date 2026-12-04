@@ -22,7 +22,14 @@ export function presetPose(bounds: THREE.Box3, preset: Preset): Pose {
         new THREE.Vector3(x, y + r * 1.8, z + 0.01)
       : preset === "front"
         ? new THREE.Vector3(x, y + r * 0.25, z + r * 1.6)
-        : new THREE.Vector3(x + r * 0.9, y + r * 0.95, z + r * 1.15);
+        : preset === "oblique"
+          ? new THREE.Vector3(x + r * 0.9, y + r * 0.95, z + r * 1.15)
+          : // AutoCAD-style isometric views: plan north is -z, east is +x; the camera sits on that corner.
+            new THREE.Vector3(
+              x + (preset === "se" || preset === "ne" ? 1 : -1) * r * 0.85,
+              y + r * 0.85,
+              z + (preset === "sw" || preset === "se" ? 1 : -1) * r * 0.85,
+            );
   return { position, target };
 }
 

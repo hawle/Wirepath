@@ -1,4 +1,14 @@
+import { useState } from "react";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { levelsByElevation } from "@wirepath/engine";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -51,26 +61,64 @@ export function PanelToggles() {
   );
 }
 
-const PRESETS: readonly [Preset, "view3d.oblique" | "view3d.top" | "view3d.front"][] = [
-  ["oblique", "view3d.oblique"],
+const PRESETS: readonly [Preset, "view3d.top" | "view3d.front"][] = [
   ["top", "view3d.top"],
   ["front", "view3d.front"],
 ];
 
-/** Oblique / Top / Front: an animated camera move (instant under reduced motion). */
+/** PROTOTYPE #162: the ISO split button's views. */
+const ISO_VIEWS: readonly { preset: Preset; label: string; hint: string }[] = [
+  { preset: "oblique", label: "ISO", hint: "Isometric (default)" },
+  { preset: "sw", label: "SW", hint: "South-west isometric" },
+  { preset: "se", label: "SE", hint: "South-east isometric" },
+  { preset: "ne", label: "NE", hint: "North-east isometric" },
+  { preset: "nw", label: "NW", hint: "North-west isometric" },
+];
+let lastIso: Preset = "oblique";
+
+/** ISO with SW / SE / NE / NW in its menu: the button repeats the last one chosen. */
+function IsoButton() {
+  const [iso, setIso] = useState<Preset>(lastIso);
+  const current = ISO_VIEWS.find((v) => v.preset === iso)!;
+  const go = (p: Preset) => {
+    lastIso = p;
+    setIso(p);
+    view3dStore.getState().preset(p);
+  };
+  return (
+    <>
+      <Button variant="outline" className="min-w-11" onClick={() => go(iso)}>
+        {current.label}
+      </Button>
+      <DropdownMenu>
+        <DropdownMenuTrigger render={<Button variant="outline" size="icon" className="w-6" aria-label="Isometric views" />}>
+          <HugeiconsIcon icon={ArrowDown01Icon} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-56">
+          <DropdownMenuRadioGroup value={iso} onValueChange={(v) => go(v as Preset)}>
+            {ISO_VIEWS.map((v) => (
+              <DropdownMenuRadioItem key={v.preset} value={v.preset} closeOnClick>
+                <span className="w-7 font-semibold">{v.label}</span>
+                <span className="text-muted-foreground">{v.hint}</span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
+  );
+}
+
+/** ISO ▾ / Top / Front: an animated camera move (instant under reduced motion). */
 export function PresetButtons({ vertical = false }: { vertical?: boolean }) {
   return (
     <ButtonGroup
       orientation={vertical ? "vertical" : "horizontal"}
       className={vertical ? "w-full" : undefined}
     >
+      <IsoButton />
       {PRESETS.map(([preset, label]) => (
-        <Button
-          key={preset}
-          variant="outline"
-
-          onClick={() => view3dStore.getState().preset(preset)}
-        >
+        <Button key={preset} variant="outline" onClick={() => view3dStore.getState().preset(preset)}>
           {t(label)}
         </Button>
       ))}

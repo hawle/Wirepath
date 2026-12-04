@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App.tsx";
@@ -60,7 +60,8 @@ describe("the app", () => {
       within(floorTools).getByText("Wall face, again to switch pair / single").closest("li"),
     ).toHaveTextContent("W");
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    // The dialog unmounts once its exit animation has ended, a frame later.
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("arms a tool from its key, and shows the tool in the inspector and the status bar", async () => {

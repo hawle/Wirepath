@@ -6,7 +6,7 @@ import {
   type Plan,
   type Project,
 } from "@wirepath/engine";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
@@ -91,7 +91,8 @@ describe("warnings count in the status bar", () => {
     render(<WarningsStatus />);
     await userEvent.click(screen.getByRole("button", { name: "No warnings" }));
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog", { name: "Warnings" })).not.toBeInTheDocument();
+    // The popup unmounts once its exit animation has ended, a frame later.
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Warnings" })).not.toBeInTheDocument());
   });
 
   it("keeps the count of the committed Plan while a gesture is open, and updates when it ends", () => {

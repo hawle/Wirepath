@@ -22,6 +22,7 @@ import { FrameButton, PresetButtons } from "../view3d/controls.tsx";
 import { PinTag, Tip, useSelectedDeviceId } from "./parts.tsx";
 import { AddSwitchToast } from "./AddSwitchUi.tsx";
 import { RoutesTab, VariantSwitcher } from "./RoutePanels.tsx";
+import { DragSwitcher, EditRoutesBanner, PinToast } from "./PinsUi.tsx";
 import { CircuitsDrawer, InspectorDrawer, LayoutToggle, TopSummary } from "./RoutesPlan.tsx";
 import { CircuitsCardsPage, DiagramPage, DragHint } from "./pages.tsx";
 import { actions, useTopology, useWiring, wiringStore, type MainTab } from "./wiringStore.ts";
@@ -132,6 +133,9 @@ export function TabBody() {
         </div>
         <div className="h-12" aria-hidden="true" />
         <CircuitsDrawer />
+        <DragSwitcher />
+        <EditRoutesBanner />
+        <PinToast />
       </div>
     </>
   );

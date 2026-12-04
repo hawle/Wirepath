@@ -9,6 +9,8 @@ import { useSession } from "../session/store.ts";
 import { circuitColour, type P3, type RouteResult, type Stretch } from "./routes.ts";
 import { litCables, routesStore, useRoutes, useRoutesUi } from "./routesStore.ts";
 import { useTopology, useWiring } from "./wiringStore.ts";
+import { Pins3D } from "./Pins3D.tsx";
+import { usePins } from "./pins.ts";
 
 const UP = new THREE.Vector3(0, 1, 0);
 const CLICK_SLOP = 5;
@@ -32,6 +34,7 @@ export function Routes3D() {
     <>
       <RoutesScene r={r} />
       <Boxes3D r={r} />
+      <Pins3D r={r} />
     </>
   );
 }
@@ -77,6 +80,7 @@ function RoutesScene({ r }: { r: RouteResult }) {
   const ui = { ...ui0, variant: "C" as "A" | "B" | "C" };
   const { camera, gl, invalidate } = useThree();
   const pickGroup = useRef<THREE.Group>(null);
+  const routing = usePins((s) => s.routing);
 
   const V = (p: P3, dx = 0, dz = 0) => new THREE.Vector3((p.x + dx) / 1000, (p.z + elev) / 1000, (p.y + dz) / 1000);
   const cableById = useMemo(() => new Map(r.cables.map((c) => [c.id, c])), [r]);
@@ -195,7 +199,7 @@ function RoutesScene({ r }: { r: RouteResult }) {
         const faint = dim(x.cableId, x.st);
         return (
           <mesh key={x.key} geometry={x.geo} renderOrder={2}>
-            <meshBasicMaterial color={x.colour} transparent opacity={faint ? 0.14 : ui.variant === "B" && lit !== null ? 0.35 : 1} depthWrite={!faint} />
+            <meshBasicMaterial color={x.colour} transparent opacity={(faint ? 0.14 : 1) * (routing ? 0.4 : 1)} depthWrite={!faint} />
           </mesh>
         );
       })}

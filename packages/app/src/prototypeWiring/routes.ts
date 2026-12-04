@@ -5,6 +5,7 @@
 // draw. None of the rules of "Router rules and costs" (#158) are actually applied.
 import type { Plan } from "@wirepath/engine";
 import type { Point } from "../view/matrix.ts";
+import { cableKey } from "./pins.ts";
 import type { TCircuit, Topology } from "./topology.ts";
 
 export type SegKind = "attic" | "drop" | "wall-zone" | "device-stub";
@@ -21,6 +22,9 @@ export interface CableRun {
   to: string;
   path: P3[];
   lengthMm: number;
+  /** #163: identity across re-routes, and the cable's Waypoints (pins) in order. */
+  key: string;
+  waypoints: P3[];
 }
 /** One stretch of route between two lattice points, with the cables in it. */
 export interface Stretch {
@@ -55,7 +59,9 @@ export interface RouteResult {
   crossings: Crossing[];
   areas: Area[];
   /** Room junction boxes, at the upper wall zone (where the cables meet them). */
-  boxes: { id: string; at: P3; roomName: string; user: boolean }[];
+  boxes: { id: string; at: P3; roomName: string; user: boolean; pinned: boolean }[];
+  /** #163: Waypoints that sit in a Keep-out area ("Route through keep-out" Warning). */
+  keepOutHits: { key: string; index: number }[];
   ceilingMm: number;
   planeMm: number;
   summary: { lengthM: number; drills: number; trunkShare: number };
@@ -73,7 +79,13 @@ const rect = (x0: number, y0: number, x1: number, y1: number): Point[] => [
 const inRect = (p: { x: number; y: number }, r: Point[]) =>
   p.x >= r[0]!.x && p.x <= r[2]!.x && p.y >= r[0]!.y && p.y <= r[2]!.y;
 
-export function computeRoutes(plan: Plan, levelId: string, t: Topology): RouteResult {
+export interface RoutePins {
+  waypoints: Record<string, P3[]>;
+  boxAt: Record<string, Point>;
+}
+const NO_PINS: RoutePins = { waypoints: {}, boxAt: {} };
+
+export function computeRoutes(plan: Plan, levelId: string, t: Topology, pins: RoutePins = NO_PINS): RouteResult {
   const level = plan.levels.find((l) => l.id === levelId)!;
   const ceilingMm = level.ceilingHeightMm;
   const planeMm = level.atticCablePlaneMm;
@@ -103,7 +115,7 @@ export function computeRoutes(plan: Plan, levelId: string, t: Topology): RouteRe
     return d.heightMm ?? 300;
   };
   const isCeiling = (id: string) => plan.devices.find((x) => x.id === id)?.mount === "ceiling";
-  const at2 = (id: string): Point => t.boxes.get(id)?.at ?? t.devices.get(id)!.at;
+  const at2 = (id: string): Point => pins.boxAt[id] ?? t.boxes.get(id)?.at ?? t.devices.get(id)!.at;
   const room = (id: string) => t.boxes.get(id)?.spaceId ?? t.devices.get(id)?.spaceId;
 
   const cables: CableRun[] = [];
@@ -115,9 +127,30 @@ export function computeRoutes(plan: Plan, levelId: string, t: Topology): RouteRe
     const ha = height(from),
       hb = height(to);
     const path: P3[] = [];
+    const key = cableKey({ circuitId: c.id, label, from, to });
+    const wps = pins.waypoints[key] ?? [];
     const sameRoom = room(from) === room(to);
     const near = Math.hypot(a.x - b.x, a.y - b.y) < 2600;
-    if (sameRoom && near && !isCeiling(from) && !isCeiling(to)) {
+    // #163: through the Waypoints, at their height (attic plane or wall zone), x then y to each.
+    const via = (h: number) => {
+      let cur = { x: A.x, y: A.y };
+      for (const w of [...wps, { ...B, z: h }]) {
+        path.push({ x: w.x, y: cur.y, z: h }, { x: w.x, y: w.y, z: h });
+        cur = w;
+      }
+    };
+    if (wps.length > 0 && wps[0]!.z !== planeMm) {
+      path.push({ ...A, z: ha }, { ...A, z: zoneMm });
+      via(zoneMm);
+      path.push({ ...B, z: hb });
+    } else if (wps.length > 0) {
+      path.push({ ...A, z: ha });
+      if (!isCeiling(from)) path.push({ ...A, z: Math.max(ha, zoneMm) });
+      path.push({ ...A, z: planeMm });
+      via(planeMm);
+      if (!isCeiling(to)) path.push({ ...B, z: Math.max(hb, zoneMm) });
+      path.push({ ...B, z: hb });
+    } else if (sameRoom && near && !isCeiling(from) && !isCeiling(to)) {
       // Wall zone: up the Device stub to the upper zone, across, down.
       path.push({ ...A, z: ha }, { ...A, z: zoneMm }, { x: B.x, y: A.y, z: zoneMm }, { ...B, z: zoneMm }, { ...B, z: hb });
     } else {
@@ -136,7 +169,7 @@ export function computeRoutes(plan: Plan, levelId: string, t: Topology): RouteRe
     let len = 0;
     for (let i = 1; i < clean.length; i++)
       len += Math.abs(clean[i]!.x - clean[i - 1]!.x) + Math.abs(clean[i]!.y - clean[i - 1]!.y) + Math.abs(clean[i]!.z - clean[i - 1]!.z);
-    cables.push({ id: `cable-${cables.length + 1}`, circuitId: c.id, label, from, to, path: clean, lengthMm: len });
+    cables.push({ id: `cable-${cables.length + 1}`, circuitId: c.id, label, from, to, path: clean, lengthMm: len, key, waypoints: wps });
   };
 
   for (const c of t.circuits) {
@@ -226,7 +259,13 @@ export function computeRoutes(plan: Plan, levelId: string, t: Topology): RouteRe
     drills: [...drillMap.values()],
     crossings: [...crossMap.values()],
     areas,
-    boxes: [...t.boxes.values()].map((b) => ({ id: b.id, at: { x: q(b.at.x), y: q(b.at.y), z: zoneMm }, roomName: b.roomName, user: b.user })),
+    boxes: [...t.boxes.values()].map((b) => {
+      const at = pins.boxAt[b.id] ?? b.at;
+      return { id: b.id, at: { x: q(at.x), y: q(at.y), z: zoneMm }, roomName: b.roomName, user: b.user, pinned: pins.boxAt[b.id] !== undefined };
+    }),
+    keepOutHits: cables.flatMap((c) =>
+      c.waypoints.flatMap((w, index) => (areas.some((a) => a.kind === "keep-out" && inRect(w, a.ring)) ? [{ key: c.key, index }] : [])),
+    ),
     ceilingMm,
     planeMm,
     summary: {

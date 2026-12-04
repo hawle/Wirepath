@@ -2,6 +2,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import { useSession } from "../session/store.ts";
+import { usePins } from "./pins.ts";
 import { computeTopology, GROUPS, NO_EDITS, type Topology, type WiringEdits } from "./topology.ts";
 
 export type MainTab = "plan" | "circuits" | "diagram" | "3d";
@@ -55,11 +56,14 @@ export function useTopology(): Topology | null {
   const plan = useSession((s) => s.plan);
   const levelId = useSession((s) => s.activeLevelId);
   const edits = useWiring((s) => s.edits);
+  const boxAt = usePins((s) => s.boxAt);
   return useMemo(() => {
     const t = plan === null || levelId === null ? null : computeTopology(plan, levelId, edits);
+    // #163: a box moved by drag is pinned where it was dropped.
+    if (t !== null) for (const [id, at] of Object.entries(boxAt)) { const b = t.boxes.get(id); if (b !== undefined) t.boxes.set(id, { ...b, at }); }
     (window as unknown as { __topo: unknown }).__topo = t;
     return t;
-  }, [plan, levelId, edits]);
+  }, [plan, levelId, edits, boxAt]);
 }
 
 /* Actions. Every one pins what it changes. */

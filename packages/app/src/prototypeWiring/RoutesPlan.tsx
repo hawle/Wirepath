@@ -31,6 +31,10 @@ import { circuitColour, type CableRun, type RouteResult } from "./routes.ts";
 import { litCables, pickedThing, routesStore, supplyPath, useRoutes, useRoutesUi } from "./routesStore.ts";
 import type { Topology } from "./topology.ts";
 import { useTopology } from "./wiringStore.ts";
+import { moveDrag, startRunDrag } from "./drag.ts";
+import { pinsStore, usePins } from "./pins.ts";
+import { clientToPlan, follow, useRepick } from "./Pins2D.tsx";
+import { CablePinActions, CablePinBadge, EditRoutesToggle, PinsInspector } from "./PinsUi.tsx";
 
 const set = (p: Parameters<ReturnType<typeof routesStore.getState>["set"]>[0]) => routesStore.getState().set(p);
 
@@ -103,6 +107,7 @@ export function CircuitsDrawer() {
   usePathSync();
   const t = useTopology();
   const r = useRoutes();
+  useRepick(r);
   const on = useRoutesUi((s) => s.routesOn);
   const open = useRoutesUi((s) => s.legendOpen);
   const hidden = useRoutesUi((s) => s.hidden);
@@ -150,6 +155,7 @@ export function CircuitsDrawer() {
           </Toggle>
           <RoofToggle />
           <IsolateToggle />
+          <EditRoutesToggle />
           <LevelsUpTo />
           <Separator orientation="vertical" className="mx-1 h-5" />
           {canOpen ? (
@@ -426,6 +432,7 @@ function CableRow({ c, t, active }: { c: CableRun; t: Topology; active: boolean 
           <span className="flex items-center gap-1.5">
             <CodeChip label={circuit?.label ?? "?"} />
             <span className="truncate">{c.label}</span>
+            <CablePinBadge c={c} />
             <Muted className="ml-auto text-xs tabular-nums">{(c.lengthMm / 1000).toFixed(1)} m</Muted>
           </span>
           <Muted className="truncate text-xs">
@@ -433,6 +440,7 @@ function CableRow({ c, t, active }: { c: CableRun; t: Topology; active: boolean 
           </Muted>
         </span>
       </button>
+      {active && <CablePinActions c={c} />}
     </li>
   );
 }
@@ -445,6 +453,7 @@ export function PlanInspector() {
   const cable = useRoutesUi((s) => s.cable);
   const pathIds = useRoutesUi((s) => s.pathIds);
   const pathDevice = useRoutesUi((s) => s.pathDevice);
+  const selectedPin = usePins((s) => s.selectedPin);
   const thing = r === null || !on ? null : pickedThing(r, picked);
   if (thing === null && pathIds !== null && pathDevice !== null && t !== null && r !== null) {
     const dev = t.devices.get(pathDevice);
@@ -474,6 +483,21 @@ export function PlanInspector() {
       </>
     );
   }
+  if (thing === null && selectedPin !== null && t !== null && r !== null) {
+    const ids = r.cables.filter((c) => c.waypoints.some((w) => w.x === selectedPin.x && w.y === selectedPin.y && w.z === selectedPin.z)).map((c) => c.id);
+    return (
+      <aside className="[grid-area:insp] min-h-0 overflow-y-auto border-l bg-background">
+        <InspectorPanel title="Waypoint">
+          <PinsInspector boxId={null} />
+          <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
+            {ids.map((id) => (
+              <CableRow key={id} c={r.cables.find((x) => x.id === id)!} t={t} active={cable === id} />
+            ))}
+          </ul>
+        </InspectorPanel>
+      </aside>
+    );
+  }
   if (thing === null || t === null || r === null) return <Inspector />;
   return (
     <aside className="[grid-area:insp] min-h-0 overflow-y-auto border-l bg-background">
@@ -486,6 +510,7 @@ export function PlanInspector() {
         }
       >
         <Muted className="-mt-2 text-xs">{thing.detail}</Muted>
+        <PinsInspector boxId={picked} />
         <h3 className="text-xs font-medium text-muted-foreground">
           {thing.cableIds.length} {thing.cableIds.length === 1 ? "cable" : "cables"} here
         </h3>
@@ -512,6 +537,8 @@ export function RoutesLayer2D({ scale }: { scale: number }) {
   const hoverCircuit = useRoutesUi((s) => s.hoverCircuit);
   useRoutesUi((s) => s.pathIds);
   const tool = useSession((s) => s.tool);
+  const variant = usePins((s) => s.variant);
+  const routing = usePins((s) => s.routing);
   if (!on || r === null || t === null) return null;
   const px = (n: number) => n / scale;
   const lit = litCables(r, picked, cable, hoverCircuit) ?? (hover !== null ? new Set([hover]) : null);
@@ -521,6 +548,7 @@ export function RoutesLayer2D({ scale }: { scale: number }) {
     if (!live) return;
     e.stopPropagation();
     sessionStore.getState().clearSelection();
+    pinsStore.getState().set({ selectedPin: null });
     set({ picked: id, cable: null });
   };
   const flat = r.stretches.filter((st) => st.a.x !== st.b.x || st.a.y !== st.b.y);
@@ -554,7 +582,7 @@ export function RoutesLayer2D({ scale }: { scale: number }) {
               stroke={circuitColour(t, c.circuitId)}
               strokeWidth={px(st.kind === "attic" ? 2.2 : 1.6)}
               strokeDasharray={st.kind === "wall-zone" ? `${px(5)} ${px(3)}` : undefined}
-              opacity={lit !== null && !lit.has(id) ? 0.15 : 1}
+              opacity={(lit !== null && !lit.has(id) ? 0.15 : 1) * (routing ? 0.4 : 1)}
               className="pointer-events-none"
             />
           );
@@ -577,7 +605,29 @@ export function RoutesLayer2D({ scale }: { scale: number }) {
             y2={st.b.y}
             strokeWidth={px(10)}
             className="cursor-pointer stroke-transparent"
-            onPointerDown={pick(st.key)}
+            onPointerDown={(e) => {
+              pick(st.key)(e);
+              // #163 variant B: press and drag a run (Alt: just the cable under the pointer).
+              if (!live || variant !== "B" || st.a.z !== st.b.z || e.button !== 0) return;
+              const g = e.currentTarget.parentNode as SVGGElement;
+              const x0 = e.clientX, y0 = e.clientY;
+              const only = e.altKey ? routesStore.getState().hoverCable : null;
+              const ids = only !== null ? [only] : st.cableIds.filter((id) => visible.has(id));
+              const wait = (m: PointerEvent) => {
+                if (Math.hypot(m.clientX - x0, m.clientY - y0) < 4) return;
+                stop();
+                startRunDrag(r, t, ids, clientToPlan(g, x0, y0), st.a.z);
+                if (only !== null) set({ cable: only });
+                follow((ev) => clientToPlan(g, ev.clientX, ev.clientY));
+                moveDrag(clientToPlan(g, m.clientX, m.clientY));
+              };
+              const stop = () => {
+                window.removeEventListener("pointermove", wait, true);
+                window.removeEventListener("pointerup", stop, true);
+              };
+              window.addEventListener("pointermove", wait, true);
+              window.addEventListener("pointerup", stop, true);
+            }}
             onPointerEnter={() => set({ hoverCable: st.cableIds.find((id) => visible.has(id)) ?? null })}
             onPointerLeave={() => set({ hoverCable: null })}
           />

@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import { useSession } from "../session/store.ts";
+import { usePins } from "./pins.ts";
 import { computeRoutes, type RouteResult } from "./routes.ts";
 import type { Topology } from "./topology.ts";
 import { useTopology } from "./wiringStore.ts";
@@ -82,12 +83,14 @@ export function useRoutes(): RouteResult | null {
   const plan = useSession((s) => s.plan);
   const levelId = useSession((s) => s.activeLevelId);
   const t = useTopology();
+  const waypoints = usePins((s) => s.waypoints);
+  const boxAt = usePins((s) => s.boxAt);
   return useMemo(() => {
     if (plan === null || levelId === null || t === null) return null;
-    const r = computeRoutes(plan, levelId, t);
+    const r = computeRoutes(plan, levelId, t, { waypoints, boxAt });
     (window as unknown as { __routes: unknown }).__routes = r;
     return r;
-  }, [plan, levelId, t]);
+  }, [plan, levelId, t, waypoints, boxAt]);
 }
 
 /** The cables lit by the current pick (a stretch, Drill point or Crossing), or null for none. */
@@ -123,7 +126,7 @@ export function pickedThing(r: RouteResult, picked: string | null) {
   const b = r.boxes.find((x) => x.id === picked);
   if (b !== undefined) {
     const ids = r.cables.filter((x) => x.from === b.id || x.to === b.id).map((x) => x.id);
-    return { title: "Room junction box", detail: `${b.roomName}${b.user ? " · placed by you" : ""}`, cableIds: ids };
+    return { title: "Room junction box", detail: `${b.roomName}${b.user ? " · placed by you" : b.pinned ? " · moved by you (pinned)" : ""}`, cableIds: ids };
   }
   return null;
 }

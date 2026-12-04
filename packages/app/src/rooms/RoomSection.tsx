@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
+import { InspectorFacts, InspectorPanel, InspectorRow, Muted } from "@/components/inspector";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { regionAreaM2 } from "../canvas/geometry.ts";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
-import fields from "../ui/Field.module.css";
 import { TextInput } from "../ui/TextInput.tsx";
-import styles from "../workbench/Inspector.module.css";
 import { ROOM_TYPES, roomTypeEdit, roomTypeLabel } from "./naming.ts";
 import { roomInspector, useRoomInspector } from "./roomInspector.ts";
 
@@ -28,47 +28,44 @@ export function RoomSection({ spaceId }: { spaceId: string }) {
   if (plan === null || room === undefined || room.kind !== "room") return null;
 
   return (
-    <section className={styles.panel} aria-label={t("inspector.room")}>
-      <div className={styles.head}>
-        <h2>{room.name}</h2>
-        <span className={styles.muted}>{t("inspector.room")}</span>
-      </div>
-      <div className={styles.stack}>
-        <div className={fields.field}>
-          <label htmlFor="room-type">{t("inspector.roomType")}</label>
-          <select
-            ref={picker}
-            id="room-type"
-            className={fields.input}
-            value={room.roomType}
-            onChange={(e) => {
-              const edit = roomTypeEdit(plan, room.id, e.target.value as (typeof ROOM_TYPES)[number]);
-              if (edit !== null) applyEdit(edit);
-            }}
-          >
-            {ROOM_TYPES.map((type) => (
-              <option key={type} value={type}>
-                {roomTypeLabel(type)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className={fields.field}>
-          <label htmlFor="room-name">{t("inspector.name")}</label>
-          <TextInput
-            id="room-name"
-            label={t("inspector.name")}
-            value={room.name}
-            onCommit={(name) =>
-              applyEdit({ type: "setRoomTypeAndName", spaceId: room.id, roomType: room.roomType, name })
-            }
-          />
-        </div>
-        <dl className={styles.fields}>
-          <dt>{t("inspector.area")}</dt>
-          <dd>{t("canvas.roomArea", { area: regionAreaM2(room.polygon).toFixed(1) })}</dd>
-        </dl>
-      </div>
-    </section>
+    <InspectorPanel
+      aria-label={t("inspector.room")}
+      title={room.name}
+      action={<Muted>{t("inspector.room")}</Muted>}
+    >
+      <InspectorRow label={t("inspector.roomType")} htmlFor="room-type">
+        {/* A native select: the type picker takes the focus right after the Room tool, and keeps the platform's keyboard typing. */}
+        <NativeSelect
+          ref={picker}
+          id="room-type"
+          className="w-full"
+          value={room.roomType}
+          onChange={(e) => {
+            const edit = roomTypeEdit(plan, room.id, e.target.value as (typeof ROOM_TYPES)[number]);
+            if (edit !== null) applyEdit(edit);
+          }}
+        >
+          {ROOM_TYPES.map((type) => (
+            <NativeSelectOption key={type} value={type}>
+              {roomTypeLabel(type)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </InspectorRow>
+      <InspectorRow label={t("inspector.name")} htmlFor="room-name">
+        <TextInput
+          id="room-name"
+          label={t("inspector.name")}
+          value={room.name}
+          onCommit={(name) =>
+            applyEdit({ type: "setRoomTypeAndName", spaceId: room.id, roomType: room.roomType, name })
+          }
+        />
+      </InspectorRow>
+      <InspectorFacts>
+        <dt>{t("inspector.area")}</dt>
+        <dd>{t("canvas.roomArea", { area: regionAreaM2(room.polygon).toFixed(1) })}</dd>
+      </InspectorFacts>
+    </InspectorPanel>
   );
 }

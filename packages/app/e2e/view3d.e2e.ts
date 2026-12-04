@@ -92,7 +92,7 @@ test("panel layout and camera last for the session; a reload is back to the defa
   await page.reload();
   await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   await page.getByRole("button", { name: "New project", exact: true }).click();
-  await page.getByRole("button", { name: "From the sample house" }).click();
+  await page.getByRole("menuitem", { name: "From the sample house" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
   await expect(page.getByTestId("panel-2d")).toBeVisible();
   await expect(page.getByTestId("panel-3d")).toBeVisible();

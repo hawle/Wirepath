@@ -1,9 +1,19 @@
 import { useEffect, useRef } from "react";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { regionAreaM2 } from "../canvas/geometry.ts";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
-import { Button } from "../ui/Button.tsx";
-import styles from "./MergeRoomsDialog.module.css";
 import { roomInspector } from "./roomInspector.ts";
 
 /**
@@ -39,20 +49,31 @@ export function SplitRoomDialog() {
         : t("split.part", { number: String(i + 1), area });
 
   return (
-    <div className={styles.backdrop}>
-      <div className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby="split-room-title">
-        <h1 id="split-room-title">{t("split.title", { name: split.name })}</h1>
-        <p>{t("split.body", { name: split.name })}</p>
-        <fieldset className={styles.choices}>
-          <legend>{t("split.keep", { name: split.name })}</legend>
-          {split.parts.map((part, i) => (
-            <label key={i} className={styles.choice}>
-              <input type="radio" name="split-keep" checked={i === split.keep} onChange={() => choose(i)} />
-              {optionLabel(i, regionAreaM2(part.region).toFixed(1))}
-            </label>
-          ))}
-        </fieldset>
-        <div className={styles.actions}>
+    <AlertDialog open onOpenChange={(next) => !next && cancel()}>
+      <AlertDialogContent initialFocus={first} finalFocus={false}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("split.title", { name: split.name })}</AlertDialogTitle>
+          <AlertDialogDescription>{t("split.body", { name: split.name })}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <FieldSet>
+          <FieldLegend variant="label" className="text-muted-foreground">
+            {t("split.keep", { name: split.name })}
+          </FieldLegend>
+          <RadioGroup value={String(split.keep)} onValueChange={(i) => choose(Number(i))}>
+            {split.parts.map((part, i) => (
+              <Field key={i} orientation="horizontal">
+                <RadioGroupItem id={`split-keep-${i}`} value={String(i)} />
+                <Label htmlFor={`split-keep-${i}`} className="tabular-nums">
+                  {optionLabel(i, regionAreaM2(part.region).toFixed(1))}
+                </Label>
+              </Field>
+            ))}
+          </RadioGroup>
+        </FieldSet>
+        <AlertDialogFooter>
+          <Button variant="outline" onClick={cancel}>
+            {t("split.cancel")}
+          </Button>
           <Button
             ref={first}
             onClick={() => {
@@ -62,11 +83,8 @@ export function SplitRoomDialog() {
           >
             {t("split.confirm")}
           </Button>
-          <Button variant="line" onClick={cancel}>
-            {t("split.cancel")}
-          </Button>
-        </div>
-      </div>
-    </div>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

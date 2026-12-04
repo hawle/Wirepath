@@ -1,12 +1,10 @@
 import type { Plan } from "@wirepath/engine";
 import { useStore } from "zustand";
-import { DeviceSymbol } from "../../devices/symbols.tsx";
-import symbols from "../../devices/devices.module.css";
+import { InspectorPanel, InspectorPicker, InspectorPickerItem } from "@/components/inspector";
+import { DeviceGlyph } from "../../devices/DeviceGlyph.tsx";
 import { t, type MessageKey } from "../../messages/t.ts";
 import { useSession } from "../../session/store.ts";
 import { formatLength } from "../../units/length.ts";
-import styles from "../../workbench/Inspector.module.css";
-import controls from "../opening/openingControls.module.css";
 import { hasMainBoard } from "./placement.ts";
 import { armedDeviceType, deviceOptions } from "./state.ts";
 
@@ -34,49 +32,42 @@ export function DeviceTypesSection() {
   const boardPlaced = hasMainBoard(plan);
 
   return (
-    <section className={styles.panel} aria-label={t("device.types")}>
-      <div className={styles.head}>
-        <h2>{t("device.types")}</h2>
-      </div>
+    <InspectorPanel aria-label={t("device.types")} title={t("device.types")}>
       {armed === undefined ? (
-        <p className={styles.muted}>{t("device.noTypes")}</p>
+        <p className="m-0 text-muted-foreground">{t("device.noTypes")}</p>
       ) : (
         groupByKind(plan.catalog.deviceTypes).map((group) => (
-          <div
-            key={group.kind}
-            className={styles.stack}
-            role="group"
-            aria-label={t(`device.group.${group.kind}` as MessageKey)}
-          >
-            <h3 className={styles.muted}>{t(`device.group.${group.kind}` as MessageKey)}</h3>
-            <ul className={controls.chips}>
+          <div key={group.kind} className="flex flex-col gap-1">
+            <h3 className="m-0 text-xs font-normal text-muted-foreground">
+              {t(`device.group.${group.kind}` as MessageKey)}
+            </h3>
+            <InspectorPicker
+              label={t(`device.group.${group.kind}` as MessageKey)}
+              value={group.types.some((x) => x.id === armed.id) ? armed.id : undefined}
+              // Re-picking the armed type re-arms it, as a plain button did.
+              onPick={(id) => setType(id)}
+            >
               {group.types.map((type) => (
-                <li key={type.id}>
-                  <button
-                    type="button"
-                    className={controls.chip}
-                    aria-pressed={type.id === armed.id}
-                    // A project has exactly one main board: its entry greys out once it is placed.
-                    disabled={type.kind === "board" && boardPlaced}
-                    title={type.kind === "board" && boardPlaced ? t("device.boardPlaced") : undefined}
-                    onClick={() => setType(type.id)}
-                  >
-                    <svg className={symbols.chipSymbol} viewBox="-12 -16 24 24" aria-hidden="true">
-                      <DeviceSymbol type={type} />
-                    </svg>
-                    <span>{type.name}</span>
-                    <span className={styles.muted}>
-                      {type.mounts[0] === "ceiling" || type.wallHeightMm === undefined
-                        ? t("device.ceilingMount")
-                        : t("device.atHeight", { height: formatLength(type.wallHeightMm, unit) })}
-                    </span>
-                  </button>
-                </li>
+                <InspectorPickerItem
+                  key={type.id}
+                  value={type.id}
+                  glyph={<DeviceGlyph type={type} />}
+                  meta={
+                    type.mounts[0] === "ceiling" || type.wallHeightMm === undefined
+                      ? t("device.ceilingMount")
+                      : t("device.atHeight", { height: formatLength(type.wallHeightMm, unit) })
+                  }
+                  // A project has exactly one main board: its entry greys out once it is placed.
+                  disabled={type.kind === "board" && boardPlaced}
+                  title={type.kind === "board" && boardPlaced ? t("device.boardPlaced") : undefined}
+                >
+                  {type.name}
+                </InspectorPickerItem>
               ))}
-            </ul>
+            </InspectorPicker>
           </div>
         ))
       )}
-    </section>
+    </InspectorPanel>
   );
 }

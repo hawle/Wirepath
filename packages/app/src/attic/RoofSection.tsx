@@ -1,15 +1,17 @@
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { floorThicknesses, type Edit, type Level } from "@wirepath/engine";
+import { InspectorError, InspectorRow } from "@/components/inspector";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import { t } from "../messages/t.ts";
 import { isTopLevel } from "../session/levels.ts";
 import { useSession } from "../session/store.ts";
-import { Button } from "../ui/Button.tsx";
-import fields from "../ui/Field.module.css";
 import { LengthInput } from "../ui/LengthInput.tsx";
 import { TextInput } from "../ui/TextInput.tsx";
-import styles from "../workbench/Inspector.module.css";
 import { useAtticView, atticView } from "./atticStore.ts";
-import local from "./roof.module.css";
 
 /** An angle in degrees from typed text: "35", "35°", "35 deg", with a comma or a point. Null when it is not a number. */
 export function parseDegrees(text: string): number | null {
@@ -51,37 +53,46 @@ export function RoofSection() {
 
   return (
     // Re-mounted when the mode changes, so it opens in Attic mode and closes on the floor.
-    <details key={mode} className={styles.panel} open={mode === "attic"} aria-label={t("roof.title")}>
-      <summary className={local.summary}>
-        <h2>{t("roof.title")}</h2>
+    <details
+      key={mode}
+      className="group/roof border-b p-3"
+      open={mode === "attic"}
+      aria-label={t("roof.title")}
+    >
+      <summary className="flex min-h-6 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+        <h2 className="inline text-sm font-medium">{t("roof.title")}</h2>
+        <HugeiconsIcon
+          icon={ArrowDown01Icon}
+          strokeWidth={2}
+          aria-hidden="true"
+          className="size-4 text-muted-foreground transition-transform group-open/roof:rotate-180"
+        />
       </summary>
-      <div className={styles.stack}>
+      <div className="mt-3 flex flex-col gap-3">
         {roof === undefined ? (
           <>
-            <p className={styles.muted}>{t("roof.none")}</p>
-            <div className={styles.actions}>
-              <Button variant="line" onClick={() => setRoof({})}>
+            <p className="m-0 text-muted-foreground">{t("roof.none")}</p>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={() => setRoof({})}>
                 {t("roof.add")}
               </Button>
             </div>
           </>
         ) : (
           <>
-            <div className={fields.field}>
-              <label htmlFor="roof-kind">{t("roof.kind")}</label>
-              <select
+            <InspectorRow label={t("roof.kind")} htmlFor="roof-kind">
+              <NativeSelect
                 id="roof-kind"
-                className={fields.input}
+                className="w-full"
                 value={roof.kind}
                 onChange={(e) => setRoof({ kind: e.target.value as "gable" | "flat" })}
               >
-                <option value="gable">{t("roof.gable")}</option>
-                <option value="flat">{t("roof.flat")}</option>
-              </select>
-            </div>
+                <NativeSelectOption value="gable">{t("roof.gable")}</NativeSelectOption>
+                <NativeSelectOption value="flat">{t("roof.flat")}</NativeSelectOption>
+              </NativeSelect>
+            </InspectorRow>
             {roof.kind === "gable" && (
-              <div className={fields.field}>
-                <label htmlFor="roof-pitch">{t("roof.pitch")}</label>
+              <InspectorRow label={t("roof.pitch")} htmlFor="roof-pitch">
                 <TextInput
                   id="roof-pitch"
                   label={t("roof.pitch")}
@@ -92,10 +103,9 @@ export function RoofSection() {
                     else setRoof({ pitchDegrees: degrees });
                   }}
                 />
-              </div>
+              </InspectorRow>
             )}
-            <div className={fields.field}>
-              <label htmlFor="roof-knee">{t("roof.kneeWall")}</label>
+            <InspectorRow label={t("roof.kneeWall")} htmlFor="roof-knee">
               <LengthInput
                 id="roof-knee"
                 label={t("roof.kneeWall")}
@@ -104,11 +114,10 @@ export function RoofSection() {
                 validate={(mm) => mm >= 0}
                 onCommit={(kneeWallMm) => setRoof({ kneeWallMm })}
               />
-            </div>
+            </InspectorRow>
           </>
         )}
-        <div className={fields.field}>
-          <label htmlFor="roof-plane">{t("roof.cablePlane")}</label>
+        <InspectorRow label={t("roof.cablePlane")} htmlFor="roof-plane">
           <LengthInput
             id="roof-plane"
             label={t("roof.cablePlane")}
@@ -117,10 +126,9 @@ export function RoofSection() {
             validate={(mm) => mm > 0}
             onCommit={(atticCablePlaneMm) => updateLevel({ atticCablePlaneMm })}
           />
-        </div>
+        </InspectorRow>
         {atticFloorMm !== null && (
-          <div className={fields.field}>
-            <label htmlFor="roof-attic-floor">{t("roof.atticFloorThickness")}</label>
+          <InspectorRow label={t("roof.atticFloorThickness")} htmlFor="roof-attic-floor">
             <LengthInput
               id="roof-attic-floor"
               label={t("roof.atticFloorThickness")}
@@ -130,47 +138,42 @@ export function RoofSection() {
                 run({ type: "setAtticFloorThickness", levelId: level.id, thicknessMm })
               }
             />
-          </div>
+          </InspectorRow>
         )}
         {roof?.kind === "gable" && (
-          <div className={fields.field}>
-            <span>{t("roof.eaves")}</span>
-            <span className={local.eaves}>
+          <InspectorRow label={t("roof.eaves")}>
+            <span className="flex items-center gap-2 tabular-nums">
               {t("roof.eavesCount", { count: roof.eaveWallFaceIds.length })}
-              <Button variant="link" onClick={pick}>
+              <Button variant="link" size="sm" className="px-0" onClick={pick}>
                 {t("roof.pick")}
               </Button>
             </span>
-          </div>
+          </InspectorRow>
         )}
-        <div className={fields.field}>
-          <label htmlFor="roof-headroom">{t("roof.headroom")}</label>
-          <input
+        <InspectorRow label={t("roof.headroom")} htmlFor="roof-headroom">
+          <Checkbox
             id="roof-headroom"
-            type="checkbox"
+            aria-label={t("roof.headroom")}
             checked={headroomShown}
-            onChange={(e) => atticView.getState().setHeadroomShown(e.target.checked)}
+            onCheckedChange={(checked) => atticView.getState().setHeadroomShown(checked)}
           />
-        </div>
-        <ul className={local.legend}>
-          <li>
-            <i className={local.none} />
+        </InspectorRow>
+        <ul className="m-0 flex list-none flex-col gap-1 p-0 text-[0.625rem]">
+          {/* The swatches use the canvas's headroom colours, so the legend matches the shading. */}
+          <li className="flex items-center gap-2">
+            <i className="h-2.5 w-4.5 rounded-xs bg-(--hd-lo)" />
             {t("roof.legendNone")}
           </li>
-          <li>
-            <i className={local.crawl} />
+          <li className="flex items-center gap-2">
+            <i className="h-2.5 w-4.5 rounded-xs bg-(--hd-mid)" />
             {t("roof.legendCrawl")}
           </li>
-          <li>
-            <i className={local.walk} />
+          <li className="flex items-center gap-2">
+            <i className="h-2.5 w-4.5 rounded-xs bg-(--hd-hi)" />
             {t("roof.legendWalk")}
           </li>
         </ul>
-        {error !== null && (
-          <p role="alert" className={local.error}>
-            {error}
-          </p>
-        )}
+        {error !== null && <InspectorError>{error}</InspectorError>}
       </div>
     </details>
   );

@@ -45,7 +45,7 @@ const edit = () =>
       applyEdit(state().plan!, { type: "setPreferences", preferences: { lengthUnit: "cm" } }),
     ),
   );
-const footer = () => screen.getByRole("contentinfo");
+const footer = () => screen.getByRole("contentinfo", { hidden: true });
 const leave = () => {
   const event = new Event("beforeunload", { cancelable: true });
   window.dispatchEvent(event);
@@ -67,17 +67,17 @@ describe("a folder project in the Workbench", () => {
     edit();
     expect(screen.queryByRole("img", { name: "Unsaved changes" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    expect(screen.getByRole("menu", { name: "Project menu" })).toHaveTextContent(
+    expect(await screen.findByRole("menu", { name: "Project menu" })).toHaveTextContent(
       "Folder project “my-house”, saved as you work",
     );
-    expect(screen.getByRole("menuitem", { name: "Download .zip" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Close project" })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: "Download .zip" })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: "Close project" })).toBeInTheDocument();
   });
 
   it("downloads the .zip from the menu", async () => {
     render(<Harness />);
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Download .zip" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Download .zip" }));
     await waitFor(() => expect(downloads).toEqual(["sample-house.zip"]));
   });
 
@@ -94,7 +94,7 @@ describe("a folder project in the Workbench", () => {
     render(<Harness />);
     edit();
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Close project" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Close project" }));
     await waitFor(() => expect(state().plan).toBeNull());
     expect(confirm).not.toHaveBeenCalled();
     expect(dir.text("plan.json")).toContain('"lengthUnit": "cm"');
@@ -106,7 +106,7 @@ describe("a folder project in the Workbench", () => {
     dir.failWrites = new DOMException("denied", "NotAllowedError");
     edit();
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Close project" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Close project" }));
     await waitFor(() => expect(confirm).toHaveBeenCalledWith(expect.stringContaining("not saved")));
     expect(state().plan).not.toBeNull();
   });

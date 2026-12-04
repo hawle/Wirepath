@@ -1,14 +1,13 @@
 import type { Edit, Plan } from "@wirepath/engine";
+import { InspectorChoice, InspectorPanel, InspectorRow, Muted } from "@/components/inspector";
+import { Checkbox } from "@/components/ui/checkbox";
 import { t, type MessageKey } from "../messages/t.ts";
 import type { SelectionItem } from "../session/selection.ts";
 import { useSession } from "../session/store.ts";
 import { toolStatus } from "../tools/status.ts";
 import { CatalogNote } from "../ui/CatalogNote.tsx";
-import fields from "../ui/Field.module.css";
 import { LengthInput } from "../ui/LengthInput.tsx";
 import { NumberInput } from "../ui/NumberInput.tsx";
-import controls from "../tools/opening/openingControls.module.css";
-import styles from "../workbench/Inspector.module.css";
 
 type Device = Plan["devices"][number];
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
@@ -70,8 +69,7 @@ export function DeviceSection() {
     validate: (n: number) => boolean,
   ) => (
     <>
-      <div className={fields.field}>
-        <label htmlFor={`device-${key}`}>{label}</label>
+      <InspectorRow label={label} htmlFor={`device-${key}`}>
         <NumberInput
           id={`device-${key}`}
           label={label}
@@ -80,23 +78,23 @@ export function DeviceSection() {
           validate={validate}
           onCommit={(n) => override({ [key]: n })}
         />
-      </div>
+      </InspectorRow>
       {type !== undefined && note(key, String(type[key]))}
     </>
   );
 
   const flagField = (key: "continuous" | "dedicated" | "direct", label: string) => (
     <>
-      <div className={fields.field}>
-        <label htmlFor={`device-${key}`}>{label}</label>
-        <input
+      <InspectorRow label={label} htmlFor={`device-${key}`}>
+        <Checkbox
           id={`device-${key}`}
-          type="checkbox"
-          className={overridden(key) ? undefined : fields.inherited}
+          aria-label={label}
+          // A catalog value reads dimmer than an override.
+          className={overridden(key) ? undefined : "opacity-60"}
           checked={valueOf(key)}
-          onChange={(e) => override({ [key]: e.target.checked })}
+          onCheckedChange={(checked) => override({ [key]: checked })}
         />
-      </div>
+      </InspectorRow>
       {type !== undefined && note(key, yesNo(type[key]))}
     </>
   );
@@ -106,27 +104,23 @@ export function DeviceSection() {
   const wallLike = selected.every((d) => d.mount !== "ceiling");
 
   return (
-    <section className={styles.panel} aria-label={t("device.section")}>
-      <div className={styles.head}>
-        <h2>{several ? t("device.count", { count: selected.length }) : (type?.name ?? first.type)}</h2>
-        {mounts.size === 1 && (
-          <span className={styles.muted}>{t(`device.mount.${first.mount}` as MessageKey)}</span>
-        )}
-      </div>
+    <InspectorPanel
+      aria-label={t("device.section")}
+      title={several ? t("device.count", { count: selected.length }) : (type?.name ?? first.type)}
+      action={mounts.size === 1 ? <Muted>{t(`device.mount.${first.mount}` as MessageKey)}</Muted> : undefined}
+    >
       {!sameType ? (
-        <p className={styles.muted}>{t("device.mixedTypes")}</p>
+        <p className="m-0 text-muted-foreground">{t("device.mixedTypes")}</p>
       ) : (
-        <div className={styles.stack}>
+        <>
           {!several && (
-            <div className={fields.field}>
-              <span className={styles.muted}>{t("device.inSpace")}</span>
+            <InspectorRow label={t("device.inSpace")}>
               <span>{spaceName(plan, first.spaceId)}</span>
-            </div>
+            </InspectorRow>
           )}
           {first.mount === "ceiling" && !several && (
             <>
-              <div className={fields.field}>
-                <label htmlFor="device-x">{t("device.x")}</label>
+              <InspectorRow label={t("device.x")} htmlFor="device-x">
                 <LengthInput
                   id="device-x"
                   label={t("device.x")}
@@ -134,9 +128,8 @@ export function DeviceSection() {
                   unit={unit}
                   onCommit={(x) => update({ position: { x, y: first.position.y } })}
                 />
-              </div>
-              <div className={fields.field}>
-                <label htmlFor="device-y">{t("device.y")}</label>
+              </InspectorRow>
+              <InspectorRow label={t("device.y")} htmlFor="device-y">
                 <LengthInput
                   id="device-y"
                   label={t("device.y")}
@@ -144,15 +137,14 @@ export function DeviceSection() {
                   unit={unit}
                   onCommit={(y) => update({ position: { x: first.position.x, y } })}
                 />
-              </div>
-              <p className={styles.muted}>{t("device.atCeiling")}</p>
+              </InspectorRow>
+              <p className="m-0 text-muted-foreground">{t("device.atCeiling")}</p>
             </>
           )}
           {first.mount !== "ceiling" && wallLike && (
             <>
               {!several && (
-                <div className={fields.field}>
-                  <label htmlFor="device-offset">{t("device.offset")}</label>
+                <InspectorRow label={t("device.offset")} htmlFor="device-offset">
                   <LengthInput
                     id="device-offset"
                     label={t("device.offset")}
@@ -161,10 +153,9 @@ export function DeviceSection() {
                     validate={(mm) => mm >= 0}
                     onCommit={(offsetMm) => update({ offsetMm })}
                   />
-                </div>
+                </InspectorRow>
               )}
-              <div className={fields.field}>
-                <label htmlFor="device-height">{t("device.height")}</label>
+              <InspectorRow label={t("device.height")} htmlFor="device-height">
                 <LengthInput
                   id="device-height"
                   label={t("device.height")}
@@ -173,12 +164,11 @@ export function DeviceSection() {
                   validate={(mm) => mm >= 0}
                   onCommit={(heightMm) => update({ heightMm })}
                 />
-              </div>
+              </InspectorRow>
               {!several && (
-                <div className={fields.field}>
-                  <span className={styles.muted}>{t("device.onFace")}</span>
+                <InspectorRow label={t("device.onFace")}>
                   <span>{first.wallFaceId}</span>
-                </div>
+                </InspectorRow>
               )}
             </>
           )}
@@ -189,24 +179,18 @@ export function DeviceSection() {
           {numberField("ipRating", t("device.ipRating"), () => true)}
           {flagField("dedicated", t("device.dedicated"))}
           {flagField("direct", t("device.direct"))}
-          <div className={controls.row} role="group" aria-label={t("device.ending")}>
-            <span className={styles.muted}>{t("device.ending")}</span>
-            <span className={controls.seg}>
-              {(["socket", "hardwired"] as const).map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  aria-pressed={ending === e}
-                  onClick={() => override({ ending: e })}
-                >
-                  {t(`device.ending.${e}`)}
-                </button>
-              ))}
-            </span>
-          </div>
+          <InspectorChoice
+            label={t("device.ending")}
+            value={ending}
+            options={(["socket", "hardwired"] as const).map((e) => ({
+              value: e,
+              label: t(`device.ending.${e}`),
+            }))}
+            onChange={(e) => override({ ending: e })}
+          />
           {type !== undefined && note("ending", t(`device.ending.${type.ending}`))}
-        </div>
+        </>
       )}
-    </section>
+    </InspectorPanel>
   );
 }

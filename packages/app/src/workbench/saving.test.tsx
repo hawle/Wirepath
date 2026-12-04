@@ -56,7 +56,7 @@ describe("the project menu in zip mode", () => {
     edit();
     expect(unsavedDot()).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    expect(screen.getByRole("menu", { name: "Project menu" })).toHaveTextContent(
+    expect(await screen.findByRole("menu", { name: "Project menu" })).toHaveTextContent(
       "Zip project, kept in this tab",
     );
   });
@@ -65,7 +65,7 @@ describe("the project menu in zip mode", () => {
     render(<Harness />);
     edit();
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /^Download \.zip/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /^Download \.zip/ }));
     expect(downloads).toEqual(["sample-house.zip"]);
     await vi.waitFor(() => expect(unsavedDot()).toBeNull());
   });
@@ -84,7 +84,7 @@ describe("the project menu in zip mode", () => {
     const confirm = vi.spyOn(window, "confirm");
     render(<Harness />);
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Close project" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Close project" }));
     expect(confirm).not.toHaveBeenCalled();
     expect(state().plan).toBeNull();
   });
@@ -94,13 +94,13 @@ describe("the project menu in zip mode", () => {
     render(<Harness />);
     edit();
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Close project" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Close project" }));
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining("have not downloaded"));
     expect(state().plan).not.toBeNull();
 
     confirm.mockReturnValue(true);
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Close project" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Close project" }));
     expect(state().plan).toBeNull();
   });
 });

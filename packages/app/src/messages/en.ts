@@ -7,6 +7,12 @@ export const en = {
   "app.name": "Wirepath",
   "app.tagline": "Plan the cables of a house, on your own machine.",
 
+  // Colour mode
+  "theme.label": "Colour mode",
+  "theme.light": "Light",
+  "theme.dark": "Dark",
+  "theme.system": "System",
+
   // Start screen
   "start.newProject": "New project",
   "start.newProjectHint": "Starts in this tab. Download it as a .zip to keep it.",

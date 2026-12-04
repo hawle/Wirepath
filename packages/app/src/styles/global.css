@@ -1,10 +1,12 @@
-/* Page-wide base, and the Workbench colours built on tokens.css. Everything else is a CSS Module per component. */
+/*
+ * The colours the 2D plan and 3D view are drawn in, built on tokens.css. The canvas keeps its own
+ * palette; the surrounding UI uses the shadcn theme in app.css. Element styles sit in a layer so
+ * Tailwind utilities win over them.
+ */
 
 :root {
-  --bar-h: 48px;
-  --rail-w: 76px;
-  --insp-w: 320px;
-  --status-h: 32px;
+  --bar-h: 44px;
+  --status-h: 28px;
 
   --face: var(--point-hi);
   --wall-band: color-mix(in oklab, var(--point-mid) 40%, transparent);
@@ -21,104 +23,17 @@
   --shadow-pop: 0 12px 32px oklch(0% 0 0 / 0.4);
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@layer base {
+  svg {
+    display: block;
+  }
 
-html,
-body,
-#root {
-  height: 100%;
-}
-
-body {
-  margin: 0;
-  background: var(--color-paper);
-  color: var(--color-ink);
-  font-family: var(--font-body);
-  font-size: var(--text-sm);
-  font-weight: 300;
-  line-height: 1.55;
-  -webkit-font-smoothing: antialiased;
-  caret-color: var(--color-accent);
-  overflow: hidden;
-}
-
-::selection {
-  background: color-mix(in oklab, var(--color-accent) 22%, transparent);
-  color: var(--color-ink);
-}
-
-:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
-  font-synthesis: none;
-  line-height: 1.05;
-  text-wrap: balance;
-}
-
-h1 {
-  font-size: var(--text-xl);
-  font-weight: var(--display-weight);
-  letter-spacing: var(--tracking-display);
-}
-
-h2 {
-  font-size: var(--text-md);
-  font-weight: 400;
-}
-
-h3 {
-  font-size: var(--text-sm);
-  font-weight: 400;
-  color: var(--color-muted);
-}
-
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-button {
-  cursor: pointer;
-}
-
-svg {
-  display: block;
-}
-
-kbd {
-  font: inherit;
-  font-size: var(--text-xs);
-  padding: 0 var(--space-2xs);
-  border-radius: 3px;
-  box-shadow: inset 0 0 0 var(--rule-hair) var(--color-rule-2);
-  color: var(--color-ink-2);
-  white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }

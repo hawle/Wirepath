@@ -1,5 +1,20 @@
 import { createProject, createProjectFromSample, type Folder, type Project } from "@wirepath/engine";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useRef, useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import { ThemeToggle } from "../theme/ThemeToggle.tsx";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { zipStorage } from "../storage/mode.ts";
@@ -15,13 +30,10 @@ import { describeOpenFailure, openZipProject, type OpenFailure } from "../storag
 import { indexedDbRecent, type RecentProject, type RecentStore } from "../storage/recentProject.ts";
 import { describeSaveError } from "../storage/saveError.ts";
 import { createZipFolder } from "../storage/zipFolder.ts";
-import { Button } from "../ui/Button.tsx";
 import { Logomark } from "../ui/Logomark.tsx";
-import { Menu } from "../ui/Menu.tsx";
 import { Wordmark } from "../ui/Wordmark.tsx";
 import { view3dStore } from "../view3d/view3dStore.ts";
 import { OpenErrorPage } from "./OpenErrorPage.tsx";
-import styles from "./StartScreen.module.css";
 
 /** A new empty project: one Ground floor Level, nothing drawn. */
 async function createEmptyProject(folder: Folder): Promise<Project> {
@@ -36,21 +48,6 @@ async function createEmptyProject(folder: Folder): Promise<Project> {
 
 /** An empty project has nothing to show in 3D yet, so it opens with only the 2D panel on. */
 const opensIn2dOnly = (create: (folder: Folder) => Promise<Project>) => create === createEmptyProject;
-
-/** The small down arrow on a menu button. */
-function Chevron() {
-  return (
-    <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-      <path
-        d="M2 3.5 5 6.5 8 3.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.4"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
 
 interface Props {
   /** Where the recent project is kept; a test hands in its own. */
@@ -137,142 +134,132 @@ export function StartScreen({ recent = indexedDbRecent }: Props) {
   }
 
   return (
-    <main className={styles.start}>
-      <div className={styles.inner}>
-        <header className={styles.bar}>
-          <Logomark className={styles.logomark} />
-          <Wordmark className={styles.wordmark} />
+    <main className="h-full overflow-y-auto bg-background text-foreground">
+      <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col gap-8 px-4 sm:px-8">
+        <header className="flex items-center gap-2 py-4">
+          <Logomark className="size-9" />
+          <Wordmark className="text-2xl" />
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
         </header>
-        <div className={styles.hero}>
-          <div className={styles.copy}>
-            <h1 className={styles.headline}>{t("app.tagline")}</h1>
+        <div className="grid flex-1 content-center items-center gap-8 pb-12 lg:grid-cols-[5fr_7fr] lg:gap-12">
+          <div className="flex min-w-0 flex-col gap-6">
+            <h1 className="font-display text-4xl leading-tight font-medium tracking-tight text-balance break-words sm:text-5xl">
+              {t("app.tagline")}
+            </h1>
             {recentProject !== undefined && (
-              <section className={styles.group} aria-labelledby="recent-project">
-                <h2 id="recent-project" className={styles.label}>
-                  {t("start.recent")}
-                </h2>
-                <div className={styles.actions}>
-                  <Button
-                    variant="primary"
-                    className={styles.big}
-                    onClick={() => void openFolder(recentProject.handle)}
-                  >
-                    {t("start.recentOpen", { name: recentProject.projectName })}
-                  </Button>
-                  <Button
-                    variant="link"
-                    className={styles.quiet}
-                    onClick={() => {
-                      void recent.clear();
-                      setRecentProject(undefined);
-                    }}
-                  >
-                    {t("start.recentForget")}
-                  </Button>
-                </div>
-                <p className={styles.hint}>
-                  {t("start.recentFolder", { folder: recentProject.handle.name })}
-                </p>
-              </section>
-            )}
-            <div className={styles.paths}>
-              <Menu
-                label={t("start.newProject")}
-                triggerClassName={recentProject === undefined ? styles.newTrigger : styles.openTrigger}
-                trigger={
-                  <>
-                    {t("start.newProject")}
-                    <Chevron />
-                  </>
-                }
-              >
-                {(close) => (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        close();
-                        void start((folder) => createProjectFromSample(folder))();
-                      }}
-                    >
-                      {t("start.fromSample")}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        close();
-                        void start(createEmptyProject)();
-                      }}
-                    >
-                      {t("start.empty")}
-                    </button>
-                    <p className={styles.note}>{t("start.newProjectHint")}</p>
-                    {folderMode && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            close();
-                            void startInFolder(createEmptyProject)();
-                          }}
-                        >
-                          {t("start.newInFolder")}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            close();
-                            void startInFolder((folder) => createProjectFromSample(folder))();
-                          }}
-                        >
-                          {t("start.sampleInFolder")}
-                        </button>
-                        <p className={styles.note}>{t("start.newInFolderHint")}</p>
-                      </>
-                    )}
-                  </>
-                )}
-              </Menu>
-              <Menu
-                label={t("start.openProject")}
-                triggerClassName={styles.openTrigger}
-                trigger={
-                  <>
-                    {t("start.openProject")}
-                    <Chevron />
-                  </>
-                }
-              >
-                {(close) => (
-                  <>
-                    {folderMode && (
-                      <button
-                        type="button"
+              <Card size="sm">
+                <CardHeader>
+                  <CardTitle id="recent-project" role="heading" aria-level={2}>
+                    {t("start.recent")}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Item variant="muted" size="sm">
+                    <ItemContent>
+                      <ItemTitle>{recentProject.projectName}</ItemTitle>
+                      <ItemDescription>
+                        {t("start.recentFolder", { folder: recentProject.handle.name })}
+                      </ItemDescription>
+                    </ItemContent>
+                    <ItemActions>
+                      <Button onClick={() => void openFolder(recentProject.handle)}>
+                        {t("start.recentOpen", { name: recentProject.projectName })}
+                      </Button>
+                      <Button
+                        variant="ghost"
                         onClick={() => {
-                          close();
-                          void pickAndOpen();
+                          void recent.clear();
+                          setRecentProject(undefined);
                         }}
                       >
-                        {t("start.openFolder")}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        close();
-                        picker.current?.click();
-                      }}
+                        {t("start.recentForget")}
+                      </Button>
+                    </ItemActions>
+                  </Item>
+                </CardContent>
+              </Card>
+            )}
+            <div className="flex flex-wrap gap-2">
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      size="lg"
+                      variant={recentProject === undefined ? "default" : "outline"}
+                      title={t("start.newProject")}
+                    />
+                  }
+                >
+                  {t("start.newProject")}
+                  <HugeiconsIcon
+                    icon={ArrowDown01Icon}
+                    strokeWidth={2}
+                    data-icon="inline-end"
+                    aria-hidden="true"
+                  />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-72">
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem
+                      onClick={() => void start((folder) => createProjectFromSample(folder))()}
                     >
+                      {t("start.fromSample")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => void start(createEmptyProject)()}>
+                      {t("start.empty")}
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                  <p className="px-2 py-1.5 text-muted-foreground">{t("start.newProjectHint")}</p>
+                  {folderMode && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuGroup>
+                        <DropdownMenuItem onClick={() => void startInFolder(createEmptyProject)()}>
+                          {t("start.newInFolder")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => void startInFolder((folder) => createProjectFromSample(folder))()}
+                        >
+                          {t("start.sampleInFolder")}
+                        </DropdownMenuItem>
+                      </DropdownMenuGroup>
+                      <p className="px-2 py-1.5 text-muted-foreground">{t("start.newInFolderHint")}</p>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<Button size="lg" variant="outline" title={t("start.openProject")} />}
+                >
+                  {t("start.openProject")}
+                  <HugeiconsIcon
+                    icon={ArrowDown01Icon}
+                    strokeWidth={2}
+                    data-icon="inline-end"
+                    aria-hidden="true"
+                  />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-72">
+                  <DropdownMenuGroup>
+                    {folderMode && (
+                      <DropdownMenuItem onClick={() => void pickAndOpen()}>
+                        {t("start.openFolder")}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem onClick={() => picker.current?.click()}>
                       {t("start.openZip")}
-                    </button>
-                    <p className={styles.note}>
-                      {folderMode
-                        ? `${t("start.openFolderHint")} ${t("start.openZipHint")}`
-                        : t("start.openZipHint")}
-                    </p>
-                  </>
-                )}
-              </Menu>
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                  <p className="px-2 py-1.5 text-muted-foreground">
+                    {folderMode
+                      ? `${t("start.openFolderHint")} ${t("start.openZipHint")}`
+                      : t("start.openZipHint")}
+                  </p>
+                </DropdownMenuContent>
+              </DropdownMenu>
               <input
                 ref={picker}
                 type="file"
@@ -288,13 +275,19 @@ export function StartScreen({ recent = indexedDbRecent }: Props) {
               />
             </div>
             {error !== null && (
-              <p role="alert" className={styles.error}>
-                {error}
-              </p>
+              <Alert variant="destructive">
+                <AlertDescription className="text-destructive">{error}</AlertDescription>
+              </Alert>
             )}
           </div>
-          <figure className={styles.shot}>
-            <img src="/start/sample-house.jpg" width={2000} height={1250} alt={t("start.shotAlt")} />
+          <figure className="m-0 min-w-0">
+            <img
+              src="/start/sample-house.jpg"
+              width={2000}
+              height={1250}
+              alt={t("start.shotAlt")}
+              className="block h-auto w-full rounded-xl border shadow-lg"
+            />
           </figure>
         </div>
       </div>

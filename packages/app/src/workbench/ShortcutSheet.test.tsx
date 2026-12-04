@@ -52,7 +52,7 @@ describe("shortcut sheet", () => {
     act(() => state().setShortcutsOpen(true));
     await userEvent.click(screen.getByRole("dialog"));
     expect(state().shortcutsOpen).toBe(true);
-    await userEvent.click(screen.getByTestId("sheet-backdrop"));
+    await userEvent.click(document.querySelector("[data-slot=dialog-overlay]")!);
     expect(state().shortcutsOpen).toBe(false);
   });
 });

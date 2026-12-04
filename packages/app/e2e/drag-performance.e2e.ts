@@ -224,7 +224,7 @@ test("drag a corner and a face over 1,000 faces and a 10k px image", async ({ pa
   test.setTimeout(300_000);
   await openStartScreen(page);
   await page.getByRole("button", { name: "New project", exact: true }).click();
-  await page.getByRole("button", { name: "Empty" }).click();
+  await page.getByRole("menuitem", { name: "Empty" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
 
   // The image, calibrated in the UI: its whole width (drawn 10 m wide until calibrated) is 60 m.

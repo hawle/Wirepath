@@ -1,12 +1,16 @@
+import {
+  InspectorChoice,
+  InspectorError,
+  InspectorFacts,
+  InspectorPanel,
+  InspectorRow,
+} from "@/components/inspector";
 import { outerWallFaceIds, type Plan } from "@wirepath/engine";
 import { useState } from "react";
 import { t } from "../../messages/t.ts";
 import { useSession } from "../../session/store.ts";
-import controls from "../../tools/opening/openingControls.module.css";
-import fields from "../../ui/Field.module.css";
 import { LengthInput } from "../../ui/LengthInput.tsx";
 import { formatLength } from "../../units/length.ts";
-import styles from "../Inspector.module.css";
 import { useSizeEdit } from "./useSizeEdit.ts";
 
 type Wall = Plan["walls"][number];
@@ -37,14 +41,13 @@ function WallPanel({ plan, wall }: { plan: Plan; wall: Wall }) {
   const paired = wall.faceIds.length === 2;
 
   return (
-    <section className={styles.panel} aria-labelledby="wall-section-title">
-      <div className={styles.head}>
-        <h2 id="wall-section-title">{t("selection.wall")}</h2>
-      </div>
+    <InspectorPanel
+      aria-labelledby="wall-section-title"
+      title={<span id="wall-section-title">{t("selection.wall")}</span>}
+    >
       {paired && (
-        <div className={styles.stack}>
-          <div className={fields.field}>
-            <label htmlFor="wall-thickness">{t("selection.thickness")}</label>
+        <>
+          <InspectorRow label={t("selection.thickness")} htmlFor="wall-thickness">
             <LengthInput
               id="wall-thickness"
               label={t("selection.thickness")}
@@ -55,25 +58,20 @@ function WallPanel({ plan, wall }: { plan: Plan; wall: Wall }) {
                 run({ type: "setWallThickness", wallId: wall.id, keepFaceId: keep, thicknessMm })
               }
             />
-          </div>
-          <div className={controls.row} role="group" aria-label={t("selection.keepFace")}>
-            <span className={styles.muted}>{t("selection.keepFace")}</span>
-            <span className={controls.seg}>
-              {wall.faceIds.map((f) => (
-                <button key={f} type="button" aria-pressed={keep === f} onClick={() => setKeep(f)}>
-                  {outer.has(f) ? t("selection.outer", { face: f }) : f}
-                </button>
-              ))}
-            </span>
-          </div>
-          {error !== null && (
-            <p role="alert" className={styles.error}>
-              {error}
-            </p>
-          )}
-        </div>
+          </InspectorRow>
+          <InspectorChoice
+            label={t("selection.keepFace")}
+            value={keep}
+            options={wall.faceIds.map((f) => ({
+              value: f,
+              label: outer.has(f) ? t("selection.outer", { face: f }) : f,
+            }))}
+            onChange={setKeep}
+          />
+          {error !== null && <InspectorError>{error}</InspectorError>}
+        </>
       )}
-      <dl className={styles.fields}>
+      <InspectorFacts>
         {!paired && (
           <>
             <dt>{t("selection.thickness")}</dt>
@@ -86,7 +84,7 @@ function WallPanel({ plan, wall }: { plan: Plan; wall: Wall }) {
         <dd>{formatLength(wall.heightMm, unit)}</dd>
         <dt>{t("selection.faces")}</dt>
         <dd>{wall.faceIds.join(", ")}</dd>
-      </dl>
-    </section>
+      </InspectorFacts>
+    </InspectorPanel>
   );
 }

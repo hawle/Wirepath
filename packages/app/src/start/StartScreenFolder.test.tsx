@@ -39,11 +39,11 @@ describe("the start screen without File System Access", () => {
   it("offers no folder buttons and no recent project", async () => {
     render(<StartScreen recent={memoryRecent({ handle: fakeDirectory(), projectName: "x" })} />);
     await userEvent.click(screen.getByRole("button", { name: "New project" }));
-    expect(screen.getByRole("button", { name: "Empty" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /in a folder/ })).toBeNull();
+    expect(await screen.findByRole("menuitem", { name: "Empty" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /in a folder/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Open project" }));
-    expect(screen.getByRole("button", { name: "Open .zip" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Open folder/ })).toBeNull();
+    expect(await screen.findByRole("menuitem", { name: "Open .zip" })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: /Open folder/ })).toBeNull();
     expect(screen.queryByText("Recent project")).toBeNull();
   });
 });
@@ -56,7 +56,7 @@ describe("the start screen with File System Access", () => {
     const recent = memoryRecent();
     render(<StartScreen recent={recent} />);
     await userEvent.click(screen.getByRole("button", { name: "Open project" }));
-    await userEvent.click(screen.getByRole("button", { name: "Open folder" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Open folder" }));
     await waitFor(() => expect(state().plan).not.toBeNull());
     expect(state().plan!.name).toBe("Sample house");
     expect(state().storage?.kind).toBe("folder");
@@ -67,7 +67,7 @@ describe("the start screen with File System Access", () => {
     picks("cancel");
     render(<StartScreen recent={memoryRecent()} />);
     await userEvent.click(screen.getByRole("button", { name: "Open project" }));
-    await userEvent.click(screen.getByRole("button", { name: "Open folder" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Open folder" }));
     expect(state().plan).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -78,7 +78,7 @@ describe("the start screen with File System Access", () => {
     picks(dir);
     render(<StartScreen recent={memoryRecent()} />);
     await userEvent.click(screen.getByRole("button", { name: "Open project" }));
-    await userEvent.click(screen.getByRole("button", { name: "Open folder" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Open folder" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("newer Wirepath");
     await userEvent.click(screen.getByRole("button", { name: "Back to start" }));
     expect(screen.getByRole("button", { name: "New project" })).toBeInTheDocument();
@@ -88,7 +88,7 @@ describe("the start screen with File System Access", () => {
     picks(fakeDirectory("empty"));
     render(<StartScreen recent={memoryRecent()} />);
     await userEvent.click(screen.getByRole("button", { name: "Open project" }));
-    await userEvent.click(screen.getByRole("button", { name: "Open folder" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Open folder" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("plan.json not found");
   });
 
@@ -98,7 +98,7 @@ describe("the start screen with File System Access", () => {
     const recent = memoryRecent();
     render(<StartScreen recent={recent} />);
     await userEvent.click(screen.getByRole("button", { name: "New project" }));
-    await userEvent.click(screen.getByRole("button", { name: /New project in a folder/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /New project in a folder/ }));
     await waitFor(() => expect(state().plan).not.toBeNull());
     expect(state().storage?.kind).toBe("folder");
     expect(dir.text("plan.json")).toContain("Untitled project");
@@ -111,7 +111,7 @@ describe("the start screen with File System Access", () => {
     picks(dir);
     render(<StartScreen recent={memoryRecent()} />);
     await userEvent.click(screen.getByRole("button", { name: "New project" }));
-    await userEvent.click(screen.getByRole("button", { name: /Sample house in a folder/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Sample house in a folder/ }));
     await waitFor(() => expect(state().plan?.name).toBe("Sample house"));
     expect(dir.paths()).toContain("plan.json");
   });
@@ -122,7 +122,7 @@ describe("the start screen with File System Access", () => {
     picks(dir);
     render(<StartScreen recent={memoryRecent()} />);
     await userEvent.click(screen.getByRole("button", { name: "New project" }));
-    await userEvent.click(screen.getByRole("button", { name: /New project in a folder/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /New project in a folder/ }));
     expect(await screen.findByRole("alert")).toHaveTextContent("already has files");
     expect(state().plan).toBeNull();
     expect(dir.paths()).toEqual(["notes.txt"]);
@@ -134,7 +134,7 @@ describe("the start screen with File System Access", () => {
     picks(dir);
     render(<StartScreen recent={memoryRecent()} />);
     await userEvent.click(screen.getByRole("button", { name: "New project" }));
-    await userEvent.click(screen.getByRole("button", { name: /New project in a folder/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /New project in a folder/ }));
     await waitFor(() => expect(state().plan).not.toBeNull());
   });
 });

@@ -34,14 +34,3 @@
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
-
-/* The catalog chip's picture: a symbol in a small box. */
-.chipSymbol {
-  width: 22px;
-  height: 22px;
-  flex: none;
-}
-
-.chipSymbol .sym {
-  stroke-width: 1.3;
-}

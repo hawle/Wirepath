@@ -1,17 +1,31 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { t } from "../messages/t.ts";
 import { changedSinceSnapshot, useSession } from "../session/store.ts";
 import { formatSnapshotDate, nextSnapshotName, snapshotRows } from "../snapshots/rows.ts";
-import { Button } from "../ui/Button.tsx";
-import { Menu } from "../ui/Menu.tsx";
-import styles from "./SnapshotsPopover.module.css";
+import { useEscapeShield } from "../ui/useEscapeShield.ts";
 
 /** The top bar's Snapshots button: save a Snapshot, see the tree newest first, restore one. */
 export function SnapshotsPopover() {
+  const [open, setOpen] = useState(false);
+  useEscapeShield(open, () => setOpen(false));
   return (
-    <Menu label={t("bar.snapshots")} trigger={t("bar.snapshots")} kind="dialog" align="end">
-      {() => <SnapshotsPanel />}
-    </Menu>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger render={<Button variant="ghost" title={t("bar.snapshots")} />}>
+        {t("bar.snapshots")}
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="w-[340px] max-w-[calc(100vw-1.5rem)]"
+        aria-label={t("bar.snapshots")}
+      >
+        <SnapshotsPanel />
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -44,12 +58,12 @@ function SnapshotsPanel() {
   };
 
   return (
-    <div className={styles.popover}>
-      <form className={styles.save} onSubmit={onSave}>
-        <input
+    <div className="flex flex-col gap-2">
+      <form className="flex items-center gap-2" onSubmit={onSave}>
+        <Input
           type="text"
           autoComplete="off"
-          className={styles.name}
+          className="min-w-0 flex-1"
           aria-label={t("snapshots.name")}
           value={draft ?? nextSnapshotName(snapshots)}
           onChange={(e) => setDraft(e.target.value)}
@@ -58,40 +72,49 @@ function SnapshotsPanel() {
         <Button type="submit">{t("snapshots.save")}</Button>
       </form>
       {error !== null && (
-        <p role="alert" className={styles.error}>
+        <p role="alert" className="text-xs text-destructive">
           {error}
         </p>
       )}
       {rows.length === 0 ? (
-        <p className={styles.empty}>{t("snapshots.empty")}</p>
+        <p className="text-xs text-muted-foreground">{t("snapshots.empty")}</p>
       ) : (
-        <ul className={styles.list}>
-          {rows.map(({ info, parentName, here }) => (
-            <li key={info.id} className={styles.row}>
-              <span>
-                <span className={styles.title}>
-                  {info.name}
-                  {parentName !== null && <span className={styles.parent}> ← {parentName}</span>}
-                </span>
-                <span className={styles.meta}>
-                  {formatSnapshotDate(info.createdAt)}
-                  {here && (
-                    <span className={styles.here}>
-                      , {t(changed ? "snapshots.hereChanged" : "snapshots.here")}
-                    </span>
-                  )}
-                </span>
-              </span>
-              <Button
-                variant="link"
-                aria-label={t("snapshots.restoreName", { name: info.name })}
-                onClick={() => void onRestore(info.id, info.name)}
+        <ScrollArea className="max-h-[50vh]">
+          <ul className="flex max-h-[50vh] flex-col">
+            {rows.map(({ info, parentName, here }) => (
+              <li
+                key={info.id}
+                className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md p-1.5 hover:bg-muted"
               >
-                {t("snapshots.restore")}
-              </Button>
-            </li>
-          ))}
-        </ul>
+                <span>
+                  <span className="block wrap-anywhere">
+                    {info.name}
+                    {parentName !== null && <span className="text-muted-foreground"> ← {parentName}</span>}
+                  </span>
+                  <span className="block text-muted-foreground">
+                    {formatSnapshotDate(info.createdAt)}
+                    {here && (
+                      <>
+                        {", "}
+                        <Badge variant="secondary">
+                          {t(changed ? "snapshots.hereChanged" : "snapshots.here")}
+                        </Badge>
+                      </>
+                    )}
+                  </span>
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={t("snapshots.restoreName", { name: info.name })}
+                  onClick={() => void onRestore(info.id, info.name)}
+                >
+                  {t("snapshots.restore")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </ScrollArea>
       )}
     </div>
   );

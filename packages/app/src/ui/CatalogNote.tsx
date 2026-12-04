@@ -1,7 +1,5 @@
+import { Button } from "@/components/ui/button";
 import { t } from "../messages/t.ts";
-import styles from "../workbench/Inspector.module.css";
-import { Button } from "./Button.tsx";
-import fields from "./Field.module.css";
 
 /**
  * The line under an inspector field whose value the catalog supplies: "from catalog" while it is
@@ -17,16 +15,16 @@ export function CatalogNote({
   onReset(): void;
 }) {
   return (
-    <div className={fields.field}>
+    <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-2">
       <span />
-      <span className={styles.muted}>
+      <span className="text-muted-foreground">
         {overridden ? (
           <>
-            <span className={fields.dot} aria-hidden="true">
+            <span className="text-primary" aria-hidden="true">
               ●
             </span>{" "}
             {t("catalog.overridden", { value: catalog })}{" "}
-            <Button variant="link" onClick={onReset}>
+            <Button variant="link" size="xs" className="h-auto px-0" onClick={onReset}>
               {t("catalog.reset")}
             </Button>
           </>

@@ -1,15 +1,21 @@
 import { mmPerPixel, checkMeasurementOffPercent, type Plan } from "@wirepath/engine";
 import { useState } from "react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { InspectorFacts, Muted } from "@/components/inspector";
+import { cn } from "@/lib/utils";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
-import { Button } from "../ui/Button.tsx";
-import fields from "../ui/Field.module.css";
 import { formatLength, parseLength, type LengthUnit } from "../units/length.ts";
 import { applyCalibration, applyCheck, removeCheck } from "./actions.ts";
 import { levelHasContent, pixelDistance, percentOff } from "./geometry.ts";
 import { ImagePicker } from "./ImagePicker.tsx";
 import { useUnderlay, type CalibrateTarget } from "./underlayStore.ts";
-import styles from "./underlay.module.css";
 
 /** The Calibrate card on the canvas while the Calibrate tool is armed. */
 export function CalibrateCard() {
@@ -27,63 +33,81 @@ export function CalibrateCard() {
   const calibrated = underlay !== undefined;
 
   return (
-    <section className={styles.card} aria-label={t("calibrate.title")}>
-      <h2>{t("calibrate.title")}</h2>
-      {!calibrated && pending === null ? (
-        <>
-          <p>{t("calibrate.noImage")}</p>
-          <div>
-            <ImagePicker label={t("calibrate.loadImage")} onResult={setError} />
-          </div>
-        </>
-      ) : (
-        <>
-          <div className={styles.edges} role="group" aria-label={t("calibrate.edge")}>
-            <EdgeButton which="calibration" target={target} onPick={setTarget} />
-            <EdgeButton which="check" target={target} onPick={setTarget} disabled={!calibrated} />
-          </div>
-          {target === "calibration" || !calibrated ? (
-            <CalibrationFields
-              plan={plan}
-              levelId={levelId}
-              unit={unit}
-              calibrated={calibrated}
-              edgeDrawn={draft.calibration !== null}
-            />
-          ) : (
-            <CheckFields plan={plan} levelId={levelId} unit={unit} edgeDrawn={draft.check !== null} />
-          )}
-        </>
-      )}
-      {error !== null && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
-      <div>
-        <Button variant="link" onClick={() => setTool("select")}>
-          {t("calibrate.done")}
-        </Button>
-      </div>
-    </section>
+    <Card
+      size="sm"
+      role="region"
+      aria-label={t("calibrate.title")}
+      className="absolute top-3 right-3 z-10 w-72 bg-background/90 shadow-sm"
+    >
+      <CardHeader>
+        <CardTitle>
+          <h2>{t("calibrate.title")}</h2>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {!calibrated && pending === null ? (
+          <>
+            <p>{t("calibrate.noImage")}</p>
+            <div>
+              <ImagePicker label={t("calibrate.loadImage")} onResult={setError} />
+            </div>
+          </>
+        ) : (
+          <>
+            <ToggleGroup
+              aria-label={t("calibrate.edge")}
+              value={[target]}
+              onValueChange={(value) => {
+                const next = value[0] ?? target;
+                if (next === "calibration" || next === "check") setTarget(next);
+              }}
+              spacing={1}
+              className="w-full rounded-lg bg-muted p-0.5"
+            >
+              <EdgeButton which="calibration" />
+              <EdgeButton which="check" disabled={!calibrated} />
+            </ToggleGroup>
+            {target === "calibration" || !calibrated ? (
+              <CalibrationFields
+                plan={plan}
+                levelId={levelId}
+                unit={unit}
+                calibrated={calibrated}
+                edgeDrawn={draft.calibration !== null}
+              />
+            ) : (
+              <CheckFields plan={plan} levelId={levelId} unit={unit} edgeDrawn={draft.check !== null} />
+            )}
+          </>
+        )}
+        {error !== null && <ErrorAlert message={error} />}
+        <div>
+          <Button variant="link" className="px-0" onClick={() => setTool("select")}>
+            {t("calibrate.done")}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
-function EdgeButton({
-  which,
-  target,
-  onPick,
-  disabled,
-}: {
-  which: CalibrateTarget;
-  target: CalibrateTarget;
-  onPick(which: CalibrateTarget): void;
-  disabled?: boolean;
-}) {
+function ErrorAlert({ message }: { message: string }) {
   return (
-    <button type="button" aria-pressed={target === which} disabled={disabled} onClick={() => onPick(which)}>
+    <Alert variant="destructive">
+      <AlertDescription>{message}</AlertDescription>
+    </Alert>
+  );
+}
+
+function EdgeButton({ which, disabled }: { which: CalibrateTarget; disabled?: boolean }) {
+  return (
+    <ToggleGroupItem
+      value={which}
+      disabled={disabled}
+      className="flex-1 text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground"
+    >
       {t(which === "calibration" ? "calibrate.edgeCalibration" : "calibrate.edgeCheck")}
-    </button>
+    </ToggleGroupItem>
   );
 }
 
@@ -123,26 +147,24 @@ function CalibrationFields({
 
   if (asking) {
     return (
-      <div className={styles.choice}>
+      <div className="flex flex-col gap-2">
         <p>{t("calibrate.recalibrateTitle")}</p>
-        <fieldset className={styles.choice}>
-          <label>
-            <input type="radio" name="recalibrate" checked={scalePlan} onChange={() => setScalePlan(true)} />
+        <RadioGroup
+          value={scalePlan ? "scale" : "keep"}
+          onValueChange={(value) => setScalePlan(value === "scale")}
+        >
+          <Label>
+            <RadioGroupItem value="scale" />
             {t("calibrate.scalePlan")}
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="recalibrate"
-              checked={!scalePlan}
-              onChange={() => setScalePlan(false)}
-            />
+          </Label>
+          <Label>
+            <RadioGroupItem value="keep" />
             {t("calibrate.keepPlan")}
-          </label>
-        </fieldset>
-        <p className={styles.muted}>{t("calibrate.scaleNote")}</p>
-        <div className={styles.row}>
-          <Button variant="line" onClick={() => setAsking(false)}>
+          </Label>
+        </RadioGroup>
+        <Muted>{t("calibrate.scaleNote")}</Muted>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setAsking(false)}>
             {t("calibrate.cancel")}
           </Button>
           <Button onClick={() => void run(scalePlan)}>{t("calibrate.recalibrate")}</Button>
@@ -157,19 +179,18 @@ function CalibrationFields({
         {edgeDrawn ? t("calibrate.typeLength") : calibrated ? t("calibrate.dragAgain") : t("calibrate.drag")}
       </p>
       {calibrated && underlay !== undefined && !edgeDrawn && (
-        <p className={styles.muted}>
+        <Muted className="block">
           {t("calibrate.current", { length: formatLength(underlay.calibration.realLengthMm, unit) })}
-        </p>
+        </Muted>
       )}
-      <div className={fields.field}>
-        <label htmlFor="calibrate-length">{t("calibrate.length")}</label>
-        <input
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor="calibrate-length">{t("calibrate.length")}</Label>
+        <Input
           id="calibrate-length"
           type="text"
           inputMode="decimal"
           autoComplete="off"
           spellCheck={false}
-          className={fields.input}
           value={text}
           disabled={!edgeDrawn}
           aria-invalid={text !== "" && mm === null}
@@ -187,11 +208,7 @@ function CalibrationFields({
           {t("calibrate.apply")}
         </Button>
       </div>
-      {error !== null && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
+      {error !== null && <ErrorAlert message={error} />}
     </>
   );
 }
@@ -237,21 +254,20 @@ function CheckFields({
     <>
       <p>{edgeDrawn || stored !== undefined ? t("calibrate.checkDragAgain") : t("calibrate.checkDrag")}</p>
       {measuredMm !== null && (
-        <div className={fields.field}>
-          <span>{t("calibrate.checkMeasured")}</span>
-          <span>{formatLength(measuredMm, unit)}</span>
-        </div>
+        <InspectorFacts>
+          <dt>{t("calibrate.checkMeasured")}</dt>
+          <dd>{formatLength(measuredMm, unit)}</dd>
+        </InspectorFacts>
       )}
       {draft !== null ? (
-        <div className={fields.field}>
-          <label htmlFor="check-length">{t("calibrate.checkReal")}</label>
-          <input
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="check-length">{t("calibrate.checkReal")}</Label>
+          <Input
             id="check-length"
             type="text"
             inputMode="decimal"
             autoComplete="off"
             spellCheck={false}
-            className={fields.input}
             value={text}
             aria-invalid={text !== "" && typed === null}
             onChange={(e) => setText(e.target.value)}
@@ -265,20 +281,20 @@ function CheckFields({
         </div>
       ) : (
         stored !== undefined && (
-          <div className={fields.field}>
-            <span>{t("calibrate.checkReal")}</span>
-            <span>{formatLength(stored.realLengthMm, unit)}</span>
-          </div>
+          <InspectorFacts>
+            <dt>{t("calibrate.checkReal")}</dt>
+            <dd>{formatLength(stored.realLengthMm, unit)}</dd>
+          </InspectorFacts>
         )
       )}
       {shown !== null && (
-        <p className={percent !== null && percent > 2 ? styles.over : styles.ok}>
+        <p className={cn(percent !== null && percent > 2 && "text-warning-foreground")}>
           {percent !== null && percent > 2
             ? t("calibrate.checkOver", { percent: shown })
             : t("calibrate.checkFine", { percent: shown })}
         </p>
       )}
-      <div className={styles.row}>
+      <div className="flex items-center gap-2">
         {draft !== null && (
           <Button disabled={typed === null || typed <= 0} onClick={apply}>
             {t("calibrate.checkSet")}
@@ -290,11 +306,7 @@ function CheckFields({
           </Button>
         )}
       </div>
-      {error !== null && (
-        <p role="alert" className={styles.error}>
-          {error}
-        </p>
-      )}
+      {error !== null && <ErrorAlert message={error} />}
     </>
   );
 }

@@ -1,9 +1,8 @@
+import { InspectorPanel, InspectorRow, Muted } from "@/components/inspector";
 import { devicesOnLevel } from "../devices/geometry.ts";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
-import fields from "../ui/Field.module.css";
 import { TextInput } from "../ui/TextInput.tsx";
-import styles from "../workbench/Inspector.module.css";
 
 /**
  * The selected Outdoor area: its name (renameable; the room type stays outdoor) and the devices
@@ -17,34 +16,31 @@ export function OutdoorSection({ spaceId }: { spaceId: string }) {
   const devices = devicesOnLevel(plan, space.levelId).filter((d) => d.spaceId === space.id);
   const typeName = (id: string) => plan.catalog.deviceTypes.find((d) => d.id === id)?.name ?? id;
   return (
-    <section className={styles.panel} aria-label={t("inspector.outdoor")}>
-      <div className={styles.head}>
-        <h2>{space.name}</h2>
-        <span className={styles.muted}>{t("inspector.outdoor")}</span>
-      </div>
-      <div className={styles.stack}>
-        <div className={fields.field}>
-          <label htmlFor="outdoor-name">{t("inspector.name")}</label>
-          <TextInput
-            id="outdoor-name"
-            label={t("inspector.name")}
-            value={space.name}
-            onCommit={(name) =>
-              applyEdit({ type: "setRoomTypeAndName", spaceId: space.id, roomType: "outdoor", name })
-            }
-          />
-        </div>
-        <h3 className={styles.muted}>{t("inspector.outdoorDevices")}</h3>
-        {devices.length === 0 ? (
-          <p className={styles.muted}>{t("inspector.outdoorNoDevices")}</p>
-        ) : (
-          <ul className={styles.list}>
-            {devices.map((d) => (
-              <li key={d.id}>{typeName(d.type)}</li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </section>
+    <InspectorPanel
+      aria-label={t("inspector.outdoor")}
+      title={space.name}
+      action={<Muted>{t("inspector.outdoor")}</Muted>}
+    >
+      <InspectorRow label={t("inspector.name")} htmlFor="outdoor-name">
+        <TextInput
+          id="outdoor-name"
+          label={t("inspector.name")}
+          value={space.name}
+          onCommit={(name) =>
+            applyEdit({ type: "setRoomTypeAndName", spaceId: space.id, roomType: "outdoor", name })
+          }
+        />
+      </InspectorRow>
+      <h3 className="m-0 text-xs font-normal text-muted-foreground">{t("inspector.outdoorDevices")}</h3>
+      {devices.length === 0 ? (
+        <p className="m-0 text-muted-foreground">{t("inspector.outdoorNoDevices")}</p>
+      ) : (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {devices.map((d) => (
+            <li key={d.id}>{typeName(d.type)}</li>
+          ))}
+        </ul>
+      )}
+    </InspectorPanel>
   );
 }

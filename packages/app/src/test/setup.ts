@@ -9,4 +9,11 @@ vi.mock("../view3d/Scene3D.tsx", () => ({
   Scene3D: () => createElement("div", { "data-testid": "scene-3d" }),
 }));
 
+// jsdom has no Web Animations API. Base UI's own switch makes popups unmount as soon as they close,
+// without waiting for exit animations; the stub covers any call that still asks.
+(globalThis as { BASE_UI_ANIMATIONS_DISABLED?: boolean }).BASE_UI_ANIMATIONS_DISABLED = true;
+if (typeof Element.prototype.getAnimations !== "function") {
+  Element.prototype.getAnimations = () => [];
+}
+
 afterEach(cleanup);

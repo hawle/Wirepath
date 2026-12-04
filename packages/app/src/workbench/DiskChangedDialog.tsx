@@ -1,8 +1,15 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
-import { Button } from "../ui/Button.tsx";
-import styles from "./DiskChangedDialog.module.css";
 
 /**
  * plan.json changed on disk since the last save. Autosave is stopped; the choice is Reload from
@@ -14,30 +21,23 @@ export function DiskChangedDialog() {
   const keepMine = useSession((s) => s.keepMine);
   const first = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (diskChanged) first.current?.focus();
-  }, [diskChanged]);
-
-  if (!diskChanged) return null;
+  // Only the two buttons close it: Esc and an outside click leave the question open.
   return (
-    <div className={styles.backdrop}>
-      <div
-        className={styles.dialog}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="disk-changed-title"
-      >
-        <h1 id="disk-changed-title">{t("diskChanged.title")}</h1>
-        <p>{t("diskChanged.body")}</p>
-        <div className={styles.actions}>
-          <Button ref={first} variant="line" onClick={() => void reload()}>
+    <AlertDialog open={diskChanged}>
+      <AlertDialogContent initialFocus={first} className="data-[size=default]:sm:max-w-md">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("diskChanged.title")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("diskChanged.body")}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogAction ref={first} variant="outline" onClick={() => void reload()}>
             {t("diskChanged.reload")}
-          </Button>
-          <Button variant="line" onClick={() => void keepMine()}>
+          </AlertDialogAction>
+          <AlertDialogAction variant="outline" onClick={() => void keepMine()}>
             {t("diskChanged.keep")}
-          </Button>
-        </div>
-      </div>
-    </div>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

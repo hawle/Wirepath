@@ -1,12 +1,11 @@
+import { InspectorPanel, InspectorRow, Muted } from "@/components/inspector";
+import { Button } from "@/components/ui/button";
 import { floorThicknesses, type Level } from "@wirepath/engine";
 import { useState } from "react";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
-import { Button } from "../ui/Button.tsx";
-import fields from "../ui/Field.module.css";
 import { LengthInput } from "../ui/LengthInput.tsx";
 import { TextInput } from "../ui/TextInput.tsx";
-import styles from "./Inspector.module.css";
 
 /** The active Level: name, elevation and ceiling height, and removing it. */
 export function LevelSection() {
@@ -23,63 +22,59 @@ export function LevelSection() {
     applyEdit({ type: "updateLevel", levelId: level.id, changes });
 
   return (
-    <section className={styles.panel} aria-label={t("inspector.level")}>
-      <div className={styles.head}>
-        <h2>{level.name}</h2>
-        <span className={styles.muted}>{t("inspector.level")}</span>
-      </div>
-      <div className={styles.stack}>
-        <div className={fields.field}>
-          <label htmlFor="level-name">{t("inspector.name")}</label>
-          <TextInput
-            id="level-name"
-            label={t("inspector.name")}
-            value={level.name}
-            onCommit={(name) => update({ name })}
-          />
-        </div>
-        <div className={fields.field}>
-          <label htmlFor="level-elevation">{t("inspector.elevation")}</label>
+    <InspectorPanel
+      aria-label={t("inspector.level")}
+      title={level.name}
+      action={<Muted>{t("inspector.level")}</Muted>}
+    >
+      <InspectorRow label={t("inspector.name")} htmlFor="level-name">
+        <TextInput
+          id="level-name"
+          label={t("inspector.name")}
+          value={level.name}
+          onCommit={(name) => update({ name })}
+        />
+      </InspectorRow>
+      <InspectorRow label={t("inspector.elevation")} htmlFor="level-elevation">
+        <LengthInput
+          id="level-elevation"
+          label={t("inspector.elevation")}
+          valueMm={level.elevationMm}
+          unit={unit}
+          onCommit={(elevationMm) => update({ elevationMm })}
+        />
+      </InspectorRow>
+      <InspectorRow label={t("inspector.ceilingHeight")} htmlFor="level-ceiling">
+        <LengthInput
+          id="level-ceiling"
+          label={t("inspector.ceilingHeight")}
+          valueMm={level.ceilingHeightMm}
+          unit={unit}
+          validate={(mm) => mm > 0}
+          onCommit={(ceilingHeightMm) => update({ ceilingHeightMm })}
+        />
+      </InspectorRow>
+      {floorMm !== null && (
+        <InspectorRow label={t("inspector.floorThickness")} htmlFor="level-floor-thickness">
           <LengthInput
-            id="level-elevation"
-            label={t("inspector.elevation")}
-            valueMm={level.elevationMm}
+            id="level-floor-thickness"
+            label={t("inspector.floorThickness")}
+            valueMm={floorMm}
             unit={unit}
-            onCommit={(elevationMm) => update({ elevationMm })}
+            onCommit={(thicknessMm) =>
+              applyEdit({ type: "setFloorThickness", levelId: level.id, thicknessMm })
+            }
           />
-        </div>
-        <div className={fields.field}>
-          <label htmlFor="level-ceiling">{t("inspector.ceilingHeight")}</label>
-          <LengthInput
-            id="level-ceiling"
-            label={t("inspector.ceilingHeight")}
-            valueMm={level.ceilingHeightMm}
-            unit={unit}
-            validate={(mm) => mm > 0}
-            onCommit={(ceilingHeightMm) => update({ ceilingHeightMm })}
-          />
-        </div>
-        {floorMm !== null && (
-          <div className={fields.field}>
-            <label htmlFor="level-floor-thickness">{t("inspector.floorThickness")}</label>
-            <LengthInput
-              id="level-floor-thickness"
-              label={t("inspector.floorThickness")}
-              valueMm={floorMm}
-              unit={unit}
-              onCommit={(thicknessMm) =>
-                applyEdit({ type: "setFloorThickness", levelId: level.id, thicknessMm })
-              }
-            />
-          </div>
-        )}
-      </div>
+        </InspectorRow>
+      )}
       {confirmingFor === level.id ? (
-        <div className={styles.stack}>
-          <p className={styles.muted}>{t("inspector.removeLevelWarning", { level: level.name })}</p>
-          <div className={styles.actions}>
+        <div className="flex flex-col gap-2">
+          <p className="m-0 text-muted-foreground">
+            {t("inspector.removeLevelWarning", { level: level.name })}
+          </p>
+          <div className="flex items-center gap-2">
             <Button
-              variant="line"
+              variant="destructive"
               onClick={() => {
                 setConfirmingFor(null);
                 applyEdit({ type: "removeLevel", levelId: level.id });
@@ -87,18 +82,22 @@ export function LevelSection() {
             >
               {t("inspector.removeLevelConfirm")}
             </Button>
-            <Button variant="link" onClick={() => setConfirmingFor(null)}>
+            <Button variant="ghost" onClick={() => setConfirmingFor(null)}>
               {t("inspector.removeLevelKeep")}
             </Button>
           </div>
         </div>
       ) : (
-        <div className={styles.actions}>
-          <Button variant="link" disabled={plan.levels.length < 2} onClick={() => setConfirmingFor(level.id)}>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            disabled={plan.levels.length < 2}
+            onClick={() => setConfirmingFor(level.id)}
+          >
             {t("inspector.removeLevel")}
           </Button>
         </div>
       )}
-    </section>
+    </InspectorPanel>
   );
 }

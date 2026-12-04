@@ -7,6 +7,7 @@ import { ArrowDown01Icon, Cancel01Icon, SidebarRightIcon } from "@hugeicons/core
 import { HugeiconsIcon } from "@hugeicons/react";
 import { InspectorPanel, Muted } from "@/components/inspector";
 import { Button } from "@/components/ui/button";
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
@@ -130,28 +131,29 @@ export function PlanToolbar() {
   );
 }
 
-/** The Circuit legend: a drawer that drops down over the top of the plan and 3D. */
+/** The Circuit legend: a shadcn Drawer that slides up from the bottom edge; non-modal, so the plan stays live. */
 export function LegendDrawer() {
   const t = useTopology();
   const r = useRoutes();
   const on = useRoutesUi((s) => s.routesOn);
   const open = useRoutesUi((s) => s.legendOpen);
   const hidden = useRoutesUi((s) => s.hidden);
-  if (!on || !open || t === null || r === null) return null;
+  if (!on || t === null || r === null) return null;
   const list = legendCircuits(t);
   const toggle = (id: string) => set({ hidden: hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id] });
   return (
-    <div className="absolute inset-x-2 top-2 z-30 animate-in rounded-lg border bg-background/95 shadow-lg backdrop-blur duration-200 fade-in-0 slide-in-from-top-2">
-      <div className="flex items-center gap-2 border-b px-3 py-1.5">
-        <h2 className="text-sm font-medium">Circuits</h2>
-        <Muted className="text-xs">Click to hide or show · double-click to show only one</Muted>
+    <Drawer open={open} onOpenChange={(o) => set({ legendOpen: o })} modal={false} disablePointerDismissal swipeDirection="down" showSwipeHandle>
+      <DrawerContent className="shadow-lg">
+      <div className="flex items-center gap-2 border-b px-3 pb-1.5">
+        <DrawerTitle>Circuits</DrawerTitle>
+        <DrawerDescription>Click to hide or show · double-click to show only one</DrawerDescription>
         <div className="flex-1" />
         <Button variant="ghost" size="xs" onClick={() => set({ hidden: hidden.length === 0 ? list.map((c) => c.id) : [] })}>
           {hidden.length === 0 ? "Hide all" : "Show all"}
         </Button>
-        <Button variant="ghost" size="icon-xs" aria-label="Close" onClick={() => set({ legendOpen: false })}>
+        <DrawerClose render={<Button variant="ghost" size="icon-xs" aria-label="Close" />}>
           <HugeiconsIcon icon={Cancel01Icon} />
-        </Button>
+        </DrawerClose>
       </div>
       <div className="grid max-h-[40vh] grid-cols-3 gap-x-4 overflow-y-auto p-2">
         {GROUPS.map((g) => {
@@ -186,11 +188,12 @@ export function LegendDrawer() {
           );
         })}
       </div>
-    </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
 
-/** The Inspector as a drawer over the right of the stage; opens on a selection or a picked run. */
+/** The Inspector: a shadcn Drawer that slides in from the right edge; opens on a selection or a picked run. */
 export function InspectorDrawer() {
   const open = useRoutesUi((s) => s.inspOpen);
   const selection = useSession((s) => s.selection);
@@ -198,20 +201,18 @@ export function InspectorDrawer() {
   useEffect(() => {
     if (selection.length > 0 || picked !== null) set({ inspOpen: true });
   }, [selection, picked]);
-  if (!open) return null;
   return (
-    <div className="absolute top-2 right-2 z-20 flex max-h-[calc(100%-1rem)] w-80 animate-in flex-col overflow-hidden rounded-lg border bg-background shadow-lg duration-200 fade-in-0 slide-in-from-right-4 [&>aside]:flex-1 [&>aside]:border-l-0">
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label="Close the Inspector"
-        className="absolute top-2 right-2 z-10"
-        onClick={() => set({ inspOpen: false })}
-      >
-        <HugeiconsIcon icon={Cancel01Icon} />
-      </Button>
-      <PlanInspector />
-    </div>
+    <Drawer open={open} onOpenChange={(o) => set({ inspOpen: o })} modal={false} disablePointerDismissal swipeDirection="right" showSwipeHandle>
+      <DrawerContent className="top-(--bar-h)! bottom-(--status-h)! w-80! shadow-lg">
+        <DrawerTitle className="sr-only">Inspector</DrawerTitle>
+        <div className="relative flex min-h-0 flex-1 flex-col [&>aside]:flex-1 [&>aside]:border-l-0 [&>aside]:bg-transparent">
+          <DrawerClose render={<Button variant="ghost" size="icon-xs" aria-label="Close the Inspector" className="absolute top-2 right-2 z-10" />}>
+            <HugeiconsIcon icon={Cancel01Icon} />
+          </DrawerClose>
+          <PlanInspector />
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 }
 

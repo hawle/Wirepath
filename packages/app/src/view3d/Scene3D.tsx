@@ -15,6 +15,8 @@ import { readPalette } from "./scene/palette.ts";
 import { tagOf } from "./scene/tags.ts";
 import { boxOfObject, roofBox } from "./scene/warningMarkers.ts";
 import { applyVisibility } from "./scene/visibility.ts";
+import { createIsolateFade } from "./scene/isolate.ts";
+import { useLayout, type IsolateTarget } from "../workbench/layoutStore.ts";
 import { recordSceneBuild, sceneBuilds, setView3dTestApi, type View3dObject } from "./testHandle.ts";
 import { useView3d, view3dStore, type Preset } from "./view3dStore.ts";
 import styles from "./view3d.module.css";
@@ -102,6 +104,28 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
   const current = useRef(build);
   current.current = build;
 
+  // Isolate: the rest fades (again on every build); a newly isolated room is framed.
+  const plan = useSession((s) => s.plan);
+  const isolate = useLayout((s) => s.isolate);
+  const fade = useMemo(createIsolateFade, []);
+  const framed = useRef<IsolateTarget | null>(null);
+  useLayoutEffect(() => {
+    let box: THREE.Box3 | null = null;
+    if (isolate === null || plan === null) fade.clear();
+    else box = fade.apply(build, plan, isolate.spaceId);
+    if (isolate !== framed.current) {
+      framed.current = isolate;
+      // A sphere keeps the camera's direction (a box would turn it to the nearest axis).
+      if (box !== null)
+        void controls.current?.fitToSphere(
+          box.getBoundingSphere(new THREE.Sphere()),
+          !prefersReducedMotion(),
+        );
+    }
+    invalidate();
+  }, [build, plan, isolate, fade, invalidate]);
+  useEffect(() => () => fade.clear(), [fade]);
+
   // Keep the target over the ground (with the polar limit, the camera stays above it too).
   useEffect(() => {
     const boundary = build.bounds.clone().expandByScalar(60);
@@ -109,7 +133,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
     controls.current?.setBoundary(boundary);
   }, [build]);
 
-  // The session's camera, or Oblique the first time; requests from the header and the rail.
+  // The session's camera, or the ISO view the first time; requests from the header and the rail.
   useEffect(() => {
     const c = controls.current;
     if (c === null) return;
@@ -134,7 +158,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
       void c.fitToBox(box.expandByScalar(FRAME_MARGIN), !prefersReducedMotion());
     };
     if (cameraMemory.json !== null) c.fromJSON(cameraMemory.json, false);
-    else goTo("oblique", false);
+    else goTo(view3dStore.getState().iso, false);
     const unsubscribe = view3dStore.subscribe((s, prev) => {
       if (s.presetRequest !== prev.presetRequest && s.presetRequest !== null)
         goTo(s.presetRequest.preset, true);

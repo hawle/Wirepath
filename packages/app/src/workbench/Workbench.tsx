@@ -1,38 +1,69 @@
-import { cn } from "@/lib/utils";
+import { useEffect } from "react";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
+import { t } from "../messages/t.ts";
 import { SplitRoomDialog } from "../rooms/SplitRoomDialog.tsx";
 import { MergeRoomsDialog } from "../rooms/MergeRoomsDialog.tsx";
+import { sessionStore } from "../session/store.ts";
+import { isDrawingTool } from "../tools/registry.ts";
 import { DiskChangedDialog } from "./DiskChangedDialog.tsx";
-import { Inspector } from "./Inspector.tsx";
+import { layoutStore, resetLayout, useLayout } from "./layoutStore.ts";
+import { mainTabId } from "./MainTabs.tsx";
+import { PlanTab } from "./PlanTab.tsx";
 import { ShortcutSheet } from "./ShortcutSheet.tsx";
 import { StatusBar } from "./StatusBar.tsx";
-import { Stage } from "./Stage.tsx";
-import { ToolRail } from "./ToolRail.tsx";
-import { Rail3D } from "../view3d/controls.tsx";
-import { useView3d } from "../view3d/view3dStore.ts";
 import { TopBar } from "./TopBar.tsx";
 import { useAutosave } from "./useAutosave.ts";
 import { useLeaveWarning } from "./useLeaveWarning.ts";
 
-/** The editor: top bar, tool rail (or the 3D rail), the 2D and 3D panels, inspector and status bar. */
+/** Arming a drawing tool (by key or from a Warning row) on another tab goes back to Plan. */
+function useToolShowsPlan() {
+  useEffect(
+    () =>
+      sessionStore.subscribe((s, prev) => {
+        if (s.tool === prev.tool || !isDrawingTool(s.tool)) return;
+        if (layoutStore.getState().tab !== "plan") layoutStore.getState().setTab("plan");
+      }),
+    [],
+  );
+}
+
+/** A tab whose page comes in a later ticket. */
+function Placeholder({ title, text }: { title: string; text: string }) {
+  return (
+    <Empty className="h-full">
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{text}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
+  );
+}
+
+/**
+ * The editor: the top bar (with the main tabs), the tab's page and the status bar. The Circuits
+ * and Circuit diagram tickets put their pages in place of the placeholders.
+ */
 export function Workbench() {
   useGlobalKeys();
   useLeaveWarning();
   useAutosave();
-  const show2d = useView3d((s) => s.show2d);
+  useToolShowsPlan();
+  // A project opens on the Plan tab, the Inspector open, the bottom drawer peeking, nothing isolated.
+  useEffect(resetLayout, []);
+  const tab = useLayout((s) => s.tab);
   return (
-    <div
-      className={cn(
-        "grid h-full grid-cols-[auto_minmax(0,1fr)_20rem] grid-rows-[var(--bar-h)_minmax(0,1fr)_var(--status-h)]",
-        '[grid-template-areas:"bar_bar_bar""rail_stage_insp""status_status_status"]',
-        "max-[60rem]:h-auto max-[60rem]:min-h-full max-[60rem]:grid-cols-[minmax(0,1fr)] max-[60rem]:grid-rows-[var(--bar-h)_62vh_auto_auto_auto]",
-        'max-[60rem]:[grid-template-areas:"bar""stage""status""rail""insp"]',
-      )}
-    >
+    <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[var(--bar-h)_minmax(0,1fr)_var(--status-h)] [grid-template-areas:'bar''page''status']">
       <TopBar />
-      {show2d ? <ToolRail /> : <Rail3D />}
-      <Stage />
-      <Inspector />
+      <div role="tabpanel" aria-labelledby={mainTabId(tab)} className="min-h-0 min-w-0 [grid-area:page]">
+        {tab === "plan" ? (
+          <PlanTab />
+        ) : tab === "circuits" ? (
+          <Placeholder title={t("tabs.circuits")} text={t("tabs.circuitsEmpty")} />
+        ) : (
+          <Placeholder title={t("tabs.diagram")} text={t("tabs.diagramEmpty")} />
+        )}
+      </div>
       <StatusBar />
       <ShortcutSheet />
       <DiskChangedDialog />

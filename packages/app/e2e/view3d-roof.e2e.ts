@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { newSampleProject } from "./helpers.ts";
+import { newSampleProject, showLayout, viewControls } from "./helpers.ts";
 
 test("both Levels stand at their elevations with the roof over the top one; Show Levels up to … and Roof", async ({
   page,
@@ -66,14 +66,16 @@ test("both Levels stand at their elevations with the roof over the top one; Show
   expect(before.roof).toBeDefined();
   expect(before.roof!.min[1]).toBeGreaterThan(before.topElevation);
   expect(before.areas.length).toBeGreaterThan(0);
+  // The plan opens with the roof off; the Attic areas show.
+  expect(before.roof!.visible).toBe(false);
+  expect(before.areas.every((a) => a.visible)).toBe(true);
 
-  const header = page.getByRole("toolbar", { name: "3D camera" });
-  // The Roof switch hides the roof alone.
+  const header = viewControls(page);
+  // The Roof switch shows and hides the roof alone.
   await header.getByRole("button", { name: "Roof" }).click();
   let now = await read();
-  expect(now.roof!.visible).toBe(false);
+  expect(now.roof!.visible).toBe(true);
   expect(now.areas.every((a) => a.visible)).toBe(true);
-  await header.getByRole("button", { name: "Roof" }).click();
 
   // Show Levels up to the ground Level hides the top Level, its roof and Attic areas.
   await header.getByLabel("Show Levels up to").selectOption(before.bottomId);
@@ -84,8 +86,8 @@ test("both Levels stand at their elevations with the roof over the top one; Show
   expect(now.walls.some((w) => w.levelId === before.bottomId && w.visible)).toBe(true);
   expect(now.walls.filter((w) => w.levelId === before.topId).every((w) => !w.visible)).toBe(true);
 
-  // The header stays with 2D off.
-  await page.keyboard.press("Alt+Digit2");
+  // The drawer stays with only 3D.
+  await showLayout(page, "3D");
   await expect(page.getByTestId("panel-2d")).toBeHidden();
   await expect(header.getByLabel("Show Levels up to")).toHaveValue(before.bottomId);
   await expect(header.getByRole("button", { name: "Roof" })).toBeVisible();

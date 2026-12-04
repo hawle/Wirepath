@@ -6,7 +6,7 @@ import { SaveStatus } from "./SaveStatus.tsx";
 import { WarningsStatus } from "../warnings/WarningsStatus.tsx";
 import { useView3d } from "../view3d/view3dStore.ts";
 
-/** The tool hint and the scale (the 3D camera hint instead while 2D is off). Snap state, typed value, save state and warnings join as their tickets land. */
+/** The tool hint and the scale (the 3D help text instead while only 3D shows). Snap state, typed value, save state and warnings join as their tickets land. */
 export function StatusBar() {
   const tool = useSession((s) => s.tool);
   const panning = useSession((s) => s.spaceHeld);

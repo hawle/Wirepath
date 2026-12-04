@@ -15,6 +15,9 @@ import { wallFaceTool } from "./wallFace/wallFaceTool.ts";
  * The tools that work on the canvas, by ToolId. A tool missing here does nothing on the canvas
  * yet; its ticket adds it (see `types.ts`). Pan is the canvas's own.
  */
+/** Select and Pan only look at the plan; every other tool draws (and opens the Inspector, and the plan). */
+export const isDrawingTool = (tool: ToolId): boolean => tool !== "select" && tool !== "pan";
+
 export const CANVAS_TOOLS: Partial<Record<ToolId, CanvasTool>> = {
   select: selectTool,
   wallFace: wallFaceTool,

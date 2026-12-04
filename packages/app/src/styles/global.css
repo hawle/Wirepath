@@ -7,6 +7,10 @@
 :root {
   --bar-h: 44px;
   --status-h: 28px;
+  /* The bottom drawer's peek, above the status bar. */
+  --peek-h: 48px;
+  /* The open Inspector drawer's width. */
+  --inspector-w: 20rem;
 
   --face: var(--point-hi);
   --wall-band: color-mix(in oklab, var(--point-mid) 40%, transparent);

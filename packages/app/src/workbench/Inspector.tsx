@@ -5,10 +5,10 @@ import { SelectionWarnings } from "../warnings/SelectionWarnings.tsx";
 import { IDLE_SECTIONS } from "./idleSections.ts";
 import { SELECTION_SECTIONS } from "./selectionSections.ts";
 
-const ASIDE = "[grid-area:insp] min-h-0 overflow-y-auto border-l bg-background max-[60rem]:border-l-0";
+const ASIDE = "min-h-0 flex-1 overflow-y-auto bg-background";
 
 /**
- * The right-hand panel. With nothing selected it shows the sections in `IDLE_SECTIONS` (the
+ * The Inspector's contents (in `InspectorDrawer`). With nothing selected it shows the sections in `IDLE_SECTIONS` (the
  * active tool and the Level); with a selection, the first of `SELECTION_SECTIONS` that matches it.
  */
 export function Inspector() {

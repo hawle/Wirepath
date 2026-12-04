@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openHouse, type House } from "./helpers.ts";
+import { openHouse, showLayout, type House } from "./helpers.ts";
 
 /*
  * The 3D scene is rebuilt from the one on screen, reusing every part whose Plan objects are
@@ -84,9 +84,9 @@ for (const house of ["sample", "fp03"] as const satisfies readonly House[]) {
     await page.waitForTimeout(500);
     const reused = await canvas(page).screenshot({ path: testInfo.outputPath("reused.png") });
 
-    await page.keyboard.press("Alt+Digit3");
+    await showLayout(page, "Plan");
     await expect(page.getByTestId("panel-3d")).toBeHidden();
-    await page.keyboard.press("Alt+Digit3");
+    await showLayout(page, "Both");
     await expect(canvas(page)).toBeVisible();
     await page.waitForFunction(() => window.__wirepath?.view3d() != null);
     await page.waitForTimeout(500);

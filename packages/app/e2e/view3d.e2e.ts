@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { newSampleProject } from "./helpers.ts";
+import { newSampleProject, showLayout } from "./helpers.ts";
 
 /** The 3D view's test hook, once its scene is on screen. */
 async function waitFor3d(page: Page) {
@@ -21,9 +21,8 @@ test("the sample house opens in split view with a WebGL scene of its Walls, Open
   page,
 }) => {
   await newSampleProject(page, { with3d: true });
-  const panels = page.getByRole("group", { name: "Panels" });
-  await expect(panels.getByRole("button", { name: "2D" })).toHaveAttribute("aria-pressed", "true");
-  await expect(panels.getByRole("button", { name: "3D" })).toHaveAttribute("aria-pressed", "true");
+  const panels = page.getByRole("group", { name: "Plan or 3D" });
+  await expect(panels.getByRole("button", { name: "Both" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("separator", { name: "Resize the 2D and 3D panels" })).toBeVisible();
   // 2D on the left, 3D on the right.
   const plan2d = (await page.getByTestId("panel-2d").boundingBox())!;
@@ -74,16 +73,16 @@ test("panel layout and camera last for the session; a reload is back to the defa
   const orbited = await settledCamera(page);
   expect(orbited).not.toEqual(initial);
 
-  // Turning 3D off and on keeps the camera.
-  await page.keyboard.press("Alt+Digit3");
+  // Plan only and back to Both keeps the camera.
+  await showLayout(page, "Plan");
   await expect(page.getByTestId("panel-3d")).toBeHidden();
-  await page.keyboard.press("Alt+Digit3");
+  await showLayout(page, "Both");
   await waitFor3d(page);
   expect(await settledCamera(page)).toEqual(orbited);
 
-  // 2D off: the 3D rail. Then reload: the project reopens in split view with the default camera.
-  await page.getByRole("group", { name: "Panels" }).getByRole("button", { name: "2D" }).click();
-  await expect(page.getByRole("navigation", { name: "3D view" })).toBeVisible();
+  // Only 3D. Then reload: the project reopens in split view with the default camera.
+  await showLayout(page, "3D");
+  await expect(page.getByTestId("panel-2d")).toBeHidden();
   // The scene fills the stage, header or not.
   const stage = (await page.getByRole("main").boundingBox())!;
   await expect

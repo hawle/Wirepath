@@ -33,13 +33,15 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** `dialog` is a Circuit id, "new", or "new:lights". */
 export function CircuitDialog({ t, circuitId, open }: { t: Topology; circuitId: string | null; open: boolean }) {
   const close = () => wiringStore.getState().set({ dialog: null, dialogTab: "devices" });
+  // Keyed on the tab asked for, so "Link switches" always opens on Switch links, even over an open body.
+  const tab = useWiring((st) => st.dialogTab);
   return (
     <Dialog open={open} onOpenChange={(o) => !o && close()}>
       <DialogContent
         showCloseButton={false}
         className="flex max-h-[calc(100vh-3rem)] flex-col gap-0 overflow-hidden rounded-[14px] p-0 text-[13px] leading-5 sm:max-w-[min(72rem,calc(100vw-4rem))]"
       >
-        {open && circuitId !== null && <DialogBody t={t} dialog={circuitId} close={close} />}
+        {open && circuitId !== null && <DialogBody key={`${circuitId}:${tab}`} t={t} dialog={circuitId} close={close} />}
       </DialogContent>
     </Dialog>
   );

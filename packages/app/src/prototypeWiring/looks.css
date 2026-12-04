@@ -1,0 +1,281 @@
+/* PROTOTYPE (throwaway, branch prototype/look-overhaul): three overhauls by html[data-look].
+   CSS only, over the real app; CSS Module classes are matched with [class*="_name_"].
+   References (ThinkUI): Supabase Studio SQL editor (A), shadcn settings sidebars (A inspector),
+   Leaflet layers control and Fernpost floating compose window (B). C is designed from the domain. */
+
+html[data-look] {
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+}
+
+/* ================================================================= A: Workshop */
+html:root[data-look="a"] {
+  --chrome: oklch(97.2% 0.003 240);
+  --radius-card: 6px;
+  --bar-h: 44px;
+  --rail-w: 52px;
+  --insp-w: 304px;
+  --status-h: 28px;
+  --soft-accent: color-mix(in oklab, var(--color-accent) 13%, white);
+
+  & div[class*="_workbench_"] { background: var(--chrome); }
+
+  & header[class*="_bar_"] {
+    border-bottom: 0;
+    gap: var(--space-2xs);
+    padding-inline: var(--space-sm);
+  }
+  & header[class*="_bar_"] > [class*="_wordmark_"] { font-size: 1.05rem; margin-right: var(--space-2xs); }
+  & header[class*="_bar_"] > div[class*="_menu_"] { display: flex; align-items: center; }
+  & header[class*="_bar_"] > div[class*="_menu_"]::before {
+    content: "/"; color: var(--color-rule-2); margin-right: var(--space-2xs); font-size: 1.1em;
+  }
+  & button[class*="_trigger_"] { min-height: 28px; border-radius: 6px; padding: 0 var(--space-xs); }
+  & button[class*="_trigger_"]:hover { background: oklch(93% 0.004 240); }
+
+  /* Views as a segmented control in the middle of the bar */
+  & nav[class*="_mainTabs_"] {
+    margin-inline: auto; align-self: center; padding: 3px; gap: 2px;
+    background: oklch(92.5% 0.005 240); border-radius: 8px;
+  }
+  & button[class*="_mainTab_"] {
+    height: 26px; padding: 0 var(--space-sm); border: 0; border-radius: 6px; font-size: var(--text-sm);
+  }
+  & button[class*="_mainTab_"][aria-selected="true"] {
+    background: var(--color-paper); color: var(--color-ink);
+    box-shadow: 0 1px 2px oklch(20% 0.02 250 / 0.12), 0 0 0 1px oklch(20% 0.02 250 / 0.04);
+  }
+  & div[class*="_end_"] { margin-left: 0; gap: var(--space-3xs); }
+  & div[class*="_end_"] button[class*="_link_"] {
+    min-height: 28px; padding: 0 var(--space-xs); border-radius: 6px;
+    text-decoration: none; color: var(--color-ink-2); font-size: var(--text-sm);
+  }
+  & div[class*="_end_"] button[class*="_link_"]:hover:not(:disabled) { background: oklch(93% 0.004 240); }
+
+  /* Icon-only rail; the name is in the tooltip */
+  & nav[class*="_rail_"] { border-right: 0; align-items: center; padding: var(--space-2xs) var(--space-2xs); gap: 2px; }
+  & nav[class*="_rail_"] hr { width: 20px; }
+  & button[class*="_tool_"] {
+    width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 8px; color: var(--color-muted);
+  }
+  & button[class*="_tool_"] > span:last-child,
+  & button[class*="_tool_"] > [class*="_key_"] { display: none; }
+  & button[class*="_tool_"]:hover { background: oklch(93% 0.004 240); }
+  & button[class*="_tool_"][aria-pressed="true"] {
+    background: var(--soft-accent); color: var(--color-accent-hi);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-accent) 35%, transparent);
+  }
+
+  /* The canvas is a framed sheet */
+  & main[class*="_stage_"] {
+    background: var(--color-paper);
+    border: 1px solid var(--color-rule);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px oklch(20% 0.02 250 / 0.06);
+  }
+
+  /* Inspector: a stack of cards */
+  & aside[class*="_inspector_"] { border-left: 0; padding: 0 var(--space-xs) var(--space-xs); }
+  & aside[class*="_inspector_"] > [class*="_panel_"] {
+    background: var(--color-paper); border: 1px solid var(--color-rule); border-radius: 10px;
+    padding: var(--space-sm); margin-bottom: var(--space-xs);
+  }
+  & aside[class*="_inspector_"] h2 { font-size: var(--text-sm); font-weight: 600; }
+  & aside[class*="_inspector_"] [class*="_head_"] > [class*="_muted_"] {
+    font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--chrome);
+    box-shadow: inset 0 0 0 1px var(--color-rule);
+  }
+  & input[class*="_input_"] {
+    min-height: 28px; border-radius: 6px; background: var(--color-paper);
+    box-shadow: inset 0 0 0 1px var(--color-rule-2), 0 1px 1px oklch(20% 0.02 250 / 0.04);
+  }
+  & button[class*="_line_"], & button[class*="_primary_"] { min-height: 28px; border-radius: 6px; padding: 0 var(--space-sm); }
+  & button[class*="_line_"] { background: var(--color-paper); box-shadow: inset 0 0 0 1px var(--color-rule-2), 0 1px 1px oklch(20% 0.02 250 / 0.05); }
+
+  & footer[class*="_status_"] { border-top: 0; }
+
+  & div[class*="_toggle_"], & div[class*="_zoom_"], & button[class*="_floatBtn_"] {
+    background: var(--color-paper); border-radius: 8px;
+    box-shadow: 0 0 0 1px var(--color-rule), 0 2px 6px oklch(20% 0.02 250 / 0.08);
+  }
+}
+
+/* ================================================================= B: Floating */
+html:root[data-look="b"] {
+  --glass: color-mix(in oklab, var(--color-paper) 84%, transparent);
+  --float-shadow: 0 0 0 1px oklch(20% 0.02 250 / 0.07), 0 8px 28px oklch(20% 0.02 250 / 0.14);
+  --gap: 12px;
+  --top: calc(var(--gap) + 48px + var(--gap));
+  --insp-w: 320px;
+  --radius-card: 10px;
+
+  & div[class*="_workbench_"]:has(> nav[class*="_rail_"]) > :is(header, nav, aside, footer) {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5);
+    backdrop-filter: blur(16px) saturate(1.5);
+    box-shadow: var(--float-shadow);
+    border: 0;
+    z-index: 20;
+  }
+
+  & div[class*="_workbench_"]:has(> nav[class*="_rail_"]) {
+    display: block;
+    position: relative;
+    background: var(--color-paper-2);
+
+    & > main[class*="_stage_"] { position: absolute; inset: 0; }
+
+    & > header[class*="_bar_"] {
+      position: absolute; top: var(--gap); left: var(--gap); right: var(--gap); height: 48px; border-radius: 14px;
+    }
+
+    & > nav[class*="_rail_"] {
+      position: absolute; left: var(--gap); top: var(--top); width: 52px; max-height: calc(100% - var(--top) - 60px);
+      padding: 6px; gap: 2px; border-radius: 14px; align-items: center;
+    }
+    & nav[class*="_rail_"] hr { width: 20px; }
+    & button[class*="_tool_"] { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 10px; }
+    & button[class*="_tool_"] > span:last-child { display: none; }
+    & button[class*="_tool_"] > [class*="_key_"] { top: 2px; right: 3px; font-size: 9px; }
+
+    & > aside[class*="_inspector_"] {
+      position: absolute; right: var(--gap); top: var(--top); bottom: calc(var(--gap) + 44px); width: var(--insp-w);
+      border-radius: 16px;
+    }
+    & > aside [class*="_panel_"] { border-bottom-color: color-mix(in oklab, var(--color-rule) 70%, transparent); }
+
+    & > footer[class*="_status_"] {
+      position: absolute; left: var(--gap); right: var(--gap); bottom: var(--gap); height: 32px;
+      border-radius: 999px; padding-inline: var(--space-md);
+    }
+
+    /* Controls that sat in the canvas corners move clear of the floating panels */
+    & div[class*="_toggle_"] { top: var(--top); left: calc(var(--gap) + 52px + var(--gap)); }
+    & button[class*="_floatBtn_"] { top: var(--top); right: calc(var(--gap) + var(--insp-w) + var(--gap)); }
+    & div[class*="_zoom_"] { bottom: calc(var(--gap) + 44px); right: calc(var(--gap) + var(--insp-w) + var(--gap)); }
+    & :is(div[class*="_toggle_"], div[class*="_zoom_"], button[class*="_floatBtn_"]) {
+      background: var(--glass); backdrop-filter: blur(16px); box-shadow: var(--float-shadow); border: 0; border-radius: 12px;
+    }
+  }
+
+  & button[class*="_tool_"][aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper); }
+  & button[class*="_tool_"][aria-pressed="true"] [class*="_key_"] { color: var(--color-paper); }
+  & nav[class*="_mainTabs_"] { align-self: center; gap: 2px; margin-left: var(--space-sm); }
+  & button[class*="_mainTab_"] { height: 32px; border: 0; border-radius: 999px; padding: 0 var(--space-md); }
+  & button[class*="_mainTab_"][aria-selected="true"] { background: var(--color-ink); color: var(--color-paper); }
+  & div[class*="_end_"] button[class*="_link_"] { text-decoration: none; font-size: var(--text-sm); color: var(--color-ink-2); }
+  & input[class*="_input_"] { border-radius: 8px; background: color-mix(in oklab, var(--color-paper-3) 60%, transparent); box-shadow: none; }
+}
+
+/* ================================================================= C: Drawing sheet */
+html:root[data-look="c"] {
+  color-scheme: dark;
+  --color-paper: oklch(25% 0.075 258);
+  --color-paper-2: oklch(22% 0.07 258);
+  --color-paper-3: oklch(31% 0.08 258);
+  --color-ink: oklch(97% 0.01 230);
+  --color-ink-2: oklch(89% 0.03 232);
+  --color-muted: oklch(75% 0.045 240);
+  --color-rule: oklch(37% 0.07 256);
+  --color-rule-2: oklch(50% 0.07 250);
+  --color-accent: oklch(88% 0.16 95);
+  --color-accent-hi: oklch(92% 0.14 95);
+  --color-accent-ink: oklch(22% 0.05 95);
+  --color-focus: oklch(88% 0.16 95);
+  --color-error: oklch(74% 0.16 27);
+  --color-success: oklch(80% 0.13 160);
+  --point-lo: oklch(48% 0.08 250);
+  --point-mid: oklch(76% 0.06 232);
+  --point-hi: oklch(98% 0.02 220);
+  --color-slot: oklch(20% 0.065 258);
+  --warn: oklch(84% 0.14 70);
+  --warn-ink: oklch(24% 0.05 70);
+  --keepout: oklch(74% 0.17 25);
+  --label-bg: color-mix(in oklab, var(--color-paper) 80%, transparent);
+  --room: color-mix(in oklab, var(--point-lo) 18%, transparent);
+  --scrim: color-mix(in oklab, var(--color-paper) 70%, transparent);
+  --shadow-pop: 0 12px 32px oklch(5% 0.05 258 / 0.55);
+  --radius-card: 0;
+  --radius-pill: 0;
+  --bar-h: 40px;
+  --status-h: 30px;
+  --insp-w: 300px;
+
+  & body { -webkit-font-smoothing: antialiased; }
+
+  & div[class*="_workbench_"]:has(> nav[class*="_rail_"]) {
+    grid-template-columns: minmax(0, 1fr) var(--insp-w);
+    grid-template-rows: var(--bar-h) 40px minmax(0, 1fr) var(--status-h);
+    grid-template-areas: "bar bar" "rail rail" "stage insp" "status status";
+  }
+  & div[class*="_workbench_"] { background: var(--color-paper-2); }
+
+  /* Labels in the drafting hand: mono, capitals, tracked */
+  & :is(button[class*="_mainTab_"], button[class*="_tool_"], aside h2, footer[class*="_status_"],
+        [class*="_field_"] > label, button[class*="_line_"], button[class*="_primary_"], div[class*="_toggle_"] button,
+        button[class*="_floatBtn_"], div[class*="_end_"] button) {
+    font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 0.07em; font-size: 11px;
+  }
+
+  & header[class*="_bar_"] { background: var(--color-paper-2); border-bottom: 1px solid var(--color-rule-2); }
+  & button[class*="_mainTab_"][aria-selected="true"] { color: var(--color-accent); border-bottom-color: var(--color-accent); }
+  & div[class*="_end_"] button[class*="_link_"] { text-decoration: none; color: var(--color-ink-2); }
+
+  /* Tools become a ribbon under the bar, icon and name side by side */
+  & nav[class*="_rail_"] {
+    flex-direction: row; align-items: stretch; gap: 0; padding: 0 var(--space-xs);
+    border-right: 0; border-bottom: 1px solid var(--color-rule-2); background: var(--color-paper-2); overflow-x: auto;
+  }
+  & nav[class*="_rail_"] hr { width: 0; height: 18px; margin: auto var(--space-2xs); border: 0; border-left: 1px solid var(--color-rule-2); }
+  & button[class*="_tool_"] {
+    flex-direction: row; gap: 6px; min-height: 0; height: 40px; padding: 0 var(--space-sm);
+    border-radius: 0; white-space: nowrap; color: var(--color-ink-2);
+  }
+  & button[class*="_tool_"] > [class*="_key_"] {
+    position: static; order: 3; font-family: var(--font-mono); padding: 0 3px;
+    box-shadow: inset 0 0 0 1px var(--color-rule-2); color: var(--color-muted);
+  }
+  & button[class*="_tool_"]:hover { background: var(--color-paper-3); }
+  & button[class*="_tool_"][aria-pressed="true"] {
+    background: transparent; color: var(--color-accent); box-shadow: inset 0 -2px 0 var(--color-accent);
+  }
+  & button[class*="_tool_"][aria-pressed="true"] [class*="_key_"] { color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
+
+  /* The canvas: a blueprint with a fine grid */
+  & main[class*="_stage_"] {
+    background-color: var(--color-paper);
+    background-image:
+      linear-gradient(oklch(100% 0 0 / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, oklch(100% 0 0 / 0.045) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  /* Inspector: a spec sheet with ruled rows */
+  & aside[class*="_inspector_"] { border-left: 1px solid var(--color-rule-2); background: var(--color-paper-2); }
+  & aside[class*="_inspector_"] > [class*="_panel_"] { padding: var(--space-sm) var(--space-md); border-bottom-color: var(--color-rule-2); }
+  & aside h2 { color: var(--color-accent); font-weight: 500; }
+  & aside [class*="_stack_"] { gap: 0; }
+  & aside [class*="_field_"] { border-bottom: 1px dashed var(--color-rule); padding-block: 3px; }
+  & aside [class*="_field_"] > label { font-size: 10.5px; }
+  & input[class*="_input_"] {
+    min-height: 26px; background: transparent; box-shadow: none; border-radius: 0;
+    font-family: var(--font-mono); font-size: 12px; text-align: right;
+  }
+  & input[class*="_input_"]:hover { background: var(--color-slot); }
+  & aside dd, & footer [class*="_num_"] { font-family: var(--font-mono); font-size: 12px; }
+  & button[class*="_line_"] { min-height: 28px; box-shadow: inset 0 0 0 1px var(--color-rule-2); }
+  & button[class*="_line_"]:hover { box-shadow: inset 0 0 0 1px var(--color-ink-2); background: transparent; }
+
+  /* Status bar as a title block: cells split by rules */
+  & footer[class*="_status_"] {
+    gap: 0; padding: 0; background: var(--color-paper-2); border-top: 1px solid var(--color-rule-2);
+  }
+  & footer[class*="_status_"] > * { padding-inline: var(--space-md); height: 100%; display: flex; align-items: center; }
+  & footer[class*="_status_"] > * + * { border-left: 1px solid var(--color-rule-2); }
+  & footer[class*="_status_"] [class*="_hint_"] { text-transform: none; letter-spacing: 0; font-family: var(--font-body); font-size: 12px; }
+
+  & div[class*="_toggle_"], & div[class*="_zoom_"], & button[class*="_floatBtn_"] {
+    background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule-2); border: 0;
+  }
+  & div[class*="_toggle_"] button[aria-pressed="true"] { background: transparent; color: var(--color-accent); box-shadow: inset 0 -2px 0 var(--color-accent); }
+}

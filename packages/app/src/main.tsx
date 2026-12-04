@@ -11,6 +11,8 @@ void import("./prototypeWiring/boot.ts").then((b) => b.bootPrototypeHouse());
 
 import { applyTheme } from "./prototypeWiring/ThemeSwitcher.tsx";
 applyTheme();
+import { applyLook } from "./prototypeWiring/LookSwitcher.tsx";
+applyLook();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

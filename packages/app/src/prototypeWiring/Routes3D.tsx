@@ -44,6 +44,7 @@ function Boxes3D({ r }: { r: RouteResult }) {
   const picked = useRoutesUi((s) => s.picked);
   const cable = useRoutesUi((s) => s.cable);
   const hoverCircuit = useRoutesUi((s) => s.hoverCircuit);
+  useRoutesUi((s) => s.pathIds);
   const lit = litCables(r, picked, cable, hoverCircuit);
   return (
     <group>
@@ -310,7 +311,7 @@ export function Isolate3D({ build }: { build: unknown }) {
   const { scene, invalidate } = useThree();
   const plan = useSession((s) => s.plan);
   const isolate = useRoutesUi((s) => s.isolate);
-  const routesKey = useRoutesUi((s) => [s.hidden.join(","), s.picked, s.cable, s.hoverCable, s.hoverCircuit, s.routesOn].join("|"));
+  const routesKey = useRoutesUi((s) => [s.hidden.join(","), s.picked, s.cable, s.hoverCable, s.hoverCircuit, s.routesOn, (s.pathIds ?? []).join(",")].join("|"));
   useEffect(() => {
     const restore = () => {
       for (const [o, m] of originals) o.material = m;

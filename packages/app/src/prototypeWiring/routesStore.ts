@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { useSession } from "../session/store.ts";
 import { computeRoutes, type RouteResult } from "./routes.ts";
+import type { Topology } from "./topology.ts";
 import { useTopology } from "./wiringStore.ts";
 
 export type RouteVariant = "A" | "B" | "C";
@@ -37,6 +38,11 @@ interface RoutesUi {
   inspOpen: boolean;
   /** Round 8: the room shown on its own in 2D and 3D (everything else faded). */
   isolate: string | null;
+  /** The device whose supply path is isolated, and that path's cables (board → device, then switch cables). */
+  pathDevice: string | null;
+  pathIds: string[] | null;
+  /** What Isolate does for a selected device. */
+  isolateMode: "path" | "room";
   set: (patch: Partial<Omit<RoutesUi, "set">>) => void;
 }
 
@@ -58,6 +64,9 @@ export const routesStore = create<RoutesUi>((set) => ({
   legendOpen: false,
   inspOpen: false,
   isolate: null,
+  pathDevice: null,
+  pathIds: null,
+  isolateMode: "path",
   set: (patch) => set(patch),
 }));
 export const useRoutesUi = <T,>(f: (s: RoutesUi) => T) => routesStore(f);
@@ -85,7 +94,10 @@ export function useRoutes(): RouteResult | null {
 export function litCables(r: RouteResult, picked: string | null, cable: string | null, circuit: string | null = null): Set<string> | null {
   if (cable !== null) return new Set([cable]);
   if (circuit !== null && picked === null) return new Set(r.cables.filter((c) => c.circuitId === circuit).map((c) => c.id));
-  if (picked === null) return null;
+  if (picked === null) {
+    const path = routesStore.getState().pathIds;
+    return path === null ? null : new Set(path);
+  }
   const st = r.stretches.find((s) => s.key === picked);
   if (st !== undefined) return new Set(st.cableIds);
   const d = r.drills.find((x) => x.id === picked) ?? r.crossings.find((x) => x.id === picked);
@@ -114,4 +126,38 @@ export function pickedThing(r: RouteResult, picked: string | null) {
     return { title: "Room junction box", detail: `${b.roomName}${b.user ? " · placed by you" : ""}`, cableIds: ids };
   }
   return null;
+}
+
+/**
+ * The cables that make a device work: the run from the board (feeder, hub links) through the boxes
+ * to it, and for a light also its switches' cables. In order, board first.
+ */
+export function supplyPath(r: RouteResult, t: Topology, deviceId: string): string[] {
+  const dev = t.devices.get(deviceId);
+  if (dev === undefined || dev.circuitId === null || t.board === null) return [];
+  const mine = r.cables.filter((c) => c.circuitId === dev.circuitId);
+  const pathTo = (target: string): string[] => {
+    const prev = new Map<string, { node: string; cable: string }>();
+    const queue = [t.board!.id];
+    const seen = new Set(queue);
+    while (queue.length > 0) {
+      const n = queue.shift()!;
+      if (n === target) break;
+      for (const c of mine) {
+        const other = c.from === n ? c.to : c.to === n ? c.from : null;
+        if (other === null || seen.has(other)) continue;
+        seen.add(other);
+        prev.set(other, { node: n, cable: c.id });
+        queue.push(other);
+      }
+    }
+    const out: string[] = [];
+    for (let n = target; prev.has(n); n = prev.get(n)!.node) out.unshift(prev.get(n)!.cable);
+    return out;
+  };
+  const ids = pathTo(deviceId);
+  if (dev.kind === "light")
+    for (const g of t.gangs.filter((g) => g.lightIds.includes(deviceId)))
+      for (const id of pathTo(g.switchId)) if (!ids.includes(id)) ids.push(id);
+  return ids;
 }

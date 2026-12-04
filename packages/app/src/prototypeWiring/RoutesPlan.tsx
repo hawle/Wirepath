@@ -11,6 +11,14 @@ import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from "@/components/ui
 import { Drawer as VaulDrawer, DrawerContent as VaulContent, DrawerTitle as VaulTitle } from "@/components/ui/drawer-radix";
 import { Separator } from "@/components/ui/separator";
 import { Toggle } from "@/components/ui/toggle";
+import { ButtonGroup } from "@/components/ui/button-group";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
@@ -20,7 +28,7 @@ import { LevelsUpTo } from "../view3d/controls.tsx";
 import { Inspector } from "../workbench/Inspector.tsx";
 import { CodeChip, Tip } from "./parts.tsx";
 import { circuitColour, type CableRun, type RouteResult } from "./routes.ts";
-import { litCables, pickedThing, routesStore, useRoutes, useRoutesUi } from "./routesStore.ts";
+import { litCables, pickedThing, routesStore, supplyPath, useRoutes, useRoutesUi } from "./routesStore.ts";
 import type { Topology } from "./topology.ts";
 import { useTopology } from "./wiringStore.ts";
 
@@ -92,6 +100,7 @@ const OPEN = "340px";
  */
 export function CircuitsDrawer() {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
+  usePathSync();
   const t = useTopology();
   const r = useRoutes();
   const on = useRoutesUi((s) => s.routesOn);
@@ -244,28 +253,90 @@ function useIsolateTarget(): { id: string; name: string } | null {
 
 function IsolateToggle() {
   const plan = useSession((s) => s.plan);
+  const sel = useSession((s) => s.selection);
   const isolate = useRoutesUi((s) => s.isolate);
+  const pathDevice = useRoutesUi((s) => s.pathDevice);
+  const mode = useRoutesUi((s) => s.isolateMode);
+  const routesOn = useRoutesUi((s) => s.routesOn);
+  const t = useTopology();
   const target = useIsolateTarget();
-  const current = isolate === null ? null : plan?.spaces.find((x) => x.id === isolate);
-  const label = current != null ? `Isolated: ${current.name}` : target !== null ? `Isolate ${target.name}` : "Isolate";
+  const selDevice = sel.length === 1 && sel[0]!.kind === "device" ? t?.devices.get(sel[0]!.id) : undefined;
+  const onCircuit = selDevice !== undefined && selDevice.circuitId !== null && selDevice.kind !== "board";
+  const room = isolate === null ? null : plan?.spaces.find((x) => x.id === isolate);
+  const pathDev = pathDevice === null ? undefined : t?.devices.get(pathDevice);
+  const active = room != null || pathDev !== undefined;
+  const usePath = onCircuit && mode === "path";
+  const devName = (d: { name: string; roomName: string }) => `${d.name} · ${d.roomName}`;
+  const label = pathDev !== undefined
+    ? `Isolated: supply of ${devName(pathDev)}`
+    : room != null
+      ? `Isolated: ${room.name}`
+      : usePath
+        ? `Isolate supply of ${devName(selDevice!)}`
+        : target !== null
+          ? `Isolate ${target.name}`
+          : "Isolate";
+  const tip = active
+    ? "Show the whole plan again"
+    : usePath
+      ? routesOn
+        ? "Show only the cables this device needs: from the board through its boxes (and its switch), the rest fades"
+        : "Turn on Routes to isolate a supply path"
+      : target !== null
+        ? `Show only ${target.name} in 2D and 3D; the rest fades`
+        : "Select a room or a device to isolate it";
+  const start = () => {
+    if (usePath) set({ pathDevice: selDevice!.id, isolate: null, picked: null, cable: null });
+    else if (target !== null) {
+      set({ isolate: target.id, pathDevice: null });
+      view3dStore.getState().frame();
+    }
+  };
   return (
-    <Tip text={current != null ? "Show the whole plan again" : target !== null ? `Show only ${target.name} in 2D and 3D; the rest fades` : "Select a room or a device to isolate its room"}>
-      <span>
-        <Toggle
-          variant="outline"
-          pressed={current != null}
-          disabled={current == null && target === null}
-          onPressedChange={(v) => {
-            set({ isolate: v && target !== null ? target.id : null });
-            if (v) view3dStore.getState().frame();
-          }}
-        >
-          <HugeiconsIcon icon={Target02Icon} />
-          {label}
-        </Toggle>
-      </span>
-    </Tip>
+    <ButtonGroup>
+      <Tip text={tip}>
+        <span>
+          <Toggle
+            variant="outline"
+            pressed={active}
+            disabled={!active && (target === null || (usePath && !routesOn))}
+            onPressedChange={(v) => (v ? start() : set({ isolate: null, pathDevice: null, pathIds: null }))}
+            className={cn(onCircuit && !active && "rounded-r-none")}
+          >
+            <HugeiconsIcon icon={Target02Icon} />
+            {label}
+          </Toggle>
+        </span>
+      </Tip>
+      {onCircuit && !active && (
+        <DropdownMenu>
+          <DropdownMenuTrigger render={<Button variant="outline" size="icon" className="-ml-px h-7 w-6 rounded-l-none" aria-label="What to isolate" />}>
+            <HugeiconsIcon icon={ArrowUp01Icon} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="start" className="w-64">
+            <DropdownMenuRadioGroup value={mode} onValueChange={(v) => set({ isolateMode: v as "path" | "room" })}>
+              <DropdownMenuRadioItem value="path" closeOnClick>
+                Supply path <span className="text-muted-foreground">board → {selDevice!.name}</span>
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="room" closeOnClick>
+                Room <span className="text-muted-foreground">{selDevice!.roomName}</span>
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+    </ButtonGroup>
   );
+}
+
+/** Keeps the isolated supply path's cables up to date as the plan or the routes change. */
+function usePathSync() {
+  const r = useRoutes();
+  const t = useTopology();
+  const pathDevice = useRoutesUi((s) => s.pathDevice);
+  useEffect(() => {
+    set({ pathIds: pathDevice === null || r === null || t === null ? null : supplyPath(r, t, pathDevice) });
+  }, [r, t, pathDevice]);
 }
 
 /** Round 8: the isolated room in 2D; everything else faded under a veil. */
@@ -372,7 +443,37 @@ export function PlanInspector() {
   const on = useRoutesUi((s) => s.routesOn);
   const picked = useRoutesUi((s) => s.picked);
   const cable = useRoutesUi((s) => s.cable);
+  const pathIds = useRoutesUi((s) => s.pathIds);
+  const pathDevice = useRoutesUi((s) => s.pathDevice);
   const thing = r === null || !on ? null : pickedThing(r, picked);
+  if (thing === null && pathIds !== null && pathDevice !== null && t !== null && r !== null) {
+    const dev = t.devices.get(pathDevice);
+    return (
+      <>
+      <aside className="[grid-area:insp] max-h-[55%] flex-none! overflow-y-auto border-b bg-background">
+        <InspectorPanel
+          title="Supply path"
+          action={
+            <Button variant="ghost" size="xs" className="mr-6" onClick={() => set({ pathDevice: null, pathIds: null })}>
+              Show all
+            </Button>
+          }
+        >
+          <Muted className="-mt-2 text-xs">
+            Main board → {dev?.name} · {dev?.roomName} · {pathIds.length} cables ·{" "}
+            {(r.cables.filter((c) => pathIds.includes(c.id)).reduce((n, c) => n + c.lengthMm, 0) / 1000).toFixed(1)} m
+          </Muted>
+          <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
+            {pathIds.map((id) => (
+              <CableRow key={id} c={r.cables.find((x) => x.id === id)!} t={t} active={cable === id} />
+            ))}
+          </ol>
+        </InspectorPanel>
+      </aside>
+      <Inspector />
+      </>
+    );
+  }
   if (thing === null || t === null || r === null) return <Inspector />;
   return (
     <aside className="[grid-area:insp] min-h-0 overflow-y-auto border-l bg-background">
@@ -409,6 +510,7 @@ export function RoutesLayer2D({ scale }: { scale: number }) {
   const cable = useRoutesUi((s) => s.cable);
   const hover = useRoutesUi((s) => s.hoverCable);
   const hoverCircuit = useRoutesUi((s) => s.hoverCircuit);
+  useRoutesUi((s) => s.pathIds);
   const tool = useSession((s) => s.tool);
   if (!on || r === null || t === null) return null;
   const px = (n: number) => n / scale;

@@ -7,6 +7,7 @@ import { insideRegion } from "../canvas/geometry.ts";
 import { useSession } from "../session/store.ts";
 import type { Point } from "../view/matrix.ts";
 import type { TCircuit, Topology } from "./topology.ts";
+import { useRoutesUi } from "./routesStore.ts";
 import { actions, useTopology, useWiring, wiringStore } from "./wiringStore.ts";
 
 /* Canvas colours: the plan keeps its own palette (tokens.css), so these read on it in light and dark. */
@@ -91,6 +92,8 @@ export function WiringOverlay({ plan, levelId, scale }: { plan: Plan; levelId: s
   const showAll = useWiring((s) => s.showAll);
   const picking = useWiring((s) => s.picking);
   const placingBox = useWiring((s) => s.placingBox);
+  // #162: with Routes on, the real routes replace the straight box-to-box lines.
+  const routesOn = useRoutesUi((s) => s.routesOn);
   if (t === null) return null;
   const px = (n: number) => n / scale;
   const shownCircuit = t.circuits.find((c) => c.id === shown);
@@ -108,8 +111,8 @@ export function WiringOverlay({ plan, levelId, scale }: { plan: Plan; levelId: s
 
   return (
     <g data-wiring-overlay="">
-      {showAll && t.circuits.filter((c) => c.id !== shown).map((c) => <CircuitLines key={c.id} t={t} c={c} scale={scale} faint />)}
-      {shownCircuit !== undefined && <CircuitLines t={t} c={shownCircuit} scale={scale} faint={false} />}
+      {!routesOn && showAll && t.circuits.filter((c) => c.id !== shown).map((c) => <CircuitLines key={c.id} t={t} c={c} scale={scale} faint />)}
+      {!routesOn && shownCircuit !== undefined && <CircuitLines t={t} c={shownCircuit} scale={scale} faint={false} />}
       {[...t.boxes.values()].map((b) => (
         <g key={b.id} data-box={b.id}>
           <rect x={b.at.x - px(6)} y={b.at.y - px(6)} width={px(12)} height={px(12)} className={cn(BOX, boxIdsShown.has(b.id) ? "fill-(--color-accent) stroke-(--color-accent-ink)" : b.cross < 2 ? "fill-(--color-paper-3) stroke-(--color-ink-2)" : "fill-(--color-paper-3) stroke-(--warn)")} />

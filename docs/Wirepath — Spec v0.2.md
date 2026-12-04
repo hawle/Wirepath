@@ -222,14 +222,15 @@ The tool proposes circuits, RCD groups and the DIN rail layout. The user can cha
 | Lighting – Living/Bath | living, bathroom, wc, hallway, stairs |
 | Lighting – Bedrooms | bedroom, office |
 | Lighting – Outdoor | outdoor |
-| Lighting – Other | garage, shed, workshop |
+| Lighting – Other | garage, shed, workshop, other |
 | Sockets – Kitchen counter | kitchen (counter) |
-| Sockets – Living/Dining | living, dining, hallway, stairs |
+| Sockets – Living/Dining | living, dining, hallway, stairs, closet |
 | Sockets – Bedrooms | bedroom, office |
-| Sockets – Bathroom | bathroom |
-| Sockets – Utility | utility, laundry |
-| Sockets – Other | garage, shed, workshop, outdoor |
+| Sockets – Bathroom | bathroom, wc |
+| Sockets – Utility | utility, laundry, pantry |
+| Sockets – Other | garage, shed, workshop, outdoor, other |
 
+- Every room type is in one lights group and one sockets group, so a new project leaves no device off a Circuit. Lights and switches join a lights group, sockets and appliances that are not dedicated a sockets group. Circuits are labelled in board order: L1… for the lights groups, S1… for the sockets groups (each in the table's order), D1… for dedicated Circuits. A device whose room type no group covers (the user removed it) stays on its Circuit, or is Not on a circuit.
 - New devices join their group's circuit automatically. Each Circuit group starts as one Circuit, with no splitting by outlet count or load (Milestone 4, #155); the user splits a group by adding a Circuit and dragging devices onto it. Automatic splitting by outlets or load is left for a later milestone. Dragging a device to another circuit pins it. Grouping uses room type, never the room name.
 - Wet rooms (bathroom, utility, laundry) get their own socket circuit.
 - Each catalog appliance type sets default `dedicated`, `direct` and ending (socket or hardwired connection box), all overridable per device. No power threshold.

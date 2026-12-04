@@ -12,7 +12,6 @@ import {
 import { RoomType, type Plan } from "../schema.ts";
 import { EditError, requireLevel, type EditHandlers } from "./common.ts";
 
-type RoomType = Plan["spaces"][number]["roomType"];
 type Pt = { x: number; y: number };
 
 export { roomNameCounter };

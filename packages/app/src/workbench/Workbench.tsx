@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
 import { t } from "../messages/t.ts";
+import { CircuitsPage } from "../circuits/CircuitsPage.tsx";
 import { SplitRoomDialog } from "../rooms/SplitRoomDialog.tsx";
 import { MergeRoomsDialog } from "../rooms/MergeRoomsDialog.tsx";
 import { sessionStore } from "../session/store.ts";
@@ -41,8 +42,8 @@ function Placeholder({ title, text }: { title: string; text: string }) {
 }
 
 /**
- * The editor: the top bar (with the main tabs), the tab's page and the status bar. The Circuits
- * and Circuit diagram tickets put their pages in place of the placeholders.
+ * The editor: the top bar (with the main tabs), the tab's page and the status bar. The Circuit
+ * diagram ticket puts its page in place of the placeholder.
  */
 export function Workbench() {
   useGlobalKeys();
@@ -59,7 +60,7 @@ export function Workbench() {
         {tab === "plan" ? (
           <PlanTab />
         ) : tab === "circuits" ? (
-          <Placeholder title={t("tabs.circuits")} text={t("tabs.circuitsEmpty")} />
+          <CircuitsPage />
         ) : (
           <Placeholder title={t("tabs.diagram")} text={t("tabs.diagramEmpty")} />
         )}

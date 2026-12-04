@@ -42,6 +42,7 @@ export const SAMPLE_INPUT: SampleInput = {
     "wallZoneDefault": "vertical+upper"
   },
   "counters": {
+    "circuit-group": 11,
     "level": 1,
     "space": 9,
     "wall-face": 41,
@@ -50,6 +51,7 @@ export const SAMPLE_INPUT: SampleInput = {
     "room-name:living": 2,
     "opening": 16,
     "device": 26,
+    "circuit": 14,
     "attic-area": 3
   },
   "underlays": [
@@ -1288,7 +1290,187 @@ export const SAMPLE_INPUT: SampleInput = {
       "heightMm": 2000
     }
   ],
-  "circuitGroups": [],
+  "circuitGroups": [
+    {
+      "id": "circuit-group-1",
+      "name": "Lighting – Kitchen/Dining",
+      "kind": "lights",
+      "roomTypes": [
+        "kitchen",
+        "dining",
+        "pantry",
+        "utility",
+        "laundry",
+        "closet"
+      ],
+      "breaker": {
+        "curve": "B",
+        "ratingA": 10,
+        "poles": 1
+      },
+      "crossSectionMm2": 1.5
+    },
+    {
+      "id": "circuit-group-2",
+      "name": "Lighting – Living/Bath",
+      "kind": "lights",
+      "roomTypes": [
+        "living",
+        "bathroom",
+        "wc",
+        "hallway",
+        "stairs"
+      ],
+      "breaker": {
+        "curve": "B",
+        "ratingA": 10,
+        "poles": 1
+      },
+      "crossSectionMm2": 1.5
+    },
+    {
+      "id": "circuit-group-3",
+      "name": "Lighting – Bedrooms",
+      "kind": "lights",
+      "roomTypes": [
+        "bedroom",
+        "office"
+      ],
+      "breaker": {
+        "curve": "B",
+        "ratingA": 10,
+        "poles": 1
+      },
+      "crossSectionMm2": 1.5
+    },
+    {
+      "id": "circuit-group-4",
+      "name": "Lighting – Outdoor",
+      "kind": "lights",
+      "roomTypes": [
+        "outdoor"
+      ],
+      "breaker": {
+        "curve": "B",
+        "ratingA": 10,
+        "poles": 1
+      },
+      "crossSectionMm2": 1.5
+    },
+    {
+      "id": "circuit-group-5",
+      "name": "Lighting – Other",
+      "kind": "lights",
+      "roomTypes": [
+        "garage",
+        "shed",
+        "workshop",
+        "other"
+      ],
+      "breaker": {
+        "curve": "B",
+        "ratingA": 10,
+        "poles": 1
+      },
+      "crossSectionMm2": 1.5
+    },
+    {
+      "id": "circuit-group-6",
+      "name": "Sockets – Kitchen counter",
+      "kind": "sockets",
+      "roomTypes": [
+        "kitchen"
+      ],
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "crossSectionMm2": 2.5
+    },
+    {
+      "id": "circuit-group-7",
+      "name": "Sockets – Living/Dining",
+      "kind": "sockets",
+      "roomTypes": [
+        "living",
+        "dining",
+        "hallway",
+        "stairs",
+        "closet"
+      ],
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "crossSectionMm2": 2.5
+    },
+    {
+      "id": "circuit-group-8",
+      "name": "Sockets – Bedrooms",
+      "kind": "sockets",
+      "roomTypes": [
+        "bedroom",
+        "office"
+      ],
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "crossSectionMm2": 2.5
+    },
+    {
+      "id": "circuit-group-9",
+      "name": "Sockets – Bathroom",
+      "kind": "sockets",
+      "roomTypes": [
+        "bathroom",
+        "wc"
+      ],
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "crossSectionMm2": 2.5
+    },
+    {
+      "id": "circuit-group-10",
+      "name": "Sockets – Utility",
+      "kind": "sockets",
+      "roomTypes": [
+        "utility",
+        "laundry",
+        "pantry"
+      ],
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "crossSectionMm2": 2.5
+    },
+    {
+      "id": "circuit-group-11",
+      "name": "Sockets – Other",
+      "kind": "sockets",
+      "roomTypes": [
+        "garage",
+        "shed",
+        "workshop",
+        "outdoor",
+        "other"
+      ],
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "crossSectionMm2": 2.5
+    }
+  ],
   "waypoints": [],
   "walls": [
     {
@@ -1650,7 +1832,225 @@ export const SAMPLE_INPUT: SampleInput = {
     }
   ],
   "boxes": [],
-  "circuits": [],
+  "circuits": [
+    {
+      "id": "circuit-1",
+      "label": "D1",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-2"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-2",
+      "label": "D2",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 3
+      },
+      "deviceIds": [
+        "device-3"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-3",
+      "label": "D3",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-4"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-4",
+      "label": "D4",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-5"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-5",
+      "label": "L1",
+      "groupId": "circuit-group-1",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 10,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-6",
+        "device-8"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-6",
+      "label": "L2",
+      "groupId": "circuit-group-2",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 10,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-7",
+        "device-9",
+        "device-21",
+        "device-24",
+        "device-25"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-7",
+      "label": "L3",
+      "groupId": "circuit-group-3",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 10,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-10",
+        "device-11",
+        "device-12",
+        "device-22",
+        "device-23"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-8",
+      "label": "L5",
+      "groupId": "circuit-group-5",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 10,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-13"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-9",
+      "label": "S2",
+      "groupId": "circuit-group-7",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-14"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-10",
+      "label": "S3",
+      "groupId": "circuit-group-8",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-15",
+        "device-16",
+        "device-17"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-11",
+      "label": "S1",
+      "groupId": "circuit-group-6",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-18"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-12",
+      "label": "S4",
+      "groupId": "circuit-group-9",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-19"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-13",
+      "label": "S5",
+      "groupId": "circuit-group-11",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-20"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-14",
+      "label": "L4",
+      "groupId": "circuit-group-4",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 10,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-26"
+      ],
+      "pinnedDeviceIds": [],
+      "starWiring": false
+    }
+  ],
   "switchedOutputs": [],
   "cables": [],
   "routes": [],

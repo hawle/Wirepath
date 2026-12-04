@@ -1871,6 +1871,12 @@
           "label": {
             "type": "string"
           },
+          "name": {
+            "type": "string"
+          },
+          "user": {
+            "type": "boolean"
+          },
           "groupId": {
             "type": "string"
           },

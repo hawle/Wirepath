@@ -410,6 +410,10 @@ export const Circuit = z.object({
   id: idOf("circuit"),
   /** What the user reads on the board, e.g. "L3". */
   label: z.string(),
+  /** The name the user gave it; absent, the Circuit group's (or the dedicated device's) name shows. */
+  name: z.string().optional(),
+  /** Added by the user: kept while it has no devices, and the only kind that can be deleted. */
+  user: z.boolean().optional(),
   groupId: z.string().optional(),
   breaker: Breaker,
   rcdGroup: z.string().optional(),

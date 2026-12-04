@@ -1,6 +1,7 @@
 import type { Plan } from "./schema.ts";
 import { EditError, type EditHandler, type EditHandlers } from "./edits/common.ts";
 import { atticAreaEdits } from "./edits/attic-areas.ts";
+import { circuitEdits } from "./edits/circuits.ts";
 import { catalogEdits } from "./edits/catalog.ts";
 import { deviceEdits } from "./edits/devices.ts";
 import { faceSizeEdits } from "./edits/face-sizes.ts";
@@ -33,6 +34,7 @@ const EDITS = {
   ...floorThicknessEdits,
   ...underlayEdits,
   ...catalogEdits,
+  ...circuitEdits,
   ...projectSettingsEdits,
   ...spaceEdits,
   ...wallFaceEdits,

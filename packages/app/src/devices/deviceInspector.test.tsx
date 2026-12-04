@@ -110,7 +110,7 @@ describe("a device's catalog values in the inspector", () => {
     select("device-1");
     render(<Editor />);
     expect(field("Design load (W)")).toHaveValue("200");
-    expect(field("Design load (W)").className).toMatch(/inherited/);
+    expect(field("Design load (W)")).toHaveAttribute("data-inherited");
     expect(screen.getAllByText("from catalog").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Reset" })).not.toBeInTheDocument();
   });
@@ -122,14 +122,14 @@ describe("a device's catalog values in the inspector", () => {
     await userEvent.type(field("Design load (W)"), "350{Enter}");
     expect(device("device-1")).toMatchObject({ designLoadW: 350 });
     expect(field("Design load (W)")).toHaveValue("350");
-    expect(field("Design load (W)").className).not.toMatch(/inherited/);
+    expect(field("Design load (W)")).not.toHaveAttribute("data-inherited");
     expect(screen.getByText(/overridden, catalog 200/)).toBeInTheDocument();
     expect(screen.getByText("●")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Reset" }));
     expect("designLoadW" in device("device-1")).toBe(false);
     expect(field("Design load (W)")).toHaveValue("200");
-    expect(field("Design load (W)").className).toMatch(/inherited/);
+    expect(field("Design load (W)")).toHaveAttribute("data-inherited");
     expect(screen.queryByText("●")).not.toBeInTheDocument();
   });
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import styles from "./Field.module.css";
+import { Input } from "@/components/ui/input";
 
 interface Props {
   /** The accessible name of the field. */
@@ -21,11 +21,11 @@ export function TextInput({ label, value, onCommit, id }: Props) {
   };
 
   return (
-    <input
+    <Input
       id={id}
       type="text"
       autoComplete="off"
-      className={styles.input}
+      className="tabular-nums"
       aria-label={label}
       value={draft ?? value}
       onChange={(e) => setDraft(e.target.value)}

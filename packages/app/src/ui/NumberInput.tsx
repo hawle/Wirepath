@@ -1,5 +1,6 @@
 import { useState } from "react";
-import styles from "./Field.module.css";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 interface Props {
   /** The accessible name of the field. */
@@ -44,13 +45,14 @@ export function NumberInput({ label, value, onCommit, validate, inherited = fals
   };
 
   return (
-    <input
+    <Input
       id={id}
       type="text"
       inputMode="numeric"
       autoComplete="off"
       spellCheck={false}
-      className={[styles.input, inherited ? styles.inherited : ""].filter(Boolean).join(" ")}
+      data-inherited={inherited || undefined}
+      className={cn("tabular-nums", inherited && "text-muted-foreground")}
       aria-label={label}
       aria-invalid={invalid}
       value={draft ?? String(value)}

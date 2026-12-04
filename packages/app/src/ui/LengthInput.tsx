@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { formatLength, parseLength, type LengthUnit } from "../units/length.ts";
-import styles from "./Field.module.css";
+import { Input } from "@/components/ui/input";
 
 interface Props {
   /** The accessible name of the field. */
@@ -48,13 +48,13 @@ export function LengthInput({ label, valueMm, unit, onCommit, validate, id }: Pr
   };
 
   return (
-    <input
+    <Input
       id={id}
       type="text"
       inputMode="decimal"
       autoComplete="off"
       spellCheck={false}
-      className={styles.input}
+      className="tabular-nums"
       aria-label={label}
       aria-invalid={invalid}
       value={draft ?? shown}

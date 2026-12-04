@@ -27,6 +27,14 @@ These work the same in all three variants, in 2D and 3D:
 - **On release**, the cables dim for a moment while they re-route (#159). The new Waypoint is picked, and the Inspector lists the cables pinned through it. A toast says "Pinned 9 cables · Undo ⌘Z".
 - **A moved box** is pinned and shows a small dot. The Inspector says "Moved by you, so pinned here" and has an **Unpin** button.
 
+## Round 2: your picks (1d, 2a, 3a)
+
+- **Default is A, with Alt-drag:** you click a run or a Drill point to get a handle, and Alt+drag on any run moves only the cable under the pointer.
+- **2D and 3D both edit routes.**
+- **Drops and Drill points move. Device stubs don't.** If you drag a Drop sideways, or drag its Drill point, the hole in the ceiling moves. The pin is a ceiling Waypoint tied to that end of each cable. The cable then runs along the wall zone from its box or device to the new hole, and goes up there. A Device stub (or a light's short run to the ceiling) moves only when you move the device itself.
+- **A Drill point under a box:** most Drops start at a junction box, so the hole sits under it. When you pick the box, a ring appears around it. Drag the ring to move the Drill point, or the middle to move the box.
+- **The Inspector** names a moved Drop "Drill point · moved by you", with a **Put the Drill point back** button. You can also drag the hole back onto its old spot.
+
 ## Where the code is
 
 | File | What |
@@ -41,7 +49,7 @@ These work the same in all three variants, in 2D and 3D:
 ## Limits of the fake
 
 - The fake router doesn't reroute around a Waypoint. It goes straight to it, x first and then y, so a pinned route can look odd.
-- Only horizontal runs are draggable. Drops, Device stubs and Drill points have no handles.
+- Device stubs have no handles on purpose (they move with their device).
 - Undo is a small local stack for pins only. In the app, a pin and its re-route are one undo step (#159).
 - The status bar's 3D hint still says "Editing is in 2D".
 
@@ -54,3 +62,5 @@ These work the same in all three variants, in 2D and 3D:
 | `C-1-ready.png` | C: Edit routes on, ⊕ on every run |
 | `A3d-2-dragging.png`, `A3d-3-pinned.png` | A in 3D-only: drag on the attic plane, the Waypoint picked |
 | `box-2-pinned.png` | A box moved and pinned, Unpin in the Inspector |
+| `R2-drop-2d-dragging.png`, `R2-drop-2d-pinned.png` | Round 2: dragging the board's Drill point (8 Feeders), then the moved Drop picked |
+| `R2-drop-3d-dragging.png` | Round 2: the same in 3D, on the ceiling plane |

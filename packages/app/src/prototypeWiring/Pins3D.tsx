@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { cn } from "@/lib/utils";
 import { useSession } from "../session/store.ts";
-import { draggableRun, endDrag, midOf, moveDrag, startBoxDrag, startRunDrag, startWaypointDrag, waypointSpots } from "./drag.ts";
+import { draggableRun, endDrag, midOf, moveDrag, startBoxDrag, startDropDrag, startRunDrag, startWaypointDrag, waypointSpots } from "./drag.ts";
 import { pinsStore, usePins } from "./pins.ts";
 import { circuitColour, type P3, type RouteResult } from "./routes.ts";
 import { routesStore, useRoutesUi } from "./routesStore.ts";
@@ -16,7 +16,8 @@ import { useTopology } from "./wiringStore.ts";
 type Grab =
   | { kind: "run"; ids: string[]; at: P3 }
   | { kind: "pin"; at: P3 }
-  | { kind: "box"; id: string };
+  | { kind: "box"; id: string }
+  | { kind: "drill"; ids: string[]; at: P3 };
 
 export function Pins3D({ r }: { r: RouteResult }) {
   const t = useTopology()!;
@@ -28,7 +29,7 @@ export function Pins3D({ r }: { r: RouteResult }) {
   const hidden = useRoutesUi((s) => s.hidden);
   const drag = usePins((s) => s.drag);
   const selectedPin = usePins((s) => s.selectedPin);
-  const { runs, pinsLive, boxesLive } = useHandles(r);
+  const { runs, drills, pinsLive, boxesLive } = useHandles(r);
   const grabGroup = useRef<THREE.Group>(null);
   const V = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x / 1000, (p.z + elev) / 1000, p.y / 1000);
   const spots = waypointSpots(r, (c) => !hidden.includes(c.circuitId));
@@ -56,11 +57,13 @@ export function Pins3D({ r }: { r: RouteResult }) {
       const h = ray.intersectObjects(grabGroup.current.children, true).find((x) => x.object.userData.grab !== undefined);
       let grab = h?.object.userData.grab as Grab | undefined;
       const rr = (window as unknown as { __routes: RouteResult }).__routes;
-      if (grab === undefined && pinsStore.getState().variant === "B") {
+      if (grab === undefined && (pinsStore.getState().variant === "B" || (pinsStore.getState().variant === "A" && e.altKey))) {
         // B: grab a run directly. The routes' own pick rods carry the stretch.
         const hits = ray.intersectObjects(scene.children, true).filter((x) => (x.object.userData as { id?: string }).id !== undefined);
         const st = rr.stretches.find((s) => s.key === (hits[0]?.object.userData as { id?: string } | undefined)?.id);
-        if (st !== undefined && draggableRun(st)) {
+        const dropAt = st !== undefined && st.kind === "drop" ? rr.drills.find((d) => d.at.x === st.a.x && d.at.y === st.a.y) : undefined;
+        if (dropAt !== undefined) grab = { kind: "drill", ids: dropAt.cableIds, at: dropAt.at };
+        else if (st !== undefined && draggableRun(st)) {
           const p = onPlane(e, st.a.z);
           const only = e.altKey ? routesStore.getState().hoverCable : null;
           if (p !== null) grab = { kind: "run", ids: only !== null ? [only] : st.cableIds.filter((id) => !routesStore.getState().hidden.includes(rr.cables.find((c) => c.id === id)!.circuitId)), at: { ...p, z: st.a.z } };
@@ -72,6 +75,7 @@ export function Pins3D({ r }: { r: RouteResult }) {
       if (c !== null) c.enabled = false;
       const tt = (window as unknown as { __topo: typeof t }).__topo;
       if (grab.kind === "run") startRunDrag(rr, tt, grab.ids, grab.at, grab.at.z);
+      else if (grab.kind === "drill") startDropDrag(rr, tt, grab.ids, grab.at);
       else if (grab.kind === "pin") {
         startWaypointDrag(rr, tt, grab.at, null);
         routesStore.getState().set({ picked: null });
@@ -135,6 +139,19 @@ export function Pins3D({ r }: { r: RouteResult }) {
               </mesh>
             </group>
           ))}
+        {drag === null &&
+          drills.map((d) => (
+            <group key={`d-${d.at.x},${d.at.y}`} position={V(d.at)}>
+              <mesh rotation={[Math.PI / 2, 0, 0]} renderOrder={7}>
+                <torusGeometry args={[0.12, 0.025, 8, 24]} />
+                <meshBasicMaterial color="#0f172a" depthTest={false} transparent />
+              </mesh>
+              <mesh userData={{ grab: { kind: "drill", ids: d.ids, at: d.at } satisfies Grab }}>
+                <sphereGeometry args={[0.2, 8, 8]} />
+                <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+              </mesh>
+            </group>
+          ))}
         {r.boxes.map((b) => (
           <group key={b.id} position={V(b.at)}>
             {b.pinned && (
@@ -174,7 +191,7 @@ function DragBand3D({ r, V }: { r: RouteResult; V: (p: P3) => THREE.Vector3 }) {
       {drag.bands.map((b, i) => (
         <Line
           key={i}
-          points={[V(b.from), V({ x: at.x, y: b.from.y, z: at.z }), V(at), V({ x: b.to.x, y: at.y, z: at.z }), V(b.to)]}
+          points={[V(b.from), V({ x: at.x, y: b.from.y, z: b.from.z }), V({ ...at, z: b.from.z }), V({ ...at, z: b.to.z }), V({ x: b.to.x, y: at.y, z: b.to.z }), V(b.to)]}
           color={b.colour}
           lineWidth={2.5}
           dashed

@@ -13,6 +13,8 @@ export interface P3 {
   x: number;
   y: number;
   z: number; // height above the Level's floor, mm
+  /** #163: a moved Drop: this Waypoint sits at the ceiling and fixes that end's Drill point. */
+  end?: "from" | "to";
 }
 export interface CableRun {
   id: string;
@@ -132,23 +134,37 @@ export function computeRoutes(plan: Plan, levelId: string, t: Topology, pins: Ro
     const sameRoom = room(from) === room(to);
     const near = Math.hypot(a.x - b.x, a.y - b.y) < 2600;
     // #163: through the Waypoints, at their height (attic plane or wall zone), x then y to each.
-    const via = (h: number) => {
-      let cur = { x: A.x, y: A.y };
-      for (const w of [...wps, { ...B, z: h }]) {
-        path.push({ x: w.x, y: cur.y, z: h }, { x: w.x, y: w.y, z: h });
+    // A Waypoint with an `end` is a moved Drop: that end runs along the wall zone to it, then up.
+    const startDrill = wps.find((w) => w.end === "from" && !isCeiling(from));
+    const endDrill = wps.find((w) => w.end === "to" && !isCeiling(to));
+    const mids = wps.filter((w) => w.end === undefined);
+    const leg = (cur: { x: number; y: number }, w: { x: number; y: number }, h: number) =>
+      path.push({ x: w.x, y: cur.y, z: h }, { x: w.x, y: w.y, z: h });
+    const via = (h: number, from0: { x: number; y: number }, to0: { x: number; y: number }) => {
+      let cur = from0;
+      for (const w of [...mids, to0]) {
+        leg(cur, w, h);
         cur = w;
       }
     };
-    if (wps.length > 0 && wps[0]!.z !== planeMm) {
+    if (startDrill === undefined && endDrill === undefined && mids.length > 0 && mids[0]!.z !== planeMm) {
       path.push({ ...A, z: ha }, { ...A, z: zoneMm });
-      via(zoneMm);
+      via(zoneMm, A, B);
       path.push({ ...B, z: hb });
     } else if (wps.length > 0) {
       path.push({ ...A, z: ha });
       if (!isCeiling(from)) path.push({ ...A, z: Math.max(ha, zoneMm) });
-      path.push({ ...A, z: planeMm });
-      via(planeMm);
-      if (!isCeiling(to)) path.push({ ...B, z: Math.max(hb, zoneMm) });
+      if (startDrill !== undefined) {
+        leg(A, startDrill, zoneMm);
+        path.push({ x: startDrill.x, y: startDrill.y, z: planeMm });
+      } else path.push({ ...A, z: planeMm });
+      const s0 = startDrill ?? A;
+      const e0 = endDrill ?? B;
+      via(planeMm, s0, e0);
+      if (endDrill !== undefined) {
+        path.push({ x: endDrill.x, y: endDrill.y, z: zoneMm });
+        leg(endDrill, B, zoneMm);
+      } else if (!isCeiling(to)) path.push({ ...B, z: Math.max(hb, zoneMm) });
       path.push({ ...B, z: hb });
     } else if (sameRoom && near && !isCeiling(from) && !isCeiling(to)) {
       // Wall zone: up the Device stub to the upper zone, across, down.
@@ -208,7 +224,7 @@ export function computeRoutes(plan: Plan, levelId: string, t: Topology, pins: Ro
           : a.z === planeMm
             ? "attic"
             : "wall-zone";
-        const st = map.get(key) ?? { key, a, b, kind, cableIds: [] };
+        const st: Stretch = map.get(key) ?? { key, a, b, kind, cableIds: [] as string[] };
         if (!st.cableIds.includes(cab.id)) st.cableIds.push(cab.id);
         map.set(key, st);
       }

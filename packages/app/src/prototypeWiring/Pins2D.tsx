@@ -4,11 +4,12 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { sessionStore } from "../session/store.ts";
 import type { Point } from "../view/matrix.ts";
-import { draggableRun, endDrag, midOf, moveDrag, startBoxDrag, startRunDrag, startWaypointDrag, takeRepick, waypointSpots } from "./drag.ts";
+import { draggableRun, endDrag, midOf, moveDrag, startBoxDrag, startDropDrag, startRunDrag, startWaypointDrag, takeRepick, waypointSpots } from "./drag.ts";
 import { usePins } from "./pins.ts";
 import { circuitColour, type RouteResult } from "./routes.ts";
 import { routesStore, useRoutes, useRoutesUi } from "./routesStore.ts";
 import type { Topology } from "./topology.ts";
+import type { P3 } from "./routes.ts";
 import { useTopology } from "./wiringStore.ts";
 
 /** Client point → plan mm, through the plan group's transform. */
@@ -42,7 +43,7 @@ export function useHandles(r: RouteResult | null) {
   const cable = useRoutesUi((s) => s.cable);
   const hidden = useRoutesUi((s) => s.hidden);
   const on = useRoutesUi((s) => s.routesOn);
-  if (r === null || !on) return { runs: [], pinsLive: false, boxesLive: () => false };
+  if (r === null || !on) return { runs: [], drills: [], pinsLive: false, boxesLive: () => false };
   const shown = (id: string) => !hidden.includes(r.cables.find((c) => c.id === id)?.circuitId ?? "");
   // One cable picked in the Inspector: handles on that cable's runs only.
   const forCable = (id: string) =>
@@ -60,9 +61,29 @@ export function useHandles(r: RouteResult | null) {
         ? forCable(cable)
         : r.stretches.filter((st) => draggableRun(st) && Math.hypot(st.a.x - st.b.x, st.a.y - st.b.y) >= 1000 && st.cableIds.some(shown)).map((st) => ({ st, at: midOf(st), ids: st.cableIds.filter(shown) }));
   }
+  // #163 round 2: Drops move by their Drill point (not a light's: that moves with the light).
+  const movable = r.drills.filter((d) => d.cableIds.some(shown));
+  const drillFor = (ids: string[], at: { x: number; y: number }) => ({ at: { x: at.x, y: at.y, z: r.ceilingMm }, ids: ids.filter(shown) });
+  let drills: { at: P3; ids: string[] }[] = [];
+  if (variant === "B" || (variant === "C" && editMode)) drills = movable.map((d) => drillFor(cable !== null && d.cableIds.includes(cable) ? [cable] : d.cableIds, d.at)).filter((d) => cable === null || d.ids.includes(cable));
+  else if (variant === "A") {
+    const d = r.drills.find((x) => x.id === picked);
+    const st = r.stretches.find((x) => x.key === picked && x.kind === "drop");
+    if (d !== undefined) drills = [drillFor(d.cableIds, d.at)];
+    else if (st !== undefined) {
+      const dd = r.drills.find((x) => x.at.x === st.a.x && x.at.y === st.a.y);
+      if (dd !== undefined) drills = [drillFor(st.cableIds, dd.at)];
+    } else if (cable !== null) drills = movable.filter((x) => x.cableIds.includes(cable)).map((x) => drillFor([cable], x.at));
+    else {
+      // A picked box: the Drill point above it gets a ring around the box.
+      const b = r.boxes.find((x) => x.id === picked);
+      const dd = b === undefined ? undefined : r.drills.find((x) => x.at.x === b.at.x && x.at.y === b.at.y);
+      if (dd !== undefined) drills = [drillFor(dd.cableIds, dd.at)];
+    }
+  }
   const pinsLive = variant !== "C" || editMode;
   const boxesLive = (id: string) => (variant === "A" ? picked === id : variant === "B" ? true : editMode);
-  return { runs, pinsLive, boxesLive };
+  return { runs, drills, pinsLive, boxesLive };
 }
 
 export function PinLayer2D({ scale }: { scale: number }) {
@@ -73,7 +94,7 @@ export function PinLayer2D({ scale }: { scale: number }) {
   const hidden = useRoutesUi((s) => s.hidden);
   const on = useRoutesUi((s) => s.routesOn);
   const ref = useRef<SVGGElement>(null);
-  const { runs, pinsLive, boxesLive } = useHandles(r);
+  const { runs, drills, pinsLive, boxesLive } = useHandles(r);
   if (r === null || t === null || !on) return <g ref={ref} />;
   const px = (n: number) => n / scale;
   const toPlan = (e: { clientX: number; clientY: number }) => (ref.current === null ? null : clientToPlan(ref.current, e.clientX, e.clientY));
@@ -121,16 +142,49 @@ export function PinLayer2D({ scale }: { scale: number }) {
             <path d={`M${-px(4)} 0H${px(4)}M0 ${-px(4)}V${px(4)}`} className="stroke-foreground [stroke-width:1.5] [vector-effect:non-scaling-stroke]" />
           </g>
         ))}
+      {/* Drill points that can move: a ring handle; dragging it moves the Drop. */}
+      {drag === null &&
+        drills.map((d) => (
+          <g key={`d-${d.at.x},${d.at.y}`} transform={`translate(${d.at.x} ${d.at.y})`}>
+            {r.boxes.some((b) => b.at.x === d.at.x && b.at.y === d.at.y) ? (
+              // Over a box: a ring around it. The ring moves the Drill point; the box's middle moves the box.
+              <circle r={px(13)} fill="none" strokeWidth={px(7)} className="cursor-move stroke-sky-500/45" onPointerDown={press(() => startDropDrag(r, t, d.ids, d.at))} />
+            ) : (
+              <g className="cursor-move" onPointerDown={press(() => startDropDrag(r, t, d.ids, d.at))}>
+                <circle r={px(9)} className="fill-background/60 stroke-foreground [stroke-width:1.5] [stroke-dasharray:3_2] [vector-effect:non-scaling-stroke]" />
+                <circle r={px(3)} className="fill-foreground" />
+              </g>
+            )}
+          </g>
+        ))}
+      {/* Drill points not under a box: clickable above the devices (picks them). */}
+      {drag === null &&
+        r.drills
+          .filter((d) => !r.boxes.some((b) => b.at.x === d.at.x && b.at.y === d.at.y) && !drills.some((h) => h.at.x === d.at.x && h.at.y === d.at.y))
+          .map((d) => (
+            <circle
+              key={`dp-${d.id}`}
+              cx={d.at.x}
+              cy={d.at.y}
+              r={px(6)}
+              className="cursor-pointer fill-transparent"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                sessionStore.getState().clearSelection();
+                routesStore.getState().set({ picked: d.id, cable: null });
+              }}
+            />
+          ))}
       {/* Boxes: pinned ones show a pin dot; live ones take a drag. */}
       {r.boxes.map((b) => (
         <g key={b.id}>
           {b.pinned && <circle cx={b.at.x + px(8)} cy={b.at.y - px(8)} r={px(3)} className="pointer-events-none fill-foreground" />}
           {boxesLive(b.id) && (
             <rect
-              x={b.at.x - px(9)}
-              y={b.at.y - px(9)}
-              width={px(18)}
-              height={px(18)}
+              x={b.at.x - px(8)}
+              y={b.at.y - px(8)}
+              width={px(16)}
+              height={px(16)}
               className="cursor-move fill-transparent"
               onPointerDown={press(() => {
                 routesStore.getState().set({ picked: b.id, cable: null });

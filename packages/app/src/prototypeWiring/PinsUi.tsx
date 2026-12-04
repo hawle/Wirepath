@@ -135,15 +135,15 @@ export function PinsInspector({ boxId }: { boxId: string | null }) {
         <div className="flex flex-col gap-1.5 rounded-md border p-2">
           <div className="flex items-center gap-2 text-sm font-medium">
             <span className="inline-block size-2.5 rotate-45 border-2 border-foreground bg-background" />
-            Waypoint
-            <Muted className="text-xs font-normal">{sel.z === r.planeMm ? "attic plane" : "wall zone"}</Muted>
+            {sel.z === r.ceilingMm ? "Drill point · moved by you" : "Waypoint"}
+            <Muted className="text-xs font-normal">{sel.z === r.ceilingMm ? "the Drop goes up here" : sel.z === r.planeMm ? "attic plane" : "wall zone"}</Muted>
           </div>
           <Muted className="text-xs">
             {atSpot.length} {atSpot.length === 1 ? "cable is" : "cables are"} pinned through here. Drag it to move; drag it back onto the route, or press <Kbd>Delete</Kbd>, to remove.
           </Muted>
           <div className="flex gap-1.5">
             <Button variant="outline" size="xs" onClick={() => removeWaypoint(sel)}>
-              Remove Waypoint
+              {sel.z === r.ceilingMm ? "Put the Drill point back" : "Remove Waypoint"}
             </Button>
           </div>
         </div>

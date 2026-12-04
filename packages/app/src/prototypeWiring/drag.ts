@@ -81,6 +81,7 @@ export function startRunDrag(r: RouteResult, t: Topology, cableIds: string[], gr
   };
   pinsStore.getState().set({ drag, selectedPin: null });
   routesStore.getState().set({ hoverCable: null });
+  dropEnds = new Map();
   dragCables = cables;
   grabbedAt = grabbed;
 }
@@ -110,8 +111,14 @@ export function startWaypointDrag(r: RouteResult, t: Topology, at: P3, onlyKey: 
   }
   const ss = sessionStore.getState();
   const alt = computeRoutes(ss.plan!, ss.activeLevelId!, t, { waypoints: without, boxAt: ps.boxAt });
-  plainPaths = hits.map((h) => (alt.cables.find((c) => c.key === h.c.key)?.path ?? []).filter((p) => p.z === at.z));
+  plainPaths = hits.map((h) => {
+    const path = alt.cables.find((c) => c.key === h.c.key)?.path ?? [];
+    if (at.z !== alt.ceilingMm) return path.filter((p) => p.z === at.z);
+    // A moved Drop: near any of the route's own Drill points (each as a zero-length line).
+    return crossings(path, alt.ceilingMm).flatMap((p) => [p, p]);
+  });
   pinsStore.getState().set({ drag, selectedPin: at });
+  dropEnds = new Map();
   dragCables = hits.map((h) => h.c);
   grabbedAt = at;
 }
@@ -129,6 +136,46 @@ export function startBoxDrag(r: RouteResult, boxId: string) {
 }
 
 let dragCables: CableRun[] = [];
+/** For a Drop drag: which end of each cable the Drop belongs to. */
+let dropEnds = new Map<string, "from" | "to">();
+
+/** Where a path passes the ceiling (its Drill points), in order. */
+function crossings(path: P3[], ceiling: number): P3[] {
+  const out: P3[] = [];
+  for (let i = 1; i < path.length; i++) {
+    const p = path[i - 1]!, r = path[i]!;
+    if (p.x === r.x && p.y === r.y && Math.min(p.z, r.z) < ceiling && Math.max(p.z, r.z) > ceiling) out.push({ x: p.x, y: p.y, z: ceiling });
+  }
+  return out;
+}
+
+/**
+ * Start dragging a Drop (or its Drill point) sideways: each cable gets a ceiling Waypoint tied to the
+ * end the Drop belongs to; that end then runs along the wall zone to it. Device stubs never move.
+ */
+export function startDropDrag(r: RouteResult, t: Topology, cableIds: string[], drill: P3) {
+  const cables = cableIds.map((id) => r.cables.find((c) => c.id === id)!).filter(Boolean);
+  dropEnds = new Map();
+  const zone = r.ceilingMm - 300;
+  const bands: Drag["bands"] = [];
+  for (const c of cables) {
+    const xs = crossings(c.path, r.ceilingMm);
+    const i = c.path.findIndex((p) => p.x === drill.x && p.y === drill.y);
+    const end = xs.length >= 2 ? (xs[0]!.x === drill.x && xs[0]!.y === drill.y ? "from" : "to") : i < c.path.length / 2 ? "from" : "to";
+    dropEnds.set(c.key, end);
+    const tip = end === "from" ? c.path[0]! : c.path.at(-1)!;
+    const plane = c.path.filter((p) => p.z === r.planeMm);
+    const next = end === "from" ? (plane[1] ?? plane[0] ?? drill) : (plane.at(-2) ?? plane.at(-1) ?? drill);
+    bands.push({ from: { x: tip.x, y: tip.y, z: zone }, to: { x: next.x, y: next.y, z: r.planeMm }, colour: circuitColour(t, c.circuitId) });
+  }
+  pinsStore.getState().set({
+    drag: { kind: "waypoint", keys: cables.map((c) => c.key), existing: null, boxId: null, z: r.ceilingMm, at: { x: drill.x, y: drill.y }, bands, willRemove: false },
+    selectedPin: null,
+  });
+  routesStore.getState().set({ hoverCable: null });
+  dragCables = cables;
+  grabbedAt = drill;
+}
 let plainPaths: P3[][] = [];
 const toPolyline = (p: Point, line: P3[]) => {
   let best = Infinity;
@@ -170,7 +217,7 @@ export function endDrag(): boolean {
     for (const e of d.existing) {
       const list = [...(waypoints[e.key] ?? [])];
       if (d.willRemove) list.splice(e.index, 1);
-      else list[e.index] = wp;
+      else list[e.index] = { ...wp, ...(list[e.index]?.end !== undefined ? { end: list[e.index]!.end } : {}) };
       if (list.length === 0) delete waypoints[e.key];
       else waypoints[e.key] = list;
     }
@@ -178,11 +225,17 @@ export function endDrag(): boolean {
     pinsStore.getState().set({ selectedPin: d.willRemove ? null : wp });
   } else {
     for (const c of dragCables) {
+      const end = dropEnds.get(c.key);
+      if (end !== undefined) {
+        waypoints[c.key] = [...c.waypoints.filter((w) => w.end !== end), { ...wp, end }];
+        continue;
+      }
       const list = [...c.waypoints];
       list.splice(insertIndex(c, grabbedAt), 0, wp);
       waypoints[c.key] = list;
     }
-    commitPins(dragCables.length === 1 ? "Pinned the cable (Waypoint)" : `Pinned ${dragCables.length} cables (Waypoint)`, { waypoints });
+    const what = dropEnds.size > 0 ? "moved the Drop" : "Waypoint";
+    commitPins(dragCables.length === 1 ? `Pinned the cable (${what})` : `Pinned ${dragCables.length} cables (${what})`, { waypoints });
     pinsStore.getState().set({ selectedPin: wp });
   }
   // The new Waypoint is picked: the Inspector lists the cables pinned through it.

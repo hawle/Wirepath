@@ -7,8 +7,8 @@ import type { P3 } from "./routes.ts";
 
 export type DragVariant = "A" | "B" | "C";
 export const DRAG_VARIANTS: { key: DragVariant; name: string; hint: string }[] = [
-  { key: "A", name: "Select, then drag a handle", hint: "Click a run: a handle appears. Drag it to move every cable there. Pick one cable in the Inspector to drag only that one." },
-  { key: "B", name: "Grab and drag", hint: "Press on any run and drag: every cable there follows. Hold Alt to grab only the cable under the pointer." },
+  { key: "A", name: "Select, then drag a handle (picked: 1d)", hint: "Click a run or a Drill point: a handle appears. Drag it to move every cable there. Alt+drag any run to move only the cable under the pointer." },
+  { key: "B", name: "Grab and drag", hint: "Press on any run or Drill point and drag: every cable there follows. Hold Alt to grab only the cable under the pointer." },
   { key: "C", name: "Edit routes mode", hint: "Turn on Edit routes in the bottom bar: every run shows a + handle, every pin a handle. Drawing on the plan is paused until Done." },
 ];
 

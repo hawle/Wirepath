@@ -608,7 +608,7 @@ export function RoutesLayer2D({ scale }: { scale: number }) {
             onPointerDown={(e) => {
               pick(st.key)(e);
               // #163 variant B: press and drag a run (Alt: just the cable under the pointer).
-              if (!live || variant !== "B" || st.a.z !== st.b.z || e.button !== 0) return;
+              if (!live || !(variant === "B" || (variant === "A" && e.altKey)) || st.a.z !== st.b.z || e.button !== 0) return;
               const g = e.currentTarget.parentNode as SVGGElement;
               const x0 = e.clientX, y0 = e.clientY;
               const only = e.altKey ? routesStore.getState().hoverCable : null;

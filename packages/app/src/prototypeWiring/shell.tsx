@@ -32,7 +32,6 @@ export function setTab(tab: MainTab) {
   // #162 round 3: no 3D tab; ?tab=3d opens the Plan tab with only the 3D pane.
   if (tab === "3d") {
     view3dStore.getState().showOnly("3d");
-    view3dStore.getState().setRoof(false);
     tab = "plan";
   }
   wiringStore.getState().set({ tab, picking: null, placingBox: null });

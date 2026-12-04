@@ -145,7 +145,6 @@ export function FrameButton() {
  * add Show Levels up to … and the Roof switch here (shown with 2D on or off).
  */
 export function Header3D() {
-  const show2d = useView3d((s) => s.show2d);
   return (
     <div
       className="flex flex-wrap items-center gap-2 border-b bg-background px-2 py-1"
@@ -153,7 +152,7 @@ export function Header3D() {
       aria-label={t("view3d.cameraToolbar")}
     >
       {/* PROTOTYPE #162: Frame became Isolate; Show Levels up to and Roof moved to the bottom drawer. */}
-      {show2d && <PresetButtons />}
+      <PresetButtons /> {/* PROTOTYPE #162: shown with 2D on or off */}
     </div>
   );
 }

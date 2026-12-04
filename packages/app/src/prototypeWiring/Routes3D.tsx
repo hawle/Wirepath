@@ -4,6 +4,7 @@ import { Html } from "@react-three/drei";
 import { useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { cn } from "@/lib/utils";
 import { useSession } from "../session/store.ts";
 import { circuitColour, type P3, type RouteResult, type Stretch } from "./routes.ts";
 import { litCables, routesStore, useRoutes, useRoutesUi } from "./routesStore.ts";
@@ -24,9 +25,9 @@ function rod(a: THREE.Vector3, b: THREE.Vector3, r: number): THREE.BufferGeometr
 
 export function Routes3D() {
   const tab = useWiring((s) => s.tab);
-  const on = useRoutesUi((s) => s.routesOn);
   const r = useRoutes();
-  if (tab !== "plan" || !on || r === null) return null;
+  if (tab !== "plan" || r === null) return null;
+  // Kept mounted while Routes is off (hidden instead): unmounting drei <Html> labels mid-render throws.
   return <RoutesScene r={r} />;
 }
 
@@ -109,7 +110,7 @@ function RoutesScene({ r }: { r: RouteResult }) {
         camera,
       );
       const g = pickGroup.current;
-      if (g === null) return null;
+      if (g === null || !routesStore.getState().routesOn) return null;
       const h = ray.intersectObjects(g.children, false)[0];
       return h === undefined ? null : (h.object.userData as { id: string; cableIds: string[] });
     };
@@ -152,7 +153,7 @@ function RoutesScene({ r }: { r: RouteResult }) {
   };
 
   return (
-    <group>
+    <group visible={ui.routesOn}>
       {rods.map((x) => {
         const faint = dim(x.cableId, x.st);
         return (
@@ -198,7 +199,7 @@ function RoutesScene({ r }: { r: RouteResult }) {
               </mesh>
               <Html
                 position={[(Math.min(...xs) + 150) / 1000, (r.planeMm + elev) / 1000, (Math.min(...ys) + 150) / 1000]}
-                className="pointer-events-none select-none"
+                className={cn("pointer-events-none select-none", !ui.routesOn && "hidden")}
                 zIndexRange={[5, 0]}
               >
                 <span className="rounded bg-background/80 px-1 text-[10px] whitespace-nowrap text-muted-foreground">{a.name}</span>
@@ -225,7 +226,7 @@ function RoutesScene({ r }: { r: RouteResult }) {
             <boxGeometry args={[c.lengthMm / 1000, 0.02, 0.24]} />
             <meshBasicMaterial color="#f5a524" transparent opacity={ui.picked === c.id ? 0.9 : 0.55} depthWrite={false} />
           </mesh>
-          <Html center className="pointer-events-auto select-none" zIndexRange={[6, 0]}>
+          <Html center className={cn("pointer-events-auto select-none", !ui.routesOn && "hidden")} zIndexRange={[6, 0]}>
             <button
               className="rounded border border-amber-500/60 bg-amber-50 px-1 text-[10px] whitespace-nowrap text-amber-900 shadow-sm dark:bg-amber-950 dark:text-amber-200"
               onClick={(e) => {

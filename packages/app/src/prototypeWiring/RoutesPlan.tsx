@@ -65,7 +65,6 @@ export function LayoutToggle() {
           if (next === "plan") s.showOnly("2d");
           else if (next === "3d") s.showOnly("3d");
           else view3dStore.setState({ show2d: true, show3d: true });
-          if (next !== "plan" && routesStore.getState().routesOn) s.setRoof(false);
         }}
         variant="outline"
         size="sm"
@@ -78,6 +77,8 @@ export function LayoutToggle() {
       </ToggleGroup>
   );
 }
+
+let roofDefaulted = false;
 
 /** Peek (closed) and open heights of the Circuits drawer. */
 // Measured from the drawer's host, which ends above the status bar.
@@ -97,7 +98,10 @@ export function CircuitsDrawer() {
   const open = useRoutesUi((s) => s.legendOpen);
   const hidden = useRoutesUi((s) => s.hidden);
   useEffect(() => {
-    if (routesStore.getState().routesOn) view3dStore.getState().setRoof(false);
+    // Once per session: the plan opens with the roof off so the attic routes show. Afterwards Roof
+    // and Routes are independent.
+    if (!roofDefaulted) view3dStore.getState().setRoof(false);
+    roofDefaulted = true;
   }, []);
   const list = t === null ? [] : legendCircuits(t);
   const shown = list.filter((c) => !hidden.includes(c.id));
@@ -130,7 +134,6 @@ export function CircuitsDrawer() {
             pressed={on}
             onPressedChange={(v) => {
               set({ routesOn: v, picked: null, cable: null, legendOpen: v && open });
-              view3dStore.getState().setRoof(!v);
             }}
           >
             <HugeiconsIcon icon={Route01Icon} />
@@ -218,7 +221,7 @@ export function CircuitsDrawer() {
 function RoofToggle() {
   const roof = useView3d((v) => v.roof);
   return (
-    <Tip text="Show the roof in 3D. Routes run under it, so Routes turns it off.">
+    <Tip text="Show the roof in 3D. Most routes run in the attic, under it.">
       <Toggle variant="outline" pressed={roof} onPressedChange={(v) => view3dStore.getState().setRoof(v)}>
         <HugeiconsIcon icon={Home01Icon} />
         Roof

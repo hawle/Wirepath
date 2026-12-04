@@ -25,7 +25,7 @@ import {
   type Px,
   type WallChain,
 } from "./fp01House.ts";
-import { acceptSplit, openStartScreen, only2d, openZip, statusBar } from "./helpers.ts";
+import { acceptSplit, openStartScreen, only2d, openZip, statusBar, openInspector } from "./helpers.ts";
 
 /*
  * A second floor plan through the shipped editor: docs/fp-01.png, a 40' x 30' three-bedroom house
@@ -352,6 +352,7 @@ test.describe("fp-01: trace a 40' x 30' imperial floor plan from an empty projec
     await page.getByRole("button", { name: "New project", exact: true }).click();
     await page.getByRole("menuitem", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
     await only2d(page);
 
     await buildHouse(page, testInfo);
@@ -382,6 +383,7 @@ test.describe("fp-01: trace a 40' x 30' imperial floor plan from an empty projec
     await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
     await openZip(page, file);
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
     const reopened = await planOf(page);
     expect(summary(reopened)).toEqual(summary(built));
     expect(text(reopened)).toBe(text(built));

@@ -26,9 +26,9 @@ export interface LayoutState {
   setIsolate(target: IsolateTarget | null): void;
 }
 
-// A project opens with the Inspector open: with nothing selected it holds the tool, the Level, the
-// Underlay and the roof, which have no other way in.
-const INITIAL = { tab: "plan", inspectorOpen: true, drawerOpen: false, isolate: null } as const;
+// A project opens with the Inspector closed (the plan gets the full width). A selection, an armed
+// drawing tool or the top bar Inspector button (the idle sections: Level, Underlay, Roof) open it.
+const INITIAL = { tab: "plan", inspectorOpen: false, drawerOpen: false, isolate: null } as const;
 
 export const layoutStore = createStore<LayoutState>()((set) => ({
   ...INITIAL,

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { newSampleProject, showLayout } from "./helpers.ts";
+import { newSampleProject, showLayout, openInspector } from "./helpers.ts";
 
 /** The 3D view's test hook, once its scene is on screen. */
 async function waitFor3d(page: Page) {
@@ -93,6 +93,7 @@ test("panel layout and camera last for the session; a reload is back to the defa
   await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("menuitem", { name: "From the sample house" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await openInspector(page);
   await expect(page.getByTestId("panel-2d")).toBeVisible();
   await expect(page.getByTestId("panel-3d")).toBeVisible();
   await waitFor3d(page);

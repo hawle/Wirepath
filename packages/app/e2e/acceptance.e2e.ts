@@ -27,6 +27,7 @@ import {
   openZip,
   pickFolder,
   statusBar,
+  openInspector,
 } from "./helpers.ts";
 
 /*
@@ -404,6 +405,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     await page.getByRole("button", { name: "New project", exact: true }).click();
     await page.getByRole("menuitem", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
 
     await buildHouse(page);
     const built = await planOf(page);
@@ -421,6 +423,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
 
     await openZip(page, file);
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
     expect(text(await planOf(page))).toBe(text(built));
     // The image came back with it.
     await expect(page.locator("image[data-underlay]")).toBeVisible();
@@ -437,6 +440,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     await page.getByRole("button", { name: "New project", exact: true }).click();
     await page.getByRole("menuitem", { name: "New project in a folder…" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
 
     await buildHouse(page);
     const built = await planOf(page);
@@ -451,6 +455,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     await page.getByRole("menuitem", { name: "Close project" }).click();
     await page.getByRole("button", { name: "Reopen Untitled project" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
     expect(text(await planOf(page))).toBe(text(built));
     await expect(page.locator("image[data-underlay]")).toBeVisible();
 

@@ -7,6 +7,7 @@ import {
   projectMenu,
   unsavedDot,
   zipFile,
+  openInspector,
 } from "./helpers.ts";
 
 test("a zip project: edit, download, close, open the .zip and see the edit", async ({ page }, testInfo) => {
@@ -35,6 +36,7 @@ test("a zip project: edit, download, close, open the .zip and see the edit", asy
 
   await openZip(page, file);
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await openInspector(page);
   await expect(unsavedDot(page)).toBeHidden();
   expect(await page.evaluate(() => window.__wirepath!.plan()?.preferences.lengthUnit)).toBe("cm");
 });
@@ -64,6 +66,7 @@ test("closing the project asks first while there are unsaved changes", async ({ 
   await page.getByRole("menuitem", { name: "Close project" }).click();
   await expect.poll(() => asked.length).toBe(1);
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await openInspector(page);
 });
 
 test("the leave warning fires only with unsaved changes", async ({ browser }) => {

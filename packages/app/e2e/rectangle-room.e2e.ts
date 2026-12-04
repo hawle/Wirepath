@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openStartScreen } from "./helpers.ts";
+import { openStartScreen, openInspector } from "./helpers.ts";
 
 test("Rectangle room: drag, type 4m Tab 3m Enter makes a 4000 x 3000 room and focuses the Room type", async ({
   page,
@@ -9,6 +9,7 @@ test("Rectangle room: drag, type 4m Tab 3m Enter makes a 4000 x 3000 room and fo
   await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("menuitem", { name: "Empty" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await openInspector(page);
   const before = await page.evaluate(() => ({
     faces: window.__wirepath!.plan()!.wallFaces.map((f) => f.id),
     rooms: window.__wirepath!.plan()!.spaces.filter((s) => s.kind === "room").length,

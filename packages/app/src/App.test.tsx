@@ -32,7 +32,7 @@ describe("the app", () => {
     await userEvent.click(screen.getByRole("button", { name: "New project" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "From the sample house" }));
     expect(await screen.findByRole("navigation", { name: "Tools" })).toBeInTheDocument();
-    expect(screen.getByRole("complementary", { name: "Inspector" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Inspector" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Ground floor plan" })).toBeInTheDocument();
     expect(container.querySelectorAll("[data-face]")).toHaveLength(34);
     expect(screen.getByText("Living")).toBeInTheDocument();

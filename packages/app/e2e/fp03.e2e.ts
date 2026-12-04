@@ -23,7 +23,7 @@ import {
   type RoomSpec,
   type WallChain,
 } from "./fp03House.ts";
-import { acceptSplit, only2d, openStartScreen, openZip } from "./helpers.ts";
+import { acceptSplit, only2d, openStartScreen, openZip, openInspector } from "./helpers.ts";
 
 /*
  * A two-storey house, traced the way fp02.e2e.ts traces a single-storey one: from an empty
@@ -419,6 +419,7 @@ test.describe.serial("fp-03: trace a two-storey house from an empty project", ()
     await page.getByRole("button", { name: "New project", exact: true }).click();
     await page.getByRole("menuitem", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
     await only2d(page);
 
     // The ground floor: image, calibration, Alignment point, then the house.
@@ -489,6 +490,7 @@ test.describe.serial("fp-03: trace a two-storey house from an empty project", ()
       await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
       await openZip(page, file);
       await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+      await openInspector(page);
       const reopened = await planOf(page);
       expect(text(reopened)).toBe(text(withSnapshot));
       expect(summary(reopened)).toEqual(summary(built));
@@ -503,6 +505,7 @@ test.describe.serial("fp-03: trace a two-storey house from an empty project", ()
     await openStartScreen(page);
     await openZip(page, zip);
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
     const opened = await planOf(page);
     expect(summary(opened)).toEqual(summary(plan));
     expect(summary(opened).warnings).toBe(0);

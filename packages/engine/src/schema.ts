@@ -526,3 +526,6 @@ export type CableKind = z.infer<typeof CableKind>;
 export type Preferences = z.infer<typeof Preferences>;
 export type RoutingWeights = z.infer<typeof RoutingWeights>;
 export type WallZoneMode = z.infer<typeof WallZoneMode>;
+export type RoomType = z.infer<typeof RoomType>;
+export type CircuitGroup = z.infer<typeof CircuitGroup>;
+export type Circuit = z.infer<typeof Circuit>;

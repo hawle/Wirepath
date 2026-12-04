@@ -115,10 +115,10 @@ describe("Level edits", () => {
     // The Attic areas had moved up to the new top Level when it was added, so they stay.
     expect(plan.atticAreas.length).toBeGreaterThan(0);
     expect(plan.atticAreas.every((a) => a.levelId === upper)).toBe(true);
-    // Circuits and Switched outputs are not on a Level: they stay, without the removed devices.
-    expect(plan.circuits).toHaveLength(13);
-    expect(plan.circuits.flatMap((c) => [...c.deviceIds, ...c.pinnedDeviceIds])).toEqual([]);
-    expect(plan.switchedOutputs.flatMap((o) => [...o.lightIds, ...o.switches])).toEqual([]);
+    // Circuits are not on a Level, but the topology drops a proposed Circuit with its last device,
+    // and its Switched outputs go with it.
+    expect(plan.circuits).toEqual([]);
+    expect(plan.switchedOutputs).toEqual([]);
     await sample.save();
     expect((await openProject(folder)).plan.levels.map((l) => l.id)).toEqual([upper]);
   });

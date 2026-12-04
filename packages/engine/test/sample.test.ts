@@ -16,6 +16,8 @@ import {
   WALLS,
 } from "../src/example-house.ts";
 import {
+  boardOrder,
+  circuitSummary,
   createMemoryFolder,
   createProjectFromSample,
   derive,
@@ -72,10 +74,25 @@ describe("sample project", () => {
     expect(plan.walls.every((w) => w.faceIds.length === 2)).toBe(true);
   });
 
-  it("holds no Milestone 1 accepted result: no Boxes, Circuits, Switched outputs, Cables, Routes or Segments", async () => {
+  it("holds its proposed Circuits, and no other accepted result: no Boxes, Switched outputs, Cables, Routes or Segments", async () => {
     const { plan } = await openProject(await sampleFolder());
+    expect(boardOrder(plan).map((c) => `${c.label} ${circuitSummary(plan, c.id)!.name}`)).toEqual([
+      "L1 Lighting – Kitchen/Dining",
+      "L2 Lighting – Living/Bath",
+      "L3 Lighting – Bedrooms",
+      "L4 Lighting – Outdoor",
+      "L5 Lighting – Other",
+      "S1 Sockets – Kitchen counter",
+      "S2 Sockets – Living/Dining",
+      "S3 Sockets – Bedrooms",
+      "S4 Sockets – Bathroom",
+      "S5 Sockets – Other",
+      "D1 Washing machine",
+      "D2 Cooktop (3-phase)",
+      "D3 Oven",
+      "D4 Dishwasher",
+    ]);
     expect(plan.boxes).toEqual([]);
-    expect(plan.circuits).toEqual([]);
     expect(plan.switchedOutputs).toEqual([]);
     expect(plan.cables).toEqual([]);
     expect(plan.routes).toEqual([]);

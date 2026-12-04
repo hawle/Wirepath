@@ -18,6 +18,21 @@ const noMainBoard: WarningRule = (plan) => {
   return [{ ruleId: "no-main-board", severity: "info", objectIds: [], message: "No main board" }];
 };
 
+/** A project has one main board; a plan file can still hold more (placing a second is refused). */
+const moreThanOneBoard: WarningRule = (plan) => {
+  const boardTypes = new Set(plan.catalog.deviceTypes.filter((d) => d.kind === "board").map((d) => d.id));
+  const boards = plan.devices.filter((d) => boardTypes.has(d.type));
+  if (boards.length < 2) return [];
+  return [
+    {
+      ruleId: "more-than-one-board",
+      severity: "warning",
+      objectIds: boards.map((b) => b.id),
+      message: "More than one main board",
+    },
+  ];
+};
+
 /**
  * Pairing (pairing.ts) makes a Wall of one face for every stretch of a face with no partner that
  * is not inside another Wall's band; each is a Warning. It lists the Wall, then its face.
@@ -43,6 +58,7 @@ const unpairedWallFace: WarningRule = (plan) =>
  */
 const WARNING_RULES: readonly WarningRule[] = [
   noMainBoard,
+  moreThanOneBoard,
   checkMeasurementOff,
   unpairedWallFace,
   roofNoEaves,

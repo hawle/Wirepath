@@ -172,6 +172,14 @@ describe("Editing switch links", () => {
     expect(warningsOf(plan, "switch-gang-unlinked")).toEqual([]);
   });
 
+  it("joins the proposed output of another room's switch: two-way, both pinned", () => {
+    let plan = ceiling(base, { x: 1500, y: 1500 }); // device-1, A
+    plan = switchOn(plan, "wall-face-3", 500); // device-2, A: gang 1 proposed to device-1
+    plan = switchOn(plan, "wall-face-6", 500); // device-3, B
+    plan = applyEdit(plan, { type: "setSwitchLink", deviceId: "device-3", gang: 1, lightIds: ["device-1"] });
+    expect(outputsOf(plan)).toEqual(["device-2:1+device-3:1 -> device-1 (pinned)"]);
+  });
+
   it("links a second gang, clearing its Warning", () => {
     let plan = ceiling(base, { x: 1000, y: 1500 }); // device-1
     plan = ceiling(plan, { x: 2000, y: 1500 }); // device-2

@@ -44,7 +44,7 @@ export function proposeSwitchedOutputs(plan: Plan, counters: Plan["counters"]): 
   };
   const validGang = (deviceId: string, gang: number) => {
     const d = devices.get(deviceId);
-    return d !== undefined && kindOf(plan, d) === "switch" && gang <= switchGangs(plan, d);
+    return d !== undefined && kindOf(plan, d) === "switch" && gang >= 1 && gang <= switchGangs(plan, d);
   };
   const claimed = new Set<string>();
   const out: Output[] = [];

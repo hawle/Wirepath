@@ -29,7 +29,11 @@ export function planAddSwitches(
   let preview = plan;
   for (const lightId of lightIds) {
     const light = preview.devices.find((d) => d.id === lightId);
-    if (light === undefined || rooms.has(light.spaceId)) continue;
+    if (light === undefined) continue;
+    // An indoor room needs one switch (its gang 1 turns on all the room's lights); an outdoor
+    // light's switch is linked to that light alone, so each outdoor light gets its own.
+    const outside = plan.spaces.find((s) => s.id === light.spaceId)?.kind === "outdoor";
+    if (!outside && rooms.has(light.spaceId)) continue;
     const spot = addSwitchSpot(preview, lightId);
     if (spot === null) continue;
     const edit: Edit = { type: "addSwitch", lightId };
@@ -37,10 +41,9 @@ export function planAddSwitches(
     rooms.add(light.spaceId);
     const deviceId = next.devices.find((d) => !preview.devices.some((x) => x.id === d.id))!.id;
     const host = plan.spaces.find((s) => s.id === spot.spaceId)?.name ?? "";
-    const outdoor = plan.spaces.find((s) => s.id === light.spaceId)?.kind === "outdoor";
     placed.push({
       deviceId,
-      roomName: outdoor ? t("addSwitch.forOutdoor", { room: host }) : host,
+      roomName: outside ? t("addSwitch.forOutdoor", { room: host }) : host,
       where: spot.where,
     });
     edits.push(edit);

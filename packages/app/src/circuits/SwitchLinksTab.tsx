@@ -1,4 +1,4 @@
-import { switchLinks, type Plan } from "@wirepath/engine";
+import { switchGangs, switchLinks, type Plan } from "@wirepath/engine";
 import { Alert02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
@@ -120,9 +120,7 @@ export function SwitchLinksTab({
       room: roomName(g.sw),
       device: named.get(g.sw.id)!.toLowerCase(),
     });
-    return (g.sw.gangs ?? typeOf(g.sw).gangs) > 1
-      ? t("circuits.links.gang", { switch: base, gang: g.gang })
-      : base;
+    return switchGangs(plan, g.sw) > 1 ? t("circuits.links.gang", { switch: base, gang: g.gang }) : base;
   };
 
   return (

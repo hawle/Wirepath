@@ -19,6 +19,7 @@ import { unpairedMarker } from "./unpairedMarker.tsx";
  * - `action`: what the row does instead of select-and-pan (arm a tool, open Calibrate).
  * - `mode`: the view the Warning shows in, when its objects do not say (roof has no eaves: Attic).
  * - `fix`, `board`: how the Circuits tab shows it with its fix (see `WarningUi`).
+ * - `marked: false`: no marker on the plan or in 3D (the switch-link Warnings live on the Circuits tab).
  *
  * The text goes in `messages/en.ts` as `warning.<ruleId>`, filled from the Warning's `params`.
  */

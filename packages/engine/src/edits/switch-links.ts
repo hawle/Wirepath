@@ -37,9 +37,13 @@ function setLink(plan: Plan, deviceId: string, gang: number, lightIds: readonly 
     const switches = o.switches.filter((s) => !isGang(s));
     return switches.length === 0 ? [] : [{ ...o, switches }];
   });
-  const twin = lights.length === 0 ? undefined : outputs.find((o) => o.pinned && sameSet(o.lightIds, lights));
+  // An output (proposed or pinned) that turns on exactly these lights: the gang joins it, two-way,
+  // and the whole output is pinned, so the lights stay on one output switched from both places.
+  const twin = lights.length === 0 ? undefined : outputs.find((o) => sameSet(o.lightIds, lights));
   if (twin !== undefined) {
-    outputs = outputs.map((o) => (o === twin ? { ...o, switches: [...o.switches, { deviceId, gang }] } : o));
+    outputs = outputs.map((o) =>
+      o === twin ? { ...o, switches: [...o.switches, { deviceId, gang }], pinned: true } : o,
+    );
   } else {
     const holder = plan.circuits.find((c) => c.deviceIds.includes(lights[0] ?? deviceId));
     outputs = [

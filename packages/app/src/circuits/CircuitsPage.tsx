@@ -346,6 +346,7 @@ function CircuitCardView({
   };
   const meta = [
     card.cableName,
+    count(card.boxes, "circuits.boxesOne", "circuits.boxes"),
     card.summary.feeds === "sockets"
       ? count(card.sockets, "circuits.sockets.countOne", "circuits.sockets.count")
       : count(card.devices.length, "circuits.devicesOne", "circuits.devices"),

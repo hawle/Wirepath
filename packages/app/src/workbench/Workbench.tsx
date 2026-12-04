@@ -1,8 +1,7 @@
 import { useEffect } from "react";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
-import { t } from "../messages/t.ts";
 import { CircuitsPage } from "../circuits/CircuitsPage.tsx";
+import { DiagramPage } from "../diagram/DiagramPage.tsx";
 import { SplitRoomDialog } from "../rooms/SplitRoomDialog.tsx";
 import { MergeRoomsDialog } from "../rooms/MergeRoomsDialog.tsx";
 import { sessionStore } from "../session/store.ts";
@@ -29,22 +28,7 @@ function useToolShowsPlan() {
   );
 }
 
-/** A tab whose page comes in a later ticket. */
-function Placeholder({ title, text }: { title: string; text: string }) {
-  return (
-    <Empty className="h-full">
-      <EmptyHeader>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{text}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
-  );
-}
-
-/**
- * The editor: the top bar (with the main tabs), the tab's page and the status bar. The Circuit
- * diagram ticket puts its page in place of the placeholder.
- */
+/** The editor: the top bar (with the main tabs), the tab's page and the status bar. */
 export function Workbench() {
   useGlobalKeys();
   useLeaveWarning();
@@ -57,13 +41,7 @@ export function Workbench() {
     <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[var(--bar-h)_minmax(0,1fr)_var(--status-h)] [grid-template-areas:'bar''page''status']">
       <TopBar />
       <div role="tabpanel" aria-labelledby={mainTabId(tab)} className="min-h-0 min-w-0 [grid-area:page]">
-        {tab === "plan" ? (
-          <PlanTab />
-        ) : tab === "circuits" ? (
-          <CircuitsPage />
-        ) : (
-          <Placeholder title={t("tabs.diagram")} text={t("tabs.diagramEmpty")} />
-        )}
+        {tab === "plan" ? <PlanTab /> : tab === "circuits" ? <CircuitsPage /> : <DiagramPage />}
       </div>
       <StatusBar />
       <ShortcutSheet />

@@ -50,11 +50,11 @@ describe("Circuits tab", () => {
     expect(within(column("Sockets")).getAllByRole("article")).toHaveLength(5);
   });
 
-  it("lists each Circuit's devices by room, with the placeholder cable", () => {
+  it("lists each Circuit's devices by room in cable order, with the placeholder cable and its boxes", () => {
     render(<CircuitsPage />);
     const bedrooms = card(/^L3 /);
-    expect(roomRows(bedrooms)).toEqual(["Bedroom 1", "Bedroom 2", "Bedroom 3"]);
-    expect(within(bedrooms).getByText("NYM-J 3x1.5 · 5 devices")).toBeInTheDocument();
+    expect(roomRows(bedrooms)).toEqual(["Bedroom 1", "Bedroom 3", "Bedroom 2"]);
+    expect(within(bedrooms).getByText("NYM-J 3x1.5 · 3 junction boxes · 5 devices")).toBeInTheDocument();
     const living = within(byRoom(card(/^S2 /))).getByRole("listitem", { name: "Living" });
     expect(
       within(living)

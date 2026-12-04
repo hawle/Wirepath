@@ -71,7 +71,7 @@ export function buildWarningMarkers(
   group.name = "warning-markers";
   const levelIds = new Set(plan.levels.map((l) => l.id));
   const seen = new Set<string>();
-  for (const { warning, levelId } of entries) {
+  for (const { warning, levelId } of entries.filter((e) => e.ui?.marked !== false)) {
     for (const id of warning.objectIds) {
       const name = `${MARKER_KIND}:${warning.ruleId}:${id}`;
       const box = boxOfObject(plan, boxes, id);

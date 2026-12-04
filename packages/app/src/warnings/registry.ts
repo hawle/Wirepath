@@ -65,4 +65,9 @@ export const WARNING_UI: WarningUiRegistry = {
   // A ring round the device; the row selects the device (and pans to it).
   "device-outside-room": { marker: deviceMarker },
   "device-in-opening": { marker: deviceMarker },
+  // Switch links (#178): no marker on the plan or in 3D (as in the prototype), and a row selects
+  // the device. A Circuits card counts them in one note with Link switches and Add switch
+  // (circuits/SwitchNote.tsx), and the diagram tags the light "no switch".
+  "light-not-switched": { marked: false },
+  "switch-gang-unlinked": { marked: false },
 };

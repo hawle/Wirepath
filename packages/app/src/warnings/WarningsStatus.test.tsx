@@ -15,11 +15,14 @@ import { committedPlan } from "./useWarnings.ts";
 import { WarningsStatus } from "./WarningsStatus.tsx";
 
 let sample: Project;
-/** The sample house: a Plan that breaks no rule. */
+/** The sample house with a switch for each light it leaves unswitched: a Plan that breaks no rule. */
 let clean: Plan;
 beforeAll(async () => {
   sample = await createProjectFromSample(createMemoryFolder());
-  clean = sample.plan;
+  const unswitched = derive(sample.plan)
+    .warnings.filter((w) => w.ruleId === "light-not-switched")
+    .map((w) => w.objectIds[0]!);
+  clean = unswitched.reduce((plan, lightId) => applyEdit(plan, { type: "addSwitch", lightId }), sample.plan);
 });
 
 const state = () => sessionStore.getState();

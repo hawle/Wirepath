@@ -1,8 +1,16 @@
 import { expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { zipSync } from "fflate";
+import { derive, type Plan } from "@wirepath/engine";
 
 /** Steps shared by the specs. Add the ones a second spec needs here. */
+
+/**
+ * A Plan's Warnings about the building, leaving out "light no switch controls": the traced houses
+ * keep the lights they have no switch for (Add switch fixes those, #178).
+ */
+export const buildingWarnings = (plan: Plan) =>
+  derive(plan).warnings.filter((w) => w.ruleId !== "light-not-switched");
 
 /**
  * A Room divider across a room opens the split dialog (which part keeps the room's name and

@@ -52,6 +52,8 @@ export interface WarningUi {
   readonly fix?: MessageKey;
   /** A Warning about the board, on no Circuit: the Circuits tab shows it above its columns. */
   readonly board?: true;
+  /** False: no marker on the plan or in 3D (a wiring Warning, shown on the Circuits tab instead). */
+  readonly marked?: false;
 }
 
 export type WarningUiRegistry = Readonly<Record<string, WarningUi>>;

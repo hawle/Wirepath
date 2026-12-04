@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { derive, serializePlan, type Plan } from "@wirepath/engine";
+import { serializePlan, type Plan } from "@wirepath/engine";
 import {
   ATTIC_AREAS,
   CALIBRATION,
@@ -21,6 +21,7 @@ import {
 } from "./exampleHouse.ts";
 import {
   acceptSplit,
+  buildingWarnings,
   folderFile,
   installFolderStub,
   openStartScreen,
@@ -307,7 +308,7 @@ const counts = (values: readonly string[]) =>
 function expectHouse(plan: Plan) {
   // No Warnings at all: every face paired, every room enclosed, every device in a room or on an
   // outer face, nothing in an Opening, the roof has eaves, the attic areas are inside the building.
-  expect(derive(plan).warnings).toEqual([]);
+  expect(buildingWarnings(plan)).toEqual([]);
 
   expect(plan.underlays).toMatchObject([
     {

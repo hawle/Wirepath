@@ -7,6 +7,7 @@ import { roofNoEaves } from "./rules/roof-no-eaves.ts";
 import { roofTooSteep } from "./rules/roof-too-steep.ts";
 import { roomNotEnclosed } from "./rules/room-not-enclosed.ts";
 import type { Plan } from "./schema.ts";
+import { lightNotSwitched, switchGangUnlinked } from "./switch-links.ts";
 
 /** One Warning rule: every Warning it raises for the Plan, each listing its objects in `objectIds`. */
 type WarningRule = (plan: Plan) => Warning[];
@@ -63,6 +64,8 @@ const unpairedWallFace: WarningRule = (plan) =>
 const WARNING_RULES: readonly WarningRule[] = [
   noMainBoard,
   moreThanOneBoard,
+  lightNotSwitched,
+  switchGangUnlinked,
   checkMeasurementOff,
   unpairedWallFace,
   roofNoEaves,

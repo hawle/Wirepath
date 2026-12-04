@@ -1,9 +1,10 @@
 import { boardOrder, createMemoryFolder, createProjectFromSample, type Plan } from "@wirepath/engine";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
 import { layoutStore, resetLayout } from "../workbench/layoutStore.ts";
+import { AddSwitchToast } from "./AddSwitch.tsx";
 import { CircuitsPage } from "./CircuitsPage.tsx";
 
 let sample: Awaited<ReturnType<typeof createProjectFromSample>>;
@@ -107,7 +108,9 @@ describe("Circuits tab", () => {
     });
     render(<CircuitsPage />);
     const circuit = plan.circuits.find((c) => c.deviceIds.includes(light.id))!;
-    const note = within(card(new RegExp(`^${circuit.label} `))).getByRole("note");
+    const note = within(card(new RegExp(`^${circuit.label} `)))
+      .getAllByRole("note")
+      .find((n) => n.textContent?.includes("Device outside any room"))!;
     expect(note).toHaveTextContent("Device outside any room");
 
     await userEvent.click(within(note).getByRole("button", { name: "Show on plan" }));
@@ -119,7 +122,8 @@ describe("Circuits tab", () => {
     const plan = state().plan!;
     show({ ...plan, devices: plan.devices.filter((d) => d.type !== "board") });
     render(<CircuitsPage />);
-    const note = screen.getByRole("note");
+    // Above the columns, so the first note on the page.
+    const note = screen.getAllByRole("note")[0]!;
     expect(note).toHaveTextContent("No main board");
     await userEvent.click(within(note).getByRole("button", { name: "Place the main board" }));
     expect(state().tool).toBe("device");
@@ -289,5 +293,115 @@ describe("Hand-made Circuits (#177)", () => {
     await userEvent.type(name, "Washer");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(screen.getByRole("listitem", { name: "D1 Washer" })).toBeInTheDocument();
+  });
+});
+
+describe("Switch links and Add switch (#178)", () => {
+  const plan = () => state().plan!;
+  const spaceIdOf = (name: string) => plan().spaces.find((s) => s.name === name)!.id;
+  const switchesIn = (room: string) =>
+    plan().devices.filter((d) => d.spaceId === spaceIdOf(room) && d.type === "switch");
+  const renderWithToast = () =>
+    render(
+      <>
+        <CircuitsPage />
+        <AddSwitchToast />
+      </>,
+    );
+
+  it("counts a card's unswitched lights in one note, with Link switches and Add switch", async () => {
+    renderWithToast();
+    const other = card(/^L5 /);
+    const note = within(other).getByRole("note");
+    expect(note).toHaveTextContent("1 light has no switch");
+    expect(within(note).getByRole("button", { name: "Link switches" })).toBeInTheDocument();
+    await userEvent.click(within(note).getByRole("button", { name: "Add switch" }));
+    expect(switchesIn("Garage")).toHaveLength(1);
+    expect(within(card(/^L5 /)).queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(/^Switch added in Garage, /);
+    // One undo step.
+    act(() => state().undo());
+    expect(switchesIn("Garage")).toHaveLength(0);
+  });
+
+  it("adds a switch in each room of a card at once, or one light's from the pick list", async () => {
+    renderWithToast();
+    const kitchen = card(/^L1 /);
+    const note = within(kitchen).getByRole("note");
+    expect(note).toHaveTextContent("2 lights have no switch");
+    await userEvent.click(within(note).getByRole("button", { name: "or pick one" }));
+    await userEvent.click(
+      within(note).getByRole("button", { name: "Add a switch for Laundry ceiling light" }),
+    );
+    expect(switchesIn("Laundry")).toHaveLength(1);
+    expect(switchesIn("Kitchen")).toHaveLength(0);
+    act(() => state().undo());
+    await userEvent.click(
+      within(within(card(/^L1 /)).getByRole("note")).getByRole("button", {
+        name: "Add a switch in each room (2)",
+      }),
+    );
+    expect(switchesIn("Laundry")).toHaveLength(1);
+    expect(switchesIn("Kitchen")).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /^2 switches added, one in each room: (Kitchen, Laundry|Laundry, Kitchen)/,
+    );
+  });
+
+  it("puts the outdoor light's switch inside, by the entrance", async () => {
+    renderWithToast();
+    await userEvent.click(
+      within(within(card(/^L4 /)).getByRole("note")).getByRole("button", { name: "Add switch" }),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(/, for the outdoor light, inside the entrance door/);
+  });
+
+  it("opens the dialog on Switch links from the card, lists lights only, and pins a ticked link on Save", async () => {
+    render(<CircuitsPage />);
+    await userEvent.click(
+      within(within(card(/^L3 /)).getByRole("note")).getByRole("button", { name: "Link switches" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("tab", { name: "Switch links" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(within(dialog).getByText("Which switch turns on which light")).toBeInTheDocument();
+    // Bedroom 1's switch turns on its light; tick Bedroom 2's light too.
+    const tick = within(dialog).getByRole("checkbox", {
+      name: "Bedroom 1 switch turns on Bedroom 2 ceiling light",
+    });
+    expect(
+      within(dialog).getByRole("checkbox", { name: "Bedroom 1 switch turns on Bedroom 1 ceiling light" }),
+    ).toBeChecked();
+    expect(within(dialog).getByText(/^1 light has no switch yet\./)).toBeInTheDocument();
+    await userEvent.click(tick);
+    expect(within(dialog).queryByText(/^1 light has no switch yet\./)).not.toBeInTheDocument();
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Save changes 1 switch link.");
+    // The Devices tab lists the lights, not the switches.
+    await userEvent.click(within(dialog).getByRole("tab", { name: "Devices" }));
+    const list = within(dialog).getByRole("tabpanel");
+    expect(within(list).queryByText(/Switch/)).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    const [sw] = switchesIn("Bedroom 1");
+    const output = plan().switchedOutputs.find((o) => o.switches.some((s) => s.deviceId === sw!.id))!;
+    expect(output.pinned).toBe(true);
+    expect(output.lightIds).toHaveLength(2);
+  });
+
+  it("adds a switch from the Switch links tab, for a light no switch turns on", async () => {
+    render(<CircuitsPage />);
+    await userEvent.click(
+      within(within(card(/^L3 /)).getByRole("note")).getByRole("button", { name: "Link switches" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Add a switch for Bedroom 2 ceiling light" }),
+    );
+    expect(switchesIn("Bedroom 2")).toHaveLength(1);
+    expect(within(dialog).getByText(/^Switch added in Bedroom 2, /)).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("checkbox", { name: /^Bedroom 2 switch turns on Bedroom 2 ceiling light$/ }),
+    ).toBeChecked();
   });
 });

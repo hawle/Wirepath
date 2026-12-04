@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { circuitColors } from "../circuits/colors.ts";
+import { AddSwitchButton } from "../circuits/AddSwitch.tsx";
 import { DeviceGlyph } from "../devices/DeviceGlyph.tsx";
 import { t, type MessageKey } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
@@ -384,8 +385,16 @@ function DeviceItem({
         <TooltipContent>{tip}</TooltipContent>
       </Tooltip>
       {unswitched && (
-        <span className="inline-flex h-5 items-center rounded-full bg-warning/15 px-[7px] text-xs leading-4 font-medium text-warning-foreground dark:bg-warning/20">
+        <span className="inline-flex h-5 items-center rounded-full bg-warning/15 pl-[7px] text-xs leading-4 font-medium text-warning-foreground dark:bg-warning/20">
           {t("diagram.noSwitch")}
+          <span className="mx-1 h-3 w-px bg-warning/40" aria-hidden="true" />
+          <AddSwitchButton
+            lightIds={[d.device.id]}
+            ariaLabel={t("addSwitch.addFor", {
+              light: t("diagram.device", { device: d.name, room: d.roomName }),
+            })}
+            className="-my-px h-5 rounded-l-none rounded-r-full pr-2 pl-0.5 text-warning-foreground hover:bg-warning/20"
+          />
         </span>
       )}
     </span>

@@ -22,7 +22,7 @@ import { FrameButton, PresetButtons } from "../view3d/controls.tsx";
 import { PinTag, Tip, useSelectedDeviceId } from "./parts.tsx";
 import { AddSwitchToast } from "./AddSwitchUi.tsx";
 import { RoutesTab, VariantSwitcher } from "./RoutePanels.tsx";
-import { InspectorDrawer, LegendDrawer, PlanToolbar } from "./RoutesPlan.tsx";
+import { InspectorDrawer, LayoutToggle, LegendDrawer, PlanToolbar } from "./RoutesPlan.tsx";
 import { CircuitsCardsPage, DiagramPage, DragHint } from "./pages.tsx";
 import { actions, useTopology, useWiring, wiringStore, type MainTab } from "./wiringStore.ts";
 
@@ -89,6 +89,7 @@ export function MainTabs() {
           ))}
         </TabsList>
       </Tabs>
+      {tab === "plan" && <LayoutToggle />}
       <AddSwitchToast />
     </>
   );
@@ -124,13 +125,13 @@ export function TabBody() {
   return (
     <>
       <ToolRail />
-      <div className="relative col-[2/4] row-[2] grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]">
-        <PlanToolbar />
+      <div className="relative col-[2/4] row-[2] grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto]">
         <div className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] [grid-template-areas:'stage']">
           <Stage />
           <LegendDrawer />
           <InspectorDrawer />
         </div>
+        <PlanToolbar />
       </div>
     </>
   );

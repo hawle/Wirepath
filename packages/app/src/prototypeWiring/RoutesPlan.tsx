@@ -3,7 +3,7 @@
 // split, drag the divider) puts the 3D view beside it. Clicking a run lists its cables in the
 // Inspector.
 import { useEffect } from "react";
-import { ArrowDown01Icon, Cancel01Icon, SidebarRightIcon } from "@hugeicons/core-free-icons";
+import { ArrowUp01Icon, Cancel01Icon, SidebarRightIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { InspectorPanel, Muted } from "@/components/inspector";
 import { Button } from "@/components/ui/button";
@@ -46,6 +46,7 @@ function legendCircuits(t: Topology) {
   ];
 }
 
+/** The control strip along the bottom of the Plan tab's stage. */
 export function PlanToolbar() {
   useEffect(() => {
     if (routesStore.getState().routesOn) view3dStore.getState().setRoof(false);
@@ -56,13 +57,10 @@ export function PlanToolbar() {
   const hidden = useRoutesUi((s) => s.hidden);
   const legendOpen = useRoutesUi((s) => s.legendOpen);
   const inspOpen = useRoutesUi((s) => s.inspOpen);
-  const show2d = useView3d((v) => v.show2d);
-  const show3d = useView3d((v) => v.show3d);
-  const layout = show2d && show3d ? "both" : show3d ? "3d" : "plan";
   const list = t === null ? [] : legendCircuits(t);
   const shown = list.filter((c) => !hidden.includes(c.id));
   return (
-    <div className="flex h-10 min-w-0 items-center gap-2 border-b bg-background px-3">
+    <div className="flex h-10 min-w-0 items-center gap-2 border-t bg-background px-3">
       <label className="flex shrink-0 items-center gap-2 text-sm font-medium">
         <Switch
           checked={on}
@@ -90,32 +88,12 @@ export function PlanToolbar() {
             <span className="text-muted-foreground tabular-nums">
               {shown.length === list.length ? `all ${list.length}` : `${shown.length} of ${list.length}`}
             </span>
-            <HugeiconsIcon icon={ArrowDown01Icon} className={cn("transition-transform", legendOpen && "rotate-180")} />
+            <HugeiconsIcon icon={ArrowUp01Icon} className={cn("transition-transform", legendOpen && "rotate-180")} />
           </Button>
           <Summary r={r} />
         </>
       )}
       <div className="flex-1" />
-      <ToggleGroup
-        value={[layout]}
-        onValueChange={(v: string[]) => {
-          const next = v[0];
-          if (next === undefined) return;
-          const s = view3dStore.getState();
-          if (next === "plan") s.showOnly("2d");
-          else if (next === "3d") s.showOnly("3d");
-          else view3dStore.setState({ show2d: true, show3d: true });
-          if (next !== "plan" && routesStore.getState().routesOn) s.setRoof(false);
-        }}
-        variant="outline"
-        size="sm"
-        className="shrink-0"
-        aria-label="Plan or 3D"
-      >
-        <ToggleGroupItem value="plan">Plan</ToggleGroupItem>
-        <ToggleGroupItem value="both">Both</ToggleGroupItem>
-        <ToggleGroupItem value="3d">3D</ToggleGroupItem>
-      </ToggleGroup>
       <Tip text={inspOpen ? "Hide the Inspector" : "Show the Inspector"}>
         <Button
           variant={inspOpen ? "secondary" : "outline"}
@@ -131,6 +109,35 @@ export function PlanToolbar() {
   );
 }
 
+/** Plan | Both | 3D, in the top bar beside the main tabs. */
+export function LayoutToggle() {
+  const show2d = useView3d((v) => v.show2d);
+  const show3d = useView3d((v) => v.show3d);
+  const layout = show2d && show3d ? "both" : show3d ? "3d" : "plan";
+  return (
+      <ToggleGroup
+        value={[layout]}
+        onValueChange={(v: string[]) => {
+          const next = v[0];
+          if (next === undefined) return;
+          const s = view3dStore.getState();
+          if (next === "plan") s.showOnly("2d");
+          else if (next === "3d") s.showOnly("3d");
+          else view3dStore.setState({ show2d: true, show3d: true });
+          if (next !== "plan" && routesStore.getState().routesOn) s.setRoof(false);
+        }}
+        variant="outline"
+        size="sm"
+        className="mx-2 shrink-0"
+        aria-label="Plan or 3D"
+      >
+        <ToggleGroupItem value="plan">Plan</ToggleGroupItem>
+        <ToggleGroupItem value="both">Both</ToggleGroupItem>
+        <ToggleGroupItem value="3d">3D</ToggleGroupItem>
+      </ToggleGroup>
+  );
+}
+
 /** The Circuit legend: a shadcn Drawer that slides up from the bottom edge; non-modal, so the plan stays live. */
 export function LegendDrawer() {
   const t = useTopology();
@@ -143,7 +150,7 @@ export function LegendDrawer() {
   const toggle = (id: string) => set({ hidden: hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id] });
   return (
     <Drawer open={open} onOpenChange={(o) => set({ legendOpen: o })} modal={false} disablePointerDismissal swipeDirection="down" showSwipeHandle>
-      <DrawerContent className="shadow-lg">
+      <DrawerContent className="bottom-[calc(var(--status-h)+2.5rem)]! shadow-lg">
       <div className="flex items-center gap-2 border-b px-3 pb-1.5">
         <DrawerTitle>Circuits</DrawerTitle>
         <DrawerDescription>Click to hide or show · double-click to show only one</DrawerDescription>
@@ -203,7 +210,7 @@ export function InspectorDrawer() {
   }, [selection, picked]);
   return (
     <Drawer open={open} onOpenChange={(o) => set({ inspOpen: o })} modal={false} disablePointerDismissal swipeDirection="right" showSwipeHandle>
-      <DrawerContent className="top-(--bar-h)! bottom-(--status-h)! w-80! shadow-lg">
+      <DrawerContent className="top-(--bar-h)! bottom-[calc(var(--status-h)+2.5rem)]! w-80! shadow-lg">
         <DrawerTitle className="sr-only">Inspector</DrawerTitle>
         <div className="relative flex min-h-0 flex-1 flex-col [&>aside]:flex-1 [&>aside]:border-l-0 [&>aside]:bg-transparent">
           <DrawerClose render={<Button variant="ghost" size="icon-xs" aria-label="Close the Inspector" className="absolute top-2 right-2 z-10" />}>

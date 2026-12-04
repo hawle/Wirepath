@@ -281,6 +281,14 @@ describe("routing schema: a Circuit's pinned order", () => {
       "circuits[0].pinnedOrder.boxIds[1]: box-7 does not exist",
       "circuits[0].pinnedOrder.chains[1].boxId: box-8 does not exist",
       "circuits[0].pinnedOrder.chains[1].deviceIds[1]: device-9 does not exist",
+      "circuits[0].pinnedOrder.chains[1].boxId: box-8 is not in the box order",
+    ]);
+  });
+
+  it("refuses a chain off a box outside the Feeder / Hub link order", async () => {
+    expect(await refusal((plan) => (plan.circuits[0].pinnedOrder.boxIds = ["box-1"]))).toEqual([
+      `circuits[0].pinnedOrder.chains[0].boxId: ${box} is not in the box order`,
+      `circuits[0].pinnedOrder.chains[1].boxId: ${box} is not in the box order`,
     ]);
   });
 
@@ -291,7 +299,7 @@ describe("routing schema: a Circuit's pinned order", () => {
     });
     expect(errors).toEqual([
       `circuits[0].pinnedOrder.boxIds: ${box} is listed twice`,
-      "circuits[0].pinnedOrder.chains: device-1 is in two chains",
+      "circuits[0].pinnedOrder.chains: device-1 is in the chains twice",
     ]);
   });
 

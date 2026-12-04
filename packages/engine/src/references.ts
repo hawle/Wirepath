@@ -83,7 +83,7 @@ const idsIn = (value: unknown): string[] =>
 const policyOf = (rule: ReferenceRule, value: unknown) =>
   rule.onRemove ?? (Array.isArray(value) ? "filter" : "cascade");
 /** A rule whose field steps into an array: its cascade stays inside the item. */
-const isNested = (rule: ReferenceRule) => rule.field.includes("[]");
+const stepsIntoArray = (rule: ReferenceRule) => rule.field.includes("[]");
 
 /** One step of a field path: the key, and whether it steps into every element of an array. */
 const stepOf = (key: string) =>
@@ -167,7 +167,7 @@ export function removeObjects(plan: Plan, collection: string, ids: readonly stri
   for (let changed = true; changed;) {
     changed = false;
     for (const rule of REFERENCE_RULES) {
-      if (isNested(rule)) continue;
+      if (stepsIntoArray(rule)) continue;
       const isGone = gone(targetsOf(rule));
       for (const item of collectionAt(plan, rule.from)) {
         if (removedItems.has(item)) continue;

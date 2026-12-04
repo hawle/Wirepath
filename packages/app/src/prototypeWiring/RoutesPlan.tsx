@@ -2,12 +2,15 @@
 // gets a Routes layer, with the compact Circuit legend on top, and Plan | Both | 3D (the panels'
 // split, drag the divider) puts the 3D view beside it. Clicking a run lists its cables in the
 // Inspector.
-import { useEffect } from "react";
-import { ArrowUp01Icon, Cancel01Icon, SidebarRightIcon } from "@hugeicons/core-free-icons";
+import { useEffect, useState } from "react";
+import { ArrowUp01Icon, Cancel01Icon, Route01Icon, SidebarRightIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { InspectorPanel, Muted } from "@/components/inspector";
 import { Button } from "@/components/ui/button";
-import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@/components/ui/drawer";
+import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
+import { Drawer as VaulDrawer, DrawerContent as VaulContent, DrawerTitle as VaulTitle } from "@/components/ui/drawer-radix";
+import { Separator } from "@/components/ui/separator";
+import { Toggle } from "@/components/ui/toggle";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
@@ -46,69 +49,6 @@ function legendCircuits(t: Topology) {
   ];
 }
 
-/** The control strip along the bottom of the Plan tab's stage. */
-export function PlanToolbar() {
-  useEffect(() => {
-    if (routesStore.getState().routesOn) view3dStore.getState().setRoof(false);
-  }, []);
-  const t = useTopology();
-  const r = useRoutes();
-  const on = useRoutesUi((s) => s.routesOn);
-  const hidden = useRoutesUi((s) => s.hidden);
-  const legendOpen = useRoutesUi((s) => s.legendOpen);
-  const inspOpen = useRoutesUi((s) => s.inspOpen);
-  const list = t === null ? [] : legendCircuits(t);
-  const shown = list.filter((c) => !hidden.includes(c.id));
-  return (
-    <div className="flex h-10 min-w-0 items-center gap-2 border-t bg-background px-3">
-      <label className="flex shrink-0 items-center gap-2 text-sm font-medium">
-        <Switch
-          checked={on}
-          onCheckedChange={(v) => {
-            set({ routesOn: v, picked: null, cable: null, legendOpen: v && legendOpen });
-            view3dStore.getState().setRoof(!v);
-          }}
-        />
-        Routes
-      </label>
-      {on && t !== null && r !== null && (
-        <>
-          <Button
-            variant={legendOpen ? "secondary" : "outline"}
-            size="sm"
-            aria-expanded={legendOpen}
-            onClick={() => set({ legendOpen: !legendOpen })}
-          >
-            <span className="flex -space-x-0.5">
-              {shown.slice(0, 6).map((c) => (
-                <Swatch key={c.id} colour={c.demo ? "#94a3b8" : circuitColour(t, c.id)} className="ring-1 ring-background" />
-              ))}
-            </span>
-            Circuits
-            <span className="text-muted-foreground tabular-nums">
-              {shown.length === list.length ? `all ${list.length}` : `${shown.length} of ${list.length}`}
-            </span>
-            <HugeiconsIcon icon={ArrowUp01Icon} className={cn("transition-transform", legendOpen && "rotate-180")} />
-          </Button>
-          <Summary r={r} />
-        </>
-      )}
-      <div className="flex-1" />
-      <Tip text={inspOpen ? "Hide the Inspector" : "Show the Inspector"}>
-        <Button
-          variant={inspOpen ? "secondary" : "outline"}
-          size="icon-sm"
-          aria-pressed={inspOpen}
-          aria-label="Inspector"
-          onClick={() => set({ inspOpen: !inspOpen })}
-        >
-          <HugeiconsIcon icon={SidebarRightIcon} />
-        </Button>
-      </Tip>
-    </div>
-  );
-}
-
 /** Plan | Both | 3D, in the top bar beside the main tabs. */
 export function LayoutToggle() {
   const show2d = useView3d((v) => v.show2d);
@@ -138,66 +78,152 @@ export function LayoutToggle() {
   );
 }
 
-/** The Circuit legend: a shadcn Drawer that slides up from the bottom edge; non-modal, so the plan stays live. */
-export function LegendDrawer() {
+/** Peek (closed) and open heights of the Circuits drawer. */
+// Measured from the drawer's host, which ends above the status bar.
+const PEEK = "48px";
+const OPEN = "340px";
+
+/**
+ * Round 7: the bottom bar and the Circuit legend are one piece, a shadcn (Radix / vaul) Drawer that
+ * is always there. Closed, it peeks: the two toggles (Routes, Inspector) and one line saying which
+ * Circuits are shown. Drag it, or click the line, and the same piece slides up to the full legend.
+ */
+export function CircuitsDrawer() {
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
   const t = useTopology();
   const r = useRoutes();
   const on = useRoutesUi((s) => s.routesOn);
   const open = useRoutesUi((s) => s.legendOpen);
+  const inspOpen = useRoutesUi((s) => s.inspOpen);
   const hidden = useRoutesUi((s) => s.hidden);
-  if (!on || t === null || r === null) return null;
-  const list = legendCircuits(t);
+  useEffect(() => {
+    if (routesStore.getState().routesOn) view3dStore.getState().setRoof(false);
+  }, []);
+  const list = t === null ? [] : legendCircuits(t);
+  const shown = list.filter((c) => !hidden.includes(c.id));
+  const hiddenList = list.filter((c) => hidden.includes(c.id));
   const toggle = (id: string) => set({ hidden: hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id] });
+  const canOpen = on && t !== null && r !== null;
   return (
-    <Drawer open={open} onOpenChange={(o) => set({ legendOpen: o })} modal={false} disablePointerDismissal swipeDirection="down" showSwipeHandle>
-      <DrawerContent className="bottom-[calc(var(--status-h)+2.5rem)]! shadow-lg">
-      <div className="flex items-center gap-2 border-b px-3 pb-1.5">
-        <DrawerTitle>Circuits</DrawerTitle>
-        <DrawerDescription>Click to hide or show · double-click to show only one</DrawerDescription>
-        <div className="flex-1" />
-        <Button variant="ghost" size="xs" onClick={() => set({ hidden: hidden.length === 0 ? list.map((c) => c.id) : [] })}>
-          {hidden.length === 0 ? "Hide all" : "Show all"}
-        </Button>
-        <DrawerClose render={<Button variant="ghost" size="icon-xs" aria-label="Close" />}>
-          <HugeiconsIcon icon={Cancel01Icon} />
-        </DrawerClose>
-      </div>
-      <div className="grid max-h-[40vh] grid-cols-3 gap-x-4 overflow-y-auto p-2">
-        {GROUPS.map((g) => {
-          const cs = list.filter((c) => g.kinds.includes(c.kind));
-          return (
-            <div key={g.title} className="flex min-w-0 flex-col">
-              <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">{g.title}</h3>
-              <ul className="m-0 flex list-none flex-col p-0">
-                {cs.map((c) => {
-                  const off = hidden.includes(c.id);
-                  const n = r.cables.filter((x) => x.circuitId === c.id).length;
-                  return (
-                    <li key={c.id}>
-                      <button
-                        aria-pressed={!off}
-                        className={cn("flex h-6 w-full items-center gap-2 rounded px-1.5 text-left text-xs hover:bg-muted", off && "text-muted-foreground")}
-                        onMouseEnter={() => set({ hoverCircuit: c.id })}
-                        onMouseLeave={() => set({ hoverCircuit: null })}
-                        onClick={() => toggle(c.id)}
-                        onDoubleClick={() => set({ hidden: list.map((x) => x.id).filter((x) => x !== c.id) })}
-                      >
-                        <Swatch colour={c.demo ? "#94a3b8" : circuitColour(t, c.id)} className={cn(off && "opacity-25")} />
-                        <span className={cn("w-6 font-semibold tabular-nums", off && "line-through")}>{c.label}</span>
-                        <span className="min-w-0 flex-1 truncate">{c.name}</span>
-                        <span className="text-muted-foreground tabular-nums">{n}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
+    <>
+    <div ref={setHost} className="pointer-events-none fixed inset-x-0 top-0 bottom-(--status-h) z-30 overflow-hidden [contain:paint]" />
+    {host !== null && (
+    <VaulDrawer
+      open
+      container={host}
+      modal={false}
+      dismissible={false}
+      noBodyStyles
+      snapPoints={[PEEK, OPEN]}
+      activeSnapPoint={open && canOpen ? OPEN : PEEK}
+      setActiveSnapPoint={(p) => set({ legendOpen: p === OPEN && canOpen })}
+    >
+      <VaulContent
+        overlay={false}
+        className="z-30 mt-0! h-full! max-h-none! rounded-t-xl shadow-[0_-6px_20px_rgb(0_0_0/0.08)] [&>div:first-child]:mt-1.5 [&>div:first-child]:h-1 [&>div:first-child]:w-10"
+        aria-describedby={undefined}
+      >
+        <VaulTitle className="sr-only">Routes and Circuits</VaulTitle>
+        <div className="flex h-[38px] shrink-0 items-center gap-2 px-3">
+          <Toggle
+            variant="outline"
+            pressed={on}
+            onPressedChange={(v) => {
+              set({ routesOn: v, picked: null, cable: null, legendOpen: v && open });
+              view3dStore.getState().setRoof(!v);
+            }}
+          >
+            <HugeiconsIcon icon={Route01Icon} />
+            Routes
+          </Toggle>
+          <Toggle variant="outline" pressed={inspOpen} onPressedChange={(v) => set({ inspOpen: v })}>
+            <HugeiconsIcon icon={SidebarRightIcon} />
+            Inspector
+          </Toggle>
+          <Separator orientation="vertical" className="mx-1 h-5" />
+          {canOpen ? (
+            <button
+              className="flex h-7 min-w-0 flex-1 items-center gap-2 rounded-md px-2 text-left text-xs hover:bg-muted"
+              aria-expanded={open}
+              onClick={() => set({ legendOpen: !open })}
+            >
+              <span className="font-medium">Circuits</span>
+              <span className="flex -space-x-0.5">
+                {shown.slice(0, 8).map((c) => (
+                  <Swatch key={c.id} colour={c.demo ? "#94a3b8" : circuitColour(t, c.id)} className="ring-1 ring-background" />
+                ))}
+              </span>
+              <span className="truncate text-muted-foreground">
+                {hiddenList.length === 0
+                  ? `all ${list.length} shown`
+                  : `${shown.length} of ${list.length} shown · hidden: ${hiddenList.map((c) => c.label).join(", ")}`}
+              </span>
+              <span className="ml-auto flex shrink-0 items-center gap-1 text-muted-foreground">
+                {open ? "Hide" : "Show"} legend
+                <HugeiconsIcon icon={ArrowUp01Icon} className={cn("size-3.5 transition-transform", open && "rotate-180")} />
+              </span>
+            </button>
+          ) : (
+            <Muted className="text-xs">Routes are hidden. Turn on Routes to see cables and Circuits.</Muted>
+          )}
+        </div>
+        {canOpen && (
+          <div className="flex min-h-0 flex-1 flex-col border-t">
+            <div className="flex items-center gap-2 px-3 py-1.5">
+              <Muted className="text-xs">Click to hide or show · double-click to show only one</Muted>
+              <div className="flex-1" />
+              <Button variant="ghost" size="xs" onClick={() => set({ hidden: hidden.length === 0 ? list.map((c) => c.id) : [] })}>
+                {hidden.length === 0 ? "Hide all" : "Show all"}
+              </Button>
             </div>
-          );
-        })}
-      </div>
-      </DrawerContent>
-    </Drawer>
+            <div className="grid max-h-[300px] grid-cols-3 gap-x-4 overflow-y-auto px-2 pb-2" data-vaul-no-drag="">
+              {GROUPS.map((g) => {
+                const cs = list.filter((c) => g.kinds.includes(c.kind));
+                return (
+                  <div key={g.title} className="flex min-w-0 flex-col">
+                    <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">{g.title}</h3>
+                    <ul className="m-0 flex list-none flex-col p-0">
+                      {cs.map((c) => {
+                        const off = hidden.includes(c.id);
+                        const n = r!.cables.filter((x) => x.circuitId === c.id).length;
+                        return (
+                          <li key={c.id}>
+                            <button
+                              aria-pressed={!off}
+                              className={cn("flex h-6 w-full items-center gap-2 rounded px-1.5 text-left text-xs hover:bg-muted", off && "text-muted-foreground")}
+                              onMouseEnter={() => set({ hoverCircuit: c.id })}
+                              onMouseLeave={() => set({ hoverCircuit: null })}
+                              onClick={() => toggle(c.id)}
+                              onDoubleClick={() => set({ hidden: list.map((x) => x.id).filter((x) => x !== c.id) })}
+                            >
+                              <Swatch colour={c.demo ? "#94a3b8" : circuitColour(t!, c.id)} className={cn(off && "opacity-25")} />
+                              <span className={cn("w-6 font-semibold tabular-nums", off && "line-through")}>{c.label}</span>
+                              <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                              <span className="text-muted-foreground tabular-nums">{n}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </VaulContent>
+    </VaulDrawer>
+    )}
+    </>
   );
+}
+
+/** The Route summary, in the top bar while Routes is on. */
+export function TopSummary() {
+  const r = useRoutes();
+  const on = useRoutesUi((s) => s.routesOn);
+  if (!on || r === null) return null;
+  return <Summary r={r} />;
 }
 
 /** The Inspector: a shadcn Drawer that slides in from the right edge; opens on a selection or a picked run. */
@@ -210,7 +236,7 @@ export function InspectorDrawer() {
   }, [selection, picked]);
   return (
     <Drawer open={open} onOpenChange={(o) => set({ inspOpen: o })} modal={false} disablePointerDismissal swipeDirection="right" showSwipeHandle>
-      <DrawerContent className="top-(--bar-h)! bottom-[calc(var(--status-h)+2.5rem)]! w-80! shadow-lg">
+      <DrawerContent className="top-(--bar-h)! bottom-[calc(var(--status-h)+48px)]! w-80! shadow-lg">
         <DrawerTitle className="sr-only">Inspector</DrawerTitle>
         <div className="relative flex min-h-0 flex-1 flex-col [&>aside]:flex-1 [&>aside]:border-l-0 [&>aside]:bg-transparent">
           <DrawerClose render={<Button variant="ghost" size="icon-xs" aria-label="Close the Inspector" className="absolute top-2 right-2 z-10" />}>

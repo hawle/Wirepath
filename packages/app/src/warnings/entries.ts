@@ -46,6 +46,7 @@ export function warningEntries(
       selection,
       at: objects.find((o) => o.kind !== undefined && o.at !== null)?.at ?? null,
       action: rule?.action,
+      ui: rule,
     };
   });
 }

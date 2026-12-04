@@ -1,3 +1,4 @@
+import { SOCKETS } from "./defaults.ts";
 import { compareIds, nextId } from "./ids.ts";
 import { removeObjects } from "./references.ts";
 import type { Circuit, CircuitGroup, Plan } from "./schema.ts";
@@ -24,8 +25,8 @@ type Device = Plan["devices"][number];
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
 
 /** Breaker and cross-section of a dedicated Circuit, as for sockets (spec: "Default protection"). */
-const DEDICATED_RATING_A = 16;
-const DEDICATED_CROSS_SECTION_MM2 = 2.5;
+const DEDICATED_RATING_A = SOCKETS.breaker.ratingA;
+const DEDICATED_CROSS_SECTION_MM2 = SOCKETS.crossSectionMm2;
 
 const LABEL_PREFIX: Record<CircuitFeeds, string> = { lights: "L", sockets: "S", dedicated: "D", direct: "D" };
 
@@ -83,7 +84,7 @@ export function proposeTopology(plan: Plan): Topology {
     const type = typeOf(plan, device);
     if (type === undefined || type.kind === "board") continue;
     const pinned = pinnedTo.get(device.id);
-    if (pinned !== undefined && existing.has(pinned)) {
+    if (pinned !== undefined) {
       add(pinned, device.id);
       continue;
     }
@@ -175,14 +176,25 @@ export function boardOrder(plan: Plan): Circuit[] {
   return inBoardOrder(plan, plan.circuits);
 }
 
+/**
+ * A Circuit of a Circuit group feeds that group's kind. One with no group feeds its one dedicated
+ * device; otherwise (its group was deleted) it feeds lights when all its devices are lights and
+ * switches, else sockets.
+ */
 function feedsOf(plan: Plan, circuit: Circuit): CircuitFeeds {
-  if (circuit.groupId !== undefined) {
-    const group = plan.circuitGroups.find((g) => g.id === circuit.groupId);
-    return group?.kind ?? "sockets";
+  const group = plan.circuitGroups.find((g) => g.id === circuit.groupId);
+  if (group !== undefined) return group.kind;
+  const devices = circuit.deviceIds.flatMap((id) => {
+    const device = plan.devices.find((d) => d.id === id);
+    const type = typeOf(plan, device);
+    return device === undefined || type === undefined ? [] : [{ device, type }];
+  });
+  if (devices.length === 1) {
+    const feeds = dedicatedFeeds(devices[0]!.device, devices[0]!.type);
+    if (feeds !== undefined) return feeds;
   }
-  const device = plan.devices.find((d) => d.id === circuit.deviceIds[0]);
-  const type = typeOf(plan, device);
-  return (device !== undefined && type !== undefined && dedicatedFeeds(device, type)) || "dedicated";
+  if (devices.length === 0) return circuit.groupId === undefined ? "dedicated" : "sockets";
+  return devices.every((d) => d.type.kind === "light" || d.type.kind === "switch") ? "lights" : "sockets";
 }
 
 const sameCircuit = (a: Circuit, b: Circuit) => a === b || JSON.stringify(a) === JSON.stringify(b);
@@ -207,6 +219,12 @@ export function withTopology(plan: Plan): Plan {
     counters: raised ? proposal.counters : plan.counters,
     circuits: proposal.circuits,
   };
+}
+
+/** The devices on no Circuit, the main board aside: the Circuits tab's "Not on a circuit". */
+export function devicesNotOnACircuit(plan: Plan): Device[] {
+  const on = new Set(plan.circuits.flatMap((c) => c.deviceIds));
+  return plan.devices.filter((d) => !on.has(d.id) && typeOf(plan, d)?.kind !== "board");
 }
 
 /** What the UI shows about a Circuit, worked out from the Plan. */

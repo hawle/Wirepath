@@ -1,6 +1,7 @@
 import {
   boardOrder,
   circuitSummary,
+  devicesNotOnACircuit,
   placeholderCableType,
   type Circuit,
   type CircuitSummary,
@@ -27,6 +28,9 @@ export interface RoomRow {
 export interface CircuitCard {
   readonly circuit: Circuit;
   readonly summary: CircuitSummary;
+  /** Its code and name, e.g. "L1 Lighting – Kitchen/Dining". */
+  readonly title: string;
+  readonly sockets: number;
   /** The placeholder cable's catalog name, e.g. "NYM-J 3×1.5"; undefined when the catalog has none. */
   readonly cableName: string | undefined;
   readonly devices: readonly CardDevice[];
@@ -39,8 +43,8 @@ export interface CircuitCards {
   readonly sockets: readonly CircuitCard[];
   /** Dedicated and direct Circuits: one device each. */
   readonly appliances: readonly CircuitCard[];
-  readonly off: readonly RoomRow[];
-  readonly offCount: number;
+  readonly notOnCircuit: readonly RoomRow[];
+  readonly notOnCircuitCount: number;
 }
 
 /** Within a room: lights, then sockets, appliances, switches. */
@@ -85,21 +89,20 @@ export function circuitCards(plan: Plan): CircuitCards {
     return {
       circuit,
       summary,
+      title: `${circuit.label} ${summary.name}`,
+      sockets: on.filter((d) => d.type.kind === "socket").length,
       cableName: plan.catalog.cableTypes.find((c) => c.id === cableId)?.name,
       devices: on,
       rooms: byRoom(plan, on),
     };
   });
-  const onCircuit = new Set(plan.circuits.flatMap((c) => c.deviceIds));
-  const off = plan.devices
-    .filter((d) => !onCircuit.has(d.id) && types.get(d.type)?.kind !== "board")
-    .flatMap(cardDevice);
+  const off = devicesNotOnACircuit(plan).flatMap(cardDevice);
   const result: CircuitCards = {
     lights: cards.filter((c) => c.summary.feeds === "lights"),
     sockets: cards.filter((c) => c.summary.feeds === "sockets"),
     appliances: cards.filter((c) => c.summary.feeds === "dedicated" || c.summary.feeds === "direct"),
-    off: byRoom(plan, off),
-    offCount: off.length,
+    notOnCircuit: byRoom(plan, off),
+    notOnCircuitCount: off.length,
   };
   cache.set(plan, result);
   return result;

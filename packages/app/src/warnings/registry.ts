@@ -18,6 +18,7 @@ import { unpairedMarker } from "./unpairedMarker.tsx";
  *   device ring, amber Opening outline), drawn for the active Level and mode only.
  * - `action`: what the row does instead of select-and-pan (arm a tool, open Calibrate).
  * - `mode`: the view the Warning shows in, when its objects do not say (roof has no eaves: Attic).
+ * - `fix`, `board`: how the Circuits tab shows it with its fix (see `WarningUi`).
  *
  * The text goes in `messages/en.ts` as `warning.<ruleId>`, filled from the Warning's `params`.
  */
@@ -29,7 +30,11 @@ export const WARNING_UI: WarningUiRegistry = {
       if (board !== undefined) deviceOptions.getState().setType(board.id);
       session.setTool("device");
     },
+    fix: "warningFix.no-main-board",
+    board: true,
   },
+  // The row selects the boards (and pans to them).
+  "more-than-one-board": { fix: "warningFix.more-than-one-board", board: true },
   "check-measurement-off": {
     marker: (_entry, { plan, levelId, scale }) =>
       createElement(CheckMeasurementMarker, { plan, levelId, scale }),

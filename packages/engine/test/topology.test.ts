@@ -145,6 +145,22 @@ describe("Circuits from Circuit groups", () => {
     expect(plan.circuits.map((c) => [c.id, c.deviceIds])).toEqual([[circuit!.id, ["device-1"]]]);
   });
 
+  it("keeps a Circuit whose group was deleted in its devices' column", () => {
+    let plan = rooms("bedroom", "living");
+    plan = ceiling(plan, { x: 1500, y: 1500 });
+    plan = ceiling(plan, { x: 1000, y: 1000 });
+    const groupId = plan.circuits[0]!.groupId!;
+    // Deleting the group unsets the Circuit's groupId (references.ts); its lights stay on it.
+    plan = {
+      ...plan,
+      circuitGroups: plan.circuitGroups.filter((g) => g.id !== groupId),
+      circuits: [{ ...plan.circuits[0]!, groupId: undefined }],
+    };
+    plan = ceiling(plan, { x: 2000, y: 1000 });
+    expect(circuitsOf(plan)).toEqual(["L1: device-1 device-2"]);
+    expect(circuitSummary(plan, plan.circuits[0]!.id)!.feeds).toBe("lights");
+  });
+
   it("takes the breaker of the Circuit group", () => {
     let plan = rooms("bedroom", "living");
     plan = ceiling(plan, { x: 1500, y: 1500 });

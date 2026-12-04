@@ -337,8 +337,9 @@ const RULE_SET: RuleSet = {
   ],
 };
 
+/** Default protection (spec: "Circuits and board"): lights B10 + 1.5 mm², sockets B16 + 2.5 mm². */
 const LIGHTS = { breaker: { curve: "B", ratingA: 10, poles: 1 }, crossSectionMm2: 1.5 } as const;
-const SOCKETS = { breaker: { curve: "B", ratingA: 16, poles: 1 }, crossSectionMm2: 2.5 } as const;
+export const SOCKETS = { breaker: { curve: "B", ratingA: 16, poles: 1 }, crossSectionMm2: 2.5 } as const;
 
 /**
  * The pre-filled Circuit group table (spec: "Circuit proposal"), in board order. Every room type

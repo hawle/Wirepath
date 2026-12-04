@@ -2,11 +2,11 @@ import type { Plan } from "@wirepath/engine";
 import { Alert02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { DeviceGlyph } from "../devices/DeviceGlyph.tsx";
-import { en } from "../messages/en.ts";
 import { t, type MessageKey } from "../messages/t.ts";
 import { sessionStore, useSession } from "../session/store.ts";
 import { activateWarning } from "../warnings/activate.ts";
@@ -25,12 +25,6 @@ import { circuitColors } from "./colors.ts";
 
 const count = (n: number, one: MessageKey, many: MessageKey) => (n === 1 ? t(one) : t(many, { count: n }));
 
-/** The fix's label: `warningFix.<ruleId>` when the rule has one, else "Show on plan". */
-function fixLabel(entry: WarningEntry): string {
-  const key = `warningFix.${entry.warning.ruleId}`;
-  return key in en ? t(key as MessageKey) : t("circuits.showOnPlan");
-}
-
 /** The fix: what the Warning's row does (select and pan, or the rule's own action), on the Plan tab. */
 function runFix(entry: WarningEntry) {
   activateWarning(entry, sessionStore);
@@ -43,9 +37,7 @@ export function CircuitsPage() {
   if (plan === null) return null;
   const cards = circuitCards(plan);
   const total = cards.lights.length + cards.sockets.length + cards.appliances.length;
-  const boardWarnings = entries.filter(
-    (e) => e.warning.ruleId === "no-main-board" || e.warning.ruleId === "more-than-one-board",
-  );
+  const boardWarnings = entries.filter((e) => e.ui?.board === true);
   return (
     <div className="h-full min-h-0 overflow-y-auto text-[13px] leading-5">
       <header className="flex flex-col gap-1 px-6 pt-5 pb-4">
@@ -80,7 +72,7 @@ export function CircuitsPage() {
               </ul>
             </Card>
           )}
-          <NotOnACircuit rows={cards.off} count={cards.offCount} />
+          <NotOnACircuit rows={cards.notOnCircuit} total={cards.notOnCircuitCount} />
         </Column>
       </div>
     </div>
@@ -133,13 +125,14 @@ function WarningNote({ entries, className }: { entries: readonly WarningEntry[];
             <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} className="size-3.5 shrink-0 text-warning" />
             {entry.text}
           </span>
-          <button
-            type="button"
-            className="shrink-0 font-semibold text-foreground underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground"
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto shrink-0 px-0 font-semibold text-foreground underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground"
             onClick={() => runFix(entry)}
           >
-            {fixLabel(entry)}
-          </button>
+            {t(entry.ui?.fix ?? "circuits.showOnPlan")}
+          </Button>
         </div>
       ))}
     </div>
@@ -147,7 +140,7 @@ function WarningNote({ entries, className }: { entries: readonly WarningEntry[];
 }
 
 /** A device's symbol, named in a tooltip with its room. */
-function DeviceIcon({ d, className }: { d: CardDevice; className?: string }) {
+function DeviceIcon({ device: d, className }: { device: CardDevice; className?: string }) {
   return (
     <Tooltip>
       <TooltipTrigger
@@ -181,7 +174,7 @@ function RoomRows({ rows }: { rows: readonly RoomRow[] }) {
           <span className="truncate text-foreground/80">{row.roomName}</span>
           <span className="flex flex-wrap items-center gap-0.5 py-0.5">
             {row.devices.map((d) => (
-              <DeviceIcon key={d.device.id} d={d} />
+              <DeviceIcon key={d.device.id} device={d} />
             ))}
           </span>
         </li>
@@ -200,20 +193,18 @@ function CircuitCardView({
   entries: readonly WarningEntry[];
 }) {
   const warnings = warningsOn(card, entries);
-  const sockets = card.devices.filter((d) => d.type.kind === "socket").length;
   const meta = [
     card.cableName,
     card.summary.feeds === "sockets"
-      ? count(sockets, "circuits.sockets.countOne", "circuits.sockets.count")
+      ? count(card.sockets, "circuits.sockets.countOne", "circuits.sockets.count")
       : count(card.devices.length, "circuits.devicesOne", "circuits.devices"),
   ]
     .filter((part) => part !== undefined)
     .join(" · ");
-  const name = `${card.circuit.label} ${card.summary.name}`;
   return (
     <Card
       role="article"
-      aria-label={name}
+      aria-label={card.title}
       className="gap-0 overflow-visible rounded-xl p-4 text-[13px] leading-5 shadow-xs"
     >
       <div className="flex h-6 min-w-0 items-center gap-2">
@@ -245,9 +236,8 @@ function ApplianceRow({
   const device = card.devices[0];
   const room = device?.roomName ?? t("circuits.noRoom");
   const warnings = warningsOn(card, entries);
-  const name = `${card.circuit.label} ${card.summary.name}`;
   return (
-    <li aria-label={name} className="flex flex-col gap-2 border-t px-4 py-3 first:border-t-0">
+    <li aria-label={card.title} className="flex flex-col gap-2 border-t px-4 py-3 first:border-t-0">
       <div className="flex items-center gap-3">
         <CodeChip plan={plan} card={card} />
         <span className="flex min-w-0 flex-1 flex-col">
@@ -258,14 +248,14 @@ function ApplianceRow({
               : t("circuits.dedicated", { room })}
           </span>
         </span>
-        {device !== undefined && <DeviceIcon d={device} className="text-foreground/80" />}
+        {device !== undefined && <DeviceIcon device={device} className="text-foreground/80" />}
       </div>
       {warnings.length > 0 && <WarningNote entries={warnings} className="-mx-1" />}
     </li>
   );
 }
 
-function NotOnACircuit({ rows, count: n }: { rows: readonly RoomRow[]; count: number }) {
+function NotOnACircuit({ rows, total: n }: { rows: readonly RoomRow[]; total: number }) {
   const title = n === 0 ? t("circuits.off") : t("circuits.offCount", { count: n });
   return (
     <section aria-label={title} className="rounded-xl bg-muted/40 px-4 py-3.5 ring-1 ring-border">

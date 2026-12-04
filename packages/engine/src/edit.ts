@@ -25,7 +25,8 @@ import { withTopology } from "./topology.ts";
  * name is the edit's `type`, its second parameter is the edit's data, and the `Edit` union
  * picks both up. Handlers must not mutate the Plan, should share every part they leave
  * unchanged, and throw EditError to refuse. Each enforces its own rules; the full
- * validatePlan runs on load and save only.
+ * validatePlan runs on load and save only. After every handler, `applyEdit` proposes the cable
+ * topology again (topology.ts) when the edit changed what it reads, so no handler does that itself.
  */
 const EDITS = {
   ...levelEdits,

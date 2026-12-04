@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openStartScreen } from "./helpers.ts";
+import { openInspector, openStartScreen } from "./helpers.ts";
 
 test("Room tool: a click inside a closed loop makes a room and leaves the Room type picker focused", async ({
   page,
@@ -7,6 +7,7 @@ test("Room tool: a click inside a closed loop makes a room and leaves the Room t
   await openStartScreen(page);
   await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("menuitem", { name: "Empty" }).click();
+  await openInspector(page);
   const canvas = page.getByRole("img", { name: /floor plan/i });
   const box = (await canvas.boundingBox())!;
 

@@ -285,6 +285,8 @@ function CircuitCard({ t, c }: { t: Topology; c: TCircuit }) {
   const rows = roomRows(t, c);
   const unswitched = new Set(t.warnings.filter((w) => w.ruleId === "proto-light-unswitched").flatMap((w) => w.objectIds));
   const warns = circuitWarnings(t, c);
+  // Round 10: the card shows the bulk Add switch only; "or pick one" opens the per-light rows.
+  const [pickOne, setPickOne] = useState(false);
   const unswitchedHere = c.deviceIds.filter((id) => unswitched.has(id)).map((id) => t.devices.get(id)!).filter(Boolean);
   const unswitchedRooms = new Set(unswitchedHere.map((d) => d.spaceId)).size;
   const sockets = c.deviceIds.filter((id) => t.devices.get(id)?.kind === "socket").length;
@@ -356,27 +358,41 @@ function CircuitCard({ t, c }: { t: Topology; c: TCircuit }) {
             </div>
           ))}
           {unswitchedHere.length > 0 && (
-            <>
-              <ul className="m-0 mt-1 flex list-none flex-col border-t border-warning/25 p-0 pt-1">
-                {unswitchedHere.map((d) => (
-                  <li key={d.id} className="flex min-h-7 items-center gap-2">
-                    <DeviceIcon dev={d} className="size-4 text-warning-foreground" />
-                    <span className="min-w-0 flex-1 truncate text-warning-foreground">
-                      {d.roomName} <span className="opacity-75">{d.name.toLowerCase()}</span>
-                    </span>
-                    <AddSwitchButton lightIds={[d.id]} className="-mr-1.5 hover:bg-warning/25" />
-                  </li>
-                ))}
-              </ul>
-              {unswitchedRooms > 1 && (
+            <div className="mt-1 flex flex-col border-t border-warning/25 pt-1.5">
+              <div className="flex items-center justify-between gap-2">
                 <AddSwitchButton
                   lightIds={unswitchedHere.map((d) => d.id)}
-                  label={`Add a switch in each room (${unswitchedRooms})`}
-                  className="mt-1 h-7 justify-center self-stretch border border-warning/40 bg-background/70 text-[13px] hover:bg-background dark:bg-background/30 dark:hover:bg-background/50"
+                  label={unswitchedRooms > 1 ? `Add a switch in each room (${unswitchedRooms})` : "Add switch"}
+                  className="-ml-1.5 hover:bg-warning/25"
                 />
+                {unswitchedHere.length > 1 && (
+                  <button
+                    type="button"
+                    className="shrink-0 text-xs text-warning-foreground underline decoration-warning-foreground/30 underline-offset-[3px] hover:decoration-warning-foreground"
+                    aria-expanded={pickOne}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPickOne((v) => !v);
+                    }}
+                  >
+                    {pickOne ? "hide" : "or pick one"}
+                  </button>
+                )}
+              </div>
+              {pickOne && (
+                <ul className="m-0 flex list-none flex-col p-0">
+                  {unswitchedHere.map((d) => (
+                    <li key={d.id} className="flex min-h-7 items-center gap-2">
+                      <DeviceIcon dev={d} className="size-4 text-warning-foreground" />
+                      <span className="min-w-0 flex-1 truncate text-warning-foreground">
+                        {d.roomName} <span className="opacity-75">{d.name.toLowerCase()}</span>
+                      </span>
+                      <AddSwitchButton lightIds={[d.id]} className="-mr-1.5 hover:bg-warning/25" />
+                    </li>
+                  ))}
+                </ul>
               )}
-              <p className="text-xs leading-4 text-warning-foreground/80">Each goes on the wall beside the room's door, 1050 mm high.</p>
-            </>
+            </div>
           )}
         </div>
       )}

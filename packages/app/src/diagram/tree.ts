@@ -1,13 +1,5 @@
-import {
-  boardOrder,
-  circuitSummary,
-  circuitWiring,
-  devicesNotOnACircuit,
-  placeholderCableType,
-  type Circuit,
-  type CircuitSummary,
-  type Plan,
-} from "@wirepath/engine";
+import { boardOrder, circuitWiring, devicesNotOnACircuit, type Circuit, type Plan } from "@wirepath/engine";
+import { circuitHeading, type CircuitHeading } from "../circuits/heading.ts";
 import { t } from "../messages/t.ts";
 
 /*
@@ -47,17 +39,12 @@ export interface TreeBox {
   readonly note: string | null;
 }
 
-export interface TreeCircuit {
+export interface TreeCircuit extends CircuitHeading {
   readonly circuit: Circuit;
-  readonly summary: CircuitSummary;
-  /** "L1 Lighting – Kitchen/Dining". */
-  readonly title: string;
-  readonly cableName: string | undefined;
   readonly boxes: readonly TreeBox[];
   /** The device on a Direct connection from the board, for a direct Circuit. */
   readonly direct: readonly TreeDevice[];
   readonly devices: number;
-  readonly sockets: number;
 }
 
 export interface DiagramTree {
@@ -139,9 +126,7 @@ export function diagramTree(plan: Plan): DiagramTree {
   };
 
   const circuits = boardOrder(plan).map((circuit): TreeCircuit => {
-    const summary = circuitSummary(plan, circuit.id)!;
     const wiring = circuitWiring(plan, circuit.id)!;
-    const cableId = placeholderCableType(plan.catalog, summary);
     const boxes = wiring.boxIds.map((boxId): TreeBox => {
       const { name, spaceId } = boxName(boxId);
       const chains = wiring.chains
@@ -154,16 +139,12 @@ export function diagramTree(plan: Plan): DiagramTree {
       const switches = devs(wiring.switches.filter((s) => s.boxId === boxId).map((s) => s.deviceId));
       return { boxId, name, spaceId, chains, switches, note: noteOf(plan, spaceId, chains, switches, dev) };
     });
-    const on = devs(circuit.deviceIds);
     return {
       circuit,
-      summary,
-      title: `${circuit.label} ${summary.name}`,
-      cableName: plan.catalog.cableTypes.find((c) => c.id === cableId)?.name,
+      ...circuitHeading(plan, circuit),
       boxes,
       direct: devs(wiring.directDeviceIds),
-      devices: on.length,
-      sockets: on.filter((d) => d.type.kind === "socket").length,
+      devices: devs(circuit.deviceIds).length,
     };
   });
 

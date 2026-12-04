@@ -1,13 +1,5 @@
-import {
-  boardOrder,
-  circuitSummary,
-  circuitWiring,
-  devicesNotOnACircuit,
-  placeholderCableType,
-  type Circuit,
-  type CircuitSummary,
-  type Plan,
-} from "@wirepath/engine";
+import { boardOrder, circuitWiring, devicesNotOnACircuit, type Circuit, type Plan } from "@wirepath/engine";
+import { circuitHeading, type CircuitHeading } from "./heading.ts";
 
 type Device = Plan["devices"][number];
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
@@ -28,16 +20,10 @@ export interface RoomRow {
   readonly devices: readonly CardDevice[];
 }
 
-export interface CircuitCard {
+export interface CircuitCard extends CircuitHeading {
   readonly circuit: Circuit;
-  readonly summary: CircuitSummary;
-  /** Its code and name, e.g. "L1 Lighting – Kitchen/Dining". */
-  readonly title: string;
-  readonly sockets: number;
   /** Its Room junction boxes. */
   readonly boxes: number;
-  /** The placeholder cable's catalog name, e.g. "NYM-J 3×1.5"; undefined when the catalog has none. */
-  readonly cableName: string | undefined;
   readonly devices: readonly CardDevice[];
   readonly rooms: readonly RoomRow[];
 }
@@ -95,12 +81,11 @@ export function circuitCards(plan: Plan): CircuitCards {
   };
   const devices = new Map(plan.devices.map((d) => [d.id, d]));
   const cards = boardOrder(plan).map((circuit): CircuitCard => {
-    const summary = circuitSummary(plan, circuit.id)!;
+    const heading = circuitHeading(plan, circuit);
     const on = circuit.deviceIds.flatMap((id) => {
       const device = devices.get(id);
       return device === undefined ? [] : cardDevice(device);
     });
-    const cableId = placeholderCableType(plan.catalog, summary);
     // Rooms in cable order: the order the Circuit visits its boxes' devices.
     const wiring = circuitWiring(plan, circuit.id)!;
     const visited = wiring.boxIds.flatMap((boxId) => [
@@ -110,11 +95,8 @@ export function circuitCards(plan: Plan): CircuitCards {
     const roomOrder = [...new Set(visited.flatMap((id) => devices.get(id)?.spaceId ?? []))];
     return {
       circuit,
-      summary,
-      title: `${circuit.label} ${summary.name}`,
-      sockets: on.filter((d) => d.type.kind === "socket").length,
+      ...heading,
       boxes: wiring.boxIds.length,
-      cableName: plan.catalog.cableTypes.find((c) => c.id === cableId)?.name,
       devices: on,
       rooms: byRoom(plan, on, roomOrder),
     };

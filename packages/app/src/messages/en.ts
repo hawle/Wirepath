@@ -639,6 +639,9 @@ export const en = {
   "circuits.edit.noLevel": "No level to show.",
   "circuits.boxes": "{count} junction boxes",
   "circuits.boxesOne": "1 junction box",
+  "circuits.map.box": "{room} junction box",
+  "circuits.map.feeder": "Feeder from the board to the {box}",
+  "circuits.map.hubLink": "Hub link to the {box}",
 
   // The Circuit diagram tab
   "diagram.title": "Board tree",

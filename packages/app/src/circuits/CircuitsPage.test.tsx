@@ -204,6 +204,24 @@ describe("Hand-made Circuits (#177)", () => {
     expect(state().plan!.circuits).toEqual(before.circuits);
   });
 
+  it("draws the Circuit's boxes and its straight box-to-box lines on the dialog's map", async () => {
+    render(<CircuitsPage />);
+    await userEvent.click(screen.getByRole("button", { name: /^Edit L3 / }));
+    const map = within(screen.getByRole("dialog")).getByRole("group", { name: /^Plan of / });
+    expect(
+      within(map)
+        .getAllByRole("img")
+        .map((i) => i.getAttribute("aria-label")),
+    ).toEqual([
+      "Feeder from the board to the Bedroom 1 junction box",
+      "Hub link to the Bedroom 3 junction box",
+      "Hub link to the Bedroom 2 junction box",
+      "Bedroom 1 junction box",
+      "Bedroom 3 junction box",
+      "Bedroom 2 junction box",
+    ]);
+  });
+
   it("names the Circuit from the dialog's header", async () => {
     render(<CircuitsPage />);
     await userEvent.click(screen.getByRole("button", { name: /^Edit S2 / }));

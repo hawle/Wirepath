@@ -61,7 +61,7 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 
 | Entity | Key fields | Notes |
 | --- | --- | --- |
-| Project | schemaVersion, supply (phases, main fuse A), defaults, preferences, ruleSet | Defaults: wall zones, slack, waste, cost weights, upstream drop. Preferences: neutral-at-switch, no-mixing of cross-sections, length unit (mm, cm or m; default mm). Lengths are stored in mm; the unit only sets display and how a bare typed number is read (`600`, `60cm`, `0.6m` are all 600 mm in a mm project). Imperial is accepted as input anywhere a length is typed (`40'`, `12'8"`, `9'-0"`, `3 1/2"`, `8in`) and is converted to rounded whole mm; there is no imperial display or project unit ([Prototype: Full 2D editor](https://github.com/hawle/Wirepath/issues/39)) |
+| Project | schemaVersion, supply (phases, main fuse A), defaults, preferences, ruleSet | Defaults: wall zones (`wallZoneDefault`, default `vertical+upper`; the per-room `wallZoneMode` is the override), slack, waste, routing weights (`routingWeights.attic` and `routingWeights.room`), upstream drop. Preferences: neutral-at-switch, no-mixing of cross-sections, length unit (mm, cm or m; default mm). Lengths are stored in mm; the unit only sets display and how a bare typed number is read (`600`, `60cm`, `0.6m` are all 600 mm in a mm project). Imperial is accepted as input anywhere a length is typed (`40'`, `12'8"`, `9'-0"`, `3 1/2"`, `8in`) and is converted to rounded whole mm; there is no imperial display or project unit ([Prototype: Full 2D editor](https://github.com/hawle/Wirepath/issues/39)) |
 | Snapshot | id, name, parentId, createdAt, plan | Full read-only copy of the plan |
 | Level | name, elevation, height (floor to ceiling), roof (kind gable or flat, pitch, knee wall height, eave Wall face ids), attic cable plane height | **Floor thickness** is derived, not stored: Level elevation − (Level below's elevation + its ceiling height); the top Level's **Attic floor thickness** is cable plane − ceiling height. Editing one moves the Level and everything above it (or the cable plane). The attic belongs to the top Level, no separate attic Level. Roof is visual only: 3D view and headroom shading; the cable plane is measured from the Level's floor ([Levels, roof and headroom](https://github.com/hawle/Wirepath/issues/25)). Removing a Level removes everything on it (its Spaces, Outdoor Space included, Underlay, Wall faces, Room dividers, Attic areas, and the Openings, devices, Walls, Boxes and cable runs that hang off them) and takes the removed devices out of their Circuits; it is one undoable edit |
 | Underlay | levelId, image, calibration (two points + real length), check measurement, placement (offset in plan mm), opacity, optional **Alignment point** (a pixel on the image; schema version 3) | Traced plan image, one per level; the plan origin is independent of calibration ([Underlay calibration](https://github.com/hawle/Wirepath/issues/23)) |
@@ -72,15 +72,16 @@ The model works at conductor level: every L, N, PE, `Ls` and `Lp` conductor and 
 | RoomDivider | polyline, levelId | No wall, no cables. Both ends lie on a Wall face or another Room divider |
 | Opening | wallFaceId, type, kind (door or window), offset, width, height, sill, hinge (left, right, none), swing (toward the face's side or the partner's; only when hinged) | Blocks routes and drill points; references the drawn Wall face, not the recomputed Wall, and cuts through the Wall band onto the partner face. Catalog Opening type supplies width, height, sill, hinge and swing; all overridable. Touching Openings count as one span; a double door or window is two singles ([Openings on Wall faces](https://github.com/hawle/Wirepath/issues/35)) |
 | Device | type, mount (wall, ceiling, exterior wall), wall and exterior-wall: wallFaceId, offset, height above floor; ceiling: x, y; spaceId (derived), gangs, designLoad, continuous, ipRating, dedicated, direct, ending | Catalog type supplies defaults; all overridable. Mount follows from the click; a wall device moves with its face; a ceiling device sits at the Level's ceiling (or the attic cable plane in Attic mode) ([Device placement in 2D](https://github.com/hawle/Wirepath/issues/28)) |
-| Box | type (device, deep, room junction), position, spaceId, crossSection, pinned | Deep box when it holds Wagos |
+| Box | id, type (device, deep, room junction), position, spaceId, crossSection, pinned | Deep box when it holds Wagos. A proposed Room junction box is unpinned; moving or placing one pins it, and Unpin clears it. User-placed boxes get counter-based ids (a proposed box's id is derived from its room and cross-section). Outdoor boxes on an exterior Wall are allowed |
 | CircuitGroup | name, kind (lights or sockets), roomTypes, breaker, crossSection | Project table; produces one or more circuits |
-| Circuit | id, groupId, breaker (type, A, poles), rcdGroup, phase, devices, pinnedDevices, starWiring | Proposed, editable |
-| SwitchedOutput | id, circuitId, lights, switches, mode (travelers or impulse relay) | |
-| Cable | type (e.g. NYM-J 3×2.5), cores (derived), from, to, circuitId, kind (feeder, hub link, chain hop, switch cable, direct), route | Core count derived, never entered |
+| Circuit | id, groupId, breaker (type, A, poles), rcdGroup, phase, devices, pinnedDevices, starWiring, pinned order | Proposed, editable. The **pinned order** holds the Feeder / Hub link box order and the order of each chain with its split points; it is saved only once the user pins it (any reorder or split pins it). Exact shape is the implementer's choice |
+| SwitchedOutput | id, circuitId, lights, switches, mode (travelers or impulse relay) | Switch links (which light a switch gang controls) are proposed, and pinned when the user changes them. Impulse relays route like a normal light Circuit |
+| Cable | type (e.g. NYM-J 3×2.5), cores (derived), from, to, circuitId, kind (`feeder`, `hub-link`, `chain-hop`, `switch-cable`, `direct`), route | Core count derived, never entered. In Milestone 4 the type is a placeholder 3-core of the Circuit's cross-section (5-core for 3-phase devices); routing ignores it |
 | Conductor | cableId, role (L, N, PE, Ls, Lp, traveler), csa mm² | One per core |
 | Joint | location (box or device terminal), conductors, connector (Wago 2-, 3-, 5-way or terminal) | Counted in the BOM |
-| Route | ordered list of segments, waypoints | Owned by one cable; a cable with no path has no Route (Warning "No route found") |
-| Segment | path (3D polyline, integer mm), kind (attic, drop, wall zone, device stub) | Each cable stores its own path; where paths coincide they give the cable lists and conduit suggestions. **Drill points** and Crossings are derived from the paths, never saved. There are no Trunk or Crossing objects ([Routing data model](https://github.com/hawle/Wirepath/issues/157)) |
+| Route | cableId, segmentIds, waypointIds | Owned by one cable; a cable with no path has no Route and its last route is not kept (Warning "No route found"). No `pinnedTrunkIds`, no `pinned` |
+| Waypoint | cableId, position (3D, integer mm, on the 100 mm lattice), end (`from` or `to`, only for a Waypoint at ceiling height that moves a Drop) | One cable per Waypoint. The only routing pin besides a pinned box. Kept when its cable is gone (Warning "Waypoint has no cable") |
+| Segment | path (3D polyline, integer mm), kind (`attic`, `drop`, `wall-zone`, `device-stub`) | A Ceiling run is a `wall-zone` segment. No `trunkId`, `drillPoints` or `pinned`. Each cable stores its own path; where paths coincide they give the cable lists and conduit suggestions. **Drill points** and Crossings are derived from the paths, never saved. There are no Trunk or Crossing objects, and no `dismissedCrossings`: to dismiss a Crossing the user changes the Avoid area to a Keep-out area ([Routing data model](https://github.com/hawle/Wirepath/issues/157)) |
 | Warning | ruleId, severity, objectIds, params, message, suggestedFix | Never blocks a change. `params` are the values the UI's message catalog fills into the text for `ruleId`; `message` is the English fallback |
 
 ## Floorplan editor workflow
@@ -107,13 +108,14 @@ The house uses the room-hub model ([ADR-0001](adr/0001-room-hub-wiring.md)).
 - **Feeder:** one cable per **Circuit** from the board to the first **Room junction box** it serves, through the attic, preferring **Trunk areas**.
 - **Hub link:** continues a circuit from one room junction box to the next, through the attic or through a partition wall.
 - **Direct connection:** a cable from the board straight to one device, with no room junction box. Every direct connection is a **Dedicated circuit**.
+- **Topology (Milestone 4):** a pure engine function proposes Circuits, switch links, Room junction boxes, order and cables by kind and endpoints. It never overrides a pin (pinned devices, links, boxes, order). The order is straight-line nearest-neighbour: the Feeder goes to the box nearest the board, Hub links to the next nearest, chains run around the Wall faces. A device has one Circuit, so chains stay in their room. Topology Warnings: no main board, more than one board, a light no switch controls, a switch gang that controls no light.
 - **Circuit groups** follow room type and/or cross-section, e.g. lighting circuits "Kitchen/Dining", "Living/Bath", "Bedrooms 1–3", "Outdoor", "Other (Garage, Shed)".
 
 **Room junction boxes**
 
-- One per cross-section used in the room (no-mixing preference on, default), or one per room (off).
+- One per room and cross-section (no-mixing preference on, default), or one per room (off). Proposed 30 cm below the ceiling above the room's door, on the room side; with two doors, over the wider one (a tie goes nearer the board); with no door, above the middle of the longest Wall face. The user may also place a box, outdoors on an exterior Wall too; devices in that Space with that cross-section then join it. Without one, outdoor devices hang off the box of the room behind their Wall.
 - One box may hold joints of several circuits of the same cross-section.
-- The tool proposes the position (upper horizontal wall zone, e.g. above the door). Dragging the box pins it.
+- The tool proposes the position (upper horizontal wall zone, above the door). Dragging the box, in 2D or 3D, pins it.
 
 **Sockets**
 
@@ -122,6 +124,7 @@ The house uses the room-hub model ([ADR-0001](adr/0001-room-hub-wiring.md)).
 
 **Lights and switches**
 
+- **Switch links:** gang 1 of every switch controls all lights in its room (two switches in one room are two-way on one output); gangs 2 and up start unlinked with the Warning "Switch gang controls no light". The user links a gang to lights in any room, which pins the link. *Add switch* places a switch beside the light's room door at 1050 mm, linked to the light (no door: the wall nearest the entrance; an outdoor light gets its switch inside, beside the entrance).
 - Lights on one **Switched output** form a **Light chain**, looped through the fittings' terminals in the attic. Star wiring is a per-circuit preference.
 - **Switch cable:** L, PE and one **Switched line** per gang, plus N when neutral-at-switch is on (default on). PE is always included.
 - Two-way and intermediate switching: **Travelers** joined in the room junction box; every switch has its own switch cable to the box. Switch-to-switch travelers are not in v1.
@@ -131,12 +134,12 @@ The house uses the room-hub model ([ADR-0001](adr/0001-room-hub-wiring.md)).
 
 ## Routing model
 
-Routing runs in two stages on a 3D graph. Each stage obeys hard constraints and minimizes a weighted cost.
+Routing runs in two stages, as a pure engine function `route(input, previous?, affected?)` with no DOM, clocks or randomness. The input is a plain routing input built from the Plan (no Underlays or Snapshots). The app runs it in a Web Worker. Each stage obeys hard constraints and minimizes a weighted cost. Research: [`docs/research/routing-graph.md`](research/routing-graph.md).
 
 **Stages**
 
-1. **Attic level:** board → room junction boxes (feeders), between boxes (hub links), and board → direct connections. Searches the whole attic floor.
-2. **Room level:** room junction box → devices, through **Wall zones**, **Device stubs** and, when it pays off, the attic.
+1. **Attic level (the cable plane):** board → room junction boxes (feeders), between boxes (hub links), and board → direct connections. Searches the whole attic floor.
+2. **Room level:** room junction box → devices, through **Drops**, **Wall zones** and **Device stubs**, and, when it pays off, the attic.
 
 **Attic areas (drawn by the user)**
 
@@ -152,20 +155,29 @@ Areas are designations only: they keep no tie to any cable. Adding, moving or de
 
 **Routing graph**
 
-- Nodes: device and box positions, **Drill points**, attic grid points, attic area corners, wall zone corners.
-- Edges: straight runs in the attic, along wall zones and device stubs, vertical **Drops**.
-- Shortest path (A\* or Dijkstra) on edge costs. To bundle cables, edges that already carry cables get cheaper.
+- **Lattice:** 10 cm on the attic cable plane, aligned to the dominant Wall direction, 8-connected, clipped to the building; Keep-out and Opening edges are removed. Terminals (boxes, Drill points, area corners) stay exact and join through escape edges. Never saved.
+- **Search:** integer-cost A\* on (point, direction) states, so bend costs are exact; octile heuristic scaled by the cheapest per-mm factor; search bounded to the terminals' box plus a margin. Edges that already carry cables get cheaper, which bundles cables.
+- **Trunks:** an internal Steiner-tree proposal from the board to every box and direct-connection Drop gives the "on proposal" discount. Never saved or shown.
 
 **Router quality**
 
-- Cables are routed in a fixed order (farthest box first), then improved by rip-up-and-reroute passes (max 3, or until nothing changes). Deterministic.
+- Cables are routed in a fixed order (farthest box first: integer straight-line mm, tie-break cable id), then improved by rip-up-and-reroute passes (max 3, stop when nothing changes; the best pass by total cost is kept, not the last).
+- **Deterministic:** integer mm × integer weights (a 45° edge is 141 per 100 mm), no `Math.hypot`, `sin` or `cos` in costs, heap tie-break on (f, h, node index), fixed neighbour order, no time budgets inside the algorithm.
 - **Waypoints** and pinned boxes stay fixed in every pass; they are the only routing pins.
-- **Incremental by default:** after a change, only affected cables are re-routed; the rest are kept. **Re-optimize** runs the full router and shows the gain before the user accepts.
-- A **Route summary** (total cable length, drill points, share of attic cable inside Trunk areas, with the change since the previous result) is shown after every re-route.
+- **Incremental by default**, after every committed edit (on release, never during a drag). A cable is affected when it is new or its ends changed, or when its path, or its two ends' bounding box plus 1 m, overlaps the edit's dirty region (old ∪ new footprint of everything the edit touched, attic areas included). Affected cables re-route farthest first against the others' fixed usage, with one rip-up pass among them. A full route runs instead when the weights or the wall-zone default change, a Level is added or removed, the cable plane height changes, or more than half the cables are affected. The same saved routes plus the same edit give the same result; an incremental result need not equal a full route.
+- Old routes stay drawn, the affected cables dimmed and "Routing…" in the status bar, while routing runs; a new edit supersedes a running one. The routing result is folded into the edit's undo step (undoing before it arrives cancels the run).
+- Opening a project or restoring a Snapshot shows the saved routes as they are and routes only cables with no saved Route.
+- **Re-optimize** runs the full router keeping Waypoints and boxes. If the result costs less, the app draws it over the current routes (current dimmed) with the gain (e.g. "−12.4 m cable, −3 Drill points, Trunk share +8 %") and Accept (one undo step) / Discard; any Plan edit discards the preview. If nothing is better, the status bar says "No better routes found."
+- **Route summary** (top bar, while Routes is on; derived, never saved): total length (m, 1 decimal), Drill points, Trunk share (share of attic cable inside Trunk areas) and the No route found count (hidden at 0), each with its change since the previous result in this session (none after a reload), e.g. `303 m · 30 drills · 43% trunk −4 m`; full text in a tooltip. Re-optimize sits beside it.
+- **Worker:** each run carries a generation number and stale results are dropped; a superseded full run is stopped with `worker.terminate()` and the worker respawned. No `SharedArrayBuffer`. Budgets: incremental < 100 ms, full route and Re-optimize < 2 s (< 3 s on CI for fp-03), transfer < 10 ms, no main-thread task over 100 ms while routing.
 
-**Dragging in 3D**
+**Dragging and pinning (2D and 3D)**
 
-- Every cable has its own handle: drop it on empty attic space and it gets a pinned **Waypoint**. Dragging a run of several cables gives each of them a Waypoint there. Delete or drag a waypoint back onto the path to remove it. Handle details: Milestone 4 map.
+- Pick a run and drag its ⊕ handle: every cable of the run gets a **Waypoint** at the drop point. Alt+drag moves only the cable under the pointer; picking a cable in the Inspector puts handles on that cable's runs only ([drag-and-pin prototype](../prototypes/drag-and-pin/README.md)).
+- A drag snaps to the 100 mm lattice and stays on its plane (attic, wall zone or ceiling). It is one Plan edit, so it re-routes and undoes as one step. In 3D it pauses the camera and drops a dashed line to the floor.
+- Dragging a Drop or its Drill point moves the hole in the ceiling (a Waypoint at ceiling height, recording the cable end `from` or `to`); the cable's end then runs along the wall zone to the new hole. A Room junction box is dragged once picked and is then pinned (pin dot, "Moved by you, so pinned here", Unpin).
+- Device stubs and a ceiling light's short run up to the plane have no handle.
+- Remove a Waypoint by dragging the ◆ back onto the route it would take without it, Delete, Remove Waypoint / Put the Drill point back in the Inspector, or Remove all on a cable row.
 - A Waypoint whose cable no longer exists (chain reordered, device moved to another Circuit or deleted) is kept and raises "Waypoint has no cable" (Suggested fix: delete it).
 
 **Hard constraints**
@@ -183,15 +195,18 @@ Areas are designations only: they keep no tie to any cable. Adding, moving or de
 | 3 | Shortest length | Fewest bends |
 | 4 | Fewest bends | Shared runs |
 
-All costs are integer mm-equivalents and multiply. Defaults: shared edge ×0.4 attic / ×0.9 room level; Drill point +3000 / +1500; bend +150 (45°) / +300 (90°); Trunk area ×0.5; Avoid area ×10; Headroom under 0.5 m ×1.5, 0.5–1.2 m ×1.2. Weights are saved in the project and edited under Routing settings (with Reset to defaults); a change re-routes everything. A cable with a Waypoint inside a Keep-out area may cross it (×1000) and raises "Route through keep-out". A box above its Level's ceiling raises "Box in the attic" (Suggested fix: move it into the upper wall zone).
+All costs are integer mm-equivalents and multiply. Overlapping areas use the strongest kind (keep-out over avoid over trunk). Defaults: shared edge ×0.4 attic / ×0.9 room level; Drill point +3000 / +1500; bend +150 (45°) / +300 (90°); Trunk area ×0.5; Avoid area ×10; Headroom under 0.5 m ×1.5, 0.5–1.2 m ×1.2. Weights are saved in the project preferences and edited in a Routing section of project settings (with Reset to defaults); a change re-routes everything. A cable with a Waypoint inside a Keep-out area may cross it (×1000 instead of the edge being removed) and raises "Route through keep-out" (Suggested fix: delete the Waypoint). "No route found" is raised for any other unreachable target. A box above its Level's ceiling raises "Box in the attic" (Suggested fix: move it into the upper wall zone).
 
 **Room level**
 
 - Wall zones and the attic are both allowed. Each drill point (ceiling or partition wall) adds a fixed, editable cost; the attic wins only when it saves enough length.
 - A wall device is reached either by a drop straight above it continuing as its device stub (default), or by a shared drop along the upper horizontal wall zone and then its device stub. Drill point cost decides.
 - **Wall zones:** project default with per-room override. Modes: vertical only, + upper horizontal zone, + lower horizontal zone. Sizes from DIN 18015-3: horizontal 15–45 cm below the ceiling and above the floor, vertical 10–30 cm beside openings and corners. Device stubs are vertical only and run from the nearest horizontal zone to a device outside the zones (DIN 18015-3; secondary sources). A drop straight above a device passes through the upper horizontal zone and continues as its device stub.
-- Cables run on the zone centre lines (30 cm below the ceiling or above the floor, 20 cm beside corners and opening jambs); project default mode: vertical + upper zone. No wall zone through an opening; outer Wall faces carry only device stubs, reached through an exterior-wall Drill point behind the device.
-- **Several Levels:** a Drop may continue down a Wall that stands on a Wall of the Level below (faces within 10 cm), through a floor Drill point. Ceiling lights under an occupied Level are reached by **Ceiling runs**: right-angled, from the upper wall zone of the nearest Wall face, at twice the length cost, no Drill point. Otherwise: "No route found".
+- Cables run on the zone centre lines (30 cm below the ceiling or above the floor, 20 cm beside corners and opening jambs); project default mode: vertical + upper zone. Wall zones exist on room faces only; a wall-zone segment or Device stub through an Opening is refused; outer Wall faces carry only device stubs, reached through an exterior-wall Drill point behind the device.
+- **Several Levels:** a Drop may continue down a Wall that stands on a Wall of the Level below (faces within 10 cm), through a floor Drill point (a **stacked-wall Drop**); Feeders from a ground-floor board rise the same way. Ceiling lights under an occupied Level are reached by **Ceiling runs** (a `wall-zone` segment): straight out at a right angle from the nearest face's upper zone, light to light with at most one bend, at twice the length cost, no Drill point. Where faces do not line up: "No route found".
+- **Outdoor:** routes stay on the room side, with a Drill point through the exterior Wall behind the device; a user-placed outdoor box is reached by a Drop on the inside face above it plus that Drill point.
+- **Between rooms:** Hub links, and Socket chains crossing into the next room, search the attic graph plus upper-wall-zone edges; passing a partition Wall adds a Drill point.
+- **Derived, never saved:** Drill points (merged where several cables pass one hole; ids from the position and the ceiling or Wall passed) and Crossings (the parts of routes inside Avoid areas).
 
 ## Circuits and board
 
@@ -323,14 +338,26 @@ All views show the same **Working state**. A change in one view updates all the 
 | View | Purpose | Key functions |
 | --- | --- | --- |
 | 2D plan editor | Build the building and place devices | Draw walls, openings, rooms (with room type); trace over an image; set levels; place devices and boxes; draw trunk, avoid and keep-out areas |
-| 3D view | Check the real routes (Milestones 4–5) | Translucent walls and ceilings, attic visible; color per circuit; click a segment for its cable list and conduit suggestion; drag cables (Waypoints) and boxes; filter by circuit or level; route summary; Re-optimize. **Milestone 3 ships the view-only subset:** every Level at its elevation, Walls with Openings cut in (glass in windows), floor slabs, devices as boxes with their symbol at their height, room floors, the roof with knee walls and gable infills, and the attic areas; see-through Walls and upper slabs; click selects in the shared inspector; "Show Levels up to …" and Roof switch; Oblique / Top / Front presets and Frame (with 2D off, the presets and Frame sit on the 3D rail). Routes, circuit colours, dragging and pinning arrive in Milestones 4–5 |
+| 3D view | Check the real routes (Milestones 4–5) | Translucent walls and ceilings, attic visible; colour per Circuit; Room junction boxes as amber cubes; click a run, Drill point, Crossing or box for its cable list; drag runs (Waypoints) and boxes; Isolate, Show Levels up to …, Routes and Roof toggles; Route summary; Re-optimize. **Milestone 3 shipped the view-only subset** (every Level at its elevation, Walls with Openings cut in, floor slabs, devices as boxes with their symbol, room floors, the roof, the attic areas, see-through Walls and upper slabs, click to select). Milestone 4 adds routes, Circuit colours and drag and pin; the layout is below |
 | Circuit list | Check and change circuits | Devices per circuit, breaker, RCD group, phase, assessed load, length, voltage drop; drag devices between circuits |
 | Board layout | Prepare eDesign input | Proposed DIN rail rows and modules; printable |
 | BOM | Order materials | Cable totals, parts count, segment cable lists and conduits; CSV export |
 | Warnings panel | Fix problems | All warnings; click to show objects in 2D and 3D; apply suggested fixes |
 | Snapshots | Experiment safely | Save a named snapshot; list with parents (e.g. "v21 ← v12"); restore into the working state |
 
-**2D / 3D panels (Milestone 3):** the top bar has 2D and 3D toggles (Alt+2, Alt+3). Both on gives a split stage with a draggable divider, 2D on the left; at least one panel stays on. With 2D off, the rail becomes a view-only 3D rail. Panel layout and camera last for the session and are not saved in the project. All editing stays in 2D.
+**Layout (Milestone 4, replaces the Milestone 3 2D / 3D toggles, Alt+2 / Alt+3, the 3D rail and the fixed Inspector column; no setting brings them back):**
+
+- **Main tabs:** Plan | Circuits | Circuit diagram. Each gets a whole page.
+- **Top bar:** Plan | Both | 3D beside the tabs (Both keeps the Milestone 3 draggable divider, 2D on the left), then the Route summary and Re-optimize while Routes is on.
+- **Bottom drawer** (vaul, via shadcn's Drawer with snap points; the only Radix-based component): peeks at 48 px above the status bar with the Routes, Roof and Isolate toggles, Show Levels up to … and a line like "Circuits ●●● all 21 shown"; opens to the **Circuit legend**, three columns (Lights | Sockets | Appliances), one row per Circuit with code, name and cable count (click hides or shows, double-click shows only it, hover lights up its cables). Routes and Roof are independent; the roof is off the first time a plan opens in a session.
+- **Inspector:** a drawer from the right that opens when something is selected, a route is clicked or a drawing tool is armed, and closes with × or a swipe.
+- **3D camera row:** ISO ▾ / Top / Front. ISO is a split button with a menu of SW / SE / NE / NW (plan north up) and repeats the last one chosen.
+- **Isolate** replaces Frame: it focuses the selected room (or the selected device's room): a veil in 2D, camera framing and fade in 3D, cables included. Isolate → **Supply path** (the default for a selected device) lights the Feeder, the Hub links through each box, the chain to the device and, for a light, its switch cables; the Inspector lists it in order. It is disabled, with a tooltip, while Routes is off.
+- **Routes layer:** drawn in the 2D editor and the 3D scene from the saved Routes plus derived Drill points and Crossings, each cable in its Circuit's colour (one shared palette), side by side where cables share a run; attic runs solid, wall-zone runs dashed, Drill points as rings, Crossings as amber bands labelled "Crossing · N". Cables are clickable only with the Select tool; devices stay on top. The straight box-to-box Circuit lines are hidden while Routes is on.
+- **Circuits tab:** cards in three columns (Lights | Sockets | Appliances; one-device Circuits as rows in one Appliances card ending with a Not on a circuit card); create a Circuit and drag a device's symbol between cards (pins it); a Circuit edit dialog (header, map with straight box-to-box lines, checkbox list by room, Switch links tab). **Circuit diagram tab:** an outline tree of Feeder, boxes in order, chains and devices, with a docked inspector for the box.
+- 3D help text: "3D view: drag orbits, right-drag or Shift-drag pans, scroll zooms. Click a run to edit its route; drawing is in 2D."
+
+Panel layout and camera last for the session and are not saved in the project. Drawing stays in 2D; route and box editing work in 2D and 3D.
 
 3D target look: a translucent house with color-coded cables that follow the real paths.
 
@@ -351,7 +378,7 @@ Each milestone ends with something you can use on your own house.
 1. **Engine core:** data model, JSON schema, project folder with snapshots, sample project. Unit tests only, no UI.
 2. **2D editor:** image calibration, wall face tracing and wall pairing, room dividers, rooms with room types, openings, levels and roof, headroom shading, device placement, attic areas. Save, open and snapshot.
 3. **3D view (view only):** 2D / 3D panels; the building with see-through Walls, Openings, floor slabs, devices at their heights, the roof and the attic areas; derived, editable **Floor thickness**; an **Alignment point** on Underlays to line up Levels; the "Roof too steep to draw" Warning. No routes, circuit colours, dragging or pinning (Milestones 4–5).
-4. **Routing:** routing graph, two-stage router steered by attic areas, drops and device stubs, rip-up-and-reroute, incremental re-route, route summary. Routes shown in 3D with drag and pin.
+4. **Routing:** the new layout (main tabs, Plan | Both | 3D, bottom drawer with Circuit legend, Inspector drawer, Isolate); cable topology (Circuits, switch links, Room junction boxes, order, cables by kind and endpoints) with the Circuits and Circuit diagram tabs; the two-stage router in a Web Worker, steered by attic areas, Drops, wall zones and Device stubs, with Ceiling runs and stacked-wall Drops for two Levels; incremental re-route, Re-optimize and the Route summary; Routes in 2D and 3D coloured by Circuit; drag and pin (Waypoints, boxes). Schema: Route, Segment, Waypoint, Box ids, pinned Circuit order, no `dismissedCrossings`. Acceptance: four re-traced houses route end to end.
 5. **Wiring and BOM:** conductors, joints, chains, switched outputs, Wago count, slack, cable totals, segment cable lists, conduit suggestion.
 6. **Circuits and rules:** circuit proposal, load model, RCD groups, phases, validator, warnings with suggested fixes.
 7. **Board layout:** DIN rail proposal (incl. SPD and impulse relays) and print view.

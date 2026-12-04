@@ -117,3 +117,76 @@ export function InspectorChoice<V extends string>({
     </InspectorRow>
   );
 }
+
+/**
+ * A vertical list to pick one item from (Opening types, device types): plain rows, no box per
+ * row. Hover is a quiet inset fill; the picked row is one solid step (the same as the tool rail's
+ * pressed tool), never an outline. `onPick` also fires for the row that is already picked, as a
+ * plain button would: re-picking can reset tool state.
+ */
+export function InspectorPicker({
+  label,
+  value,
+  onPick,
+  children,
+  className,
+}: {
+  label: string;
+  value: string | undefined;
+  onPick(value: string): void;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <ToggleGroup
+      aria-label={label}
+      orientation="vertical"
+      spacing={0.5}
+      className={cn("w-full", className)}
+      value={value === undefined ? [] : [value]}
+      onValueChange={(next) => {
+        const picked = next.find((v) => v !== value) ?? value;
+        if (picked !== undefined) onPick(picked);
+      }}
+    >
+      {children}
+    </ToggleGroup>
+  );
+}
+
+/** One row of an `InspectorPicker`: an optional glyph, the name, and `meta` at the right. */
+export function InspectorPickerItem({
+  value,
+  glyph,
+  meta,
+  children,
+  className,
+  ...rest
+}: Omit<ComponentProps<typeof ToggleGroupItem>, "value" | "children"> & {
+  value: string;
+  glyph?: ReactNode;
+  meta?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <ToggleGroupItem
+      value={value}
+      className={cn(
+        "group/pick h-auto min-h-7 w-full justify-start gap-2 px-2 py-1 text-left font-normal",
+        "aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-pressed:hover:text-primary-foreground",
+        className,
+      )}
+      {...rest}
+    >
+      {glyph !== undefined && (
+        <span className="flex size-5 shrink-0 items-center justify-center">{glyph}</span>
+      )}
+      <span className="min-w-0 truncate">{children}</span>
+      {meta !== undefined && (
+        <span className="ml-auto shrink-0 text-muted-foreground tabular-nums group-aria-pressed/pick:text-primary-foreground/70">
+          {meta}
+        </span>
+      )}
+    </ToggleGroupItem>
+  );
+}

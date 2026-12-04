@@ -17,7 +17,7 @@ export function ToolRail() {
 
   return (
     <nav
-      className="flex flex-col gap-1 overflow-y-auto border-r p-1 [grid-area:rail] max-[60rem]:flex-row max-[60rem]:flex-wrap max-[60rem]:border-r-0"
+      className="flex w-20 flex-col gap-1 overflow-y-auto border-r p-1.5 [grid-area:rail] max-[60rem]:w-auto max-[60rem]:flex-row max-[60rem]:flex-wrap max-[60rem]:border-r-0"
       aria-label={t("rail.label")}
     >
       {railGroups(mode).map((group, i) => (
@@ -36,11 +36,11 @@ export function ToolRail() {
                       aria-keyshortcuts={keys}
                       pressed={active === tool}
                       onPressedChange={() => setTool(tool)}
-                      className="relative h-auto min-h-12 flex-col gap-0.5 px-1 py-1.5 text-[0.625rem] leading-tight text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                      className="relative h-auto min-h-13 w-full flex-col gap-1 px-1.5 pt-2.5 pb-2 text-center text-[0.625rem] leading-tight whitespace-normal text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
                     >
                       <Kbd
                         aria-hidden="true"
-                        className="absolute top-0.5 right-0.5 h-auto min-w-0 bg-transparent px-0.5 text-[0.5625rem] text-inherit opacity-70"
+                        className="absolute top-1 right-1 h-auto min-w-0 bg-transparent px-0.5 text-[0.5625rem] text-inherit opacity-70"
                       >
                         {keys}
                       </Kbd>

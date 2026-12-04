@@ -68,7 +68,7 @@ export function PresetButtons({ vertical = false }: { vertical?: boolean }) {
         <Button
           key={preset}
           variant="outline"
-          size="sm"
+
           onClick={() => view3dStore.getState().preset(preset)}
         >
           {t(label)}
@@ -83,7 +83,7 @@ export function FrameButton() {
   return (
     <Button
       variant="outline"
-      size="sm"
+
       title={t("view3d.frameTitle")}
       onClick={() => view3dStore.getState().frame()}
     >
@@ -126,11 +126,7 @@ function LevelsUpTo() {
   return (
     <label className="inline-flex items-center gap-1.5 text-muted-foreground">
       {t("view3d.showLevels")}
-      <NativeSelect
-        size="sm"
-        value={value}
-        onChange={(e) => view3dStore.getState().setUpTo(e.target.value || null)}
-      >
+      <NativeSelect value={value} onChange={(e) => view3dStore.getState().setUpTo(e.target.value || null)}>
         <NativeSelectOption value="">{t("view3d.allLevels")}</NativeSelectOption>
         {sorted.map((l) => (
           <NativeSelectOption key={l.id} value={l.id}>
@@ -147,7 +143,7 @@ function RoofSwitch() {
   return (
     <Toggle
       variant="outline"
-      size="sm"
+
       pressed={roof}
       title={t("view3d.roofTitle")}
       onPressedChange={(pressed) => view3dStore.getState().setRoof(pressed)}
@@ -162,13 +158,11 @@ export function Rail3D() {
   return (
     <nav className="flex flex-col gap-2 border-r p-2 text-xs [grid-area:rail]" aria-label={t("view3d.rail")}>
       <p className="m-0 text-center leading-snug text-muted-foreground">{t("view3d.viewOnly")}</p>
-      <Button variant="outline" size="sm" onClick={() => view3dStore.getState().show("2d")}>
+      <Button variant="outline" onClick={() => view3dStore.getState().show("2d")}>
         {t("view3d.show2d")}
       </Button>
       <Separator className="mx-auto w-3/5" />
-      <span className="text-center text-[0.625rem] tracking-wider text-muted-foreground uppercase">
-        {t("view3d.camera")}
-      </span>
+      <span className="text-center text-[0.625rem] text-muted-foreground">{t("view3d.camera")}</span>
       <PresetButtons vertical />
       <FrameButton />
     </nav>

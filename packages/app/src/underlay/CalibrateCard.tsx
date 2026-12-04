@@ -288,7 +288,7 @@ function CheckFields({
         )
       )}
       {shown !== null && (
-        <p className={cn(percent !== null && percent > 2 && "text-destructive")}>
+        <p className={cn(percent !== null && percent > 2 && "text-warning-foreground")}>
           {percent !== null && percent > 2
             ? t("calibrate.checkOver", { percent: shown })
             : t("calibrate.checkFine", { percent: shown })}

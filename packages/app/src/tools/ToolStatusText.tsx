@@ -18,7 +18,7 @@ export function ToolStatusText() {
         </span>
       )}
       {refusal !== null && (
-        <span className="truncate text-destructive" role="status">
+        <span className="truncate text-warning-foreground" role="status">
           {refusal}
         </span>
       )}

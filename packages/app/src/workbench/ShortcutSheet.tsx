@@ -38,9 +38,9 @@ export function ShortcutSheet() {
           {GROUPS.map(([group, title]) => (
             <section key={group} className="flex flex-col content-start gap-2" aria-label={t(title)}>
               <h3 className="font-medium">{t(title)}</h3>
-              <ul className="flex flex-col gap-1 text-muted-foreground">
+              <ul className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-muted-foreground">
                 {bindingsInGroup(group).map((binding) => (
-                  <li key={binding.id} className="grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-2">
+                  <li key={binding.id} className="col-span-2 grid grid-cols-subgrid items-start">
                     <span>
                       <Kbd>{displayKeys(binding, platform)}</Kbd>
                     </span>

@@ -18,7 +18,7 @@ export function ModeToggle() {
   const otherMode = mode === "floor" ? "attic" : "floor";
   const other = levelId === null ? 0 : countsFor(entries, { levelId, mode: otherMode }).warnings;
   const badge = other > 0 && (
-    <Badge variant="destructive" title={t("warnings.otherMode", { count: other })}>
+    <Badge variant="warning" title={t("warnings.otherMode", { count: other })}>
       {other}
     </Badge>
   );

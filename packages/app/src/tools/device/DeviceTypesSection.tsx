@@ -1,8 +1,7 @@
 import type { Plan } from "@wirepath/engine";
 import { useStore } from "zustand";
-import { InspectorPanel, Muted } from "@/components/inspector";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { DeviceSymbol } from "../../devices/symbols.tsx";
+import { InspectorPanel, InspectorPicker, InspectorPickerItem } from "@/components/inspector";
+import { DeviceGlyph } from "../../devices/DeviceGlyph.tsx";
 import { t, type MessageKey } from "../../messages/t.ts";
 import { useSession } from "../../session/store.ts";
 import { formatLength } from "../../units/length.ts";
@@ -42,39 +41,30 @@ export function DeviceTypesSection() {
             <h3 className="m-0 text-xs font-normal text-muted-foreground">
               {t(`device.group.${group.kind}` as MessageKey)}
             </h3>
-            <ToggleGroup
-              aria-label={t(`device.group.${group.kind}` as MessageKey)}
-              variant="outline"
-              spacing={1}
-              orientation="vertical"
-              className="w-full"
-              value={group.types.some((x) => x.id === armed.id) ? [armed.id] : []}
-              onValueChange={(next) => {
-                // Re-clicking the armed type re-arms it, as a plain button did.
-                setType(next.find((v) => v !== armed.id) ?? armed.id);
-              }}
+            <InspectorPicker
+              label={t(`device.group.${group.kind}` as MessageKey)}
+              value={group.types.some((x) => x.id === armed.id) ? armed.id : undefined}
+              // Re-picking the armed type re-arms it, as a plain button did.
+              onPick={(id) => setType(id)}
             >
               {group.types.map((type) => (
-                <ToggleGroupItem
+                <InspectorPickerItem
                   key={type.id}
                   value={type.id}
-                  className="h-auto justify-start gap-2 py-1.5 text-left aria-pressed:border-primary"
+                  glyph={<DeviceGlyph type={type} />}
+                  meta={
+                    type.mounts[0] === "ceiling" || type.wallHeightMm === undefined
+                      ? t("device.ceilingMount")
+                      : t("device.atHeight", { height: formatLength(type.wallHeightMm, unit) })
+                  }
                   // A project has exactly one main board: its entry greys out once it is placed.
                   disabled={type.kind === "board" && boardPlaced}
                   title={type.kind === "board" && boardPlaced ? t("device.boardPlaced") : undefined}
                 >
-                  <svg className="size-5.5 shrink-0" viewBox="-12 -16 24 24" aria-hidden="true">
-                    <DeviceSymbol type={type} />
-                  </svg>
-                  <span>{type.name}</span>
-                  <Muted className="ml-auto">
-                    {type.mounts[0] === "ceiling" || type.wallHeightMm === undefined
-                      ? t("device.ceilingMount")
-                      : t("device.atHeight", { height: formatLength(type.wallHeightMm, unit) })}
-                  </Muted>
-                </ToggleGroupItem>
+                  {type.name}
+                </InspectorPickerItem>
               ))}
-            </ToggleGroup>
+            </InspectorPicker>
           </div>
         ))
       )}

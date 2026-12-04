@@ -104,7 +104,7 @@ export function UnderlaySection() {
         {off !== null && (
           <>
             <dt>{t("underlay.check")}</dt>
-            <dd className={cn(off > 2 && "text-destructive")}>
+            <dd className={cn(off > 2 && "text-warning-foreground")}>
               {t("underlay.checkOff", { percent: (Math.round(off * 10) / 10).toFixed(1) })}
             </dd>
           </>
@@ -147,7 +147,7 @@ export function UnderlaySection() {
           {t("underlay.setAlignment")}
         </Button>
         {underlay.alignmentPoint !== undefined && (
-          <Button variant="link" onClick={() => setError(setAlignmentPoint(null))}>
+          <Button variant="outline" onClick={() => setError(setAlignmentPoint(null))}>
             {t("underlay.clearAlignment")}
           </Button>
         )}
@@ -163,8 +163,8 @@ export function UnderlaySection() {
         <Button variant="outline" onClick={() => setTool("calibrate")}>
           {t("underlay.calibrate")}
         </Button>
-        <ImagePicker variant="link" label={t("underlay.replace")} onResult={setError} />
-        <Button variant="link" onClick={() => setError(removeImage())}>
+        <ImagePicker variant="outline" label={t("underlay.replace")} onResult={setError} />
+        <Button variant="destructive" className="ml-auto" onClick={() => setError(removeImage())}>
           {t("underlay.remove")}
         </Button>
       </div>

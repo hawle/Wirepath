@@ -1,5 +1,5 @@
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Add01Icon, MinusSignIcon, Maximize01Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, CenterFocusIcon, MinusSignIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -36,7 +36,7 @@ export function ZoomControl() {
         <TooltipTrigger
           render={
             <Button variant="ghost" size="icon" aria-label={t("canvas.fit")} onClick={fit}>
-              <HugeiconsIcon icon={Maximize01Icon} strokeWidth={2} />
+              <HugeiconsIcon icon={CenterFocusIcon} strokeWidth={2} />
             </Button>
           }
         />

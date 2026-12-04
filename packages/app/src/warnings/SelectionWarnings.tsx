@@ -24,7 +24,7 @@ export function SelectionWarningsList({ entries }: { entries: readonly WarningEn
         <Alert
           key={entry.key}
           role="note"
-          variant={entry.warning.severity === "info" ? "default" : "destructive"}
+          variant={entry.warning.severity === "info" ? "default" : "warning"}
         >
           <AlertDescription className={entry.warning.severity === "info" ? undefined : "text-current"}>
             {entry.text}

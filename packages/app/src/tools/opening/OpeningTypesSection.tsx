@@ -1,6 +1,5 @@
 import { useStore } from "zustand";
-import { InspectorPanel, Muted } from "@/components/inspector";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { InspectorPanel, InspectorPicker, InspectorPickerItem } from "@/components/inspector";
 import { t } from "../../messages/t.ts";
 import { useSession } from "../../session/store.ts";
 import { formatLength } from "../../units/length.ts";
@@ -23,34 +22,25 @@ export function OpeningTypesSection() {
         <p className="m-0 text-muted-foreground">{t("opening.noTypes")}</p>
       ) : (
         <>
-          <ToggleGroup
-            aria-label={t("opening.types")}
-            variant="outline"
-            spacing={1}
-            orientation="vertical"
-            className="w-full"
-            value={[armed.id]}
-            onValueChange={(next) => {
-              // Re-clicking the armed type re-arms it, which resets hinge and swing.
-              options.setType(next.find((v) => v !== armed.id) ?? armed.id);
-            }}
+          <InspectorPicker
+            label={t("opening.types")}
+            value={armed.id}
+            // Re-picking the armed type re-arms it, which resets hinge and swing.
+            onPick={(id) => options.setType(id)}
           >
             {types.map((type) => (
-              <ToggleGroupItem
+              <InspectorPickerItem
                 key={type.id}
                 value={type.id}
-                className="h-auto justify-between gap-2 py-1.5 text-left aria-pressed:border-primary"
+                meta={t("opening.size", {
+                  width: formatLength(type.widthMm, unit),
+                  height: formatLength(type.heightMm, unit),
+                })}
               >
-                <span>{type.name}</span>
-                <Muted>
-                  {t("opening.size", {
-                    width: formatLength(type.widthMm, unit),
-                    height: formatLength(type.heightMm, unit),
-                  })}
-                </Muted>
-              </ToggleGroupItem>
+                {type.name}
+              </InspectorPickerItem>
             ))}
-          </ToggleGroup>
+          </InspectorPicker>
           <HingeSwingControls
             {...effectiveHingeSwing(armed, options)}
             onHinge={(hinge) => options.setHinge(hinge)}

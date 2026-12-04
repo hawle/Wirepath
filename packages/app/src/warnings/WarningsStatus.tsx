@@ -44,8 +44,8 @@ export function WarningsStatus() {
             variant="ghost"
             size="xs"
             className={cn(
-              "underline underline-offset-2",
-              warnings > 0 ? "text-foreground" : "text-muted-foreground no-underline",
+              "text-xs/relaxed",
+              warnings > 0 ? "text-warning-foreground" : "text-muted-foreground",
             )}
           />
         }
@@ -76,7 +76,7 @@ export function WarningsStatus() {
                         }}
                       >
                         <span>{entry.text}</span>
-                        <Badge variant={entry.warning.severity === "info" ? "secondary" : "outline"}>
+                        <Badge variant={entry.warning.severity === "info" ? "secondary" : "warning"}>
                           {t(
                             entry.warning.severity === "info"
                               ? "warnings.severityInfo"

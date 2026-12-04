@@ -1,3 +1,5 @@
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { floorThicknesses, type Edit, type Level } from "@wirepath/engine";
 import { InspectorError, InspectorRow } from "@/components/inspector";
 import { Button } from "@/components/ui/button";
@@ -51,9 +53,20 @@ export function RoofSection() {
 
   return (
     // Re-mounted when the mode changes, so it opens in Attic mode and closes on the floor.
-    <details key={mode} className="border-b p-3" open={mode === "attic"} aria-label={t("roof.title")}>
-      <summary className="cursor-pointer list-inside">
+    <details
+      key={mode}
+      className="group/roof border-b p-3"
+      open={mode === "attic"}
+      aria-label={t("roof.title")}
+    >
+      <summary className="flex min-h-6 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
         <h2 className="inline text-sm font-medium">{t("roof.title")}</h2>
+        <HugeiconsIcon
+          icon={ArrowDown01Icon}
+          strokeWidth={2}
+          aria-hidden="true"
+          className="size-4 text-muted-foreground transition-transform group-open/roof:rotate-180"
+        />
       </summary>
       <div className="mt-3 flex flex-col gap-3">
         {roof === undefined ? (

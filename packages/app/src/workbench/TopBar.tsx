@@ -214,7 +214,7 @@ export function TopBar() {
         <Button variant="ghost" onClick={() => setShortcutsOpen(true)}>
           {t("bar.shortcuts")} <Kbd>?</Kbd>
         </Button>
-        <Separator orientation="vertical" className="mx-1 h-4" />
+        <Separator orientation="vertical" className="mx-1 h-4 self-center" />
         <ThemeToggle />
       </div>
     </header>

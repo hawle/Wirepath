@@ -25,7 +25,7 @@ import { Wordmark } from "../ui/Wordmark.tsx";
 import { useEscapeShield } from "../ui/useEscapeShield.ts";
 import { TextInput } from "../ui/TextInput.tsx";
 import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
-import { PanelToggles } from "../view3d/controls.tsx";
+import { MainTabs } from "../prototypeWiring/shell.tsx"; // PROTOTYPE (prototype/circuit-list-shadcn): main tabs replace the 2D / 3D toggles.
 import { ThemeToggle } from "../theme/ThemeToggle.tsx";
 
 const DOWNLOAD_BINDING = BINDINGS.find((b) => b.id === "project.download")!;
@@ -202,7 +202,7 @@ export function TopBar() {
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      <PanelToggles />
+      <MainTabs />
       <div className="ml-auto flex items-center gap-1">
         <SnapshotsPopover />
         <Button variant="ghost" disabled={!canUndo} onClick={undo}>

@@ -1,6 +1,8 @@
 import { derive, type Plan } from "@wirepath/engine";
 import type { Session } from "../session/store.ts";
 import { useSession } from "../session/store.ts";
+import { useMemo } from "react";
+import { useTopology } from "../prototypeWiring/wiringStore.ts"; // PROTOTYPE (prototype/circuit-list-shadcn)
 import { warningEntries } from "./entries.ts";
 import type { WarningEntry } from "./types.ts";
 
@@ -27,8 +29,15 @@ const none: WarningEntry[] = [];
 
 /** The current Warnings, recomputed per committed Plan only. */
 export function useWarningEntries(): WarningEntry[] {
-  return useSession((s) => {
+  const base = useSession((s) => {
     const plan = committedPlan(s);
     return plan === null ? none : entriesOf(plan);
   });
+  // PROTOTYPE (prototype/circuit-list-shadcn): the topology Warnings join the list.
+  const plan = useSession((s) => committedPlan(s));
+  const topo = useTopology();
+  return useMemo(
+    () => (plan === null || topo === null || topo.warnings.length === 0 ? base : [...base, ...warningEntries(plan, topo.warnings)]),
+    [base, plan, topo],
+  );
 }

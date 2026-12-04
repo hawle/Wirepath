@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+// PROTOTYPE (prototype/circuit-list-shadcn): the wiring overlay, the plan notice and Place junction box.
+import { WiringOverlay } from "../prototypeWiring/WiringOverlay.tsx";
+import { PlanNotices } from "../prototypeWiring/parts.tsx";
+import { PlaceBoxButton } from "../prototypeWiring/shell.tsx";
 import { useAtticView } from "../attic/atticStore.ts";
 import { AtticAreaLayer } from "../attic/AtticAreaLayer.tsx";
 import { HeadroomLayer } from "../attic/HeadroomLayer.tsx";
@@ -147,6 +151,8 @@ export function PlanCanvas() {
           {mode === "floor" && <OpeningsLayer plan={plan} levelId={levelId} scale={view.scale} />}
           {mode === "attic" && <AtticAreaLayer plan={plan} levelId={levelId} scale={view.scale} />}
           {mode === "floor" && <DevicesLayer plan={plan} levelId={levelId} scale={view.scale} />}
+          {/* PROTOTYPE (prototype/circuit-list-shadcn) */}
+          {mode === "floor" && <WiringOverlay plan={plan} levelId={levelId} scale={view.scale} />}
           {warningPlan !== null && (
             <WarningMarkers
               plan={warningPlan}
@@ -162,6 +168,9 @@ export function PlanCanvas() {
           <ToolOverlay scale={view.scale} />
         </g>
       </svg>
+      {/* PROTOTYPE (prototype/circuit-list-shadcn) */}
+      <PlanNotices />
+      <PlaceBoxButton />
       <ModeToggle />
       <ToolOptions />
       <ZoomControl />

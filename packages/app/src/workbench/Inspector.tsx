@@ -4,6 +4,7 @@ import { useSession } from "../session/store.ts";
 import { SelectionWarnings } from "../warnings/SelectionWarnings.tsx";
 import { IDLE_SECTIONS } from "./idleSections.ts";
 import { SELECTION_SECTIONS } from "./selectionSections.ts";
+import { DeviceCircuitSection } from "../prototypeWiring/shell.tsx"; // PROTOTYPE (prototype/circuit-list-shadcn)
 
 const ASIDE = "[grid-area:insp] min-h-0 overflow-y-auto border-l bg-background max-[60rem]:border-l-0";
 
@@ -23,6 +24,7 @@ export function Inspector() {
   return (
     <aside className={ASIDE} aria-label={t("inspector.label")}>
       <SelectionWarnings />
+      <DeviceCircuitSection /> {/* PROTOTYPE (prototype/circuit-list-shadcn) */}
       {section !== undefined ? (
         <section.Component />
       ) : selection.length > 0 ? (

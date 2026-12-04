@@ -1,5 +1,7 @@
 # Research: Routing graph and pathfinding
 
+> Note: where this research proposes saved Trunk objects, pinned Trunks or `trunk` / `crossing` segment kinds, it is superseded by #157 and #158 (no Trunk or Crossing objects; see the spec).
+
 Ticket: [#156](https://github.com/hawle/Wirepath/issues/156), map [#154](https://github.com/hawle/Wirepath/issues/154). Written 2026-12-01. Feeds #157 (Routing data model), #158 (Router rules and costs), #159 (Incremental re-route).
 
 Question: how should the router's 3D graph and search be built? Grid resolution and node counts, A\* vs Dijkstra, how shared **Trunks** emerge, rip-up-and-reroute ordering, determinism, and Web Worker budgets (Plan transfer cost, cancellation).

@@ -5,6 +5,7 @@ import { t } from "../messages/t.ts";
 import { SplitRoomDialog } from "../rooms/SplitRoomDialog.tsx";
 import { MergeRoomsDialog } from "../rooms/MergeRoomsDialog.tsx";
 import { sessionStore } from "../session/store.ts";
+import { isDrawingTool } from "../tools/registry.ts";
 import { DiskChangedDialog } from "./DiskChangedDialog.tsx";
 import { layoutStore, resetLayout, useLayout } from "./layoutStore.ts";
 import { mainTabId } from "./MainTabs.tsx";
@@ -20,7 +21,7 @@ function useToolShowsPlan() {
   useEffect(
     () =>
       sessionStore.subscribe((s, prev) => {
-        if (s.tool === prev.tool || s.tool === "select" || s.tool === "pan") return;
+        if (s.tool === prev.tool || !isDrawingTool(s.tool)) return;
         if (layoutStore.getState().tab !== "plan") layoutStore.getState().setTab("plan");
       }),
     [],
@@ -48,7 +49,7 @@ export function Workbench() {
   useLeaveWarning();
   useAutosave();
   useToolShowsPlan();
-  // A project opens on the Plan tab with the drawers closed and nothing isolated.
+  // A project opens on the Plan tab, the Inspector open, the bottom drawer peeking, nothing isolated.
   useEffect(resetLayout, []);
   const tab = useLayout((s) => s.tab);
   return (

@@ -3,6 +3,7 @@ import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react"
 import { PlanCanvas } from "../canvas/PlanCanvas.tsx";
 import { t } from "../messages/t.ts";
 import { sessionStore } from "../session/store.ts";
+import { isDrawingTool } from "../tools/registry.ts";
 import { Panel3D } from "../view3d/Panel3D.tsx";
 import { useWidenOnSelect } from "../view3d/reveal.ts";
 import { SPLIT_MAX, SPLIT_MIN, useView3d, view3dStore } from "../view3d/view3dStore.ts";
@@ -16,7 +17,7 @@ function useToolShows2d() {
   useEffect(
     () =>
       sessionStore.subscribe((s, prev) => {
-        if (s.tool === prev.tool || s.tool === "select" || s.tool === "pan") return;
+        if (s.tool === prev.tool || !isDrawingTool(s.tool)) return;
         if (!view3dStore.getState().show2d) view3dStore.getState().show("2d");
       }),
     [],

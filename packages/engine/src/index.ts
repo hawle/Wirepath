@@ -43,6 +43,7 @@ export {
   type RoomLoop,
 } from "./rooms.ts";
 export { roomNameCounter } from "./edits/spaces.ts";
+export { roomBoundary, type RoomBoundary } from "./room-boundary.ts";
 export { FACES_ON_FACES } from "./edits/wall-faces.ts";
 export { isDividerEnd } from "./edits/room-dividers.ts";
 export {

@@ -110,8 +110,9 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
   const fade = useMemo(createIsolateFade, []);
   const framed = useRef<IsolateTarget | null>(null);
   useLayoutEffect(() => {
-    const box =
-      isolate === null || plan === null ? (fade.clear(), null) : fade.apply(build, plan, isolate.spaceId);
+    let box: THREE.Box3 | null = null;
+    if (isolate === null || plan === null) fade.clear();
+    else box = fade.apply(build, plan, isolate.spaceId);
     if (isolate !== framed.current) {
       framed.current = isolate;
       // A sphere keeps the camera's direction (a box would turn it to the nearest axis).

@@ -242,6 +242,13 @@ test("fp03 has two Levels: Show Levels up to … and the Roof switch work on the
   let s = await read();
   expect(s.areas).not.toContain(false);
   expect(s.topWalls).not.toContain(false);
+  await roofSwitch.click();
+  await expect.poll(async () => (await read()).roof).not.toContain(true);
+  s = await read();
+  expect(s.areas).not.toContain(false);
+  expect(s.topWalls).not.toContain(false);
+  await roofSwitch.click();
+  await expect.poll(async () => (await read()).roof).not.toContain(false);
 
   // Show Levels up to the ground Level hides the First floor, its roof and the Attic areas.
   await header.getByLabel("Show Levels up to").selectOption(all.bottomId);

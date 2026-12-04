@@ -33,8 +33,8 @@ const gangKey = (deviceId: string, gang: number) => `${deviceId}:${gang}`;
  * The Switched outputs the tool proposes, in id order, before they get their Circuit (see
  * `withOutputCircuits`). Pinned outputs stay as they are (less any switch, gang or light that is
  * gone; one left with no switch is dropped). Every unpinned gang 1 of the switches in a room forms
- * one output with all the room's lights, keeping the id of the output one of those switches was
- * on. A room with no light gets no output.
+ * one output with the room's lights that no pinned output controls, keeping the id of the output
+ * one of those switches was on. A room with no such light gets no output.
  */
 export function proposeSwitchedOutputs(plan: Plan, counters: Plan["counters"]): Output[] {
   const devices = new Map(plan.devices.map((d) => [d.id, d]));
@@ -68,8 +68,12 @@ export function proposeSwitchedOutputs(plan: Plan, counters: Plan["counters"]): 
     if (kindOf(plan, device) !== "switch" || claimed.has(gangKey(device.id, 1))) continue;
     byRoom.set(device.spaceId, [...(byRoom.get(device.spaceId) ?? []), device]);
   }
+  // A light a pinned output controls is the user's: a room's proposal leaves it out.
+  const pinnedLights = new Set(out.flatMap((o) => o.lightIds));
   for (const [spaceId, switchDevices] of byRoom) {
-    const lightIds = plan.devices.filter((d) => d.spaceId === spaceId && isLight(d.id)).map((d) => d.id);
+    const lightIds = plan.devices
+      .filter((d) => d.spaceId === spaceId && isLight(d.id) && !pinnedLights.has(d.id))
+      .map((d) => d.id);
     if (lightIds.length === 0) continue;
     const switches = switchDevices.map((d) => ({ deviceId: d.id, gang: 1 }));
     const ids = new Set(switchDevices.map((d) => d.id));

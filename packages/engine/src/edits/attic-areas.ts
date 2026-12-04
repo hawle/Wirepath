@@ -54,8 +54,7 @@ export const atticAreaEdits = {
 
   /**
    * Change an Attic area's kind or polygon (what is not named stays; the ID always does). A polygon
-   * is checked like a new one. Dismissed Crossings on the area are dropped when it stops being an
-   * Avoid area.
+   * is checked like a new one. Changing an Avoid area to a Keep-out area is how a Crossing is dismissed.
    */
   updateAtticArea(
     plan: Plan,
@@ -65,17 +64,10 @@ export const atticAreaEdits = {
     const polygon = changes.polygon === undefined ? old.polygon : checkPolygon(changes.polygon);
     const kind = changes.kind === undefined ? old.kind : checkKind(changes.kind);
     if (polygon === old.polygon && kind === old.kind) return plan;
-    const dropCrossings = old.kind === "avoid" && kind !== "avoid";
-    return {
-      ...plan,
-      atticAreas: plan.atticAreas.map((a) => (a === old ? { ...a, kind, polygon } : a)),
-      dismissedCrossings: dropCrossings
-        ? plan.dismissedCrossings.filter((c) => c.atticAreaId !== areaId)
-        : plan.dismissedCrossings,
-    };
+    return { ...plan, atticAreas: plan.atticAreas.map((a) => (a === old ? { ...a, kind, polygon } : a)) };
   },
 
-  /** Delete an Attic area with whatever hangs off it (its dismissed Crossings). */
+  /** Delete an Attic area. */
   deleteAtticArea(plan: Plan, { areaId }: { areaId: string }): Plan {
     requireArea(plan, areaId);
     return removeObjects(plan, "atticAreas", [areaId]);

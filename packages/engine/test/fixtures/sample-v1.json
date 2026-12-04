@@ -1215,7 +1215,6 @@
   ],
   "circuitGroups": [],
   "waypoints": [],
-  "dismissedCrossings": [],
   "catalog": {
     "deviceTypes": [
       {
@@ -1977,8 +1976,11 @@
         "device-1",
         "device-2"
       ],
-      "switchIds": [
-        "device-33"
+      "switches": [
+        {
+          "deviceId": "device-33",
+          "gang": 1
+        }
       ],
       "mode": "travelers"
     },
@@ -1988,8 +1990,11 @@
       "lightIds": [
         "device-7"
       ],
-      "switchIds": [
-        "device-34"
+      "switches": [
+        {
+          "deviceId": "device-34",
+          "gang": 1
+        }
       ],
       "mode": "travelers"
     },
@@ -2000,8 +2005,11 @@
         "device-3",
         "device-4"
       ],
-      "switchIds": [
-        "device-35"
+      "switches": [
+        {
+          "deviceId": "device-35",
+          "gang": 1
+        }
       ],
       "mode": "travelers"
     },
@@ -2011,8 +2019,11 @@
       "lightIds": [
         "device-5"
       ],
-      "switchIds": [
-        "device-36"
+      "switches": [
+        {
+          "deviceId": "device-36",
+          "gang": 1
+        }
       ],
       "mode": "travelers"
     },
@@ -2022,8 +2033,11 @@
       "lightIds": [
         "device-6"
       ],
-      "switchIds": [
-        "device-37"
+      "switches": [
+        {
+          "deviceId": "device-37",
+          "gang": 1
+        }
       ],
       "mode": "travelers"
     },
@@ -2033,8 +2047,11 @@
       "lightIds": [
         "device-8"
       ],
-      "switchIds": [
-        "device-38"
+      "switches": [
+        {
+          "deviceId": "device-38",
+          "gang": 1
+        }
       ],
       "mode": "travelers"
     },
@@ -2044,8 +2061,11 @@
       "lightIds": [
         "device-9"
       ],
-      "switchIds": [
-        "device-39"
+      "switches": [
+        {
+          "deviceId": "device-39",
+          "gang": 1
+        }
       ],
       "mode": "travelers"
     },
@@ -2055,8 +2075,11 @@
       "lightIds": [
         "device-10"
       ],
-      "switchIds": [
-        "device-40"
+      "switches": [
+        {
+          "deviceId": "device-40",
+          "gang": 1
+        }
       ],
       "mode": "travelers"
     }
@@ -2618,62 +2641,45 @@
       "cableId": "cable:circuit-1:chain-hop:box%3Aspace-1%3Aroom-junction%3A1.5:device-1:1",
       "segmentIds": [
         "segment:circuit-1:chain-hop:box%3Aspace-1%3Aroom-junction%3A1.5:device-1:1:drop:1",
-        "segment:circuit-1:chain-hop:box%3Aspace-1%3Aroom-junction%3A1.5:device-1:1:trunk:1",
         "segment:circuit-1:chain-hop:box%3Aspace-1%3Aroom-junction%3A1.5:device-1:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-1:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-7:1",
       "cableId": "cable:circuit-1:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-7:1",
       "segmentIds": [
         "segment:circuit-1:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-7:1:drop:1",
-        "segment:circuit-1:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-7:1:trunk:1",
-        "segment:circuit-1:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-7:1:trunk:2",
         "segment:circuit-1:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-7:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-1:chain-hop:device-1:device-2:1",
       "cableId": "cable:circuit-1:chain-hop:device-1:device-2:1",
       "segmentIds": [
         "segment:circuit-1:chain-hop:device-1:device-2:1:drop:1",
-        "segment:circuit-1:chain-hop:device-1:device-2:1:trunk:1",
         "segment:circuit-1:chain-hop:device-1:device-2:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-1:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A1.5:1",
       "cableId": "cable:circuit-1:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A1.5:1",
       "segmentIds": [
         "segment:circuit-1:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A1.5:1:drop:1",
-        "segment:circuit-1:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A1.5:1:trunk:1",
         "segment:circuit-1:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A1.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-1:hub-link:box%3Aspace-1%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1",
       "cableId": "cable:circuit-1:hub-link:box%3Aspace-1%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1",
       "segmentIds": [
         "segment:circuit-1:hub-link:box%3Aspace-1%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1:drop:1",
-        "segment:circuit-1:hub-link:box%3Aspace-1%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1:trunk:1",
-        "segment:circuit-1:hub-link:box%3Aspace-1%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1:trunk:2",
         "segment:circuit-1:hub-link:box%3Aspace-1%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-1:switch-cable:box%3Aspace-1%3Aroom-junction%3A1.5:device-33:1",
@@ -2681,9 +2687,7 @@
       "segmentIds": [
         "segment:circuit-1:switch-cable:box%3Aspace-1%3Aroom-junction%3A1.5:device-33:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-1:switch-cable:box%3Aspace-6%3Aroom-junction%3A1.5:device-34:1",
@@ -2691,100 +2695,70 @@
       "segmentIds": [
         "segment:circuit-1:switch-cable:box%3Aspace-6%3Aroom-junction%3A1.5:device-34:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1",
       "cableId": "cable:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1",
       "segmentIds": [
         "segment:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1:drop:1",
-        "segment:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1:trunk:1",
-        "segment:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1:crossing:1",
-        "segment:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1:trunk:2",
         "segment:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-2:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-5:1",
       "cableId": "cable:circuit-2:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-5:1",
       "segmentIds": [
         "segment:circuit-2:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-5:1:drop:1",
-        "segment:circuit-2:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-5:1:trunk:1",
-        "segment:circuit-2:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-5:1:trunk:2",
         "segment:circuit-2:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-2:chain-hop:box%3Aspace-8%3Aroom-junction%3A1.5:device-6:1",
       "cableId": "cable:circuit-2:chain-hop:box%3Aspace-8%3Aroom-junction%3A1.5:device-6:1",
       "segmentIds": [
         "segment:circuit-2:chain-hop:box%3Aspace-8%3Aroom-junction%3A1.5:device-6:1:drop:1",
-        "segment:circuit-2:chain-hop:box%3Aspace-8%3Aroom-junction%3A1.5:device-6:1:trunk:1",
         "segment:circuit-2:chain-hop:box%3Aspace-8%3Aroom-junction%3A1.5:device-6:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-2:chain-hop:device-3:device-4:1",
       "cableId": "cable:circuit-2:chain-hop:device-3:device-4:1",
       "segmentIds": [
         "segment:circuit-2:chain-hop:device-3:device-4:1:drop:1",
-        "segment:circuit-2:chain-hop:device-3:device-4:1:trunk:1",
         "segment:circuit-2:chain-hop:device-3:device-4:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-2:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1",
       "cableId": "cable:circuit-2:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1",
       "segmentIds": [
         "segment:circuit-2:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1:drop:1",
-        "segment:circuit-2:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1:trunk:1",
         "segment:circuit-2:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": true
+      "waypointIds": []
     },
     {
       "id": "route:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1",
       "cableId": "cable:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1",
       "segmentIds": [
         "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1:drop:1",
-        "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1:trunk:1",
-        "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1:trunk:2",
-        "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1:trunk:3",
         "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1",
       "cableId": "cable:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1",
       "segmentIds": [
         "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1:drop:1",
-        "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1:trunk:1",
-        "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1:trunk:2",
-        "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1:trunk:3",
         "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-2:switch-cable:box%3Aspace-2%3Aroom-junction%3A1.5:device-35:1",
@@ -2792,9 +2766,7 @@
       "segmentIds": [
         "segment:circuit-2:switch-cable:box%3Aspace-2%3Aroom-junction%3A1.5:device-35:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-2:switch-cable:box%3Aspace-7%3Aroom-junction%3A1.5:device-36:1",
@@ -2802,9 +2774,7 @@
       "segmentIds": [
         "segment:circuit-2:switch-cable:box%3Aspace-7%3Aroom-junction%3A1.5:device-36:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-2:switch-cable:box%3Aspace-8%3Aroom-junction%3A1.5:device-37:1",
@@ -2812,95 +2782,70 @@
       "segmentIds": [
         "segment:circuit-2:switch-cable:box%3Aspace-8%3Aroom-junction%3A1.5:device-37:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-8:1",
       "cableId": "cable:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-8:1",
       "segmentIds": [
         "segment:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-8:1:drop:1",
-        "segment:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-8:1:trunk:1",
         "segment:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-8:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-11:1",
       "cableId": "cable:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-11:1",
       "segmentIds": [
         "segment:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-11:1:drop:1",
-        "segment:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-11:1:trunk:1",
         "segment:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-11:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-3:chain-hop:box%3Aspace-4%3Aroom-junction%3A1.5:device-9:1",
       "cableId": "cable:circuit-3:chain-hop:box%3Aspace-4%3Aroom-junction%3A1.5:device-9:1",
       "segmentIds": [
         "segment:circuit-3:chain-hop:box%3Aspace-4%3Aroom-junction%3A1.5:device-9:1:drop:1",
-        "segment:circuit-3:chain-hop:box%3Aspace-4%3Aroom-junction%3A1.5:device-9:1:trunk:1",
         "segment:circuit-3:chain-hop:box%3Aspace-4%3Aroom-junction%3A1.5:device-9:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-3:chain-hop:box%3Aspace-9%3Aroom-junction%3A1.5:device-10:1",
       "cableId": "cable:circuit-3:chain-hop:box%3Aspace-9%3Aroom-junction%3A1.5:device-10:1",
       "segmentIds": [
         "segment:circuit-3:chain-hop:box%3Aspace-9%3Aroom-junction%3A1.5:device-10:1:drop:1",
-        "segment:circuit-3:chain-hop:box%3Aspace-9%3Aroom-junction%3A1.5:device-10:1:trunk:1",
         "segment:circuit-3:chain-hop:box%3Aspace-9%3Aroom-junction%3A1.5:device-10:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1",
       "cableId": "cable:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1",
       "segmentIds": [
         "segment:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1:drop:1",
-        "segment:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1:trunk:1",
-        "segment:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1:trunk:2",
-        "segment:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1:trunk:3",
         "segment:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-4%3Aroom-junction%3A1.5:1",
       "cableId": "cable:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-4%3Aroom-junction%3A1.5:1",
       "segmentIds": [
         "segment:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-4%3Aroom-junction%3A1.5:1:drop:1",
-        "segment:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-4%3Aroom-junction%3A1.5:1:trunk:1",
         "segment:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-4%3Aroom-junction%3A1.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-9%3Aroom-junction%3A1.5:1",
       "cableId": "cable:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-9%3Aroom-junction%3A1.5:1",
       "segmentIds": [
         "segment:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-9%3Aroom-junction%3A1.5:1:drop:1",
-        "segment:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-9%3Aroom-junction%3A1.5:1:trunk:1",
         "segment:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-9%3Aroom-junction%3A1.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-3:switch-cable:box%3Aspace-3%3Aroom-junction%3A1.5:device-38:1",
@@ -2908,9 +2853,7 @@
       "segmentIds": [
         "segment:circuit-3:switch-cable:box%3Aspace-3%3Aroom-junction%3A1.5:device-38:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-3:switch-cable:box%3Aspace-4%3Aroom-junction%3A1.5:device-39:1",
@@ -2918,9 +2861,7 @@
       "segmentIds": [
         "segment:circuit-3:switch-cable:box%3Aspace-4%3Aroom-junction%3A1.5:device-39:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-3:switch-cable:box%3Aspace-9%3Aroom-junction%3A1.5:device-40:1",
@@ -2928,48 +2869,36 @@
       "segmentIds": [
         "segment:circuit-3:switch-cable:box%3Aspace-9%3Aroom-junction%3A1.5:device-40:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1",
       "cableId": "cable:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1",
       "segmentIds": [
         "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1:drop:1",
-        "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1:trunk:1",
-        "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1:trunk:2",
         "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1:drop:2",
         "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-13:1",
       "cableId": "cable:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-13:1",
       "segmentIds": [
         "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-13:1:drop:1",
-        "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-13:1:trunk:1",
         "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-13:1:drop:2",
         "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-13:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-4:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1",
       "cableId": "cable:circuit-4:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1",
       "segmentIds": [
         "segment:circuit-4:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1:drop:1",
-        "segment:circuit-4:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1:trunk:1",
         "segment:circuit-4:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-5:chain-hop:box%3Aspace-1%3Aroom-junction%3A2.5:device-16:1",
@@ -2978,9 +2907,7 @@
         "segment:circuit-5:chain-hop:box%3Aspace-1%3Aroom-junction%3A2.5:device-16:1:wall-zone:1",
         "segment:circuit-5:chain-hop:box%3Aspace-1%3Aroom-junction%3A2.5:device-16:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-5:chain-hop:device-15:device-14:1",
@@ -2990,9 +2917,7 @@
         "segment:circuit-5:chain-hop:device-15:device-14:1:wall-zone:1",
         "segment:circuit-5:chain-hop:device-15:device-14:1:device-stub:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-5:chain-hop:device-16:device-15:1",
@@ -3002,21 +2927,16 @@
         "segment:circuit-5:chain-hop:device-16:device-15:1:wall-zone:1",
         "segment:circuit-5:chain-hop:device-16:device-15:1:device-stub:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-5:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A2.5:1",
       "cableId": "cable:circuit-5:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A2.5:1",
       "segmentIds": [
         "segment:circuit-5:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A2.5:1:drop:1",
-        "segment:circuit-5:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A2.5:1:trunk:1",
         "segment:circuit-5:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A2.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-6:chain-hop:box%3Aspace-2%3Aroom-junction%3A2.5:device-17:1",
@@ -3025,9 +2945,7 @@
         "segment:circuit-6:chain-hop:box%3Aspace-2%3Aroom-junction%3A2.5:device-17:1:wall-zone:1",
         "segment:circuit-6:chain-hop:box%3Aspace-2%3Aroom-junction%3A2.5:device-17:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-6:chain-hop:box%3Aspace-7%3Aroom-junction%3A2.5:device-21:1",
@@ -3036,9 +2954,7 @@
         "segment:circuit-6:chain-hop:box%3Aspace-7%3Aroom-junction%3A2.5:device-21:1:wall-zone:1",
         "segment:circuit-6:chain-hop:box%3Aspace-7%3Aroom-junction%3A2.5:device-21:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-6:chain-hop:device-17:device-18:1",
@@ -3048,9 +2964,7 @@
         "segment:circuit-6:chain-hop:device-17:device-18:1:wall-zone:1",
         "segment:circuit-6:chain-hop:device-17:device-18:1:device-stub:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-6:chain-hop:device-18:device-19:1",
@@ -3060,9 +2974,7 @@
         "segment:circuit-6:chain-hop:device-18:device-19:1:wall-zone:1",
         "segment:circuit-6:chain-hop:device-18:device-19:1:device-stub:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-6:chain-hop:device-19:device-20:1",
@@ -3072,35 +2984,25 @@
         "segment:circuit-6:chain-hop:device-19:device-20:1:wall-zone:1",
         "segment:circuit-6:chain-hop:device-19:device-20:1:device-stub:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-6:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A2.5:1",
       "cableId": "cable:circuit-6:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A2.5:1",
       "segmentIds": [
         "segment:circuit-6:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A2.5:1:drop:1",
-        "segment:circuit-6:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A2.5:1:trunk:1",
         "segment:circuit-6:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A2.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1",
       "cableId": "cable:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1",
       "segmentIds": [
         "segment:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1:drop:1",
-        "segment:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1:trunk:1",
-        "segment:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1:trunk:2",
-        "segment:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1:trunk:3",
         "segment:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-7:chain-hop:box%3Aspace-3%3Aroom-junction%3A2.5:device-22:1",
@@ -3109,9 +3011,7 @@
         "segment:circuit-7:chain-hop:box%3Aspace-3%3Aroom-junction%3A2.5:device-22:1:wall-zone:1",
         "segment:circuit-7:chain-hop:box%3Aspace-3%3Aroom-junction%3A2.5:device-22:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-7:chain-hop:box%3Aspace-4%3Aroom-junction%3A2.5:device-24:1",
@@ -3120,9 +3020,7 @@
         "segment:circuit-7:chain-hop:box%3Aspace-4%3Aroom-junction%3A2.5:device-24:1:wall-zone:1",
         "segment:circuit-7:chain-hop:box%3Aspace-4%3Aroom-junction%3A2.5:device-24:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-7:chain-hop:box%3Aspace-9%3Aroom-junction%3A2.5:device-26:1",
@@ -3131,9 +3029,7 @@
         "segment:circuit-7:chain-hop:box%3Aspace-9%3Aroom-junction%3A2.5:device-26:1:wall-zone:1",
         "segment:circuit-7:chain-hop:box%3Aspace-9%3Aroom-junction%3A2.5:device-26:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-7:chain-hop:device-22:device-23:1",
@@ -3143,9 +3039,7 @@
         "segment:circuit-7:chain-hop:device-22:device-23:1:wall-zone:1",
         "segment:circuit-7:chain-hop:device-22:device-23:1:device-stub:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-7:chain-hop:device-24:device-25:1",
@@ -3155,9 +3049,7 @@
         "segment:circuit-7:chain-hop:device-24:device-25:1:wall-zone:1",
         "segment:circuit-7:chain-hop:device-24:device-25:1:device-stub:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-7:chain-hop:device-26:device-28:1",
@@ -3167,9 +3059,7 @@
         "segment:circuit-7:chain-hop:device-26:device-28:1:wall-zone:1",
         "segment:circuit-7:chain-hop:device-26:device-28:1:device-stub:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-7:chain-hop:device-28:device-27:1",
@@ -3179,47 +3069,34 @@
         "segment:circuit-7:chain-hop:device-28:device-27:1:wall-zone:1",
         "segment:circuit-7:chain-hop:device-28:device-27:1:device-stub:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1",
       "cableId": "cable:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1",
       "segmentIds": [
         "segment:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1:drop:1",
-        "segment:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1:trunk:1",
-        "segment:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1:trunk:2",
-        "segment:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1:trunk:3",
         "segment:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-4%3Aroom-junction%3A2.5:1",
       "cableId": "cable:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-4%3Aroom-junction%3A2.5:1",
       "segmentIds": [
         "segment:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-4%3Aroom-junction%3A2.5:1:drop:1",
-        "segment:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-4%3Aroom-junction%3A2.5:1:trunk:1",
         "segment:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-4%3Aroom-junction%3A2.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-9%3Aroom-junction%3A2.5:1",
       "cableId": "cable:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-9%3Aroom-junction%3A2.5:1",
       "segmentIds": [
         "segment:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-9%3Aroom-junction%3A2.5:1:drop:1",
-        "segment:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-9%3Aroom-junction%3A2.5:1:trunk:1",
         "segment:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-9%3Aroom-junction%3A2.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-8:chain-hop:box%3Aspace-8%3Aroom-junction%3A2.5:device-29:1",
@@ -3228,9 +3105,7 @@
         "segment:circuit-8:chain-hop:box%3Aspace-8%3Aroom-junction%3A2.5:device-29:1:wall-zone:1",
         "segment:circuit-8:chain-hop:box%3Aspace-8%3Aroom-junction%3A2.5:device-29:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-8:chain-hop:device-29:device-30:1",
@@ -3240,23 +3115,16 @@
         "segment:circuit-8:chain-hop:device-29:device-30:1:wall-zone:1",
         "segment:circuit-8:chain-hop:device-29:device-30:1:device-stub:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1",
       "cableId": "cable:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1",
       "segmentIds": [
         "segment:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1:drop:1",
-        "segment:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1:trunk:1",
-        "segment:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1:trunk:2",
-        "segment:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1:trunk:3",
         "segment:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-9:chain-hop:box%3Aspace-6%3Aroom-junction%3A2.5:device-32:1",
@@ -3265,9 +3133,7 @@
         "segment:circuit-9:chain-hop:box%3Aspace-6%3Aroom-junction%3A2.5:device-32:1:wall-zone:1",
         "segment:circuit-9:chain-hop:box%3Aspace-6%3Aroom-junction%3A2.5:device-32:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-9:chain-hop:device-32:device-31:1",
@@ -3277,76 +3143,56 @@
         "segment:circuit-9:chain-hop:device-32:device-31:1:wall-zone:1",
         "segment:circuit-9:chain-hop:device-32:device-31:1:device-stub:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-9:feeder:device-45:box%3Aspace-6%3Aroom-junction%3A2.5:1",
       "cableId": "cable:circuit-9:feeder:device-45:box%3Aspace-6%3Aroom-junction%3A2.5:1",
       "segmentIds": [
         "segment:circuit-9:feeder:device-45:box%3Aspace-6%3Aroom-junction%3A2.5:1:drop:1",
-        "segment:circuit-9:feeder:device-45:box%3Aspace-6%3Aroom-junction%3A2.5:1:trunk:1",
-        "segment:circuit-9:feeder:device-45:box%3Aspace-6%3Aroom-junction%3A2.5:1:trunk:2",
         "segment:circuit-9:feeder:device-45:box%3Aspace-6%3Aroom-junction%3A2.5:1:drop:2"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-10:direct:device-45:device-41:1",
       "cableId": "cable:circuit-10:direct:device-45:device-41:1",
       "segmentIds": [
         "segment:circuit-10:direct:device-45:device-41:1:drop:1",
-        "segment:circuit-10:direct:device-45:device-41:1:trunk:1",
         "segment:circuit-10:direct:device-45:device-41:1:drop:2",
         "segment:circuit-10:direct:device-45:device-41:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-11:direct:device-45:device-42:1",
       "cableId": "cable:circuit-11:direct:device-45:device-42:1",
       "segmentIds": [
         "segment:circuit-11:direct:device-45:device-42:1:drop:1",
-        "segment:circuit-11:direct:device-45:device-42:1:trunk:1",
         "segment:circuit-11:direct:device-45:device-42:1:drop:2",
         "segment:circuit-11:direct:device-45:device-42:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-12:direct:device-45:device-44:1",
       "cableId": "cable:circuit-12:direct:device-45:device-44:1",
       "segmentIds": [
         "segment:circuit-12:direct:device-45:device-44:1:drop:1",
-        "segment:circuit-12:direct:device-45:device-44:1:trunk:1",
-        "segment:circuit-12:direct:device-45:device-44:1:trunk:2",
         "segment:circuit-12:direct:device-45:device-44:1:drop:2",
         "segment:circuit-12:direct:device-45:device-44:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     },
     {
       "id": "route:circuit-13:direct:device-45:device-43:1",
       "cableId": "cable:circuit-13:direct:device-45:device-43:1",
       "segmentIds": [
         "segment:circuit-13:direct:device-45:device-43:1:drop:1",
-        "segment:circuit-13:direct:device-45:device-43:1:trunk:1",
-        "segment:circuit-13:direct:device-45:device-43:1:trunk:2",
         "segment:circuit-13:direct:device-45:device-43:1:drop:2",
         "segment:circuit-13:direct:device-45:device-43:1:device-stub:1"
       ],
-      "waypointIds": [],
-      "pinnedTrunkIds": [],
-      "pinned": false
+      "waypointIds": []
     }
   ],
   "segments": [
@@ -3365,15 +3211,7 @@
           "y": 4900,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3120,
-          "y": 4900,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-1:chain-hop:box%3Aspace-1%3Aroom-junction%3A1.5:device-1:1:drop:2",
@@ -3390,44 +3228,7 @@
           "y": 1600,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 1600,
-          "y": 1600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-1:chain-hop:box%3Aspace-1%3Aroom-junction%3A1.5:device-1:1:trunk:1",
-      "routeId": "route:circuit-1:chain-hop:box%3Aspace-1%3Aroom-junction%3A1.5:device-1:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3120,
-          "y": 4900,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 4900,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 1600,
-          "z": 2950
-        },
-        {
-          "x": 1600,
-          "y": 1600,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-1:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-7:1:drop:1",
@@ -3444,15 +3245,7 @@
           "y": 8050,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3220,
-          "y": 8050,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-1:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-7:1:drop:2",
@@ -3469,59 +3262,7 @@
           "y": 7400,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 1600,
-          "y": 7400,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-1:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-7:1:trunk:1",
-      "routeId": "route:circuit-1:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-7:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3220,
-          "y": 8050,
-          "z": 2950
-        },
-        {
-          "x": 3220,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-2",
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-1:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-7:1:trunk:2",
-      "routeId": "route:circuit-1:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-7:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3220,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 3220,
-          "y": 7400,
-          "z": 2950
-        },
-        {
-          "x": 1600,
-          "y": 7400,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-1:chain-hop:device-1:device-2:1:drop:1",
@@ -3538,15 +3279,7 @@
           "y": 1600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 1600,
-          "y": 1600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-1:chain-hop:device-1:device-2:1:drop:2",
@@ -3563,44 +3296,7 @@
           "y": 4000,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 1600,
-          "y": 4000,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-1:chain-hop:device-1:device-2:1:trunk:1",
-      "routeId": "route:circuit-1:chain-hop:device-1:device-2:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 1600,
-          "y": 1600,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 1600,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 4000,
-          "z": 2950
-        },
-        {
-          "x": 1600,
-          "y": 4000,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-1:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A1.5:1:drop:1",
@@ -3617,15 +3313,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-1:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A1.5:1:drop:2",
@@ -3642,39 +3330,7 @@
           "y": 4900,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3120,
-          "y": 4900,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-1:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A1.5:1:trunk:1",
-      "routeId": "route:circuit-1:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3120,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3120,
-          "y": 4900,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-1:hub-link:box%3Aspace-1%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1:drop:1",
@@ -3691,15 +3347,7 @@
           "y": 4900,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3120,
-          "y": 4900,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-1:hub-link:box%3Aspace-1%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1:drop:2",
@@ -3716,69 +3364,7 @@
           "y": 8050,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3220,
-          "y": 8050,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-1:hub-link:box%3Aspace-1%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1:trunk:1",
-      "routeId": "route:circuit-1:hub-link:box%3Aspace-1%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3120,
-          "y": 4900,
-          "z": 2950
-        },
-        {
-          "x": 3120,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-1:hub-link:box%3Aspace-1%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1:trunk:2",
-      "routeId": "route:circuit-1:hub-link:box%3Aspace-1%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 8050,
-          "z": 2950
-        },
-        {
-          "x": 3220,
-          "y": 8050,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-2",
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-1:switch-cable:box%3Aspace-1%3Aroom-junction%3A1.5:device-33:1:device-stub:1",
@@ -3795,9 +3381,7 @@
           "y": 4900,
           "z": 1050
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-1:switch-cable:box%3Aspace-6%3Aroom-junction%3A1.5:device-34:1:device-stub:1",
@@ -3814,28 +3398,7 @@
           "y": 8050,
           "z": 1050
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1:crossing:1",
-      "routeId": "route:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1",
-      "kind": "crossing",
-      "path": [
-        {
-          "x": 5000,
-          "y": 4300,
-          "z": 2950
-        },
-        {
-          "x": 5000,
-          "y": 3800,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1:drop:1",
@@ -3852,15 +3415,7 @@
           "y": 5720,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 4600,
-          "y": 5720,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1:drop:2",
@@ -3877,58 +3432,7 @@
           "y": 2900,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 5000,
-          "y": 2900,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1:trunk:1",
-      "routeId": "route:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 4600,
-          "y": 5720,
-          "z": 2950
-        },
-        {
-          "x": 5000,
-          "y": 5720,
-          "z": 2950
-        },
-        {
-          "x": 5000,
-          "y": 4300,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1:trunk:2",
-      "routeId": "route:circuit-2:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 5000,
-          "y": 3800,
-          "z": 2950
-        },
-        {
-          "x": 5000,
-          "y": 2900,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-5:1:drop:1",
@@ -3945,15 +3449,7 @@
           "y": 7400,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-5:1:drop:2",
@@ -3970,59 +3466,7 @@
           "y": 8000,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 4350,
-          "y": 8000,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-5:1:trunk:1",
-      "routeId": "route:circuit-2:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2950
-        },
-        {
-          "x": 3380,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-5:1:trunk:2",
-      "routeId": "route:circuit-2:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3380,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 3380,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 4350,
-          "y": 8000,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-2",
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:chain-hop:box%3Aspace-8%3Aroom-junction%3A1.5:device-6:1:drop:1",
@@ -4039,15 +3483,7 @@
           "y": 6300,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 5480,
-          "y": 6300,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:chain-hop:box%3Aspace-8%3Aroom-junction%3A1.5:device-6:1:drop:2",
@@ -4064,39 +3500,7 @@
           "y": 7400,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 7200,
-          "y": 7400,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:chain-hop:box%3Aspace-8%3Aroom-junction%3A1.5:device-6:1:trunk:1",
-      "routeId": "route:circuit-2:chain-hop:box%3Aspace-8%3Aroom-junction%3A1.5:device-6:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 5480,
-          "y": 6300,
-          "z": 2950
-        },
-        {
-          "x": 5480,
-          "y": 7400,
-          "z": 2950
-        },
-        {
-          "x": 7200,
-          "y": 7400,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:chain-hop:device-3:device-4:1:drop:1",
@@ -4113,15 +3517,7 @@
           "y": 2900,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 5000,
-          "y": 2900,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:chain-hop:device-3:device-4:1:drop:2",
@@ -4138,34 +3534,7 @@
           "y": 2900,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 7600,
-          "y": 2900,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:chain-hop:device-3:device-4:1:trunk:1",
-      "routeId": "route:circuit-2:chain-hop:device-3:device-4:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 5000,
-          "y": 2900,
-          "z": 2950
-        },
-        {
-          "x": 7600,
-          "y": 2900,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1:drop:1",
@@ -4182,15 +3551,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": true
+      ]
     },
     {
       "id": "segment:circuit-2:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1:drop:2",
@@ -4207,39 +3568,7 @@
           "y": 7400,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2700
-        }
-      ],
-      "pinned": true
-    },
-    {
-      "id": "segment:circuit-2:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1:trunk:1",
-      "routeId": "route:circuit-2:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 7400,
-          "z": 2950
-        },
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": true
+      ]
     },
     {
       "id": "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1:drop:1",
@@ -4256,15 +3585,7 @@
           "y": 7400,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1:drop:2",
@@ -4281,88 +3602,7 @@
           "y": 5720,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 4600,
-          "y": 5720,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1:trunk:1",
-      "routeId": "route:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2950
-        },
-        {
-          "x": 3380,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1:trunk:2",
-      "routeId": "route:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3380,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 3380,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 4950,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 4950,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-2",
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1:trunk:3",
-      "routeId": "route:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-2%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 4950,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 4950,
-          "y": 5720,
-          "z": 2950
-        },
-        {
-          "x": 4600,
-          "y": 5720,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1:drop:1",
@@ -4379,15 +3619,7 @@
           "y": 7400,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1:drop:2",
@@ -4404,83 +3636,7 @@
           "y": 6300,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 5480,
-          "y": 6300,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1:trunk:1",
-      "routeId": "route:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2950
-        },
-        {
-          "x": 3380,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1:trunk:2",
-      "routeId": "route:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3380,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 3380,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 5480,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 5480,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-2",
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1:trunk:3",
-      "routeId": "route:circuit-2:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 5480,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 5480,
-          "y": 6300,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:switch-cable:box%3Aspace-2%3Aroom-junction%3A1.5:device-35:1:device-stub:1",
@@ -4497,9 +3653,7 @@
           "y": 5720,
           "z": 1050
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:switch-cable:box%3Aspace-7%3Aroom-junction%3A1.5:device-36:1:device-stub:1",
@@ -4516,9 +3670,7 @@
           "y": 7400,
           "z": 1050
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-2:switch-cable:box%3Aspace-8%3Aroom-junction%3A1.5:device-37:1:device-stub:1",
@@ -4535,9 +3687,7 @@
           "y": 6300,
           "z": 1050
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-8:1:drop:1",
@@ -4554,15 +3704,7 @@
           "y": 4520,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 10300,
-          "y": 4520,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-8:1:drop:2",
@@ -4579,44 +3721,7 @@
           "y": 2300,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 10550,
-          "y": 2300,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-8:1:trunk:1",
-      "routeId": "route:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-8:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 10300,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 13000,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 13000,
-          "y": 2300,
-          "z": 2950
-        },
-        {
-          "x": 10550,
-          "y": 2300,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-11:1:drop:1",
@@ -4633,15 +3738,7 @@
           "y": 4520,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 10300,
-          "y": 4520,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-11:1:drop:2",
@@ -4658,39 +3755,7 @@
           "y": 5200,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 11900,
-          "y": 5200,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-11:1:trunk:1",
-      "routeId": "route:circuit-3:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-11:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 10300,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 11900,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 11900,
-          "y": 5200,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:chain-hop:box%3Aspace-4%3Aroom-junction%3A1.5:device-9:1:drop:1",
@@ -4707,15 +3772,7 @@
           "y": 4520,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 13000,
-          "y": 4520,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:chain-hop:box%3Aspace-4%3Aroom-junction%3A1.5:device-9:1:drop:2",
@@ -4732,39 +3789,7 @@
           "y": 2300,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 13350,
-          "y": 2300,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-3:chain-hop:box%3Aspace-4%3Aroom-junction%3A1.5:device-9:1:trunk:1",
-      "routeId": "route:circuit-3:chain-hop:box%3Aspace-4%3Aroom-junction%3A1.5:device-9:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 13000,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 13000,
-          "y": 2300,
-          "z": 2950
-        },
-        {
-          "x": 13350,
-          "y": 2300,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:chain-hop:box%3Aspace-9%3Aroom-junction%3A1.5:device-10:1:drop:1",
@@ -4781,15 +3806,7 @@
           "y": 5880,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 11000,
-          "y": 5880,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:chain-hop:box%3Aspace-9%3Aroom-junction%3A1.5:device-10:1:drop:2",
@@ -4806,39 +3823,7 @@
           "y": 7450,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 11900,
-          "y": 7450,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-3:chain-hop:box%3Aspace-9%3Aroom-junction%3A1.5:device-10:1:trunk:1",
-      "routeId": "route:circuit-3:chain-hop:box%3Aspace-9%3Aroom-junction%3A1.5:device-10:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 11000,
-          "y": 5880,
-          "z": 2950
-        },
-        {
-          "x": 11000,
-          "y": 7450,
-          "z": 2950
-        },
-        {
-          "x": 11900,
-          "y": 7450,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1:drop:1",
@@ -4855,15 +3840,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1:drop:2",
@@ -4880,88 +3857,7 @@
           "y": 4520,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 10300,
-          "y": 4520,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1:trunk:1",
-      "routeId": "route:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1:trunk:2",
-      "routeId": "route:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 11000,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 11000,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-2",
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1:trunk:3",
-      "routeId": "route:circuit-3:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 11000,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 11000,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 10300,
-          "y": 4520,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-4%3Aroom-junction%3A1.5:1:drop:1",
@@ -4978,15 +3874,7 @@
           "y": 4520,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 10300,
-          "y": 4520,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-4%3Aroom-junction%3A1.5:1:drop:2",
@@ -5003,34 +3891,7 @@
           "y": 4520,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 13000,
-          "y": 4520,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-4%3Aroom-junction%3A1.5:1:trunk:1",
-      "routeId": "route:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-4%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 10300,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 13000,
-          "y": 4520,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-9%3Aroom-junction%3A1.5:1:drop:1",
@@ -5047,15 +3908,7 @@
           "y": 4520,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 10300,
-          "y": 4520,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-9%3Aroom-junction%3A1.5:1:drop:2",
@@ -5072,39 +3925,7 @@
           "y": 5880,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 11000,
-          "y": 5880,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-9%3Aroom-junction%3A1.5:1:trunk:1",
-      "routeId": "route:circuit-3:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-9%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 10300,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 11000,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 11000,
-          "y": 5880,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:switch-cable:box%3Aspace-3%3Aroom-junction%3A1.5:device-38:1:device-stub:1",
@@ -5121,9 +3942,7 @@
           "y": 4520,
           "z": 1050
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:switch-cable:box%3Aspace-4%3Aroom-junction%3A1.5:device-39:1:device-stub:1",
@@ -5140,9 +3959,7 @@
           "y": 4520,
           "z": 1050
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-3:switch-cable:box%3Aspace-9%3Aroom-junction%3A1.5:device-40:1:device-stub:1",
@@ -5159,9 +3976,7 @@
           "y": 5880,
           "z": 1050
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1:device-stub:1",
@@ -5178,9 +3993,7 @@
           "y": 80,
           "z": 2200
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1:drop:1",
@@ -5197,15 +4010,7 @@
           "y": 7400,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1:drop:2",
@@ -5222,64 +4027,7 @@
           "y": 80,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 6000,
-          "y": 80,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1:trunk:1",
-      "routeId": "route:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 7400,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 1300,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1:trunk:2",
-      "routeId": "route:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 1850,
-          "y": 1300,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 80,
-          "z": 2950
-        },
-        {
-          "x": 6000,
-          "y": 80,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-1",
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-13:1:device-stub:1",
@@ -5296,9 +4044,7 @@
           "y": 6000,
           "z": 2200
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-13:1:drop:1",
@@ -5315,15 +4061,7 @@
           "y": 7400,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-13:1:drop:2",
@@ -5340,44 +4078,7 @@
           "y": 6000,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 80,
-          "y": 6000,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-13:1:trunk:1",
-      "routeId": "route:circuit-4:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-13:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 7400,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 6000,
-          "z": 2950
-        },
-        {
-          "x": 80,
-          "y": 6000,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-4:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1:drop:1",
@@ -5394,15 +4095,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-4:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1:drop:2",
@@ -5419,39 +4112,7 @@
           "y": 7400,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-4:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1:trunk:1",
-      "routeId": "route:circuit-4:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A1.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 7400,
-          "z": 2950
-        },
-        {
-          "x": 3380,
-          "y": 7400,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-5:chain-hop:box%3Aspace-1%3Aroom-junction%3A2.5:device-16:1:device-stub:1",
@@ -5468,9 +4129,7 @@
           "y": 4600,
           "z": 1100
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-5:chain-hop:box%3Aspace-1%3Aroom-junction%3A2.5:device-16:1:wall-zone:1",
@@ -5497,9 +4156,7 @@
           "y": 4600,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-5:chain-hop:device-15:device-14:1:device-stub:1",
@@ -5516,9 +4173,7 @@
           "y": 3050,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-5:chain-hop:device-15:device-14:1:device-stub:2",
@@ -5535,9 +4190,7 @@
           "y": 1600,
           "z": 1100
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-5:chain-hop:device-15:device-14:1:wall-zone:1",
@@ -5554,9 +4207,7 @@
           "y": 1600,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-5:chain-hop:device-16:device-15:1:device-stub:1",
@@ -5573,9 +4224,7 @@
           "y": 4600,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-5:chain-hop:device-16:device-15:1:device-stub:2",
@@ -5592,9 +4241,7 @@
           "y": 3050,
           "z": 1100
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-5:chain-hop:device-16:device-15:1:wall-zone:1",
@@ -5611,9 +4258,7 @@
           "y": 3050,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-5:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A2.5:1:drop:1",
@@ -5630,15 +4275,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-5:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A2.5:1:drop:2",
@@ -5655,39 +4292,7 @@
           "y": 4550,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3120,
-          "y": 4550,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-5:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A2.5:1:trunk:1",
-      "routeId": "route:circuit-5:feeder:device-45:box%3Aspace-1%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3120,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3120,
-          "y": 4550,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:box%3Aspace-2%3Aroom-junction%3A2.5:device-17:1:device-stub:1",
@@ -5704,9 +4309,7 @@
           "y": 2500,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:box%3Aspace-2%3Aroom-junction%3A2.5:device-17:1:wall-zone:1",
@@ -5728,9 +4331,7 @@
           "y": 2500,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:box%3Aspace-7%3Aroom-junction%3A2.5:device-21:1:device-stub:1",
@@ -5747,9 +4348,7 @@
           "y": 8400,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:box%3Aspace-7%3Aroom-junction%3A2.5:device-21:1:wall-zone:1",
@@ -5776,9 +4375,7 @@
           "y": 8400,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:device-17:device-18:1:device-stub:1",
@@ -5795,9 +4392,7 @@
           "y": 2500,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:device-17:device-18:1:device-stub:2",
@@ -5814,9 +4409,7 @@
           "y": 60,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:device-17:device-18:1:wall-zone:1",
@@ -5838,9 +4431,7 @@
           "y": 60,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:device-18:device-19:1:device-stub:1",
@@ -5857,9 +4448,7 @@
           "y": 60,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:device-18:device-19:1:device-stub:2",
@@ -5876,9 +4465,7 @@
           "y": 60,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:device-18:device-19:1:wall-zone:1",
@@ -5895,9 +4482,7 @@
           "y": 60,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:device-19:device-20:1:device-stub:1",
@@ -5914,9 +4499,7 @@
           "y": 60,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:device-19:device-20:1:device-stub:2",
@@ -5933,9 +4516,7 @@
           "y": 3000,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:chain-hop:device-19:device-20:1:wall-zone:1",
@@ -5957,9 +4538,7 @@
           "y": 3000,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A2.5:1:drop:1",
@@ -5976,15 +4555,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A2.5:1:drop:2",
@@ -6001,39 +4572,7 @@
           "y": 7750,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3380,
-          "y": 7750,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-6:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A2.5:1:trunk:1",
-      "routeId": "route:circuit-6:feeder:device-45:box%3Aspace-7%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 7750,
-          "z": 2950
-        },
-        {
-          "x": 3380,
-          "y": 7750,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1:drop:1",
@@ -6050,15 +4589,7 @@
           "y": 7750,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3380,
-          "y": 7750,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1:drop:2",
@@ -6075,83 +4606,7 @@
           "y": 5720,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 4950,
-          "y": 5720,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1:trunk:1",
-      "routeId": "route:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3380,
-          "y": 7750,
-          "z": 2950
-        },
-        {
-          "x": 3380,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1:trunk:2",
-      "routeId": "route:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3380,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 3380,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 4950,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 4950,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-2",
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1:trunk:3",
-      "routeId": "route:circuit-6:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-2%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 4950,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 4950,
-          "y": 5720,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:box%3Aspace-3%3Aroom-junction%3A2.5:device-22:1:device-stub:1",
@@ -6168,9 +4623,7 @@
           "y": 2000,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:box%3Aspace-3%3Aroom-junction%3A2.5:device-22:1:wall-zone:1",
@@ -6192,9 +4645,7 @@
           "y": 2000,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:box%3Aspace-4%3Aroom-junction%3A2.5:device-24:1:device-stub:1",
@@ -6211,9 +4662,7 @@
           "y": 2000,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:box%3Aspace-4%3Aroom-junction%3A2.5:device-24:1:wall-zone:1",
@@ -6235,9 +4684,7 @@
           "y": 2000,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:box%3Aspace-9%3Aroom-junction%3A2.5:device-26:1:device-stub:1",
@@ -6254,9 +4701,7 @@
           "y": 7000,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:box%3Aspace-9%3Aroom-junction%3A2.5:device-26:1:wall-zone:1",
@@ -6278,9 +4723,7 @@
           "y": 7000,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:device-22:device-23:1:device-stub:1",
@@ -6297,9 +4740,7 @@
           "y": 2000,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:device-22:device-23:1:device-stub:2",
@@ -6316,9 +4757,7 @@
           "y": 1200,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:device-22:device-23:1:wall-zone:1",
@@ -6345,9 +4784,7 @@
           "y": 1200,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:device-24:device-25:1:device-stub:1",
@@ -6364,9 +4801,7 @@
           "y": 2000,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:device-24:device-25:1:device-stub:2",
@@ -6383,9 +4818,7 @@
           "y": 1200,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:device-24:device-25:1:wall-zone:1",
@@ -6412,9 +4845,7 @@
           "y": 1200,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:device-26:device-28:1:device-stub:1",
@@ -6431,9 +4862,7 @@
           "y": 7000,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:device-26:device-28:1:device-stub:2",
@@ -6450,9 +4879,7 @@
           "y": 9040,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:device-26:device-28:1:wall-zone:1",
@@ -6474,9 +4901,7 @@
           "y": 9040,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:device-28:device-27:1:device-stub:1",
@@ -6493,9 +4918,7 @@
           "y": 9040,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:device-28:device-27:1:device-stub:2",
@@ -6512,9 +4935,7 @@
           "y": 7000,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:chain-hop:device-28:device-27:1:wall-zone:1",
@@ -6536,9 +4957,7 @@
           "y": 7000,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1:drop:1",
@@ -6555,15 +4974,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1:drop:2",
@@ -6580,88 +4991,7 @@
           "y": 4520,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 10650,
-          "y": 4520,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1:trunk:1",
-      "routeId": "route:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1:trunk:2",
-      "routeId": "route:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 11000,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 11000,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-2",
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1:trunk:3",
-      "routeId": "route:circuit-7:feeder:device-45:box%3Aspace-3%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 11000,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 11000,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 10650,
-          "y": 4520,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-4%3Aroom-junction%3A2.5:1:drop:1",
@@ -6678,15 +5008,7 @@
           "y": 4520,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 10650,
-          "y": 4520,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-4%3Aroom-junction%3A2.5:1:drop:2",
@@ -6703,34 +5025,7 @@
           "y": 4520,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 13350,
-          "y": 4520,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-4%3Aroom-junction%3A2.5:1:trunk:1",
-      "routeId": "route:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-4%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 10650,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 13350,
-          "y": 4520,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-9%3Aroom-junction%3A2.5:1:drop:1",
@@ -6747,15 +5042,7 @@
           "y": 4520,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 10650,
-          "y": 4520,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-9%3Aroom-junction%3A2.5:1:drop:2",
@@ -6772,44 +5059,7 @@
           "y": 5880,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 11350,
-          "y": 5880,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-9%3Aroom-junction%3A2.5:1:trunk:1",
-      "routeId": "route:circuit-7:hub-link:box%3Aspace-3%3Aroom-junction%3A2.5:box%3Aspace-9%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 10650,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 11000,
-          "y": 4520,
-          "z": 2950
-        },
-        {
-          "x": 11000,
-          "y": 5880,
-          "z": 2950
-        },
-        {
-          "x": 11350,
-          "y": 5880,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-8:chain-hop:box%3Aspace-8%3Aroom-junction%3A2.5:device-29:1:device-stub:1",
@@ -6826,9 +5076,7 @@
           "y": 5860,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-8:chain-hop:box%3Aspace-8%3Aroom-junction%3A2.5:device-29:1:wall-zone:1",
@@ -6850,9 +5098,7 @@
           "y": 5860,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-8:chain-hop:device-29:device-30:1:device-stub:1",
@@ -6869,9 +5115,7 @@
           "y": 5860,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-8:chain-hop:device-29:device-30:1:device-stub:2",
@@ -6888,9 +5132,7 @@
           "y": 7500,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-8:chain-hop:device-29:device-30:1:wall-zone:1",
@@ -6912,9 +5154,7 @@
           "y": 7500,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1:drop:1",
@@ -6931,15 +5171,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1:drop:2",
@@ -6956,83 +5188,7 @@
           "y": 6650,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 5480,
-          "y": 6650,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1:trunk:1",
-      "routeId": "route:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1:trunk:2",
-      "routeId": "route:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 5480,
-          "y": 8000,
-          "z": 2950
-        },
-        {
-          "x": 5480,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-2",
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1:trunk:3",
-      "routeId": "route:circuit-8:feeder:device-45:box%3Aspace-8%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 5480,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 5480,
-          "y": 6650,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-9:chain-hop:box%3Aspace-6%3Aroom-junction%3A2.5:device-32:1:device-stub:1",
@@ -7049,9 +5205,7 @@
           "y": 5860,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-9:chain-hop:box%3Aspace-6%3Aroom-junction%3A2.5:device-32:1:wall-zone:1",
@@ -7073,9 +5227,7 @@
           "y": 5860,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-9:chain-hop:device-32:device-31:1:device-stub:1",
@@ -7092,9 +5244,7 @@
           "y": 5860,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-9:chain-hop:device-32:device-31:1:device-stub:2",
@@ -7111,9 +5261,7 @@
           "y": 7000,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-9:chain-hop:device-32:device-31:1:wall-zone:1",
@@ -7135,9 +5283,7 @@
           "y": 7000,
           "z": 2400
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-9:feeder:device-45:box%3Aspace-6%3Aroom-junction%3A2.5:1:drop:1",
@@ -7154,15 +5300,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-9:feeder:device-45:box%3Aspace-6%3Aroom-junction%3A2.5:1:drop:2",
@@ -7179,59 +5317,7 @@
           "y": 8400,
           "z": 2400
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3220,
-          "y": 8400,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-9:feeder:device-45:box%3Aspace-6%3Aroom-junction%3A2.5:1:trunk:1",
-      "routeId": "route:circuit-9:feeder:device-45:box%3Aspace-6%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-9:feeder:device-45:box%3Aspace-6%3Aroom-junction%3A2.5:1:trunk:2",
-      "routeId": "route:circuit-9:feeder:device-45:box%3Aspace-6%3Aroom-junction%3A2.5:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 8400,
-          "z": 2950
-        },
-        {
-          "x": 3220,
-          "y": 8400,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-2",
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-10:direct:device-45:device-41:1:device-stub:1",
@@ -7248,9 +5334,7 @@
           "y": 2300,
           "z": 800
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-10:direct:device-45:device-41:1:drop:1",
@@ -7267,15 +5351,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-10:direct:device-45:device-41:1:drop:2",
@@ -7292,44 +5368,7 @@
           "y": 2300,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 80,
-          "y": 2300,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-10:direct:device-45:device-41:1:trunk:1",
-      "routeId": "route:circuit-10:direct:device-45:device-41:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 2300,
-          "z": 2950
-        },
-        {
-          "x": 80,
-          "y": 2300,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-11:direct:device-45:device-42:1:device-stub:1",
@@ -7346,9 +5385,7 @@
           "y": 3800,
           "z": 600
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-11:direct:device-45:device-42:1:drop:1",
@@ -7365,15 +5402,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-11:direct:device-45:device-42:1:drop:2",
@@ -7390,44 +5419,7 @@
           "y": 3800,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 80,
-          "y": 3800,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-11:direct:device-45:device-42:1:trunk:1",
-      "routeId": "route:circuit-11:direct:device-45:device-42:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 3800,
-          "z": 2950
-        },
-        {
-          "x": 80,
-          "y": 3800,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-12:direct:device-45:device-44:1:device-stub:1",
@@ -7444,9 +5436,7 @@
           "y": 9020,
           "z": 500
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-12:direct:device-45:device-44:1:drop:1",
@@ -7463,15 +5453,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-12:direct:device-45:device-44:1:drop:2",
@@ -7488,59 +5470,7 @@
           "y": 9020,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 1000,
-          "y": 9020,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-12:direct:device-45:device-44:1:trunk:1",
-      "routeId": "route:circuit-12:direct:device-45:device-44:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 7800,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-12:direct:device-45:device-44:1:trunk:2",
-      "routeId": "route:circuit-12:direct:device-45:device-44:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 7800,
-          "z": 2950
-        },
-        {
-          "x": 3350,
-          "y": 9020,
-          "z": 2950
-        },
-        {
-          "x": 1000,
-          "y": 9020,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-2",
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-13:direct:device-45:device-43:1:device-stub:1",
@@ -7557,9 +5487,7 @@
           "y": 900,
           "z": 300
         }
-      ],
-      "drillPoints": [],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-13:direct:device-45:device-43:1:drop:1",
@@ -7576,15 +5504,7 @@
           "y": 6600,
           "z": 2950
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2700
-        }
-      ],
-      "pinned": false
+      ]
     },
     {
       "id": "segment:circuit-13:direct:device-45:device-43:1:drop:2",
@@ -7601,64 +5521,7 @@
           "y": 900,
           "z": 2700
         }
-      ],
-      "drillPoints": [
-        {
-          "x": 80,
-          "y": 900,
-          "z": 2700
-        }
-      ],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-13:direct:device-45:device-43:1:trunk:1",
-      "routeId": "route:circuit-13:direct:device-45:device-43:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 3350,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 6600,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 1300,
-          "z": 2950
-        }
-      ],
-      "drillPoints": [],
-      "pinned": false
-    },
-    {
-      "id": "segment:circuit-13:direct:device-45:device-43:1:trunk:2",
-      "routeId": "route:circuit-13:direct:device-45:device-43:1",
-      "kind": "trunk",
-      "path": [
-        {
-          "x": 1850,
-          "y": 1300,
-          "z": 2950
-        },
-        {
-          "x": 1850,
-          "y": 900,
-          "z": 2950
-        },
-        {
-          "x": 80,
-          "y": 900,
-          "z": 2950
-        }
-      ],
-      "trunkId": "attic-area-1",
-      "drillPoints": [],
-      "pinned": false
+      ]
     }
   ]
 }

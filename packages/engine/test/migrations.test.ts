@@ -12,7 +12,11 @@ import { clock, enc, text } from "./helpers.ts";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 
-/** The Milestone 1 sample project's plan.json (schema version 1), exactly as Wirepath shipped it. */
+/**
+ * The Milestone 1 sample project's plan.json (schema version 1) as Wirepath shipped it, except its
+ * routing tier, which is edited to the Milestone 4 shapes (no migration before 1.0.0: Segments of
+ * kind trunk and crossing are dropped, Switched outputs name switch gangs).
+ */
 const sampleV1 = fixture("sample-v1.json");
 const v1 = (): any => JSON.parse(sampleV1);
 
@@ -200,7 +204,7 @@ describe("schema v1 to v2", () => {
   });
 
   it("sets the length unit to millimetres", async () => {
-    expect((await migrated()).preferences).toEqual({
+    expect((await migrated()).preferences).toMatchObject({
       noMixingCrossSections: true,
       neutralAtSwitch: true,
       lengthUnit: "mm",

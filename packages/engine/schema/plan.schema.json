@@ -79,12 +79,139 @@
             "cm",
             "m"
           ]
+        },
+        "routingWeights": {
+          "default": {
+            "attic": {
+              "sharedEdgePercent": 40,
+              "drillPoint": 3000,
+              "bend45": 150,
+              "bend90": 300,
+              "trunkAreaPercent": 50,
+              "avoidAreaPercent": 1000,
+              "headroomBelow500Percent": 150,
+              "headroomBelow1200Percent": 120
+            },
+            "room": {
+              "sharedEdgePercent": 90,
+              "drillPoint": 1500,
+              "bend45": 150,
+              "bend90": 300
+            }
+          },
+          "type": "object",
+          "properties": {
+            "attic": {
+              "type": "object",
+              "properties": {
+                "sharedEdgePercent": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "drillPoint": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "bend45": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "bend90": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "trunkAreaPercent": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "avoidAreaPercent": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "headroomBelow500Percent": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "headroomBelow1200Percent": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "sharedEdgePercent",
+                "drillPoint",
+                "bend45",
+                "bend90",
+                "trunkAreaPercent",
+                "avoidAreaPercent",
+                "headroomBelow500Percent",
+                "headroomBelow1200Percent"
+              ],
+              "additionalProperties": false
+            },
+            "room": {
+              "type": "object",
+              "properties": {
+                "sharedEdgePercent": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "drillPoint": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "bend45": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "bend90": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "sharedEdgePercent",
+                "drillPoint",
+                "bend45",
+                "bend90"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "attic",
+            "room"
+          ],
+          "additionalProperties": false
+        },
+        "wallZoneDefault": {
+          "default": "vertical+upper",
+          "type": "string",
+          "enum": [
+            "vertical",
+            "vertical+upper",
+            "vertical+lower"
+          ]
         }
       },
       "required": [
         "noMixingCrossSections",
         "neutralAtSwitch",
-        "lengthUnit"
+        "lengthUnit",
+        "routingWeights",
+        "wallZoneDefault"
       ],
       "additionalProperties": false
     },
@@ -1102,32 +1229,19 @@
               "z"
             ],
             "additionalProperties": false
+          },
+          "end": {
+            "type": "string",
+            "enum": [
+              "from",
+              "to"
+            ]
           }
         },
         "required": [
           "id",
           "cableId",
           "position"
-        ],
-        "additionalProperties": false
-      }
-    },
-    "dismissedCrossings": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "minLength": 1
-          },
-          "atticAreaId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "atticAreaId"
         ],
         "additionalProperties": false
       }
@@ -1678,8 +1792,16 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "string",
-            "pattern": "^box:\\S+$"
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^box:\\S+$"
+              },
+              {
+                "type": "string",
+                "pattern": "^box-[1-9]\\d*$"
+              }
+            ]
           },
           "type": {
             "type": "string",
@@ -1820,6 +1942,44 @@
           },
           "starWiring": {
             "type": "boolean"
+          },
+          "pinnedOrder": {
+            "type": "object",
+            "properties": {
+              "boxIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "chains": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "boxId": {
+                      "type": "string"
+                    },
+                    "deviceIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": [
+                    "boxId",
+                    "deviceIds"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "boxIds",
+              "chains"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -1851,10 +2011,25 @@
               "type": "string"
             }
           },
-          "switchIds": {
+          "switches": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "object",
+              "properties": {
+                "deviceId": {
+                  "type": "string"
+                },
+                "gang": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4
+                }
+              },
+              "required": [
+                "deviceId",
+                "gang"
+              ],
+              "additionalProperties": false
             }
           },
           "mode": {
@@ -1863,14 +2038,19 @@
               "travelers",
               "impulse-relay"
             ]
+          },
+          "pinned": {
+            "default": false,
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "circuitId",
           "lightIds",
-          "switchIds",
-          "mode"
+          "switches",
+          "mode",
+          "pinned"
         ],
         "additionalProperties": false
       }
@@ -1946,25 +2126,13 @@
             "items": {
               "type": "string"
             }
-          },
-          "pinnedTrunkIds": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "pinned": {
-            "default": false,
-            "type": "boolean"
           }
         },
         "required": [
           "id",
           "cableId",
           "segmentIds",
-          "waypointIds",
-          "pinnedTrunkIds",
-          "pinned"
+          "waypointIds"
         ],
         "additionalProperties": false
       }
@@ -1984,8 +2152,7 @@
           "kind": {
             "type": "string",
             "enum": [
-              "trunk",
-              "crossing",
+              "attic",
               "drop",
               "wall-zone",
               "device-stub"
@@ -2020,51 +2187,13 @@
               ],
               "additionalProperties": false
             }
-          },
-          "trunkId": {
-            "type": "string"
-          },
-          "drillPoints": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "x": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "y": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                },
-                "z": {
-                  "type": "integer",
-                  "minimum": -9007199254740991,
-                  "maximum": 9007199254740991
-                }
-              },
-              "required": [
-                "x",
-                "y",
-                "z"
-              ],
-              "additionalProperties": false
-            }
-          },
-          "pinned": {
-            "default": false,
-            "type": "boolean"
           }
         },
         "required": [
           "id",
           "routeId",
           "kind",
-          "path",
-          "drillPoints",
-          "pinned"
+          "path"
         ],
         "additionalProperties": false
       }
@@ -2091,7 +2220,6 @@
     "devices",
     "circuitGroups",
     "waypoints",
-    "dismissedCrossings",
     "catalog",
     "ruleSet",
     "walls",

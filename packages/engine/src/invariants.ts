@@ -2,7 +2,9 @@ import type { Plan } from "./schema.ts";
 
 /**
  * Rules across objects that the shape alone cannot express, checked after references:
- * every Level has exactly one Outdoor Space and at most one Underlay. Errors read
+ * every Level has exactly one Outdoor Space and at most one Underlay; a Circuit's pinned order
+ * lists each box once, hangs each chain off a box in that order and puts each device in one chain; a switch gang is on one Switched output
+ * at most. Errors read
  * `<json path>: <problem>`.
  */
 export function checkInvariants(plan: Plan): string[] {
@@ -17,5 +19,34 @@ export function checkInvariants(plan: Plan): string[] {
       errors.push(`levels[${i}]: ${level.id} has ${outdoor.length} Outdoor Spaces (${ids})`);
     }
   });
+  plan.circuits.forEach((circuit, i) => {
+    const order = circuit.pinnedOrder;
+    if (order === undefined) return;
+    const at = `circuits[${i}].pinnedOrder`;
+    for (const id of repeated(order.boxIds)) errors.push(`${at}.boxIds: ${id} is listed twice`);
+    for (const id of repeated(order.chains.flatMap((c) => c.deviceIds)))
+      errors.push(`${at}.chains: ${id} is in the chains twice`);
+    order.chains.forEach(({ boxId }, j) => {
+      if (!order.boxIds.includes(boxId))
+        errors.push(`${at}.chains[${j}].boxId: ${boxId} is not in the box order`);
+    });
+  });
+  const outputOf = new Map<string, string>();
+  plan.switchedOutputs.forEach((output, i) => {
+    output.switches.forEach(({ deviceId, gang }, j) => {
+      const key = `${deviceId} gang ${gang}`;
+      const other = outputOf.get(key);
+      if (other === undefined) outputOf.set(key, output.id);
+      else errors.push(`switchedOutputs[${i}].switches[${j}]: ${key} is on ${other} too`);
+    });
+  });
   return errors;
+}
+
+/** The values that occur more than once, each named once, in order of their second occurrence. */
+function repeated(values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const twice = new Set<string>();
+  for (const v of values) (seen.has(v) ? twice : seen).add(v);
+  return [...twice];
 }

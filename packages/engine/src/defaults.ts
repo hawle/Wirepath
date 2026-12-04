@@ -1,4 +1,11 @@
-import { SCHEMA_VERSION, type Catalog, type OpeningType, type Plan, type RuleSet } from "./schema.ts";
+import {
+  DEFAULT_ROUTING_WEIGHTS,
+  SCHEMA_VERSION,
+  type Catalog,
+  type OpeningType,
+  type Plan,
+  type RuleSet,
+} from "./schema.ts";
 
 /** A hinged door type: 2100 mm high, no sill, hinged left, swinging toward the face it is placed on. */
 const door = (id: string, name: string, widthMm: number): OpeningType => ({
@@ -337,7 +344,13 @@ export const newPlan = (name: string): Plan => ({
   name,
   supply: { phases: 3, voltageV: 230, mainFuseA: 25 },
   defaults: { ceilingHeightMm: 2700, wallThicknessMm: 100 },
-  preferences: { noMixingCrossSections: true, neutralAtSwitch: true, lengthUnit: "mm" },
+  preferences: {
+    noMixingCrossSections: true,
+    neutralAtSwitch: true,
+    lengthUnit: "mm",
+    routingWeights: structuredClone(DEFAULT_ROUTING_WEIGHTS),
+    wallZoneDefault: "vertical+upper",
+  },
   counters: {},
   underlays: [],
   levels: [],
@@ -349,7 +362,6 @@ export const newPlan = (name: string): Plan => ({
   devices: [],
   circuitGroups: [],
   waypoints: [],
-  dismissedCrossings: [],
   catalog: defaultCatalog(),
   ruleSet: defaultRuleSet(),
   walls: [],

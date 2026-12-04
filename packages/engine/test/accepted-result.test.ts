@@ -139,7 +139,7 @@ async function folderWithResults(): Promise<Folder> {
         id: "switched-output-1",
         circuitId: "circuit-3",
         lightIds: ["device-1"],
-        switchIds: ["device-2"],
+        switches: [{ deviceId: "device-2", gang: 1 }],
         mode: "travelers",
       },
     ],
@@ -150,26 +150,22 @@ async function folderWithResults(): Promise<Folder> {
       {
         id: route,
         cableId: cable,
-        segmentIds: [segmentId(route, "trunk", 1), segmentId(route, "trunk", 2)],
+        segmentIds: [segmentId(route, "attic", 1), segmentId(route, "attic", 2)],
         waypointIds: [],
-        pinnedTrunkIds: [],
       },
     ],
     segments: [
       {
-        id: segmentId(route, "trunk", 2),
+        id: segmentId(route, "attic", 2),
         routeId: route,
-        kind: "trunk",
+        kind: "attic",
         path: [p(0, 0, 2950), p(1000, 0, 2950)],
-        drillPoints: [],
       },
       {
-        id: segmentId(route, "trunk", 1),
+        id: segmentId(route, "attic", 1),
         routeId: route,
-        kind: "trunk",
+        kind: "attic",
         path: [p(0, 0, 2950), p(0, 500, 2950)],
-        drillPoints: [],
-        pinned: true,
       },
     ],
   });
@@ -201,18 +197,15 @@ describe("accepted-result tier", () => {
 
   it("pins Walls by default, Boxes once proposed, and leaves cable runs as Proposals", async () => {
     const project = await openProject(await folderWithResults());
-    const { walls, boxes, cables, routes, segments } = project.plan;
+    const { walls, boxes, cables, switchedOutputs } = project.plan;
     expect(walls.find((w) => w.id === "wall:wall-face-1:wall-face-2")!.pinned).toBe(true);
     expect(walls.find((w) => w.id === "wall:wall-face-3")!.pinned).toBe(false);
     expect(boxes.find((b) => b.id === box2)!.pinned).toBe(true);
     expect(cables[0]!.pinned).toBe(false);
-    expect(routes[0]!.pinned).toBe(false);
-    expect(segments.filter((s) => s.pinned).map((s) => s.id)).toEqual([
-      segmentId(routeId(cableId(ends)), "trunk", 1),
-    ]);
+    expect(switchedOutputs[0]!.pinned).toBe(false);
   });
 
-  it("keeps an unpinned Room junction box and unpinned runs as last routed across save, open and Snapshot restore", async () => {
+  it("keeps an unpinned Room junction box and the runs as last routed across save, open and Snapshot restore", async () => {
     const folder = await folderWithResults();
     const project = await openProject(folder);
     const before = project.plan;
@@ -220,9 +213,8 @@ describe("accepted-result tier", () => {
     await project.restoreSnapshot(snapshot);
     const reopened = await openProject(folder);
     expect(reopened.plan.boxes.find((b) => b.id === box1)!.pinned).toBe(false);
-    expect(reopened.plan.segments.find((s) => !s.pinned)!.path).toEqual(
-      before.segments.find((s) => !s.pinned)!.path,
-    );
+    const paths = (plan: Plan) => Object.fromEntries(plan.segments.map((s) => [s.id, s.path]));
+    expect(paths(reopened.plan)).toEqual(paths(before));
     expect(reopened.plan.walls.find((w) => w.id === wallId(["wall-face-3"]))!.pinned).toBe(false);
   });
 

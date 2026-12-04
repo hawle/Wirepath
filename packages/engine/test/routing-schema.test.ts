@@ -235,7 +235,7 @@ describe("routing schema: Waypoint", () => {
 
   it("survives the deletion of the device its cable ran to", async () => {
     const plan = applyEdit(await opened(), { type: "deleteDevices", deviceIds: ["device-1"] });
-    expect(plan.cables).toEqual([]);
+    expect(plan.cables.map((c) => c.id)).not.toContain(cable);
     expect(plan.routes).toEqual([]);
     expect(plan.waypoints.map((w) => w.id)).toEqual(["waypoint-1"]);
   });

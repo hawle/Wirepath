@@ -2,6 +2,7 @@ import { SOCKETS } from "./defaults.ts";
 import { compareIds, nextId } from "./ids.ts";
 import { removeObjects } from "./references.ts";
 import type { Circuit, CircuitGroup, Plan } from "./schema.ts";
+import { proposeWiring } from "./wiring.ts";
 
 /*
  * Cable topology (Milestone 4, spec "Wiring model"): one pure function proposes the accepted-tier
@@ -19,6 +20,10 @@ export interface Topology {
   readonly circuits: Circuit[];
   /** The Plan's counters, raised for the Circuits it adds. */
   readonly counters: Plan["counters"];
+  /** The Plan's boxes: the proposed Room junction boxes (in id order) after every other box (wiring.ts). */
+  readonly boxes: Plan["boxes"];
+  /** Feeders, Hub links, chain hops, switch cables and direct cables, by kind and endpoints (wiring.ts). */
+  readonly cables: Plan["cables"];
 }
 
 type Device = Plan["devices"][number];
@@ -150,7 +155,9 @@ export function proposeTopology(plan: Plan): Topology {
       return circuit.label === label ? circuit : { ...circuit, label };
     })
     .sort((a, b) => compareIds(a.id, b.id));
-  return { circuits, counters };
+  const proposed = { ...plan, circuits, counters };
+  const { boxes, cables } = proposeWiring(proposed, (id) => circuitSummary(proposed, id));
+  return { circuits, counters, boxes, cables };
 }
 
 /**
@@ -197,27 +204,43 @@ function feedsOf(plan: Plan, circuit: Circuit): CircuitFeeds {
   return devices.every((d) => d.type.kind === "light" || d.type.kind === "switch") ? "lights" : "sockets";
 }
 
-const sameCircuit = (a: Circuit, b: Circuit) => a === b || JSON.stringify(a) === JSON.stringify(b);
+const sameList = <T>(a: readonly T[], b: readonly T[]) =>
+  a.length === b.length && a.every((x, i) => x === b[i] || JSON.stringify(x) === JSON.stringify(b[i]));
 
 /**
  * The Plan with the proposed topology in its accepted tier. A dropped Circuit takes what hangs off
- * it (its Switched outputs, Cables and their Routes). Every part that did not change is shared,
- * and an unchanged proposal returns the Plan itself. `applyEdit` runs it after every edit.
+ * it (its Switched outputs, Cables and their Routes), a dropped box its Cables and its place in a
+ * pinned order, and a dropped Cable its Route. Every part that did not change is shared, and an
+ * unchanged proposal returns the Plan itself. `applyEdit` runs it after every edit.
  */
 export function withTopology(plan: Plan): Plan {
   const proposal = proposeTopology(plan);
-  const same =
-    proposal.circuits.length === plan.circuits.length &&
-    proposal.circuits.every((c, i) => sameCircuit(c, plan.circuits[i]!));
-  if (same) return plan;
-  const kept = new Set(proposal.circuits.map((c) => c.id));
-  const dropped = plan.circuits.filter((c) => !kept.has(c.id)).map((c) => c.id);
-  const pruned = dropped.length === 0 ? plan : removeObjects(plan, "circuits", dropped);
+  if (
+    sameList(proposal.circuits, plan.circuits) &&
+    sameList(proposal.boxes, plan.boxes) &&
+    sameList(proposal.cables, plan.cables)
+  )
+    return plan;
+  const gone = <T extends { id: string }>(before: readonly T[], after: readonly T[]) => {
+    const kept = new Set(after.map((x) => x.id));
+    return before.filter((x) => !kept.has(x.id)).map((x) => x.id);
+  };
+  const droppedCircuits = gone(plan.circuits, proposal.circuits);
+  let next = droppedCircuits.length === 0 ? plan : removeObjects(plan, "circuits", droppedCircuits);
   const raised = Object.keys(proposal.counters).some((k) => proposal.counters[k] !== plan.counters[k]);
-  return {
-    ...pruned,
+  next = {
+    ...next,
     counters: raised ? proposal.counters : plan.counters,
-    circuits: proposal.circuits,
+    circuits: sameList(proposal.circuits, plan.circuits) ? plan.circuits : proposal.circuits,
+  };
+  const droppedBoxes = gone(next.boxes, proposal.boxes);
+  if (droppedBoxes.length > 0) next = removeObjects(next, "boxes", droppedBoxes);
+  const droppedCables = gone(next.cables, proposal.cables);
+  if (droppedCables.length > 0) next = removeObjects(next, "cables", droppedCables);
+  return {
+    ...next,
+    boxes: sameList(proposal.boxes, plan.boxes) ? plan.boxes : proposal.boxes,
+    cables: sameList(proposal.cables, plan.cables) ? plan.cables : proposal.cables,
   };
 }
 

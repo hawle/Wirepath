@@ -1831,7 +1831,188 @@ export const SAMPLE_INPUT: SampleInput = {
       "pinned": true
     }
   ],
-  "boxes": [],
+  "boxes": [
+    {
+      "id": "box:space-2:room-junction:1.5",
+      "type": "room-junction",
+      "position": {
+        "x": -5753,
+        "y": -805,
+        "z": 2400
+      },
+      "spaceId": "space-2",
+      "crossSectionMm2": 1.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-2:room-junction:2.5",
+      "type": "room-junction",
+      "position": {
+        "x": -5753,
+        "y": -605,
+        "z": 2400
+      },
+      "spaceId": "space-2",
+      "crossSectionMm2": 2.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-3:room-junction:1.5",
+      "type": "room-junction",
+      "position": {
+        "x": -5913,
+        "y": -605,
+        "z": 2400
+      },
+      "spaceId": "space-3",
+      "crossSectionMm2": 1.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-3:room-junction:2.5",
+      "type": "room-junction",
+      "position": {
+        "x": -5913,
+        "y": -805,
+        "z": 2400
+      },
+      "spaceId": "space-3",
+      "crossSectionMm2": 2.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-4:room-junction:1.5",
+      "type": "room-junction",
+      "position": {
+        "x": -1887,
+        "y": -1583,
+        "z": 2400
+      },
+      "spaceId": "space-4",
+      "crossSectionMm2": 1.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-4:room-junction:2.5",
+      "type": "room-junction",
+      "position": {
+        "x": -1687,
+        "y": -1583,
+        "z": 2400
+      },
+      "spaceId": "space-4",
+      "crossSectionMm2": 2.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-5:room-junction:1.5",
+      "type": "room-junction",
+      "position": {
+        "x": 1473,
+        "y": -1583,
+        "z": 2400
+      },
+      "spaceId": "space-5",
+      "crossSectionMm2": 1.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-5:room-junction:2.5",
+      "type": "room-junction",
+      "position": {
+        "x": 1673,
+        "y": -1583,
+        "z": 2400
+      },
+      "spaceId": "space-5",
+      "crossSectionMm2": 2.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-6:room-junction:1.5",
+      "type": "room-junction",
+      "position": {
+        "x": 4648,
+        "y": -2815,
+        "z": 2400
+      },
+      "spaceId": "space-6",
+      "crossSectionMm2": 1.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-6:room-junction:2.5",
+      "type": "room-junction",
+      "position": {
+        "x": 4848,
+        "y": -2815,
+        "z": 2400
+      },
+      "spaceId": "space-6",
+      "crossSectionMm2": 2.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-7:room-junction:1.5",
+      "type": "room-junction",
+      "position": {
+        "x": 1473,
+        "y": -2815,
+        "z": 2400
+      },
+      "spaceId": "space-7",
+      "crossSectionMm2": 1.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-7:room-junction:2.5",
+      "type": "room-junction",
+      "position": {
+        "x": 1673,
+        "y": -2815,
+        "z": 2400
+      },
+      "spaceId": "space-7",
+      "crossSectionMm2": 2.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-8:room-junction:1.5",
+      "type": "room-junction",
+      "position": {
+        "x": -9044,
+        "y": -4510,
+        "z": 2400
+      },
+      "spaceId": "space-8",
+      "crossSectionMm2": 1.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-8:room-junction:2.5",
+      "type": "room-junction",
+      "position": {
+        "x": -9044,
+        "y": -4710,
+        "z": 2400
+      },
+      "spaceId": "space-8",
+      "crossSectionMm2": 2.5,
+      "pinned": true
+    },
+    {
+      "id": "box:space-9:room-junction:1.5",
+      "type": "room-junction",
+      "position": {
+        "x": -10264,
+        "y": -1380,
+        "z": 2400
+      },
+      "spaceId": "space-9",
+      "crossSectionMm2": 1.5,
+      "pinned": true
+    }
+  ],
   "circuits": [
     {
       "id": "circuit-1",
@@ -2052,7 +2233,386 @@ export const SAMPLE_INPUT: SampleInput = {
     }
   ],
   "switchedOutputs": [],
-  "cables": [],
+  "cables": [
+    {
+      "id": "cable:circuit-1:chain-hop:box%3Aspace-3%3Aroom-junction%3A2.5:device-2:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-1",
+      "kind": "chain-hop",
+      "from": "box:space-3:room-junction:2.5",
+      "to": "device-2",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-1:feeder:device-1:box%3Aspace-3%3Aroom-junction%3A2.5:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-1",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-3:room-junction:2.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-2:direct:device-1:device-3:1",
+      "type": "nym-j-5x2.5",
+      "circuitId": "circuit-2",
+      "kind": "direct",
+      "from": "device-1",
+      "to": "device-3",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-3:direct:device-1:device-4:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-3",
+      "kind": "direct",
+      "from": "device-1",
+      "to": "device-4",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-4:direct:device-1:device-5:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-4",
+      "kind": "direct",
+      "from": "device-1",
+      "to": "device-5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-5:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-8:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-5",
+      "kind": "chain-hop",
+      "from": "box:space-3:room-junction:1.5",
+      "to": "device-8",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-5:chain-hop:box%3Aspace-8%3Aroom-junction%3A1.5:device-6:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-5",
+      "kind": "chain-hop",
+      "from": "box:space-8:room-junction:1.5",
+      "to": "device-6",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-5:feeder:device-1:box%3Aspace-3%3Aroom-junction%3A1.5:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-5",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-3:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-5:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-5",
+      "kind": "hub-link",
+      "from": "box:space-3:room-junction:1.5",
+      "to": "box:space-8:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-6:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-7:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-6",
+      "kind": "chain-hop",
+      "from": "box:space-2:room-junction:1.5",
+      "to": "device-7",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-6:chain-hop:box%3Aspace-4%3Aroom-junction%3A1.5:device-9:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-6",
+      "kind": "chain-hop",
+      "from": "box:space-4:room-junction:1.5",
+      "to": "device-9",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-6:chain-hop:device-7:device-25:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-6",
+      "kind": "chain-hop",
+      "from": "device-7",
+      "to": "device-25",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-6:feeder:device-1:box%3Aspace-2%3Aroom-junction%3A1.5:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-6",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-2:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-6:hub-link:box%3Aspace-2%3Aroom-junction%3A1.5:box%3Aspace-4%3Aroom-junction%3A1.5:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-6",
+      "kind": "hub-link",
+      "from": "box:space-2:room-junction:1.5",
+      "to": "box:space-4:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-6:switch-cable:box%3Aspace-2%3Aroom-junction%3A1.5:device-21:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-6",
+      "kind": "switch-cable",
+      "from": "box:space-2:room-junction:1.5",
+      "to": "device-21",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-6:switch-cable:box%3Aspace-4%3Aroom-junction%3A1.5:device-24:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-6",
+      "kind": "switch-cable",
+      "from": "box:space-4:room-junction:1.5",
+      "to": "device-24",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-7:chain-hop:box%3Aspace-5%3Aroom-junction%3A1.5:device-10:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-7",
+      "kind": "chain-hop",
+      "from": "box:space-5:room-junction:1.5",
+      "to": "device-10",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-7:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-11:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-7",
+      "kind": "chain-hop",
+      "from": "box:space-6:room-junction:1.5",
+      "to": "device-11",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-7:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-7",
+      "kind": "chain-hop",
+      "from": "box:space-7:room-junction:1.5",
+      "to": "device-12",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-7:feeder:device-1:box%3Aspace-5%3Aroom-junction%3A1.5:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-7",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-5:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-7:hub-link:box%3Aspace-5%3Aroom-junction%3A1.5:box%3Aspace-7%3Aroom-junction%3A1.5:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-7",
+      "kind": "hub-link",
+      "from": "box:space-5:room-junction:1.5",
+      "to": "box:space-7:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-7:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-7",
+      "kind": "hub-link",
+      "from": "box:space-7:room-junction:1.5",
+      "to": "box:space-6:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-7:switch-cable:box%3Aspace-5%3Aroom-junction%3A1.5:device-22:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-7",
+      "kind": "switch-cable",
+      "from": "box:space-5:room-junction:1.5",
+      "to": "device-22",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-7:switch-cable:box%3Aspace-7%3Aroom-junction%3A1.5:device-23:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-7",
+      "kind": "switch-cable",
+      "from": "box:space-7:room-junction:1.5",
+      "to": "device-23",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-8:chain-hop:box%3Aspace-9%3Aroom-junction%3A1.5:device-13:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-8",
+      "kind": "chain-hop",
+      "from": "box:space-9:room-junction:1.5",
+      "to": "device-13",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-8:feeder:device-1:box%3Aspace-9%3Aroom-junction%3A1.5:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-8",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-9:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-9:chain-hop:box%3Aspace-2%3Aroom-junction%3A2.5:device-14:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-9",
+      "kind": "chain-hop",
+      "from": "box:space-2:room-junction:2.5",
+      "to": "device-14",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-9:feeder:device-1:box%3Aspace-2%3Aroom-junction%3A2.5:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-9",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-2:room-junction:2.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-10:chain-hop:box%3Aspace-5%3Aroom-junction%3A2.5:device-15:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-10",
+      "kind": "chain-hop",
+      "from": "box:space-5:room-junction:2.5",
+      "to": "device-15",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-10:chain-hop:box%3Aspace-6%3Aroom-junction%3A2.5:device-16:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-10",
+      "kind": "chain-hop",
+      "from": "box:space-6:room-junction:2.5",
+      "to": "device-16",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-10:chain-hop:box%3Aspace-7%3Aroom-junction%3A2.5:device-17:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-10",
+      "kind": "chain-hop",
+      "from": "box:space-7:room-junction:2.5",
+      "to": "device-17",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-10:feeder:device-1:box%3Aspace-5%3Aroom-junction%3A2.5:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-10",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-5:room-junction:2.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-10:hub-link:box%3Aspace-5%3Aroom-junction%3A2.5:box%3Aspace-7%3Aroom-junction%3A2.5:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-10",
+      "kind": "hub-link",
+      "from": "box:space-5:room-junction:2.5",
+      "to": "box:space-7:room-junction:2.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-10:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-6%3Aroom-junction%3A2.5:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-10",
+      "kind": "hub-link",
+      "from": "box:space-7:room-junction:2.5",
+      "to": "box:space-6:room-junction:2.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-11:chain-hop:box%3Aspace-8%3Aroom-junction%3A2.5:device-18:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-11",
+      "kind": "chain-hop",
+      "from": "box:space-8:room-junction:2.5",
+      "to": "device-18",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-11:feeder:device-1:box%3Aspace-8%3Aroom-junction%3A2.5:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-11",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-8:room-junction:2.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-12:chain-hop:box%3Aspace-4%3Aroom-junction%3A2.5:device-19:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-12",
+      "kind": "chain-hop",
+      "from": "box:space-4:room-junction:2.5",
+      "to": "device-19",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-12:feeder:device-1:box%3Aspace-4%3Aroom-junction%3A2.5:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-12",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-4:room-junction:2.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-13:chain-hop:box%3Aspace-2%3Aroom-junction%3A2.5:device-20:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-13",
+      "kind": "chain-hop",
+      "from": "box:space-2:room-junction:2.5",
+      "to": "device-20",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-13:feeder:device-1:box%3Aspace-2%3Aroom-junction%3A2.5:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-13",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-2:room-junction:2.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-14:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-26:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-14",
+      "kind": "chain-hop",
+      "from": "box:space-2:room-junction:1.5",
+      "to": "device-26",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-14:feeder:device-1:box%3Aspace-2%3Aroom-junction%3A1.5:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-14",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-2:room-junction:1.5",
+      "pinned": false
+    }
+  ],
   "routes": [],
   "segments": []
 };

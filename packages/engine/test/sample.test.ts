@@ -18,6 +18,7 @@ import {
 import {
   boardOrder,
   circuitSummary,
+  circuitWiring,
   createMemoryFolder,
   createProjectFromSample,
   derive,
@@ -74,7 +75,7 @@ describe("sample project", () => {
     expect(plan.walls.every((w) => w.faceIds.length === 2)).toBe(true);
   });
 
-  it("holds its proposed Circuits, and no other accepted result: no Boxes, Switched outputs, Cables, Routes or Segments", async () => {
+  it("holds its proposed Circuits, boxes and Cables, and no Switched outputs, Routes or Segments yet", async () => {
     const { plan } = await openProject(await sampleFolder());
     expect(boardOrder(plan).map((c) => `${c.label} ${circuitSummary(plan, c.id)!.name}`)).toEqual([
       "L1 Lighting – Kitchen/Dining",
@@ -92,9 +93,42 @@ describe("sample project", () => {
       "D3 Oven",
       "D4 Dishwasher",
     ]);
-    expect(plan.boxes).toEqual([]);
+    // A Room junction box per room and cross-section (the Garage has only a light).
+    const room = (id: string) => plan.spaces.find((s) => s.id === id)!.name;
+    expect(plan.boxes.map((b) => `${room(b.spaceId)} ${b.crossSectionMm2}`).sort()).toEqual([
+      "Bathroom 1.5",
+      "Bathroom 2.5",
+      "Bedroom 1 1.5",
+      "Bedroom 1 2.5",
+      "Bedroom 2 1.5",
+      "Bedroom 2 2.5",
+      "Bedroom 3 1.5",
+      "Bedroom 3 2.5",
+      "Garage 1.5",
+      "Kitchen 1.5",
+      "Kitchen 2.5",
+      "Laundry 1.5",
+      "Laundry 2.5",
+      "Living 1.5",
+      "Living 2.5",
+    ]);
+    // Bedrooms: Feeder to Bedroom 1, nearest the board, then on to Bedroom 3 and Bedroom 2.
+    const bedrooms = boardOrder(plan).find((c) => c.label === "L3")!;
+    expect(
+      circuitWiring(plan, bedrooms.id)!.boxIds.map((id) =>
+        room(plan.boxes.find((b) => b.id === id)!.spaceId),
+      ),
+    ).toEqual(["Bedroom 1", "Bedroom 3", "Bedroom 2"]);
+    const kinds = plan.cables.map((c) => c.kind);
+    expect(
+      Object.fromEntries(
+        ["feeder", "hub-link", "chain-hop", "switch-cable", "direct"].map((k) => [
+          k,
+          kinds.filter((x) => x === k).length,
+        ]),
+      ),
+    ).toEqual({ feeder: 11, "hub-link": 6, "chain-hop": 18, "switch-cable": 4, direct: 3 });
     expect(plan.switchedOutputs).toEqual([]);
-    expect(plan.cables).toEqual([]);
     expect(plan.routes).toEqual([]);
     expect(plan.segments).toEqual([]);
   });

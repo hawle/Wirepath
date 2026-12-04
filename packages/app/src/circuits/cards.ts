@@ -16,6 +16,8 @@ export interface CardDevice {
   readonly device: Device;
   readonly type: DeviceType;
   readonly roomName: string;
+  /** The user put it on its Circuit by hand. */
+  readonly pinned: boolean;
 }
 
 /** A room's devices on one card. */
@@ -45,6 +47,8 @@ export interface CircuitCards {
   readonly appliances: readonly CircuitCard[];
   readonly notOnCircuit: readonly RoomRow[];
   readonly notOnCircuitCount: number;
+  /** Devices the user moved by hand: the count beside Back to suggestions. */
+  readonly pinnedCount: number;
 }
 
 /** Within a room: lights, then sockets, appliances, switches. */
@@ -74,9 +78,12 @@ export function circuitCards(plan: Plan): CircuitCards {
   if (cached !== undefined) return cached;
   const types = new Map(plan.catalog.deviceTypes.map((t) => [t.id, t]));
   const spaces = new Map(plan.spaces.map((s) => [s.id, s]));
+  const pins = new Set(plan.circuits.flatMap((c) => c.pinnedDeviceIds));
   const cardDevice = (device: Device): CardDevice[] => {
     const type = types.get(device.type);
-    return type === undefined ? [] : [{ device, type, roomName: spaces.get(device.spaceId)?.name ?? "" }];
+    return type === undefined
+      ? []
+      : [{ device, type, roomName: spaces.get(device.spaceId)?.name ?? "", pinned: pins.has(device.id) }];
   };
   const devices = new Map(plan.devices.map((d) => [d.id, d]));
   const cards = boardOrder(plan).map((circuit): CircuitCard => {
@@ -103,6 +110,7 @@ export function circuitCards(plan: Plan): CircuitCards {
     appliances: cards.filter((c) => c.summary.feeds === "dedicated" || c.summary.feeds === "direct"),
     notOnCircuit: byRoom(plan, off),
     notOnCircuitCount: off.length,
+    pinnedCount: pins.size,
   };
   cache.set(plan, result);
   return result;

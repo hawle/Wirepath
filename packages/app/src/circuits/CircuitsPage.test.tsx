@@ -1,5 +1,5 @@
-import { createMemoryFolder, createProjectFromSample, type Plan } from "@wirepath/engine";
-import { render, screen, within } from "@testing-library/react";
+import { boardOrder, createMemoryFolder, createProjectFromSample, type Plan } from "@wirepath/engine";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
@@ -123,5 +123,118 @@ describe("Circuits tab", () => {
     expect(note).toHaveTextContent("No main board");
     await userEvent.click(within(note).getByRole("button", { name: "Place the main board" }));
     expect(state().tool).toBe("device");
+  });
+});
+
+describe("Hand-made Circuits (#177)", () => {
+  /** Drag the first symbol in a room's row on one card onto another card. */
+  const drag = (from: HTMLElement, room: string, onto: HTMLElement) => {
+    const row = within(byRoom(from)).getByRole("listitem", { name: room });
+    const symbol = within(row).getAllByRole("img")[0]!;
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      setData: (k: string, v: string) => data.set(k, v),
+      getData: (k: string) => data.get(k) ?? "",
+      effectAllowed: "",
+    };
+    fireEvent.dragStart(symbol, { dataTransfer });
+    fireEvent.dragOver(onto, { dataTransfer });
+    fireEvent.drop(onto, { dataTransfer });
+    fireEvent.dragEnd(symbol, { dataTransfer });
+  };
+  const pins = () => state().plan!.circuits.flatMap((c) => c.pinnedDeviceIds);
+
+  it("moves a device when its symbol is dropped on another card, pins it, and undoes in one step", () => {
+    const before = state().plan!;
+    render(<CircuitsPage />);
+    expect(screen.queryByText(/pinned/)).not.toBeInTheDocument();
+    drag(card(/^S2 /), "Living", card(/^S1 /));
+    expect(pins()).toHaveLength(1);
+    expect(roomRows(card(/^S1 /))).toContain("Living");
+    expect(roomRows(card(/^S2 /))).not.toContain("Living");
+    expect(screen.getByText("1 pinned")).toBeInTheDocument();
+    state().undo();
+    expect(state().plan!.circuits).toEqual(before.circuits);
+    expect(pins()).toEqual([]);
+  });
+
+  it("refuses a drop on a card of another kind", () => {
+    render(<CircuitsPage />);
+    drag(card(/^S2 /), "Living", card(/^L1 /));
+    expect(pins()).toEqual([]);
+  });
+
+  it("goes Back to suggestions, clearing the pins, in one undo step", async () => {
+    render(<CircuitsPage />);
+    expect(screen.getByRole("button", { name: /Back to suggestions/ })).toBeDisabled();
+    const before = state().plan!;
+    // A Circuit emptied by the move is dropped, and comes back with a new id.
+    const shape = (plan: Plan) => boardOrder(plan).map((c) => [c.label, c.deviceIds]);
+    drag(card(/^S2 /), "Living", card(/^S1 /));
+    const moved = state().plan!;
+    await userEvent.click(screen.getByRole("button", { name: /Back to suggestions/ }));
+    expect(pins()).toEqual([]);
+    expect(shape(state().plan!)).toEqual(shape(before));
+    state().undo();
+    expect(state().plan!.circuits).toEqual(moved.circuits);
+  });
+
+  it("edits a Circuit in a dialog: ticking a device on another Circuit tags it and the footer says what Save changes", async () => {
+    const before = state().plan!;
+    render(<CircuitsPage />);
+    await userEvent.click(screen.getByRole("button", { name: /^Edit S2 / }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Nothing changes yet");
+    const tick = within(dialog)
+      .getAllByRole("checkbox")
+      .find((c) => c.getAttribute("aria-checked") === "false")!;
+    await userEvent.click(tick);
+    expect(tick).toBeChecked();
+    expect(within(dialog).getByText(/^moves from S\d$/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("status")).toHaveTextContent(
+      /^Save moves Socket in .+ from S\d to this circuit\.$/,
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(pins()).toHaveLength(1);
+    state().undo();
+    expect(state().plan!.circuits).toEqual(before.circuits);
+  });
+
+  it("names the Circuit from the dialog's header", async () => {
+    render(<CircuitsPage />);
+    await userEvent.click(screen.getByRole("button", { name: /^Edit S2 / }));
+    const dialog = screen.getByRole("dialog");
+    const name = within(dialog).getByRole("textbox", { name: "Circuit name" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Kitchen and wet rooms");
+    expect(within(dialog).getByRole("status")).toHaveTextContent("Save renames it “Kitchen and wet rooms”.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(card(/^S2 Kitchen and wet rooms/)).toBeInTheDocument();
+  });
+
+  it("creates a Circuit from a dialog, with the devices ticked", async () => {
+    render(<CircuitsPage />);
+    await userEvent.click(screen.getByRole("button", { name: "New circuit" }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Circuit name" }), "Office");
+    await userEvent.click(within(dialog).getAllByRole("checkbox")[0]!);
+    expect(within(dialog).getByRole("status")).toHaveTextContent(/^Save creates S\d+ with Socket in .+\.$/);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Create circuit" }));
+    expect(state().plan!.circuits.some((c) => c.name === "Office")).toBe(true);
+    expect(card(/Office/)).toBeInTheDocument();
+    expect(screen.getByText("1 pinned")).toBeInTheDocument();
+  });
+
+  it("shows the Circuit's devices on a map and toggles one from it", async () => {
+    render(<CircuitsPage />);
+    await userEvent.click(screen.getByRole("button", { name: /^Edit S2 / }));
+    const dialog = screen.getByRole("dialog");
+    const map = within(dialog).getByRole("group", { name: /^Plan of .* with the socket/ });
+    const dots = within(map).getAllByRole("checkbox");
+    const off = dots.find((d) => d.getAttribute("aria-checked") === "false")!;
+    await userEvent.click(off);
+    expect(off).toHaveAttribute("aria-checked", "true");
+    expect(within(dialog).getByRole("status")).toHaveTextContent(/^Save moves /);
   });
 });

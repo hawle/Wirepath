@@ -67,7 +67,7 @@ export function proposeTopology(plan: Plan): Topology {
     for (const id of circuit.pinnedDeviceIds) if (!pinnedTo.has(id)) pinnedTo.set(id, circuit.id);
   const firstOfGroup = new Map<string, Circuit>();
   for (const circuit of plan.circuits)
-    if (circuit.groupId !== undefined && !firstOfGroup.has(circuit.groupId))
+    if (circuit.groupId !== undefined && circuit.user !== true && !firstOfGroup.has(circuit.groupId))
       firstOfGroup.set(circuit.groupId, circuit);
   const dedicatedOf = new Map<string, Circuit>();
   for (const circuit of plan.circuits)
@@ -128,7 +128,7 @@ export function proposeTopology(plan: Plan): Topology {
   const kept = [...plan.circuits, ...fresh].flatMap((circuit): Circuit[] => {
     const deviceIds = members.get(circuit.id) ?? [];
     const groupCircuit = circuit.groupId !== undefined && firstOfGroup.get(circuit.groupId) === circuit;
-    const userCircuit = circuit.groupId !== undefined && !groupCircuit;
+    const userCircuit = circuit.user === true || (circuit.groupId !== undefined && !groupCircuit);
     const pinned = circuit.pinnedDeviceIds.length > 0 || circuit.pinnedOrder !== undefined;
     if (deviceIds.length === 0 && !pinned && !userCircuit) return [];
     return [{ ...circuit, deviceIds }];
@@ -253,15 +253,30 @@ export function circuitSummary(plan: Plan, circuitId: string): CircuitSummary | 
     const group = plan.circuitGroups.find((g) => g.id === circuit.groupId);
     return {
       feeds,
-      name: group?.name ?? circuit.label,
+      name: circuit.name ?? group?.name ?? circuit.label,
       crossSectionMm2: group?.crossSectionMm2 ?? DEDICATED_CROSS_SECTION_MM2,
       phases,
     };
   }
   return {
     feeds,
-    name: types[0]?.name ?? circuit.label,
+    name: circuit.name ?? types[0]?.name ?? circuit.label,
     crossSectionMm2: DEDICATED_CROSS_SECTION_MM2,
     phases,
   };
+}
+
+/**
+ * Where the tool would put each device with no pins: the Circuit it would join if every pin were
+ * cleared. The Circuit edit dialog uses it to say where an unticked device goes.
+ */
+export function suggestedCircuits(plan: Plan): Map<string, string> {
+  const cleared = {
+    ...plan,
+    circuits: plan.circuits.map((c) => (c.pinnedDeviceIds.length === 0 ? c : { ...c, pinnedDeviceIds: [] })),
+  };
+  const suggested = new Map<string, string>();
+  for (const circuit of proposeTopology(cleared).circuits)
+    for (const id of circuit.deviceIds) suggested.set(id, circuit.id);
+  return suggested;
 }

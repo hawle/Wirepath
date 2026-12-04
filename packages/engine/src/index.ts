@@ -29,6 +29,7 @@ export { placeholderCableType } from "./cable-type.ts";
 export {
   boardOrder,
   circuitSummary,
+  suggestedCircuits,
   devicesNotOnACircuit,
   proposeTopology,
   withTopology,

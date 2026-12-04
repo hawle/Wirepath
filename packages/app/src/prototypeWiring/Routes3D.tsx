@@ -1,0 +1,241 @@
+// PROTOTYPE (throwaway, #162): the fake routes in the 3D scene. Mounted inside the Canvas by
+// Scene3D on the 3D tab. Clicks on a cable are caught before the scene's own picking.
+import { Html } from "@react-three/drei";
+import { useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import * as THREE from "three";
+import { useSession } from "../session/store.ts";
+import { circuitColour, type P3, type RouteResult, type Stretch } from "./routes.ts";
+import { litCables, routesStore, useRoutes, useRoutesUi } from "./routesStore.ts";
+import { useTopology, useWiring } from "./wiringStore.ts";
+
+const UP = new THREE.Vector3(0, 1, 0);
+const CLICK_SLOP = 5;
+
+function rod(a: THREE.Vector3, b: THREE.Vector3, r: number): THREE.BufferGeometry {
+  const len = a.distanceTo(b);
+  const g = new THREE.CylinderGeometry(r, r, len + r * 1.6, 8, 1, false);
+  const dir = b.clone().sub(a).normalize();
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, dir));
+  const mid = a.clone().add(b).multiplyScalar(0.5);
+  g.translate(mid.x, mid.y, mid.z);
+  return g;
+}
+
+export function Routes3D() {
+  const tab = useWiring((s) => s.tab);
+  const r = useRoutes();
+  if (tab !== "3d" || r === null) return null;
+  return <RoutesScene r={r} />;
+}
+
+function RoutesScene({ r }: { r: RouteResult }) {
+  const t = useTopology()!;
+  const plan = useSession((s) => s.plan)!;
+  const levelId = useSession((s) => s.activeLevelId)!;
+  const elev = plan.levels.find((l) => l.id === levelId)?.elevationMm ?? 0;
+  const ui = useRoutesUi((s) => s);
+  const { camera, gl, invalidate } = useThree();
+  const pickGroup = useRef<THREE.Group>(null);
+
+  const V = (p: P3, dx = 0, dz = 0) => new THREE.Vector3((p.x + dx) / 1000, (p.z + elev) / 1000, (p.y + dz) / 1000);
+  const cableById = useMemo(() => new Map(r.cables.map((c) => [c.id, c])), [r]);
+  const shown = (cableId: string) => !ui.hidden.includes(cableById.get(cableId)?.circuitId ?? "");
+  const lit = litCables(r, ui.picked, ui.cable);
+  const hover = ui.hoverCable;
+
+  // One drawn rod per cable per stretch (A, C) or one per stretch (B).
+  const rods = useMemo(() => {
+    const out: { key: string; geo: THREE.BufferGeometry; colour: string; cableId: string | null; st: Stretch }[] = [];
+    for (const st of r.stretches) {
+      const ids = st.cableIds.filter(shown);
+      if (ids.length === 0) continue;
+      const horizontalX = st.a.y === st.b.y && st.a.x !== st.b.x;
+      const vertical = st.a.z !== st.b.z;
+      if (ui.variant === "B") {
+        const rad = (10 + 9 * Math.sqrt(ids.length)) / 1000;
+        out.push({ key: st.key, geo: rod(V(st.a), V(st.b), rad), colour: "#7c8594", cableId: null, st });
+        continue;
+      }
+      const sorted = [...ids].sort();
+      sorted.forEach((id, i) => {
+        const off = (i - (sorted.length - 1) / 2) * 42;
+        const [dx, dz] = vertical ? [off, 0] : horizontalX ? [0, off] : [off, 0];
+        const c = cableById.get(id)!;
+        out.push({ key: `${st.key}#${id}`, geo: rod(V(st.a, dx, dz), V(st.b, dx, dz), 0.016), colour: circuitColour(t, c.circuitId), cableId: id, st });
+      });
+    }
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [r, ui.variant, ui.hidden.join(","), elev, t]);
+  useEffect(() => () => rods.forEach((x) => x.geo.dispose()), [rods]);
+
+  // B: the hovered or lit cables drawn in their Circuit colour on top of the grey bundles.
+  const overlay = useMemo(() => {
+    if (ui.variant !== "B") return [];
+    const ids = new Set<string>([...(lit ?? []), ...(hover !== null ? [hover] : [])]);
+    return [...ids].filter(shown).flatMap((id) => {
+      const c = cableById.get(id)!;
+      return c.path.slice(1).map((p, i) => ({ key: `${id}-${i}`, geo: rod(V(c.path[i]!), V(p), 0.016), colour: circuitColour(t, c.circuitId) }));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ui.variant, lit === null ? "" : [...lit].join(","), hover, r, ui.hidden.join(","), elev]);
+  useEffect(() => () => overlay.forEach((x) => x.geo.dispose()), [overlay]);
+
+  // Fat invisible pick rods, one per stretch.
+  const picks = useMemo(
+    () =>
+      r.stretches
+        .filter((st) => st.cableIds.some(shown))
+        .map((st) => ({ st, geo: rod(V(st.a), V(st.b), 0.09) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [r, ui.hidden.join(","), elev],
+  );
+  useEffect(() => () => picks.forEach((x) => x.geo.dispose()), [picks]);
+
+  useEffect(() => invalidate());
+
+  // Click a stretch → pick it; hover → the cable under the pointer (nearest of its cables to the ray).
+  useEffect(() => {
+    const el = gl.domElement;
+    const ray = new THREE.Raycaster();
+    let down: { x: number; y: number } | null = null;
+    const hit = (e: PointerEvent) => {
+      const rect = el.getBoundingClientRect();
+      ray.setFromCamera(
+        new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1),
+        camera,
+      );
+      const g = pickGroup.current;
+      if (g === null) return null;
+      const h = ray.intersectObjects(g.children, false)[0];
+      return h === undefined ? null : (h.object.userData as { id: string; cableIds: string[] });
+    };
+    const onDown = (e: PointerEvent) => (down = { x: e.clientX, y: e.clientY });
+    const onUp = (e: PointerEvent) => {
+      if (e.button !== 0 || down === null || Math.hypot(e.clientX - down.x, e.clientY - down.y) > CLICK_SLOP) return;
+      const h = hit(e);
+      const s = routesStore.getState();
+      if (h === null) {
+        if (s.picked !== null) s.set({ picked: null, cable: null, popover: null });
+        return;
+      }
+      e.stopImmediatePropagation();
+      const rect = el.parentElement!.getBoundingClientRect();
+      s.set({ picked: h.id, cable: null, popover: { x: e.clientX - rect.left, y: e.clientY - rect.top } });
+    };
+    let last = 0;
+    const onMove = (e: PointerEvent) => {
+      if (e.buttons !== 0 || performance.now() - last < 40) return;
+      last = performance.now();
+      const h = hit(e);
+      const id = h === null ? null : h.cableIds.filter(shown)[0] ?? null;
+      if (routesStore.getState().hoverCable !== id) routesStore.getState().set({ hoverCable: id });
+      el.style.cursor = h === null ? "" : "pointer";
+    };
+    el.addEventListener("pointerdown", onDown, true);
+    el.addEventListener("pointerup", onUp, true);
+    el.addEventListener("pointermove", onMove);
+    return () => {
+      el.removeEventListener("pointerdown", onDown, true);
+      el.removeEventListener("pointerup", onUp, true);
+      el.removeEventListener("pointermove", onMove);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [camera, gl, ui.hidden.join(",")]);
+
+  const dim = (cableId: string | null, st: Stretch) => {
+    if (lit === null) return hover !== null && ui.variant !== "B" ? cableId !== hover : false;
+    return cableId === null ? !st.cableIds.some((id) => lit.has(id)) : !lit.has(cableId);
+  };
+
+  return (
+    <group>
+      {rods.map((x) => {
+        const faint = dim(x.cableId, x.st);
+        return (
+          <mesh key={x.key} geometry={x.geo} renderOrder={2}>
+            <meshBasicMaterial color={x.colour} transparent opacity={faint ? 0.14 : ui.variant === "B" && lit !== null ? 0.35 : 1} depthWrite={!faint} />
+          </mesh>
+        );
+      })}
+      {overlay.map((x) => (
+        <mesh key={x.key} geometry={x.geo} renderOrder={3}>
+          <meshBasicMaterial color={x.colour} />
+        </mesh>
+      ))}
+      <group ref={pickGroup} visible={true}>
+        {picks.map(({ st, geo }) => (
+          <mesh key={st.key} geometry={geo} userData={{ id: st.key, cableIds: st.cableIds }}>
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+          </mesh>
+        ))}
+      </group>
+      {ui.picked !== null &&
+        (() => {
+          const st = r.stretches.find((s) => s.key === ui.picked);
+          if (st === undefined) return null;
+          const g = rod(V(st.a), V(st.b), 0.05);
+          return (
+            <mesh geometry={g} renderOrder={1}>
+              <meshBasicMaterial color="#facc15" transparent opacity={0.45} depthWrite={false} />
+            </mesh>
+          );
+        })()}
+      {ui.showAreas &&
+        r.areas.map((a) => {
+          const s = new THREE.Shape(a.ring.map((p) => new THREE.Vector2(p.x / 1000, -p.y / 1000)));
+          const colour = a.kind === "trunk" ? "#30a46c" : a.kind === "avoid" ? "#f5a524" : "#e5484d";
+          const xs = a.ring.map((p) => p.x),
+            ys = a.ring.map((p) => p.y);
+          return (
+            <group key={a.id}>
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, (r.planeMm + elev - 20) / 1000, 0]}>
+                <shapeGeometry args={[s]} />
+                <meshBasicMaterial color={colour} transparent opacity={a.kind === "keep-out" ? 0.45 : 0.22} depthWrite={false} side={THREE.DoubleSide} />
+              </mesh>
+              <Html
+                position={[(Math.min(...xs) + 150) / 1000, (r.planeMm + elev) / 1000, (Math.min(...ys) + 150) / 1000]}
+                className="pointer-events-none select-none"
+                zIndexRange={[5, 0]}
+              >
+                <span className="rounded bg-background/80 px-1 text-[10px] whitespace-nowrap text-muted-foreground">{a.name}</span>
+              </Html>
+            </group>
+          );
+        })}
+      {ui.showDrills &&
+        r.drills.map((d, i) => {
+          const on = ui.picked === d.id || (lit !== null && d.cableIds.some((id) => lit.has(id)));
+          return (
+            <group key={d.id} position={V(d.at)}>
+              <mesh rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[0.06, 0.012, 6, 20]} />
+                <meshBasicMaterial color={on ? "#facc15" : "#334155"} />
+              </mesh>
+              
+            </group>
+          );
+        })}
+      {r.crossings.map((c) => (
+        <group key={c.id} position={V(c.at)}>
+          <mesh>
+            <boxGeometry args={[c.lengthMm / 1000, 0.02, 0.24]} />
+            <meshBasicMaterial color="#f5a524" transparent opacity={ui.picked === c.id ? 0.9 : 0.55} depthWrite={false} />
+          </mesh>
+          <Html center className="pointer-events-auto select-none" zIndexRange={[6, 0]}>
+            <button
+              className="rounded border border-amber-500/60 bg-amber-50 px-1 text-[10px] whitespace-nowrap text-amber-900 shadow-sm dark:bg-amber-950 dark:text-amber-200"
+              onClick={(e) => {
+                const rect = gl.domElement.parentElement!.getBoundingClientRect();
+                routesStore.getState().set({ picked: c.id, cable: null, popover: { x: e.clientX - rect.left, y: e.clientY - rect.top } });
+              }}
+            >
+              Crossing · {c.cableIds.length}
+            </button>
+          </Html>
+        </group>
+      ))}
+    </group>
+  );
+}

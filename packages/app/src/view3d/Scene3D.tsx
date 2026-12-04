@@ -8,6 +8,7 @@ import { cameraMemory, MAX_POLAR_ANGLE, prefersReducedMotion, presetPose } from 
 import { PickMenu } from "./PickMenu.tsx";
 import { Picking } from "./Picking.tsx";
 import { WarningMarkers3D } from "./WarningMarkers3D.tsx";
+import { Routes3D } from "../prototypeWiring/Routes3D.tsx"; // PROTOTYPE (#162), throwaway
 import type { SceneBuild } from "./scene/buildScene.ts";
 import { materialsFor, type Materials } from "./scene/materials.ts";
 import { createSceneUpdater } from "./scene/sceneUpdater.ts";
@@ -182,6 +183,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
       <directionalLight position={[8, 14, 6]} intensity={1.4} />
       <Picking build={build} materials={materials} />
       <WarningMarkers3D build={build} materials={materials} />
+      <Routes3D />
     </>
   );
 }

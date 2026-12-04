@@ -21,6 +21,7 @@ import { useView3d, view3dStore } from "../view3d/view3dStore.ts";
 import { FrameButton, PresetButtons } from "../view3d/controls.tsx";
 import { PinTag, Tip, useSelectedDeviceId } from "./parts.tsx";
 import { AddSwitchToast } from "./AddSwitchUi.tsx";
+import { RoutesTab, VariantSwitcher } from "./RoutePanels.tsx";
 import { CircuitsCardsPage, DiagramPage, DragHint } from "./pages.tsx";
 import { actions, useTopology, useWiring, wiringStore, type MainTab } from "./wiringStore.ts";
 
@@ -29,7 +30,10 @@ import { actions, useTopology, useWiring, wiringStore, type MainTab } from "./wi
 export function setTab(tab: MainTab) {
   wiringStore.getState().set({ tab, picking: null, placingBox: null });
   if (tab === "plan") view3dStore.getState().showOnly("2d");
-  if (tab === "3d") view3dStore.getState().showOnly("3d");
+  if (tab === "3d") {
+    view3dStore.getState().showOnly("3d");
+    view3dStore.getState().setRoof(false); // #162: routes run in the attic, under the roof
+  }
   const url = new URL(location.href);
   url.searchParams.set("tab", tab);
   history.replaceState(history.state, "", url);
@@ -110,14 +114,16 @@ export function TabBody() {
   if (tab === "3d")
     return (
       <>
-        <div className="relative col-[1/3] row-[2] grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] [grid-template-areas:'stage']">
-          <Stage />
-          <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-lg border bg-background/90 p-1 shadow-sm backdrop-blur">
-            <PresetButtons />
-            <FrameButton />
-          </div>
-        </div>
-        <Inspector />
+        <RoutesTab
+          stage={<Stage />}
+          controls={
+            <div className="absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-lg border bg-background/90 p-1 shadow-sm backdrop-blur">
+              <PresetButtons />
+              <FrameButton />
+            </div>
+          }
+        />
+        <VariantSwitcher />
       </>
     );
   return (

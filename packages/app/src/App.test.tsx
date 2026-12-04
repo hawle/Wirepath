@@ -61,7 +61,9 @@ describe("the app", () => {
     ).toHaveTextContent("W");
     await userEvent.keyboard("{Escape}");
     // The dialog unmounts once its exit animation has ended, a frame later.
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).not.toBeInTheDocument(),
+    );
   });
 
   it("arms a tool from its key, and shows the tool in the inspector and the status bar", async () => {

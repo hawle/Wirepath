@@ -174,8 +174,6 @@ export const BINDINGS: readonly Binding[] = [
   },
   { id: "project.download", group: "everywhere", modes: both, chords: ["mod+s"], label: "keys.download" },
   { id: "help.shortcuts", group: "everywhere", modes: both, chords: ["?"], label: "keys.help" },
-  { id: "panel.toggle2d", group: "everywhere", modes: both, chords: ["alt+Digit2"], label: "keys.toggle2d" },
-  { id: "panel.toggle3d", group: "everywhere", modes: both, chords: ["alt+Digit3"], label: "keys.toggle3d" },
 ];
 
 export const bindingsInGroup = (group: BindingGroup): Binding[] => BINDINGS.filter((b) => b.group === group);

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { HOUSE_NAMES, openHouse } from "./helpers.ts";
+import { HOUSE_NAMES, openHouse, viewControls } from "./helpers.ts";
 
 /*
  * The Milestone 3 acceptance test (PRD #129): the 3D view on the four traced houses. Each house
@@ -229,21 +229,19 @@ test("fp03 has two Levels: Show Levels up to … and the Roof switch work on the
   expect(all.count).toBe(2);
   expect(all.roof.length).toBeGreaterThan(0);
   expect(all.areas.length).toBeGreaterThan(0);
-  expect([...all.roof, ...all.areas, ...all.atticFloor, ...all.topWalls, ...all.bottomWalls]).not.toContain(
-    false,
-  );
+  // The plan opens with the roof off: everything else shows.
+  expect(all.roof).not.toContain(true);
+  expect([...all.areas, ...all.atticFloor, ...all.topWalls, ...all.bottomWalls]).not.toContain(false);
 
-  const header = page.getByRole("toolbar", { name: "3D camera" });
+  const header = viewControls(page);
   const roofSwitch = header.getByRole("button", { name: "Roof" });
 
-  // The Roof switch hides the roof alone: Attic areas and the Levels stay.
+  // The Roof switch shows and hides the roof alone: Attic areas and the Levels stay.
   await roofSwitch.click();
-  await expect.poll(async () => (await read()).roof).not.toContain(true);
+  await expect.poll(async () => (await read()).roof).not.toContain(false);
   let s = await read();
   expect(s.areas).not.toContain(false);
   expect(s.topWalls).not.toContain(false);
-  await roofSwitch.click();
-  await expect.poll(async () => (await read()).roof).not.toContain(false);
 
   // Show Levels up to the ground Level hides the First floor, its roof and the Attic areas.
   await header.getByLabel("Show Levels up to").selectOption(all.bottomId);

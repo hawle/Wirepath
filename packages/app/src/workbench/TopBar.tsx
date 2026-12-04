@@ -25,12 +25,12 @@ import { Wordmark } from "../ui/Wordmark.tsx";
 import { useEscapeShield } from "../ui/useEscapeShield.ts";
 import { TextInput } from "../ui/TextInput.tsx";
 import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
-import { PanelToggles } from "../view3d/controls.tsx";
+import { TopBarViews } from "./MainTabs.tsx";
 import { ThemeToggle } from "../theme/ThemeToggle.tsx";
 
 const DOWNLOAD_BINDING = BINDINGS.find((b) => b.id === "project.download")!;
 
-/** Wordmark, project menu (with Units), Level switcher, the 2D / 3D panels, Undo / Redo and the shortcut sheet. */
+/** Wordmark, project menu (with Units), Level switcher, the main tabs with Plan | Both | 3D, Undo / Redo and the shortcut sheet. */
 export function TopBar() {
   const plan = useSession((s) => s.plan);
   const activeLevelId = useSession((s) => s.activeLevelId);
@@ -202,7 +202,7 @@ export function TopBar() {
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
-      <PanelToggles />
+      <TopBarViews />
       <div className="ml-auto flex items-center gap-1">
         <SnapshotsPopover />
         <Button variant="ghost" disabled={!canUndo} onClick={undo}>

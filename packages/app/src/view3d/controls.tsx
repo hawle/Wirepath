@@ -1,130 +1,91 @@
+import { ArrowDown01Icon, Home01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { levelsByElevation } from "@wirepath/engine";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { Separator } from "@/components/ui/separator";
 import { Toggle } from "@/components/ui/toggle";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
-import { useView3d, view3dStore, type Preset } from "./view3dStore.ts";
+import { Tip } from "../ui/Tip.tsx";
+import { ISO_CORNERS, useView3d, view3dStore, type IsoCorner } from "./view3dStore.ts";
 
-const keysOf = (id: string) =>
-  displayKeys(
-    BINDINGS.find((b) => b.id === id)!,
-    currentPlatform(),
-  );
+const isoTitle = (corner: IsoCorner) => t("view3d.isoTitle", { corner: t(`view3d.iso.${corner}Name`) });
 
-/** 2D and 3D in the top bar. Turning off the last panel on switches to the other. */
-export function PanelToggles() {
-  const show2d = useView3d((s) => s.show2d);
-  const show3d = useView3d((s) => s.show3d);
-  const { toggle } = view3dStore.getState();
-  const item = "px-3 text-muted-foreground aria-pressed:text-foreground";
+/** ISO ▾: the button repeats the last isometric view chosen; its menu holds SW / SE / NE / NW. */
+function IsoButton() {
+  const iso = useView3d((s) => s.iso);
+  const { isoView } = view3dStore.getState();
   return (
-    <ToggleGroup
-      multiple
-      spacing={1}
-      aria-label={t("panels.label")}
-      value={[...(show2d ? ["2d"] : []), ...(show3d ? ["3d"] : [])]}
-      onValueChange={(value) => toggle(value.includes("2d") !== show2d ? "2d" : "3d")}
-      className="rounded-lg border p-0.5"
-    >
-      <ToggleGroupItem
-        value="2d"
-        className={item}
-        aria-keyshortcuts={keysOf("panel.toggle2d")}
-        title={`${t("panels.2dTitle")} (${keysOf("panel.toggle2d")})`}
-      >
-        {t("panels.2d")}
-      </ToggleGroupItem>
-      <ToggleGroupItem
-        value="3d"
-        className={item}
-        aria-keyshortcuts={keysOf("panel.toggle3d")}
-        title={`${t("panels.3dTitle")} (${keysOf("panel.toggle3d")})`}
-      >
-        {t("panels.3d")}
-      </ToggleGroupItem>
-    </ToggleGroup>
-  );
-}
-
-const PRESETS: readonly [Preset, "view3d.oblique" | "view3d.top" | "view3d.front"][] = [
-  ["oblique", "view3d.oblique"],
-  ["top", "view3d.top"],
-  ["front", "view3d.front"],
-];
-
-/** Oblique / Top / Front: an animated camera move (instant under reduced motion). */
-export function PresetButtons({ vertical = false }: { vertical?: boolean }) {
-  return (
-    <ButtonGroup
-      orientation={vertical ? "vertical" : "horizontal"}
-      className={vertical ? "w-full" : undefined}
-    >
-      {PRESETS.map(([preset, label]) => (
-        <Button
-          key={preset}
-          variant="outline"
-
-          onClick={() => view3dStore.getState().preset(preset)}
-        >
-          {t(label)}
+    <>
+      <Tip text={isoTitle(iso)}>
+        <Button variant="outline" onClick={() => isoView(iso)}>
+          {t("view3d.iso")} <span className="text-muted-foreground">{t(`view3d.iso.${iso}`)}</span>
         </Button>
-      ))}
-    </ButtonGroup>
+      </Tip>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={<Button variant="outline" size="icon" className="w-6" aria-label={t("view3d.isoMenu")} />}
+        >
+          <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-48" aria-label={t("view3d.isoMenu")}>
+          <DropdownMenuRadioGroup value={iso} onValueChange={(v) => isoView(v as IsoCorner)}>
+            {ISO_CORNERS.map((corner) => (
+              <DropdownMenuRadioItem key={corner} value={corner} closeOnClick>
+                <span className="w-7 font-semibold">{t(`view3d.iso.${corner}`)}</span>
+                <span className="text-muted-foreground">{t(`view3d.iso.${corner}Name`)}</span>
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
   );
 }
 
-/** Frame: mouse only, there is no key for it (F is the Opening tool's swing flip). */
-export function FrameButton() {
-  return (
-    <Button
-      variant="outline"
-
-      title={t("view3d.frameTitle")}
-      onClick={() => view3dStore.getState().frame()}
-    >
-      {t("view3d.frame")}
-    </Button>
-  );
-}
-
-/**
- * The 3D panel header. With 2D off the presets and Frame are on the 3D rail instead. Later slices
- * add Show Levels up to … and the Roof switch here (shown with 2D on or off).
- */
+/** The 3D pane's header: ISO ▾ / Top / Front, an animated camera move (instant under reduced motion). */
 export function Header3D() {
-  const show2d = useView3d((s) => s.show2d);
+  const { preset } = view3dStore.getState();
   return (
     <div
       className="flex flex-wrap items-center gap-2 border-b bg-background px-2 py-1"
       role="toolbar"
       aria-label={t("view3d.cameraToolbar")}
     >
-      {show2d && (
-        <>
-          <PresetButtons />
-          <FrameButton />
-        </>
-      )}
-      <LevelsUpTo />
-      <RoofSwitch />
+      <ButtonGroup>
+        <IsoButton />
+        <Tip text={t("view3d.topTitle")}>
+          <Button variant="outline" onClick={() => preset("top")}>
+            {t("view3d.top")}
+          </Button>
+        </Tip>
+        <Tip text={t("view3d.frontTitle")}>
+          <Button variant="outline" onClick={() => preset("front")}>
+            {t("view3d.front")}
+          </Button>
+        </Tip>
+      </ButtonGroup>
     </div>
   );
 }
 
-/** Show Levels up to …: independent of the 2D active Level and of Floor / Attic mode. */
-function LevelsUpTo() {
+/** Show Levels up to … (3D): independent of the 2D active Level and of Floor / Attic mode. */
+export function LevelsUpTo() {
   const plan = useSession((s) => s.plan);
   const upTo = useView3d((s) => s.upTo);
   const sorted = plan === null ? [] : levelsByElevation(plan);
   // A removed Level reads as All (the scene does the same).
   const value = sorted.some((l) => l.id === upTo) ? upTo! : "";
   return (
-    <label className="inline-flex items-center gap-1.5 text-muted-foreground">
+    <label className="inline-flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground">
       {t("view3d.showLevels")}
       <NativeSelect value={value} onChange={(e) => view3dStore.getState().setUpTo(e.target.value || null)}>
         <NativeSelectOption value="">{t("view3d.allLevels")}</NativeSelectOption>
@@ -138,33 +99,19 @@ function LevelsUpTo() {
   );
 }
 
-function RoofSwitch() {
+/** Roof (3D): independent of everything else in the bottom drawer. */
+export function RoofToggle() {
   const roof = useView3d((s) => s.roof);
   return (
-    <Toggle
-      variant="outline"
-
-      pressed={roof}
-      title={t("view3d.roofTitle")}
-      onPressedChange={(pressed) => view3dStore.getState().setRoof(pressed)}
-    >
-      {t("view3d.roof")}
-    </Toggle>
-  );
-}
-
-/** The rail while 2D is off: editing is in 2D, so it offers the way back and the camera. */
-export function Rail3D() {
-  return (
-    <nav className="flex flex-col gap-2 border-r p-2 text-xs [grid-area:rail]" aria-label={t("view3d.rail")}>
-      <p className="m-0 text-center leading-snug text-muted-foreground">{t("view3d.viewOnly")}</p>
-      <Button variant="outline" onClick={() => view3dStore.getState().show("2d")}>
-        {t("view3d.show2d")}
-      </Button>
-      <Separator className="mx-auto w-3/5" />
-      <span className="text-center text-[0.625rem] text-muted-foreground">{t("view3d.camera")}</span>
-      <PresetButtons vertical />
-      <FrameButton />
-    </nav>
+    <Tip text={t("view3d.roofTitle")}>
+      <Toggle
+        variant="outline"
+        pressed={roof}
+        onPressedChange={(pressed) => view3dStore.getState().setRoof(pressed)}
+      >
+        <HugeiconsIcon icon={Home01Icon} strokeWidth={2} />
+        {t("view3d.roof")}
+      </Toggle>
+    </Tip>
   );
 }

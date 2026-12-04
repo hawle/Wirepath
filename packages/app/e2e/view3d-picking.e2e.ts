@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { newSampleProject } from "./helpers.ts";
+import { newSampleProject, viewControls } from "./helpers.ts";
 
 async function waitFor3d(page: Page) {
   await page.waitForFunction(() => window.__wirepath?.view3d() != null);
@@ -118,7 +118,7 @@ test("selecting a hidden upper-Level object in 2D widens Show Levels up to … a
     const face = hook.plan()!.wallFaces.find((f) => f.levelId === levelId)!;
     return { ground: ground.id, top: levelId, face: face.id };
   });
-  const picker = page.getByRole("toolbar", { name: "3D camera" }).getByLabel("Show Levels up to");
+  const picker = viewControls(page).getByLabel("Show Levels up to");
   await picker.selectOption(ids.ground);
   await page.evaluate((id) => window.__wirepath!.select([{ kind: "face", id }]), ids.face);
   await expect(picker).toHaveValue(ids.top);

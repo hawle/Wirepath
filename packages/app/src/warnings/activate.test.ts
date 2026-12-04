@@ -89,7 +89,7 @@ describe("activateWarning in 3D", () => {
     activateWarning(entryOf(["device-1"]), store);
     expect(view3dStore.getState().frameRequest).toBe(before + 1);
     expect(view3dStore.getState().frameRoof).toBeNull();
-    view3dStore.getState().toggle("3d");
+    view3dStore.getState().setLayout("plan");
     activateWarning(entryOf(["device-1"]), store);
     expect(view3dStore.getState().frameRequest).toBe(before + 1);
     resetView3d();
@@ -111,7 +111,7 @@ describe("activateWarning in 3D", () => {
   it("rule 12 leaves the 3D settings alone when the 3D panel is off", () => {
     resetView3d();
     const levelId = plan().levels[0]!.id;
-    view3dStore.getState().toggle("3d");
+    view3dStore.getState().setLayout("plan");
     view3dStore.getState().setRoof(false);
     view3dStore.getState().setUpTo(levelId);
     const frames = view3dStore.getState().frameRequest;

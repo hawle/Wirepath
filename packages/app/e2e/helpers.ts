@@ -40,9 +40,20 @@ export async function openStartScreen(page: Page) {
  * switch it off; the 3D specs pass `with3d: true`.
  */
 export async function hide3d(page: Page) {
-  if (await page.getByTestId("panel-3d").isVisible()) await page.keyboard.press("Alt+Digit3");
+  if (await page.getByTestId("panel-3d").isVisible()) await showLayout(page, "Plan");
   await expect(page.getByTestId("panel-3d")).toBeHidden();
 }
+
+/** Plan | Both | 3D in the top bar. */
+export async function showLayout(page: Page, layout: "Plan" | "Both" | "3D") {
+  await page
+    .getByRole("group", { name: "Plan or 3D" })
+    .getByRole("button", { name: layout, exact: true })
+    .click();
+}
+
+/** The bottom drawer's peek: Roof, Isolate, Show Levels up to … */
+export const viewControls = (page: Page) => page.getByRole("toolbar", { name: "View controls" });
 
 /** A new project from the sample house, open in the Workbench (3D panel off unless `with3d`). */
 export async function newSampleProject(page: Page, { with3d = false }: { with3d?: boolean } = {}) {

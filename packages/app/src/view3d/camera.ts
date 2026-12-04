@@ -22,7 +22,12 @@ export function presetPose(bounds: THREE.Box3, preset: Preset): Pose {
         new THREE.Vector3(x, y + r * 1.8, z + 0.01)
       : preset === "front"
         ? new THREE.Vector3(x, y + r * 0.25, z + r * 1.6)
-        : new THREE.Vector3(x + r * 0.9, y + r * 0.95, z + r * 1.15);
+        : // Isometric from a corner: plan north is -z and east +x. SE is Milestone 3's Oblique.
+          new THREE.Vector3(
+            x + (preset === "se" || preset === "ne" ? 1 : -1) * r * 0.9,
+            y + r * 0.95,
+            z + (preset === "se" || preset === "sw" ? 1 : -1) * r * 1.15,
+          );
   return { position, target };
 }
 

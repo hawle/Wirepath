@@ -11,7 +11,7 @@ import { Notice } from "./Notice.tsx";
 /** Arrow keys on the divider move it by this share of the stage. */
 const KEY_STEP = 0.05;
 
-/** Arming a 2D tool (by key, from the rail or a Warning row) while 2D is off turns 2D back on. */
+/** Arming a 2D tool (by key, from the rail or a Warning row) while only 3D shows brings the plan back (Both). */
 function useToolShows2d() {
   useEffect(
     () =>
@@ -23,7 +23,7 @@ function useToolShows2d() {
   );
 }
 
-/** The stage: the 2D plan, the 3D view, or both side by side (2D on the left) with a divider. */
+/** The stage: the 2D plan, the 3D view, or both side by side (2D on the left) with a divider: Plan | Both | 3D. */
 export function Stage() {
   const show2d = useView3d((s) => s.show2d);
   const show3d = useView3d((s) => s.show3d);

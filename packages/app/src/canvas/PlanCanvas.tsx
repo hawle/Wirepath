@@ -22,6 +22,7 @@ import { screenToPlan } from "../view/matrix.ts";
 import { DevicesLayer } from "../devices/DevicesLayer.tsx";
 import { OpeningsLayer } from "./OpeningsLayer.tsx";
 import { SelectionLayer } from "./SelectionLayer.tsx";
+import { IsolateVeil } from "./IsolateVeil.tsx";
 
 /** How much one wheel notch zooms: a pixel of wheel travel is this many e-folds. */
 const WHEEL_ZOOM_SPEED = 0.002;
@@ -156,6 +157,7 @@ export function PlanCanvas() {
               scale={view.scale}
             />
           )}
+          <IsolateVeil plan={plan} levelId={levelId} />
           {calibrating && <CalibrateLayer plan={plan} levelId={levelId} />}
           {mode === "floor" && !calibrating && <AlignmentLayer plan={plan} levelId={levelId} />}
           <SelectionLayer levelId={levelId} />

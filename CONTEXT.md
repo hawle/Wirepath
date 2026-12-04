@@ -26,6 +26,10 @@ _Avoid_: home run, supply cable
 A cable that continues one circuit from one room junction box to the next room junction box.
 _Avoid_: jumper, feeder extension
 
+**Supply path**:
+The cables a device needs to work: the **Feeder** and **Hub links** from the main board through each room junction box to the device's box, the chain from that box to the device, and for a light the cables to the switches that control it.
+_Avoid_: home run, circuit trace, feed path
+
 **Dedicated circuit**:
 A **Circuit** that serves exactly one load.
 _Avoid_: heavy-load circuit, single-load circuit

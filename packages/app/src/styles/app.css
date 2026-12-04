@@ -5,6 +5,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Motion: one quick ease-out for hovers, presses and state changes. */
+  --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
   --font-heading: var(--font-sans);
   --font-sans:
     ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;

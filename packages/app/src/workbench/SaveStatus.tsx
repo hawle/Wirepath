@@ -40,5 +40,10 @@ export function SaveStatus() {
       </span>
     );
   }
-  return <span aria-live="polite">{t(saving || unsaved ? "status.saving" : "status.saved")}</span>;
+  const state = saving || unsaved ? "status.saving" : "status.saved";
+  return (
+    <span aria-live="polite" key={state} className="animate-in duration-300 fade-in-0">
+      {t(state)}
+    </span>
+  );
 }

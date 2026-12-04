@@ -18,7 +18,10 @@ export function InspectorPanel({
   ...rest
 }: Omit<ComponentProps<"section">, "title"> & { title?: ReactNode; action?: ReactNode }) {
   return (
-    <section className={cn("flex flex-col gap-3 border-b p-3", className)} {...rest}>
+    <section
+      className={cn("flex animate-in flex-col gap-3 border-b p-3 duration-200 fade-in-0", className)}
+      {...rest}
+    >
       {(title !== undefined || action !== undefined) && (
         <div className="flex min-h-6 items-center justify-between gap-2">
           {title !== undefined && <h2 className="text-sm font-medium">{title}</h2>}
@@ -172,7 +175,7 @@ export function InspectorPickerItem({
     <ToggleGroupItem
       value={value}
       className={cn(
-        "group/pick h-auto min-h-7 w-full justify-start gap-2 px-2 py-1 text-left font-normal",
+        "group/pick h-auto min-h-7 w-full justify-start gap-2 px-2 py-1 text-left font-normal active:not-disabled:scale-[0.99]",
         "aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary/90 aria-pressed:hover:text-primary-foreground",
         className,
       )}

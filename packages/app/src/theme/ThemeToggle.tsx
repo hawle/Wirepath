@@ -22,7 +22,12 @@ export function ThemeToggle() {
       <DropdownMenuTrigger
         render={<Button variant="ghost" size="icon" aria-label={t("theme.label")} title={t("theme.label")} />}
       >
-        <HugeiconsIcon icon={ICONS[theme]} strokeWidth={2} />
+        <HugeiconsIcon
+          key={theme}
+          icon={ICONS[theme]}
+          strokeWidth={2}
+          className="animate-in duration-200 fade-in-0 zoom-in-75"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-36">
         <DropdownMenuGroup>

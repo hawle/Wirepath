@@ -36,7 +36,7 @@ export function ToolRail() {
                       aria-keyshortcuts={keys}
                       pressed={active === tool}
                       onPressedChange={() => setTool(tool)}
-                      className="relative h-auto min-h-13 w-full flex-col gap-1 px-1.5 pt-2.5 pb-2 text-center text-[0.625rem] leading-tight whitespace-normal text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                      className="relative h-auto min-h-13 w-full flex-col gap-1 px-1.5 pt-2.5 pb-2 text-center text-[0.625rem] leading-tight whitespace-normal [&_svg]:transition-transform [&_svg]:duration-150 [&_svg]:ease-snappy hover:[&_svg]:-translate-y-px text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground"
                     >
                       <Kbd
                         aria-hidden="true"

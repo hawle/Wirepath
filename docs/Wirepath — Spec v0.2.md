@@ -230,7 +230,7 @@ The tool proposes circuits, RCD groups and the DIN rail layout. The user can cha
 | Sockets – Utility | utility, laundry |
 | Sockets – Other | garage, shed, workshop, outdoor |
 
-- New devices join their group's circuit automatically. A group over a limit (outlets, load) splits into numbered circuits, rooms kept together. Dragging a device to another circuit pins it. Grouping uses room type, never the room name.
+- New devices join their group's circuit automatically. Each Circuit group starts as one Circuit, with no splitting by outlet count or load (Milestone 4, #155); the user splits a group by adding a Circuit and dragging devices onto it. Automatic splitting by outlets or load is left for a later milestone. Dragging a device to another circuit pins it. Grouping uses room type, never the room name.
 - Wet rooms (bathroom, utility, laundry) get their own socket circuit.
 - Each catalog appliance type sets default `dedicated`, `direct` and ending (socket or hardwired connection box), all overridable per device. No power threshold.
 - Default protection: sockets B16 + 2.5 mm², lights B10 + 1.5 mm². Editable defaults, checked by the validator.

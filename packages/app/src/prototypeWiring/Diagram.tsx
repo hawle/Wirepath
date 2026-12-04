@@ -24,6 +24,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { cn } from "@/lib/utils";
 import { sessionStore } from "../session/store.ts";
+import { AddSwitchButton } from "./AddSwitchUi.tsx";
 import { MiniMap } from "./MiniMap.tsx";
 import {
   BoxGlyph,
@@ -545,7 +546,11 @@ function DevItem({ ctx, id, warn = false, room = false, boxSpaceId, drop }: {
         {room && <span className={on ? "text-background/70" : "text-muted-foreground"}>{d.roomName}</span>}
       </button>
       {warn && (
-        <span className="rounded-full bg-warning/15 px-[7px] py-px text-xs leading-4 font-medium text-warning-foreground dark:bg-warning/20">no switch</span>
+        <span className="inline-flex h-5 items-center rounded-full bg-warning/15 pl-[7px] text-xs leading-4 font-medium text-warning-foreground dark:bg-warning/20">
+          no switch
+          <span className="mx-1 h-3 w-px bg-warning/40" aria-hidden="true" />
+          <AddSwitchButton lightIds={[id]} className="-my-px h-5 rounded-l-none rounded-r-full pr-2 pl-0.5 text-warning-foreground hover:bg-warning/20" />
+        </span>
       )}
     </span>
   );
@@ -677,7 +682,10 @@ function BoxInspector({ ctx, c, index, onClose }: { ctx: Ctx; c: TCircuit; index
               );
             })}
             {unswitched.map((id) => (
-              <LinkRow key={id} from={name(id)} to="no switch turns it on" warn />
+              <div key={id} className="flex items-start justify-between gap-2">
+                <LinkRow from={name(id)} to="no switch turns it on" warn />
+                <AddSwitchButton lightIds={[id]} className="-my-0.5 border bg-background shadow-xs hover:bg-muted" />
+              </div>
             ))}
             {twoWay.length > 0 && (
               <p className="text-xs leading-4 text-muted-foreground">
@@ -746,9 +754,16 @@ function CircuitInspector({ ctx, c, onClose }: { ctx: Ctx; c: TCircuit; onClose:
       )}
       {warns > 0 && (
         <Section title="Warnings">
-          <span className="flex items-center gap-2 text-warning-foreground">
-            <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} className="size-3.5 text-warning" />
-            {warns === 1 ? "1 light has no switch" : `${warns} lights have no switch`}
+          <span className="flex items-center justify-between gap-2 text-warning-foreground">
+            <span className="flex items-center gap-2">
+              <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} className="size-3.5 text-warning" />
+              {warns === 1 ? "1 light has no switch" : `${warns} lights have no switch`}
+            </span>
+            <AddSwitchButton
+              lightIds={c.deviceIds.filter((id) => ctx.unswitched.has(id))}
+              label={warns === 1 ? "Add switch" : `Add a switch in each room (${new Set(c.deviceIds.filter((id) => ctx.unswitched.has(id)).map((id) => t.devices.get(id)?.spaceId)).size})`}
+              className="-my-0.5 border bg-background shadow-xs hover:bg-muted"
+            />
           </span>
         </Section>
       )}
@@ -824,6 +839,15 @@ function DeviceInspector({ ctx, d, onClose }: { ctx: Ctx; d: TDevice; onClose: (
       {d.kind === "switch" && (
         <Section title="Switch links">
           <SwitchLinksSection />
+        </Section>
+      )}
+      {d.kind === "light" && ctx.unswitched.has(d.id) && (
+        <Section title="Switch links">
+          <div className="flex items-start justify-between gap-2">
+            <LinkRow from={d.name} to="no switch turns it on" warn />
+            <AddSwitchButton lightIds={[d.id]} className="-my-0.5 border bg-background shadow-xs hover:bg-muted" />
+          </div>
+          <p className="text-xs leading-4 text-muted-foreground">Adds a wall switch beside the {d.roomName === "Outdoor" ? "entrance" : "room's door"}. Drag it on the plan to move it.</p>
         </Section>
       )}
       <Section title="On the plan">

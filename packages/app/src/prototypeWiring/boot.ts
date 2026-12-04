@@ -22,6 +22,7 @@ const EXTRA = [
 export async function bootPrototypeHouse(): Promise<void> {
   const house = new URLSearchParams(location.search).get("house");
   if (house === null) return;
+  (window as unknown as { __session: unknown }).__session = sessionStore;
   const folder = createZipFolder();
   const s = sessionStore.getState();
   s.openProject(await createProjectFromSample(folder), { storage: zipStorage(folder) });

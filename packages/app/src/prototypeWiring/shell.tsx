@@ -20,6 +20,7 @@ import { sessionStore } from "../session/store.ts";
 import { useView3d, view3dStore } from "../view3d/view3dStore.ts";
 import { FrameButton, PresetButtons } from "../view3d/controls.tsx";
 import { PinTag, useSelectedDeviceId } from "./parts.tsx";
+import { AddSwitchToast } from "./AddSwitchUi.tsx";
 import { CircuitsCardsPage, DiagramPage, DragHint } from "./pages.tsx";
 import { actions, useTopology, useWiring, wiringStore, type MainTab } from "./wiringStore.ts";
 
@@ -66,6 +67,7 @@ export function MainTabs() {
   const t = useTopology();
   const warnings = t?.warnings.length ?? 0;
   return (
+    <>
     <Tabs value={tab} onValueChange={(v) => setTab(v as MainTab)} className="mx-2">
       <TabsList aria-label="Views">
         {TABS.map(([key, label]) => (
@@ -80,6 +82,8 @@ export function MainTabs() {
         ))}
       </TabsList>
     </Tabs>
+    <AddSwitchToast />
+    </>
   );
 }
 

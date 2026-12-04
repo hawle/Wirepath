@@ -6,8 +6,8 @@
 //   Right: the checkbox list by room; only a device that moves is tagged. A lights circuit adds a
 //   "Switch links" tab: the switch-by-light grid.
 //   Footer: one sentence saying what Save does.
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Alert02Icon, ArrowRight01Icon, Cancel01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 import { labelPoint } from "../canvas/geometry.ts";
 import { useSession } from "../session/store.ts";
 import type { Point } from "../view/matrix.ts";
+import { sentence, showOnPlan, type Placed } from "./addSwitch.ts";
+import { AddSwitchButton } from "./AddSwitchUi.tsx";
 import { andList, CodeChip, DeviceIcon, devPhrase } from "./parts.tsx";
 import { computeTopology, UNASSIGNED, type TDevice, type Topology, type WiringEdits } from "./topology.ts";
 import { actions, useWiring, wiringStore } from "./wiringStore.ts";
@@ -59,6 +61,11 @@ function DialogBody({ t, dialog, close }: { t: Topology; dialog: string; close: 
   const [picked, setPicked] = useState<Set<string>>(initial);
   const [last, setLast] = useState<string | null>(null);
   const [links, setLinks] = useState<Record<string, string[]>>(() => Object.fromEntries(t.gangs.map((g) => [`${g.switchId}:${g.gang}`, g.lightIds])));
+  // A switch added from the grid joins the draft with what the tool proposes for it.
+  useEffect(() => {
+    const missing = t.gangs.filter((g) => links[`${g.switchId}:${g.gang}`] === undefined);
+    if (missing.length > 0) setLinks((l) => ({ ...l, ...Object.fromEntries(missing.map((g) => [`${g.switchId}:${g.gang}`, g.lightIds])) }));
+  }, [t, links]);
   const toggle = (id: string) => {
     setLast(id);
     setPicked((p) => {
@@ -538,7 +545,23 @@ function SwitchGrid({ t, picked, links, setLinks }: {
     .filter((g) => rooms.has(t.devices.get(g.switchId)!.spaceId) || (links[`${g.switchId}:${g.gang}`] ?? []).some((l) => picked.has(l)))
     .sort((a, b) => col(`${a.switchId}:${a.gang}`) - col(`${b.switchId}:${b.gang}`) || rank(t.devices.get(a.switchId)!.spaceId) - rank(t.devices.get(b.switchId)!.spaceId));
   const switched = (id: string) => gangs.some((g) => (links[`${g.switchId}:${g.gang}`] ?? []).includes(id));
-  const unswitched = lights.filter((l) => !switched(l.id)).length;
+  const unswitchedLights = lights.filter((l) => !switched(l.id));
+  const unswitched = unswitchedLights.length;
+  const unswitchedRooms = new Set(unswitchedLights.map((l) => l.spaceId)).size;
+  const [added, setAdded] = useState<Placed[]>([]);
+  const onAdded = (placed: Placed[]) => placed.length > 0 && setAdded(placed);
+  const note =
+    added.length === 0 ? null : (
+      <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-foreground/80">
+        <HugeiconsIcon icon={Tick02Icon} strokeWidth={2.5} className="size-3.5 text-primary" />
+        {added.length === 1 ? sentence(added[0]!) : `${added.length} switches added: ${added.map((p) => p.roomName).join(", ")}`}
+        <span className="text-muted-foreground" aria-hidden="true">·</span>
+        <button type="button" className="font-semibold underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground" onClick={() => showOnPlan(added.map((p) => p.deviceId))}>
+          Show on plan
+        </button>
+        <span className="w-full pl-5.5 text-xs leading-4 text-muted-foreground">Added to the plan now; Undo removes {added.length === 1 ? "it" : "them"}.</span>
+      </p>
+    );
   return (
     <div className="flex flex-col gap-3 px-5 pt-4 pb-5">
       <div className="flex flex-col gap-0.5">
@@ -548,7 +571,19 @@ function SwitchGrid({ t, picked, links, setLinks }: {
       {lights.length === 0 ? (
         <p className="text-muted-foreground">Pick lights in Devices first.</p>
       ) : gangs.length === 0 ? (
-        <p className="text-warning-foreground">No switch in these rooms yet. Place one on the Plan tab.</p>
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warning/15 px-3 py-2 dark:bg-warning/20">
+            <span className="text-warning-foreground">No switch in these rooms yet.</span>
+            <AddSwitchButton
+              lightIds={unswitchedLights.map((l) => l.id)}
+              label={unswitchedRooms === 1 ? "Add switch" : `Add a switch in each room (${unswitchedRooms})`}
+              toast={false}
+              onAdded={onAdded}
+              className="h-7 border bg-background px-2.5 text-[13px] shadow-xs hover:bg-muted"
+            />
+          </div>
+          {note}
+        </>
       ) : (
         <>
           <div className="overflow-x-auto rounded-lg border">
@@ -557,11 +592,13 @@ function SwitchGrid({ t, picked, links, setLinks }: {
                 <TableRow>
                   <TableHead className="sticky left-0 z-10 bg-background">Switch</TableHead>
                   {lights.map((l) => (
-                    <TableHead key={l.id} className={cn("h-auto px-1 text-center text-[11px]", !switched(l.id) && "bg-warning/10")}>
-                      <span className="inline-flex w-10 flex-col items-center gap-0.5 py-1 leading-tight whitespace-normal">
-                        <DeviceIcon dev={l} className={cn("size-4", !switched(l.id) && "text-warning-foreground")} />
-                        <span className="text-foreground">{l.roomName}</span>
-                        <span className="font-normal">{l.name}</span>
+                    <TableHead key={l.id} className={cn("h-auto px-1.5 text-center text-xs", !switched(l.id) && "bg-warning/10")} title={`${l.roomName} ${l.name.toLowerCase()}`}>
+                      <span className="flex w-[4.75rem] flex-col items-center gap-0.5 py-1.5 leading-4 whitespace-nowrap">
+                        <span className="max-w-full truncate font-semibold text-foreground">{l.roomName}</span>
+                        <span className={cn("inline-flex max-w-full items-center gap-1 font-normal text-muted-foreground", !switched(l.id) && "text-warning-foreground")}>
+                          <DeviceIcon dev={l} className="size-3.5" />
+                          <span className="truncate">{l.name}</span>
+                        </span>
                       </span>
                     </TableHead>
                   ))}
@@ -600,12 +637,43 @@ function SwitchGrid({ t, picked, links, setLinks }: {
                     </TableRow>
                   );
                 })}
+                {unswitchedLights.length > 0 && (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell className="sticky left-0 z-10 bg-background text-xs text-muted-foreground">No switch yet</TableCell>
+                    {lights.map((l) => (
+                      <TableCell key={l.id} className={cn("px-1 text-center", !switched(l.id) && "bg-warning/10")}>
+                        {!switched(l.id) && (
+                          <AddSwitchButton
+                            lightIds={[l.id]}
+                            label="Add"
+                            toast={false}
+                            onAdded={onAdded}
+                            className="h-6 border border-warning/40 bg-background px-2 text-warning-foreground hover:bg-warning/15"
+                          />
+                        )}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </div>
           {unswitched > 0 && (
-            <p className="text-warning-foreground">{unswitched === 1 ? "1 light has no switch yet." : `${unswitched} lights have no switch yet.`} Tick a box in its column.</p>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-lg bg-warning/15 px-3 py-2 dark:bg-warning/20">
+              <span className="flex items-center gap-2 text-warning-foreground">
+                <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} className="size-3.5 shrink-0 text-warning" />
+                {unswitched === 1 ? "1 light has no switch yet." : `${unswitched} lights have no switch yet.`} Tick a box in its column, or add one.
+              </span>
+              <AddSwitchButton
+                lightIds={unswitchedLights.map((l) => l.id)}
+                label={unswitchedRooms === 1 ? "Add switch" : `Add a switch in each room (${unswitchedRooms})`}
+                toast={false}
+                onAdded={onAdded}
+                className="h-7 border bg-background px-2.5 text-[13px] shadow-xs hover:bg-muted"
+              />
+            </div>
           )}
+          {note}
         </>
       )}
     </div>

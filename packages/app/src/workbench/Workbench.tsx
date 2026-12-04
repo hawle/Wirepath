@@ -18,7 +18,7 @@ export function Workbench() {
   return (
     <div
       className={cn(
-        "grid h-full grid-cols-[auto_minmax(0,1fr)_20rem] grid-rows-[var(--bar-h)_minmax(0,1fr)_var(--status-h)]",
+        "grid h-full grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[var(--bar-h)_minmax(0,1fr)_var(--status-h)]",
         '[grid-template-areas:"bar_bar_bar""rail_stage_insp""status_status_status"]',
         "max-[60rem]:h-auto max-[60rem]:min-h-full max-[60rem]:grid-cols-[minmax(0,1fr)] max-[60rem]:grid-rows-[var(--bar-h)_62vh_auto_auto_auto]",
         'max-[60rem]:[grid-template-areas:"bar""stage""status""rail""insp"]',

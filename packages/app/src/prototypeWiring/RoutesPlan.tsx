@@ -3,6 +3,8 @@
 // split, drag the divider) puts the 3D view beside it. Clicking a run lists its cables in the
 // Inspector.
 import { useEffect } from "react";
+import { ArrowDown01Icon, Cancel01Icon, SidebarRightIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { InspectorPanel, Muted } from "@/components/inspector";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -51,66 +53,48 @@ export function PlanToolbar() {
   const r = useRoutes();
   const on = useRoutesUi((s) => s.routesOn);
   const hidden = useRoutesUi((s) => s.hidden);
+  const legendOpen = useRoutesUi((s) => s.legendOpen);
+  const inspOpen = useRoutesUi((s) => s.inspOpen);
   const show2d = useView3d((v) => v.show2d);
   const show3d = useView3d((v) => v.show3d);
   const layout = show2d && show3d ? "both" : show3d ? "3d" : "plan";
   const list = t === null ? [] : legendCircuits(t);
-  const toggle = (id: string) => set({ hidden: hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id] });
+  const shown = list.filter((c) => !hidden.includes(c.id));
   return (
-    <div className="flex min-w-0 items-start gap-3 border-b bg-background px-3 py-1.5">
-      <label className="flex h-6 shrink-0 items-center gap-2 text-sm font-medium">
+    <div className="flex h-10 min-w-0 items-center gap-2 border-b bg-background px-3">
+      <label className="flex shrink-0 items-center gap-2 text-sm font-medium">
         <Switch
           checked={on}
           onCheckedChange={(v) => {
-            set({ routesOn: v, picked: null, cable: null });
+            set({ routesOn: v, picked: null, cable: null, legendOpen: v && legendOpen });
             view3dStore.getState().setRoof(!v);
           }}
         />
         Routes
       </label>
-      {on && t !== null && r !== null ? (
+      {on && t !== null && r !== null && (
         <>
-          <Button variant="ghost" size="xs" className="shrink-0" onClick={() => set({ hidden: hidden.length === 0 ? list.map((c) => c.id) : [] })}>
-            {hidden.length === 0 ? "Hide all" : "Show all"}
+          <Button
+            variant={legendOpen ? "secondary" : "outline"}
+            size="sm"
+            aria-expanded={legendOpen}
+            onClick={() => set({ legendOpen: !legendOpen })}
+          >
+            <span className="flex -space-x-0.5">
+              {shown.slice(0, 6).map((c) => (
+                <Swatch key={c.id} colour={c.demo ? "#94a3b8" : circuitColour(t, c.id)} className="ring-1 ring-background" />
+              ))}
+            </span>
+            Circuits
+            <span className="text-muted-foreground tabular-nums">
+              {shown.length === list.length ? `all ${list.length}` : `${shown.length} of ${list.length}`}
+            </span>
+            <HugeiconsIcon icon={ArrowDown01Icon} className={cn("transition-transform", legendOpen && "rotate-180")} />
           </Button>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
-            {GROUPS.map((g) => {
-              const cs = list.filter((c) => g.kinds.includes(c.kind));
-              if (cs.length === 0) return null;
-              return (
-                <div key={g.title} className="flex flex-wrap items-center gap-0.5">
-                  <span className="mr-1 text-xs text-muted-foreground">{g.title}</span>
-                  {cs.map((c) => {
-                    const off = hidden.includes(c.id);
-                    const n = r.cables.filter((x) => x.circuitId === c.id).length;
-                    return (
-                      <Tip key={c.id} text={`${c.label} ${c.name} · ${n} cables. Click to hide or show; double-click to show only this one.`}>
-                        <button
-                          aria-pressed={!off}
-                          className={cn(
-                            "inline-flex h-6 items-center gap-1 rounded-md border px-1.5 text-xs font-semibold tabular-nums transition-colors hover:bg-muted",
-                            off && "border-dashed text-muted-foreground opacity-50",
-                          )}
-                          onMouseEnter={() => set({ hoverCircuit: c.id })}
-                          onMouseLeave={() => set({ hoverCircuit: null })}
-                          onClick={() => toggle(c.id)}
-                          onDoubleClick={() => set({ hidden: list.map((x) => x.id).filter((x) => x !== c.id) })}
-                        >
-                          <Swatch colour={c.demo ? "#94a3b8" : circuitColour(t, c.id)} className={cn(off && "opacity-30")} />
-                          {c.label}
-                        </button>
-                      </Tip>
-                    );
-                  })}
-                </div>
-              );
-            })}
-          </div>
           <Summary r={r} />
         </>
-      ) : (
-        <div className="flex-1" />
       )}
+      <div className="flex-1" />
       <ToggleGroup
         value={[layout]}
         onValueChange={(v: string[]) => {
@@ -131,6 +115,102 @@ export function PlanToolbar() {
         <ToggleGroupItem value="both">Both</ToggleGroupItem>
         <ToggleGroupItem value="3d">3D</ToggleGroupItem>
       </ToggleGroup>
+      <Tip text={inspOpen ? "Hide the Inspector" : "Show the Inspector"}>
+        <Button
+          variant={inspOpen ? "secondary" : "outline"}
+          size="icon-sm"
+          aria-pressed={inspOpen}
+          aria-label="Inspector"
+          onClick={() => set({ inspOpen: !inspOpen })}
+        >
+          <HugeiconsIcon icon={SidebarRightIcon} />
+        </Button>
+      </Tip>
+    </div>
+  );
+}
+
+/** The Circuit legend: a drawer that drops down over the top of the plan and 3D. */
+export function LegendDrawer() {
+  const t = useTopology();
+  const r = useRoutes();
+  const on = useRoutesUi((s) => s.routesOn);
+  const open = useRoutesUi((s) => s.legendOpen);
+  const hidden = useRoutesUi((s) => s.hidden);
+  if (!on || !open || t === null || r === null) return null;
+  const list = legendCircuits(t);
+  const toggle = (id: string) => set({ hidden: hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id] });
+  return (
+    <div className="absolute inset-x-2 top-2 z-30 animate-in rounded-lg border bg-background/95 shadow-lg backdrop-blur duration-200 fade-in-0 slide-in-from-top-2">
+      <div className="flex items-center gap-2 border-b px-3 py-1.5">
+        <h2 className="text-sm font-medium">Circuits</h2>
+        <Muted className="text-xs">Click to hide or show · double-click to show only one</Muted>
+        <div className="flex-1" />
+        <Button variant="ghost" size="xs" onClick={() => set({ hidden: hidden.length === 0 ? list.map((c) => c.id) : [] })}>
+          {hidden.length === 0 ? "Hide all" : "Show all"}
+        </Button>
+        <Button variant="ghost" size="icon-xs" aria-label="Close" onClick={() => set({ legendOpen: false })}>
+          <HugeiconsIcon icon={Cancel01Icon} />
+        </Button>
+      </div>
+      <div className="grid max-h-[40vh] grid-cols-3 gap-x-4 overflow-y-auto p-2">
+        {GROUPS.map((g) => {
+          const cs = list.filter((c) => g.kinds.includes(c.kind));
+          return (
+            <div key={g.title} className="flex min-w-0 flex-col">
+              <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">{g.title}</h3>
+              <ul className="m-0 flex list-none flex-col p-0">
+                {cs.map((c) => {
+                  const off = hidden.includes(c.id);
+                  const n = r.cables.filter((x) => x.circuitId === c.id).length;
+                  return (
+                    <li key={c.id}>
+                      <button
+                        aria-pressed={!off}
+                        className={cn("flex h-6 w-full items-center gap-2 rounded px-1.5 text-left text-xs hover:bg-muted", off && "text-muted-foreground")}
+                        onMouseEnter={() => set({ hoverCircuit: c.id })}
+                        onMouseLeave={() => set({ hoverCircuit: null })}
+                        onClick={() => toggle(c.id)}
+                        onDoubleClick={() => set({ hidden: list.map((x) => x.id).filter((x) => x !== c.id) })}
+                      >
+                        <Swatch colour={c.demo ? "#94a3b8" : circuitColour(t, c.id)} className={cn(off && "opacity-25")} />
+                        <span className={cn("w-6 font-semibold tabular-nums", off && "line-through")}>{c.label}</span>
+                        <span className="min-w-0 flex-1 truncate">{c.name}</span>
+                        <span className="text-muted-foreground tabular-nums">{n}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** The Inspector as a drawer over the right of the stage; opens on a selection or a picked run. */
+export function InspectorDrawer() {
+  const open = useRoutesUi((s) => s.inspOpen);
+  const selection = useSession((s) => s.selection);
+  const picked = useRoutesUi((s) => s.picked);
+  useEffect(() => {
+    if (selection.length > 0 || picked !== null) set({ inspOpen: true });
+  }, [selection, picked]);
+  if (!open) return null;
+  return (
+    <div className="absolute top-2 right-2 z-20 flex max-h-[calc(100%-1rem)] w-80 animate-in flex-col overflow-hidden rounded-lg border bg-background shadow-lg duration-200 fade-in-0 slide-in-from-right-4 [&>aside]:flex-1 [&>aside]:border-l-0">
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label="Close the Inspector"
+        className="absolute top-2 right-2 z-10"
+        onClick={() => set({ inspOpen: false })}
+      >
+        <HugeiconsIcon icon={Cancel01Icon} />
+      </Button>
+      <PlanInspector />
     </div>
   );
 }
@@ -199,8 +279,8 @@ export function PlanInspector() {
       <InspectorPanel
         title={thing.title}
         action={
-          <Button variant="ghost" size="xs" onClick={() => set({ picked: null, cable: null })}>
-            Done
+          <Button variant="ghost" size="xs" className="mr-6" onClick={() => set({ picked: null, cable: null })}>
+            Back
           </Button>
         }
       >

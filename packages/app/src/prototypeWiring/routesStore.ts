@@ -32,6 +32,9 @@ interface RoutesUi {
   hoverCircuit: string | null;
   /** Round 3: the Routes layer on the Plan tab (2D and the 3D pane). */
   routesOn: boolean;
+  /** Round 4: the Circuit legend and the Inspector are drawers over the stage. */
+  legendOpen: boolean;
+  inspOpen: boolean;
   set: (patch: Partial<Omit<RoutesUi, "set">>) => void;
 }
 
@@ -50,6 +53,8 @@ export const routesStore = create<RoutesUi>((set) => ({
   split: 0.45,
   hoverCircuit: null,
   routesOn: true,
+  legendOpen: false,
+  inspOpen: false,
   set: (patch) => set(patch),
 }));
 export const useRoutesUi = <T,>(f: (s: RoutesUi) => T) => routesStore(f);

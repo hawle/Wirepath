@@ -50,11 +50,11 @@ describe("Circuits tab", () => {
     expect(within(column("Sockets")).getAllByRole("article")).toHaveLength(5);
   });
 
-  it("lists each Circuit's devices by room, with the placeholder cable", () => {
+  it("lists each Circuit's devices by room in cable order, with the placeholder cable and its boxes", () => {
     render(<CircuitsPage />);
     const bedrooms = card(/^L3 /);
-    expect(roomRows(bedrooms)).toEqual(["Bedroom 1", "Bedroom 2", "Bedroom 3"]);
-    expect(within(bedrooms).getByText("NYM-J 3x1.5 · 5 devices")).toBeInTheDocument();
+    expect(roomRows(bedrooms)).toEqual(["Bedroom 1", "Bedroom 3", "Bedroom 2"]);
+    expect(within(bedrooms).getByText("NYM-J 3x1.5 · 3 junction boxes · 5 devices")).toBeInTheDocument();
     const living = within(byRoom(card(/^S2 /))).getByRole("listitem", { name: "Living" });
     expect(
       within(living)
@@ -202,6 +202,24 @@ describe("Hand-made Circuits (#177)", () => {
     expect(pins()).toHaveLength(1);
     state().undo();
     expect(state().plan!.circuits).toEqual(before.circuits);
+  });
+
+  it("draws the Circuit's boxes and its straight box-to-box lines on the dialog's map", async () => {
+    render(<CircuitsPage />);
+    await userEvent.click(screen.getByRole("button", { name: /^Edit L3 / }));
+    const map = within(screen.getByRole("dialog")).getByRole("group", { name: /^Plan of / });
+    expect(
+      within(map)
+        .getAllByRole("img")
+        .map((i) => i.getAttribute("aria-label")),
+    ).toEqual([
+      "Feeder from the board to the Bedroom 1 junction box",
+      "Hub link to the Bedroom 3 junction box",
+      "Hub link to the Bedroom 2 junction box",
+      "Bedroom 1 junction box",
+      "Bedroom 3 junction box",
+      "Bedroom 2 junction box",
+    ]);
   });
 
   it("names the Circuit from the dialog's header", async () => {

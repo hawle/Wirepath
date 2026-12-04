@@ -9,9 +9,9 @@ type Device = Plan["devices"][number];
  * The Circuit edit dialog's map: the Level's rooms with the devices of the Circuit's kind. A filled
  * dot is on this Circuit, a hollow one elsewhere; click one to add or remove it.
  *
- * The seam for the box lines (#179): `overlay` is drawn in plan millimetres above the rooms and
- * below the dots, so the straight box-to-box lines of the Circuit, and its Room junction boxes,
- * go there without changing this component.
+ * `overlay` is drawn in plan millimetres above the rooms and below the dots: the Circuit's straight
+ * box-to-box lines and its Room junction boxes (CircuitLines). As a function it gets the map's
+ * unit (one "pixel" of the drawing, in mm) to size its strokes.
  */
 export function CircuitMap({
   plan,
@@ -27,7 +27,7 @@ export function CircuitMap({
   devices: readonly Device[];
   picked: ReadonlySet<string>;
   onToggle: (deviceId: string) => void;
-  overlay?: ReactNode;
+  overlay?: ReactNode | ((unit: number) => ReactNode);
 }) {
   const spaces = plan.spaces.flatMap((s) => (s.levelId === levelId && s.kind === "room" ? [s] : []));
   const level = plan.levels.find((l) => l.id === levelId);
@@ -79,7 +79,7 @@ export function CircuitMap({
           </g>
         );
       })}
-      {overlay}
+      {typeof overlay === "function" ? overlay(unit) : overlay}
       {here.map(({ device, at }) => {
         const on = picked.has(device.id);
         return (

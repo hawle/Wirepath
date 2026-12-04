@@ -1,12 +1,5 @@
-import {
-  boardOrder,
-  circuitSummary,
-  devicesNotOnACircuit,
-  placeholderCableType,
-  type Circuit,
-  type CircuitSummary,
-  type Plan,
-} from "@wirepath/engine";
+import { boardOrder, circuitWiring, devicesNotOnACircuit, type Circuit, type Plan } from "@wirepath/engine";
+import { circuitHeading, type CircuitHeading } from "./heading.ts";
 
 type Device = Plan["devices"][number];
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
@@ -27,14 +20,10 @@ export interface RoomRow {
   readonly devices: readonly CardDevice[];
 }
 
-export interface CircuitCard {
+export interface CircuitCard extends CircuitHeading {
   readonly circuit: Circuit;
-  readonly summary: CircuitSummary;
-  /** Its code and name, e.g. "L1 Lighting – Kitchen/Dining". */
-  readonly title: string;
-  readonly sockets: number;
-  /** The placeholder cable's catalog name, e.g. "NYM-J 3×1.5"; undefined when the catalog has none. */
-  readonly cableName: string | undefined;
+  /** Its Room junction boxes. */
+  readonly boxes: number;
   readonly devices: readonly CardDevice[];
   readonly rooms: readonly RoomRow[];
 }
@@ -60,9 +49,14 @@ const KIND_ORDER: Record<DeviceType["kind"], number> = {
   board: 4,
 };
 
-/** Rows by room, in the order the rooms were drawn, each room's devices by kind. */
-function byRoom(plan: Plan, devices: readonly CardDevice[]): RoomRow[] {
-  return plan.spaces.flatMap((space): RoomRow[] => {
+/**
+ * Rows by room, each room's devices by kind: rooms in `first` order (a Circuit's cable order), then
+ * the rest in the order the rooms were drawn.
+ */
+function byRoom(plan: Plan, devices: readonly CardDevice[], first: readonly string[] = []): RoomRow[] {
+  const rank = (id: string) => (first.includes(id) ? first.indexOf(id) : first.length);
+  const spaces = [...plan.spaces].sort((a, b) => rank(a.id) - rank(b.id));
+  return spaces.flatMap((space): RoomRow[] => {
     const here = devices
       .filter((d) => d.device.spaceId === space.id)
       .sort((a, b) => KIND_ORDER[a.type.kind] - KIND_ORDER[b.type.kind]);
@@ -87,20 +81,24 @@ export function circuitCards(plan: Plan): CircuitCards {
   };
   const devices = new Map(plan.devices.map((d) => [d.id, d]));
   const cards = boardOrder(plan).map((circuit): CircuitCard => {
-    const summary = circuitSummary(plan, circuit.id)!;
+    const heading = circuitHeading(plan, circuit);
     const on = circuit.deviceIds.flatMap((id) => {
       const device = devices.get(id);
       return device === undefined ? [] : cardDevice(device);
     });
-    const cableId = placeholderCableType(plan.catalog, summary);
+    // Rooms in cable order: the order the Circuit visits its boxes' devices.
+    const wiring = circuitWiring(plan, circuit.id)!;
+    const visited = wiring.boxIds.flatMap((boxId) => [
+      ...wiring.chains.filter((c) => c.boxId === boxId).flatMap((c) => c.deviceIds),
+      ...wiring.switches.filter((s) => s.boxId === boxId).map((s) => s.deviceId),
+    ]);
+    const roomOrder = [...new Set(visited.flatMap((id) => devices.get(id)?.spaceId ?? []))];
     return {
       circuit,
-      summary,
-      title: `${circuit.label} ${summary.name}`,
-      sockets: on.filter((d) => d.type.kind === "socket").length,
-      cableName: plan.catalog.cableTypes.find((c) => c.id === cableId)?.name,
+      ...heading,
+      boxes: wiring.boxIds.length,
       devices: on,
-      rooms: byRoom(plan, on),
+      rooms: byRoom(plan, on, roomOrder),
     };
   });
   const off = devicesNotOnACircuit(plan).flatMap(cardDevice);

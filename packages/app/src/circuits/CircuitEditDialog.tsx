@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { t } from "../messages/t.ts";
 import { sessionStore, useSession } from "../session/store.ts";
+import { CircuitLines } from "./CircuitLines.tsx";
 import { CircuitMap } from "./CircuitMap.tsx";
 import { circuitColors } from "./colors.ts";
 import {
@@ -184,6 +185,18 @@ function Body({ target, onClose }: { target: CircuitDialogTarget; onClose: () =>
                 devices={candidates}
                 picked={picked}
                 onToggle={toggle}
+                overlay={
+                  targetId === null
+                    ? undefined
+                    : (unit) => (
+                        <CircuitLines
+                          plan={preview}
+                          circuitId={targetId}
+                          levelId={activeLevelId}
+                          unit={unit}
+                        />
+                      )
+                }
               />
             )}
             <p className="flex gap-4 text-xs text-muted-foreground">

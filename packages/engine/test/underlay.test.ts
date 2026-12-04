@@ -101,11 +101,23 @@ describe("calibrateUnderlay: scale plan with image", () => {
     expect(next.devices.map((d) => (d.mount === "ceiling" ? d.position : d.offsetMm))).toEqual(
       plan.devices.map((d) => (d.mount === "ceiling" ? halfPoint(d.position) : half(d.offsetMm))),
     );
-    expect(next.boxes.map((b) => [b.position.x, b.position.y])).toEqual(
-      plan.boxes.map((b) => [half(b.position.x), half(b.position.y)]),
+    // The boxes the topology keeps (pinned, so they stay where the scale put them).
+    const kept = next.boxes.flatMap((b) => {
+      const before = plan.boxes.find((o) => o.id === b.id);
+      return before === undefined ? [] : [{ b, before }];
+    });
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.map(({ b }) => [b.position.x, b.position.y])).toEqual(
+      kept.map(({ before }) => [half(before.position.x), half(before.position.y)]),
     );
-    expect(next.segments.map((s) => s.path.map((p) => [p.x, p.y]))).toEqual(
-      plan.segments.map((s) => s.path.map((p) => [half(p.x), half(p.y)])),
+    // The Segments of the Cables the topology keeps.
+    const segments = next.segments.flatMap((s) => {
+      const before = plan.segments.find((o) => o.id === s.id);
+      return before === undefined ? [] : [{ s, before }];
+    });
+    expect(segments.length).toBeGreaterThan(0);
+    expect(segments.map(({ s }) => s.path.map((p) => [p.x, p.y]))).toEqual(
+      segments.map(({ before }) => before.path.map((p) => [half(p.x), half(p.y)])),
     );
     // The image moves with the plan: its offset halves too, and the scale follows the calibration.
     expect(next.underlays[0]!.offset).toEqual(halfPoint(plan.underlays[0]!.offset));
@@ -122,10 +134,14 @@ describe("calibrateUnderlay: scale plan with image", () => {
     expect(next.devices.map((d) => (d.mount === "ceiling" ? null : d.heightMm))).toEqual(
       plan.devices.map((d) => (d.mount === "ceiling" ? null : d.heightMm)),
     );
-    expect(next.boxes.map((b) => b.position.z)).toEqual(plan.boxes.map((b) => b.position.z));
-    expect(next.segments.map((s) => s.path.map((p) => p.z))).toEqual(
-      plan.segments.map((s) => s.path.map((p) => p.z)),
-    );
+    for (const box of next.boxes) {
+      const before = plan.boxes.find((o) => o.id === box.id);
+      if (before !== undefined) expect(box.position.z).toBe(before.position.z);
+    }
+    for (const segment of next.segments) {
+      const before = plan.segments.find((o) => o.id === segment.id);
+      if (before !== undefined) expect(segment.path.map((p) => p.z)).toEqual(before.path.map((p) => p.z));
+    }
   });
 
   it("leaves a valid plan with the same IDs and counters", async () => {

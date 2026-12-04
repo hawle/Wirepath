@@ -81,7 +81,15 @@ const topologyInputChanged = (before: Plan, after: Plan) =>
   before.spaces !== after.spaces ||
   before.circuitGroups !== after.circuitGroups ||
   before.circuits !== after.circuits ||
-  before.catalog !== after.catalog;
+  before.catalog !== after.catalog ||
+  // Boxes, order and Cables (wiring.ts) also read where things are.
+  before.boxes !== after.boxes ||
+  before.openings !== after.openings ||
+  before.wallFaces !== after.wallFaces ||
+  before.walls !== after.walls ||
+  before.levels !== after.levels ||
+  before.switchedOutputs !== after.switchedOutputs ||
+  before.preferences !== after.preferences;
 
 /**
  * The undo path: the Plan to put in place of `current` when undoing (or redoing) to `target`.

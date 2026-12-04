@@ -25,6 +25,11 @@ interface RoutesUi {
   showAreas: boolean;
   showDrills: boolean;
   popover: { x: number; y: number } | null;
+  /** C: which panes show, and the plan's share of the width. */
+  layout: "plan" | "both" | "3d";
+  split: number;
+  /** A legend chip under the pointer: its Circuit lights up. */
+  hoverCircuit: string | null;
   set: (patch: Partial<Omit<RoutesUi, "set">>) => void;
 }
 
@@ -39,6 +44,9 @@ export const routesStore = create<RoutesUi>((set) => ({
   showAreas: true,
   showDrills: true,
   popover: null,
+  layout: "both",
+  split: 0.45,
+  hoverCircuit: null,
   set: (patch) => set(patch),
 }));
 export const useRoutesUi = <T,>(f: (s: RoutesUi) => T) => routesStore(f);
@@ -63,8 +71,9 @@ export function useRoutes(): RouteResult | null {
 }
 
 /** The cables lit by the current pick (a stretch, Drill point or Crossing), or null for none. */
-export function litCables(r: RouteResult, picked: string | null, cable: string | null): Set<string> | null {
+export function litCables(r: RouteResult, picked: string | null, cable: string | null, circuit: string | null = null): Set<string> | null {
   if (cable !== null) return new Set([cable]);
+  if (circuit !== null && picked === null) return new Set(r.cables.filter((c) => c.circuitId === circuit).map((c) => c.id));
   if (picked === null) return null;
   const st = r.stretches.find((s) => s.key === picked);
   if (st !== undefined) return new Set(st.cableIds);

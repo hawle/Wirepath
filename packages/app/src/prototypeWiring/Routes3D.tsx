@@ -41,7 +41,7 @@ function RoutesScene({ r }: { r: RouteResult }) {
   const V = (p: P3, dx = 0, dz = 0) => new THREE.Vector3((p.x + dx) / 1000, (p.z + elev) / 1000, (p.y + dz) / 1000);
   const cableById = useMemo(() => new Map(r.cables.map((c) => [c.id, c])), [r]);
   const shown = (cableId: string) => !ui.hidden.includes(cableById.get(cableId)?.circuitId ?? "");
-  const lit = litCables(r, ui.picked, ui.cable);
+  const lit = litCables(r, ui.picked, ui.cable, ui.hoverCircuit);
   const hover = ui.hoverCable;
 
   // One drawn rod per cable per stretch (A, C) or one per stretch (B).

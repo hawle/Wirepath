@@ -5,7 +5,7 @@
 //      cable's whole route in colour; a chip bar filters; clicking opens a popover at the pointer.
 //   C  Attic plan beside 3D: a top-down attic plan of the routes (what 2D would show) linked to the
 //      3D view; one list under the plan filters and shows the picked cables.
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { InspectorPanel, Muted } from "@/components/inspector";
@@ -15,10 +15,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { sessionStore, useSession } from "../session/store.ts";
 import { circuitColour, type CableRun, type RouteResult } from "./routes.ts";
-import { pickedThing, routesStore, setVariant, useRoutes, useRoutesUi, VARIANTS } from "./routesStore.ts";
+import { litCables, pickedThing, routesStore, setVariant, useRoutes, useRoutesUi, VARIANTS } from "./routesStore.ts";
 import { CodeChip, Tip } from "./parts.tsx";
 import { useTopology } from "./wiringStore.ts";
 import type { Topology } from "./topology.ts";
@@ -43,20 +44,7 @@ export function RoutesTab({ stage, controls }: { stage: ReactNode; controls: Rea
   const r = useRoutes();
   const t = useTopology();
   if (r === null || t === null) return null;
-  if (variant === "C")
-    return (
-      <div className="col-[1/-1] row-[2] grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-        <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] border-r bg-background">
-          <AtticPlan r={r} t={t} />
-          <CableList r={r} t={t} className="max-h-64 border-t" />
-        </div>
-        <div className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] [grid-template-areas:'stage']">
-          {stage}
-          {controls}
-          <SummaryStrip r={r} className="absolute top-[3.25rem] left-3" />
-        </div>
-      </div>
-    );
+  if (variant === "C") return <SplitView r={r} t={t} stage={stage} controls={controls} />;
   return (
     <>
       <div
@@ -122,13 +110,13 @@ function Legend({ r, t }: { r: RouteResult; t: Topology }) {
   );
 }
 
-function LevelPicker() {
+function LevelPicker({ className = "w-full" }: { className?: string }) {
   const plan = useSession((s) => s.plan);
   const levelId = useSession((s) => s.activeLevelId);
   if (plan === null) return null;
   return (
     <NativeSelect
-      className="w-full"
+      className={className}
       value={levelId ?? ""}
       aria-label="Level"
       onChange={(e) => sessionStore.setState({ activeLevelId: e.target.value } as never)}
@@ -283,14 +271,12 @@ function AtticPlan({ r, t }: { r: RouteResult; t: Topology }) {
     minY = Math.min(...pts.map((p) => p.y)) - pad;
   const w = Math.max(...pts.map((p) => p.x)) + pad - minX,
     h = Math.max(...pts.map((p) => p.y)) + pad - minY;
-  const lit = cable !== null ? new Set([cable]) : picked !== null ? new Set(pickedThing(r, picked)?.cableIds ?? []) : null;
+  const hoverCircuit = useRoutesUi((s) => s.hoverCircuit);
+  const lit = litCables(r, picked, cable, hoverCircuit);
   const cabs = r.cables.filter((c) => !hidden.includes(c.circuitId));
   // Plan view: only what runs in the attic or the wall zone, offset per cable like the 3D bundles.
   return (
     <div className="relative min-h-0">
-      <div className="absolute top-2 left-2 z-10 flex items-center gap-2">
-        <LevelPicker />
-      </div>
       <svg viewBox={`${minX} ${minY} ${w} ${h}`} className="size-full" onClick={() => set({ picked: null, cable: null })}>
         {rooms.map((s) => (
           <polygon key={s.id} points={s.polygon.outline.map((p) => `${p.x},${p.y}`).join(" ")} className="fill-muted/40 stroke-border [stroke-width:30]" />
@@ -430,12 +416,159 @@ function CableList({ r, t, className }: { r: RouteResult; t: Topology; className
   );
 }
 
+/* ---------- C round 2: one toolbar on top, plan | 3D split you can resize or collapse ---------- */
+
+function SplitView({ r, t, stage, controls }: { r: RouteResult; t: Topology; stage: ReactNode; controls: ReactNode }) {
+  const layout = useRoutesUi((s) => s.layout);
+  const split = useRoutesUi((s) => s.split);
+  const picked = useRoutesUi((s) => s.picked);
+  const body = useRef<HTMLDivElement>(null);
+  const drag = (e: PointerEvent) => {
+    const box = body.current!.getBoundingClientRect();
+    const move = (ev: globalThis.PointerEvent) =>
+      set({ split: Math.min(0.8, Math.max(0.2, (ev.clientX - box.left) / box.width)) });
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    e.preventDefault();
+  };
+  const nudge = (e: ReactKeyboardEvent) => {
+    const d = e.key === "ArrowLeft" ? -0.05 : e.key === "ArrowRight" ? 0.05 : 0;
+    if (d === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    set({ split: Math.min(0.8, Math.max(0.2, split + d)) });
+  };
+  const cols =
+    layout === "plan" ? "minmax(0,1fr) 0 0" : layout === "3d" ? "0 0 minmax(0,1fr)" : `minmax(0,${split}fr) 6px minmax(0,${1 - split}fr)`;
+  return (
+    <div className="col-[1/-1] row-[2] grid min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)]">
+      <RoutesToolbar t={t} r={r} />
+      <div ref={body} className="grid min-h-0 min-w-0" style={{ gridTemplateColumns: cols }}>
+        <div className={cn("relative col-[1] row-[1] grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden bg-background", layout === "3d" && "invisible")}>
+          <AtticPlan r={r} t={t} />
+          {picked !== null && layout !== "3d" && <CableList r={r} t={t} className="max-h-64 border-t" />}
+          {layout === "plan" && <SummaryStrip r={r} className="absolute top-2 right-2" />}
+        </div>
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize plan and 3D"
+          aria-valuenow={Math.round(split * 100)}
+          tabIndex={0}
+          onPointerDown={drag}
+          onKeyDown={nudge}
+          onDoubleClick={() => set({ split: 0.5 })}
+          className={cn(
+            "group relative col-[2] row-[1] cursor-col-resize border-x bg-muted outline-none hover:bg-primary/20 focus-visible:bg-primary/30",
+            layout !== "both" && "hidden",
+          )}
+        >
+          <span className="absolute top-1/2 left-1/2 h-8 w-1 -translate-1/2 rounded-full bg-muted-foreground/40 group-hover:bg-primary" />
+        </div>
+        <div className={cn("relative col-[3] row-[1] grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden [grid-template-areas:'stage']", layout === "plan" && "invisible")}>
+          {stage}
+          {controls}
+          <SummaryStrip r={r} className="absolute top-[3.25rem] left-3" />
+          {picked !== null && layout === "3d" && (
+            <div className="absolute top-[3.25rem] right-3 z-10 w-80 rounded-lg border bg-background/95 shadow-sm backdrop-blur">
+              <CableList r={r} t={t} className="max-h-96" />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const GROUP_ORDER: { key: string; title: string; kinds: string[] }[] = [
+  { key: "lights", title: "Lights", kinds: ["lights"] },
+  { key: "sockets", title: "Sockets", kinds: ["sockets"] },
+  { key: "appl", title: "Appliances", kinds: ["dedicated", "direct"] },
+];
+
+/** ?many=1 pads the legend to a two-floor house's ~20 Circuits (demo entries, no cables). */
+function legendCircuits(t: Topology) {
+  const real = t.circuits.map((c) => ({ id: c.id, label: c.label, name: c.name, kind: c.kind as string, demo: false }));
+  if (new URLSearchParams(location.search).get("many") === null) return real;
+  const extra = [
+    ...["L2", "L3", "L4", "L5"].map((l, i) => ({ id: `demo-${l}`, label: l, name: `Lighting, upper floor ${i + 1}`, kind: "lights", demo: true })),
+    ...["S4", "S5", "S6", "S7", "S8"].map((l, i) => ({ id: `demo-${l}`, label: l, name: `Sockets, upper floor ${i + 1}`, kind: "sockets", demo: true })),
+    ...["D5", "D6", "D7", "D8"].map((l, i) => ({ id: `demo-${l}`, label: l, name: ["Heat pump", "Dryer", "EV charger", "Sauna"][i]!, kind: "dedicated", demo: true })),
+  ];
+  return [...real, ...extra];
+}
+
+function RoutesToolbar({ t, r }: { t: Topology; r: RouteResult }) {
+  const hidden = useRoutesUi((s) => s.hidden);
+  const layout = useRoutesUi((s) => s.layout);
+  const list = legendCircuits(t);
+  const toggle = (id: string) => set({ hidden: hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id] });
+  const only = (id: string) => set({ hidden: list.map((c) => c.id).filter((x) => x !== id) });
+  return (
+    <div className="flex min-w-0 items-start gap-3 border-b bg-background px-3 py-2">
+      <LevelPicker className="w-44 shrink-0" />
+      <Button variant="ghost" size="xs" className="shrink-0" onClick={() => set({ hidden: hidden.length === 0 ? list.map((c) => c.id) : [] })}>
+        {hidden.length === 0 ? "Hide all" : "Show all"}
+      </Button>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+        {GROUP_ORDER.map((g) => {
+          const cs = list.filter((c) => g.kinds.includes(c.kind));
+          if (cs.length === 0) return null;
+          return (
+            <div key={g.key} className="flex flex-wrap items-center gap-0.5 rounded-md bg-muted/40 py-0.5 pr-0.5 pl-1.5">
+              <span className="mr-1 text-xs text-muted-foreground">{g.title}</span>
+              {cs.map((c) => {
+                const off = hidden.includes(c.id);
+                const n = r.cables.filter((x) => x.circuitId === c.id).length;
+                return (
+                  <Tip key={c.id} text={`${c.label} ${c.name} · ${n} cables. Click to hide or show; double-click to show only this one.`}>
+                    <button
+                      aria-pressed={!off}
+                      className={cn(
+                        "inline-flex h-6 items-center gap-1 rounded-md border px-1.5 text-xs font-semibold tabular-nums transition-colors hover:bg-muted",
+                        off && "border-dashed text-muted-foreground opacity-50",
+                      )}
+                      onMouseEnter={() => set({ hoverCircuit: c.id })}
+                      onMouseLeave={() => set({ hoverCircuit: null })}
+                      onClick={() => toggle(c.id)}
+                      onDoubleClick={() => only(c.id)}
+                    >
+                      <Swatch colour={c.demo ? "#94a3b8" : circuitColour(t, c.id)} className={cn("size-2", off && "opacity-30")} />
+                      {c.label}
+                    </button>
+                  </Tip>
+                );
+              })}
+            </div>
+          );
+        })}
+      </div>
+      <ToggleGroup
+        value={[layout]}
+        onValueChange={(v: string[]) => v[0] !== undefined && set({ layout: v[0] as "plan" | "both" | "3d" })}
+        variant="outline"
+        size="sm"
+        className="shrink-0"
+        aria-label="Plan or 3D"
+      >
+        <ToggleGroupItem value="plan">Plan</ToggleGroupItem>
+        <ToggleGroupItem value="both">Both</ToggleGroupItem>
+        <ToggleGroupItem value="3d">3D</ToggleGroupItem>
+      </ToggleGroup>
+    </div>
+  );
+}
+
 /* ---------- shared: Route summary + the variant switcher ---------- */
 
 function SummaryStrip({ r, className }: { r: RouteResult; className?: string }) {
   const s = r.summary;
   return (
-    <div className={cn("z-10 flex items-center gap-3 rounded-lg border bg-background/95 px-3 py-1.5 text-sm shadow-sm backdrop-blur", className)}>
+    <div className={cn("z-10 flex items-center gap-3 rounded-lg border bg-background/95 px-3 py-1.5 text-sm whitespace-nowrap shadow-sm backdrop-blur", className)}>
       <span className="text-xs text-muted-foreground">Route summary</span>
       <span className="tabular-nums">{s.lengthM.toFixed(0)} m cable</span>
       <Separator orientation="vertical" className="h-4" />

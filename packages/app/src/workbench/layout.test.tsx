@@ -115,6 +115,7 @@ describe("Plan | Both | 3D", () => {
     render(<Workbench />);
     await userEvent.click(layout("3D"));
     expect(screen.queryByRole("navigation", { name: "3D view" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Inspector" }));
     await userEvent.click(screen.getByRole("button", { name: "Close the Inspector" }));
     expect(screen.queryByRole("complementary", { name: "Inspector" })).not.toBeInTheDocument();
   });
@@ -124,10 +125,19 @@ const inspector = () => screen.queryByRole("complementary", { name: "Inspector" 
 const firstRoom = () => state().plan!.spaces.find((s) => s.kind === "room")!;
 
 describe("the Inspector drawer", () => {
-  const close = () => userEvent.click(screen.getByRole("button", { name: "Close the Inspector" }));
+  const close = async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Inspector" }));
+    await userEvent.click(screen.getByRole("button", { name: "Close the Inspector" }));
+  };
 
-  it("is open when the plan opens, with the tool and the Level in it", () => {
+  it("starts closed, so the plan has the full width", () => {
     render(<Workbench />);
+    expect(inspector()).not.toBeInTheDocument();
+  });
+
+  it("opens from the Inspector button with nothing selected, showing the idle sections", async () => {
+    render(<Workbench />);
+    await userEvent.click(screen.getByRole("button", { name: "Inspector" }));
     expect(within(inspector()!).getByRole("region", { name: "Level" })).toBeInTheDocument();
   });
 

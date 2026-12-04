@@ -188,6 +188,7 @@ export const en = {
   "hint.camera":
     "3D view: drag orbits, right-drag or Shift-drag pans, scroll zooms. Click a run to edit its route; drawing is in 2D.",
   "inspector.label": "Inspector",
+  "inspector.open": "Open the Inspector: the Level, Underlay and roof",
   "inspector.close": "Close the Inspector",
   "drawer.label": "View controls",
   "isolate.label": "Isolate",

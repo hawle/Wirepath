@@ -11,6 +11,7 @@ import {
   statusBar,
   unsavedDot,
   writeFolderFile,
+  openInspector,
 } from "./helpers.ts";
 
 const FOLDER = "my-house";
@@ -117,6 +118,7 @@ test("after a reload the recent project reopens in one click, asking for permiss
   await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   await page.getByRole("button", { name: "Reopen Sample house" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await openInspector(page);
   await hide3d(page);
   expect(await folderPermissionRequests(page)).toBe(1);
   expect(await unitInMemory(page)).toBe("cm");

@@ -49,7 +49,7 @@ export function Workbench() {
   useLeaveWarning();
   useAutosave();
   useToolShowsPlan();
-  // A project opens on the Plan tab, the Inspector open, the bottom drawer peeking, nothing isolated.
+  // A project opens on the Plan tab, the Inspector closed, the bottom drawer peeking, nothing isolated.
   useEffect(resetLayout, []);
   const tab = useLayout((s) => s.tab);
   return (

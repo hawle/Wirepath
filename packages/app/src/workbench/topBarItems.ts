@@ -1,4 +1,5 @@
 import type { ComponentType } from "react";
+import { InspectorButton } from "./InspectorButton.tsx";
 
 /**
  * Items in the top bar after Plan | Both | 3D, shown on the Plan tab only, in this order. The
@@ -10,4 +11,4 @@ export interface TopBarItem {
   readonly Component: ComponentType;
 }
 
-export const TOP_BAR_PLAN_ITEMS: readonly TopBarItem[] = [];
+export const TOP_BAR_PLAN_ITEMS: readonly TopBarItem[] = [{ id: "inspector", Component: InspectorButton }];

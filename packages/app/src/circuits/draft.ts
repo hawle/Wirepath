@@ -1,4 +1,4 @@
-import { applyEdit, circuitSummary, suggestedCircuits, type Edit, type Plan } from "@wirepath/engine";
+import { applyEdit, circuitSummary, type Edit, type Plan } from "@wirepath/engine";
 import { t } from "../messages/t.ts";
 
 /*
@@ -86,7 +86,7 @@ function what(plan: Plan, ids: readonly string[], kind: Feeds): string {
 /** The label a Circuit has in a Plan, "?" when it is gone. */
 const labelIn = (plan: Plan, id: string | undefined) => plan.circuits.find((c) => c.id === id)?.label ?? "?";
 
-/** The footer: what Save changes, or undefined when it changes nothing. */
+/** The footer: what Save changes (the text after "Save"), or undefined when it changes nothing. */
 export function saveSentence(plan: Plan, draft: Draft): string | undefined {
   const preview = previewDraft(plan, draft);
   if (preview === plan) return undefined;
@@ -128,12 +128,5 @@ export function saveSentence(plan: Plan, draft: Draft): string | undefined {
             to: andList([...home].map((id) => labelIn(preview, id))),
           }),
     );
-  const lead = t("circuits.edit.saveLead");
-  return `${lead} ${andList(parts)}.`;
-}
-
-/** Where the tool would put a device with no pin: its suggested Circuit's label. */
-export function suggestedLabel(plan: Plan, deviceId: string): string | undefined {
-  const id = suggestedCircuits(plan).get(deviceId);
-  return plan.circuits.find((c) => c.id === id)?.label;
+  return `${andList(parts)}.`;
 }

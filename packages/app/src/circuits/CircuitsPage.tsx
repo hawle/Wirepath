@@ -233,8 +233,11 @@ function DeviceIcon({
         )}
       </TooltipTrigger>
       <TooltipContent>
-        {t("circuits.device", { device: d.type.name, room: d.roomName })}
-        {d.pinned && ` · ${t("circuits.pinTag")}`}
+        {d.pinned
+          ? t("circuits.pinnedTooltip", {
+              device: t("circuits.device", { device: d.type.name, room: d.roomName }),
+            })
+          : t("circuits.device", { device: d.type.name, room: d.roomName })}
       </TooltipContent>
     </Tooltip>
   );

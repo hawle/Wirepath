@@ -179,8 +179,8 @@ function Body({ target, onClose }: { target: CircuitDialogTarget; onClose: () =>
               />
             )}
             <p className="flex gap-4 text-xs text-muted-foreground">
-              <span>● {t("circuits.edit.onThis")}</span>
-              <span>○ {t("circuits.edit.onOther")}</span>
+              <span>{t("circuits.edit.onThis")}</span>
+              <span>{t("circuits.edit.onOther")}</span>
             </p>
           </section>
           <section
@@ -276,7 +276,7 @@ function Body({ target, onClose }: { target: CircuitDialogTarget; onClose: () =>
           ) : (
             <>
               <b className="font-semibold text-foreground">{t("circuits.edit.saveLead")}</b>
-              {sentence.slice(t("circuits.edit.saveLead").length)}
+              {` ${sentence}`}
             </>
           )}
         </span>

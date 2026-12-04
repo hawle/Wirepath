@@ -30,6 +30,8 @@ interface RoutesUi {
   split: number;
   /** A legend chip under the pointer: its Circuit lights up. */
   hoverCircuit: string | null;
+  /** Round 3: the Routes layer on the Plan tab (2D and the 3D pane). */
+  routesOn: boolean;
   set: (patch: Partial<Omit<RoutesUi, "set">>) => void;
 }
 
@@ -47,6 +49,7 @@ export const routesStore = create<RoutesUi>((set) => ({
   layout: "both",
   split: 0.45,
   hoverCircuit: null,
+  routesOn: true,
   set: (patch) => set(patch),
 }));
 export const useRoutesUi = <T,>(f: (s: RoutesUi) => T) => routesStore(f);

@@ -22,18 +22,20 @@ import { FrameButton, PresetButtons } from "../view3d/controls.tsx";
 import { PinTag, Tip, useSelectedDeviceId } from "./parts.tsx";
 import { AddSwitchToast } from "./AddSwitchUi.tsx";
 import { RoutesTab, VariantSwitcher } from "./RoutePanels.tsx";
+import { PlanInspector, PlanToolbar } from "./RoutesPlan.tsx";
 import { CircuitsCardsPage, DiagramPage, DragHint } from "./pages.tsx";
 import { actions, useTopology, useWiring, wiringStore, type MainTab } from "./wiringStore.ts";
 
 /* ---------- main tabs ---------- */
 
 export function setTab(tab: MainTab) {
-  wiringStore.getState().set({ tab, picking: null, placingBox: null });
-  if (tab === "plan") view3dStore.getState().showOnly("2d");
+  // #162 round 3: no 3D tab; ?tab=3d opens the Plan tab with only the 3D pane.
   if (tab === "3d") {
     view3dStore.getState().showOnly("3d");
-    view3dStore.getState().setRoof(false); // #162: routes run in the attic, under the roof
+    view3dStore.getState().setRoof(false);
+    tab = "plan";
   }
+  wiringStore.getState().set({ tab, picking: null, placingBox: null });
   const url = new URL(location.href);
   url.searchParams.set("tab", tab);
   history.replaceState(history.state, "", url);
@@ -52,14 +54,8 @@ function useTabSync() {
       )
         setTab("plan");
     });
-    const offView = view3dStore.subscribe((v) => {
-      const tab = wiringStore.getState().tab;
-      if (tab === "plan" && (v.show3d || !v.show2d)) setTab(v.show3d && !v.show2d ? "3d" : "plan");
-      if (tab === "3d" && (v.show2d || !v.show3d)) setTab(v.show2d && !v.show3d ? "plan" : "3d");
-    });
     return () => {
       offTool();
-      offView();
     };
   }, []);
 }
@@ -68,7 +64,6 @@ const TABS: [MainTab, string][] = [
   ["plan", "Plan"],
   ["circuits", "Circuits"],
   ["diagram", "Circuit diagram"],
-  ["3d", "3D"],
 ];
 
 /** The top bar's main tabs (in place of the 2D / 3D panel toggles). */
@@ -129,8 +124,13 @@ export function TabBody() {
   return (
     <>
       <ToolRail />
-      <Stage />
-      <Inspector />
+      <div className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)] [grid-area:stage]">
+        <PlanToolbar />
+        <div className="grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] [grid-template-areas:'stage']">
+          <Stage />
+        </div>
+      </div>
+      <PlanInspector />
     </>
   );
 }

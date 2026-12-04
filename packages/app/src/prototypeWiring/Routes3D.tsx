@@ -24,8 +24,9 @@ function rod(a: THREE.Vector3, b: THREE.Vector3, r: number): THREE.BufferGeometr
 
 export function Routes3D() {
   const tab = useWiring((s) => s.tab);
+  const on = useRoutesUi((s) => s.routesOn);
   const r = useRoutes();
-  if (tab !== "3d" || r === null) return null;
+  if (tab !== "plan" || !on || r === null) return null;
   return <RoutesScene r={r} />;
 }
 
@@ -34,7 +35,8 @@ function RoutesScene({ r }: { r: RouteResult }) {
   const plan = useSession((s) => s.plan)!;
   const levelId = useSession((s) => s.activeLevelId)!;
   const elev = plan.levels.find((l) => l.id === levelId)?.elevationMm ?? 0;
-  const ui = useRoutesUi((s) => s);
+  const ui0 = useRoutesUi((s) => s);
+  const ui = { ...ui0, variant: "C" as "A" | "B" | "C" };
   const { camera, gl, invalidate } = useThree();
   const pickGroup = useRef<THREE.Group>(null);
 

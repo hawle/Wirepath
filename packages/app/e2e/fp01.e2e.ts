@@ -350,7 +350,7 @@ test.describe("fp-01: trace a 40' x 30' imperial floor plan from an empty projec
   test("build it, download the .zip, open the .zip again", async ({ page }, testInfo) => {
     await openStartScreen(page);
     await page.getByRole("button", { name: "New project", exact: true }).click();
-    await page.getByRole("button", { name: "Empty" }).click();
+    await page.getByRole("menuitem", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
     await only2d(page);
 

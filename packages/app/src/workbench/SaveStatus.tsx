@@ -1,7 +1,6 @@
+import { Button } from "@/components/ui/button";
 import { t } from "../messages/t.ts";
 import { isDirty, useSession } from "../session/store.ts";
-import { Button } from "../ui/Button.tsx";
-import styles from "./StatusBar.module.css";
 
 /**
  * The save state in the status bar. A folder project says "Saved", "Saving…" or "Not saved:
@@ -19,21 +18,21 @@ export function SaveStatus() {
 
   if (kind !== "folder") {
     return saveError === null ? null : (
-      <span className={styles.error}>{t("status.notSaved", { reason: saveError })}</span>
+      <span className="text-destructive">{t("status.notSaved", { reason: saveError })}</span>
     );
   }
   if (saveError !== null || diskChanged) {
     return (
-      <span className={styles.save}>
-        <span className={styles.error}>
+      <span className="inline-flex items-center gap-2">
+        <span className="text-destructive">
           {t("status.notSaved", { reason: saveError ?? t("save.diskChanged") })}
         </span>
         {saveError !== null && (
           <>
-            <Button variant="link" onClick={() => void retrySave()}>
+            <Button variant="ghost" size="xs" onClick={() => void retrySave()}>
               {t("status.retry")}
             </Button>
-            <Button variant="link" onClick={() => void downloadZip()}>
+            <Button variant="ghost" size="xs" onClick={() => void downloadZip()}>
               {t("status.downloadZip")}
             </Button>
           </>

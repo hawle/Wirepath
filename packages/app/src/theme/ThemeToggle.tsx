@@ -19,7 +19,9 @@ export function ThemeToggle() {
   const theme = useTheme();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t("theme.label")} title={t("theme.label")} />}>
+      <DropdownMenuTrigger
+        render={<Button variant="ghost" size="icon" aria-label={t("theme.label")} title={t("theme.label")} />}
+      >
         <HugeiconsIcon icon={ICONS[theme]} strokeWidth={2} />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-36">

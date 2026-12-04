@@ -1,12 +1,11 @@
 import type { Plan } from "@wirepath/engine";
+import { InspectorError, InspectorPanel, InspectorRow, Muted } from "@/components/inspector";
 import { parseDegrees } from "../../attic/RoofSection.tsx";
 import { t } from "../../messages/t.ts";
 import { useSession } from "../../session/store.ts";
-import fields from "../../ui/Field.module.css";
 import { LengthInput } from "../../ui/LengthInput.tsx";
 import { TextInput } from "../../ui/TextInput.tsx";
 import { formatLength } from "../../units/length.ts";
-import styles from "../Inspector.module.css";
 import { useSizeEdit } from "./useSizeEdit.ts";
 
 type WallFace = Plan["wallFaces"][number];
@@ -36,69 +35,60 @@ export function FaceSection() {
   const direction = `${faceDirection(face)}°`;
 
   return (
-    <section className={styles.panel} aria-labelledby="face-section-title">
-      <div className={styles.head}>
-        <h2 id="face-section-title">{t("selection.face")}</h2>
-        <span className={styles.muted}>{face.id}</span>
-      </div>
-      <div className={styles.stack}>
-        <div className={fields.field}>
-          <label htmlFor="face-length">{t("selection.length")}</label>
-          <LengthInput
-            id="face-length"
-            label={t("selection.length")}
-            valueMm={length}
-            unit={unit}
-            validate={(mm) => mm > 0}
-            onCommit={(lengthMm) => run({ type: "setFaceLength", faceId: face.id, lengthMm })}
-          />
-        </div>
-        <div className={fields.field}>
-          <label htmlFor="face-direction">{t("selection.direction")}</label>
-          <TextInput
-            id="face-direction"
-            label={t("selection.direction")}
-            value={direction}
-            onCommit={(text) => {
-              const angleDeg = parseDegrees(text);
-              if (angleDeg === null) setError(t("selection.notADirection", { value: text }));
-              else run({ type: "setFaceDirection", faceId: face.id, angleDeg });
-            }}
-          />
-        </div>
-        {walls.map((w) => {
-          if (w.faceIds.length === 2) {
-            const partner = w.faceIds.find((f) => f !== face.id)!;
-            const label = t("selection.wallWith", { face: partner });
-            return (
-              <div key={w.id} className={fields.field}>
-                <label htmlFor={`face-wall-${w.id}`}>{label}</label>
-                <LengthInput
-                  id={`face-wall-${w.id}`}
-                  label={label}
-                  valueMm={w.thicknessMm}
-                  unit={unit}
-                  validate={(mm) => mm > 0}
-                  onCommit={(thicknessMm) =>
-                    run({ type: "setWallThickness", wallId: w.id, keepFaceId: face.id, thicknessMm })
-                  }
-                />
-              </div>
-            );
-          }
+    <InspectorPanel
+      aria-labelledby="face-section-title"
+      title={<span id="face-section-title">{t("selection.face")}</span>}
+      action={<Muted>{face.id}</Muted>}
+    >
+      <InspectorRow label={t("selection.length")} htmlFor="face-length">
+        <LengthInput
+          id="face-length"
+          label={t("selection.length")}
+          valueMm={length}
+          unit={unit}
+          validate={(mm) => mm > 0}
+          onCommit={(lengthMm) => run({ type: "setFaceLength", faceId: face.id, lengthMm })}
+        />
+      </InspectorRow>
+      <InspectorRow label={t("selection.direction")} htmlFor="face-direction">
+        <TextInput
+          id="face-direction"
+          label={t("selection.direction")}
+          value={direction}
+          onCommit={(text) => {
+            const angleDeg = parseDegrees(text);
+            if (angleDeg === null) setError(t("selection.notADirection", { value: text }));
+            else run({ type: "setFaceDirection", faceId: face.id, angleDeg });
+          }}
+        />
+      </InspectorRow>
+      {walls.map((w) => {
+        if (w.faceIds.length === 2) {
+          const partner = w.faceIds.find((f) => f !== face.id)!;
+          const label = t("selection.wallWith", { face: partner });
           return (
-            <p key={w.id} className={styles.muted}>
-              {t("selection.unpaired", { length: formatLength(w.spans[0].toMm - w.spans[0].fromMm, unit) })}
-            </p>
+            <InspectorRow key={w.id} label={label} htmlFor={`face-wall-${w.id}`}>
+              <LengthInput
+                id={`face-wall-${w.id}`}
+                label={label}
+                valueMm={w.thicknessMm}
+                unit={unit}
+                validate={(mm) => mm > 0}
+                onCommit={(thicknessMm) =>
+                  run({ type: "setWallThickness", wallId: w.id, keepFaceId: face.id, thicknessMm })
+                }
+              />
+            </InspectorRow>
           );
-        })}
-        {error !== null && (
-          <p role="alert" className={styles.error}>
-            {error}
+        }
+        return (
+          <p key={w.id} className="m-0 text-muted-foreground">
+            {t("selection.unpaired", { length: formatLength(w.spans[0].toMm - w.spans[0].fromMm, unit) })}
           </p>
-        )}
-        <p className={styles.muted}>{t("selection.sizesNote")}</p>
-      </div>
-    </section>
+        );
+      })}
+      {error !== null && <InspectorError>{error}</InspectorError>}
+      <p className="m-0 text-muted-foreground">{t("selection.sizesNote")}</p>
+    </InspectorPanel>
   );
 }

@@ -48,7 +48,7 @@ export async function hide3d(page: Page) {
 export async function newSampleProject(page: Page, { with3d = false }: { with3d?: boolean } = {}) {
   await openStartScreen(page);
   await page.getByRole("button", { name: "New project", exact: true }).click();
-  await page.getByRole("button", { name: "From the sample house" }).click();
+  await page.getByRole("menuitem", { name: "From the sample house" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
   if (!with3d) await hide3d(page);
 }
@@ -189,13 +189,14 @@ export const folderPermissionRequests = (page: Page) =>
   page.evaluate(() => Number(sessionStorage.getItem("wp-folder-stub:requests") ?? "0"));
 
 /** The status bar, which carries the save state ("Saved", "Saving…", "Not saved: ..."). */
-export const statusBar = (page: Page) => page.getByRole("contentinfo");
+// includeHidden: a modal dialog (e.g. plan.json changed on disk) hides the page from the a11y tree.
+export const statusBar = (page: Page) => page.getByRole("contentinfo", { includeHidden: true });
 
 /** A new sample-house project in the stubbed folder `folder`, open in the Workbench and saved. */
 export async function newFolderProject(page: Page, folder: string) {
   await pickFolder(page, folder);
   await page.getByRole("button", { name: "New project", exact: true }).click();
-  await page.getByRole("button", { name: /Sample house in a folder/ }).click();
+  await page.getByRole("menuitem", { name: /Sample house in a folder/ }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
   await hide3d(page);
   await expect(statusBar(page)).toContainText("Saved");

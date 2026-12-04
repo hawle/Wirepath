@@ -1,5 +1,5 @@
 import { createMemoryFolder, createProjectFromSample } from "@wirepath/engine";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
@@ -44,33 +44,33 @@ describe("top bar", () => {
   it("switches the length unit from the project menu, changing what is shown and nothing stored", async () => {
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    expect(screen.getByRole("menuitemradio", { name: "mm" })).toBeChecked();
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "m" }));
+    expect(await screen.findByRole("menuitemradio", { name: "mm" })).toBeChecked();
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "m" }));
     expect(state().plan!.preferences.lengthUnit).toBe("m");
 
     await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
-    expect(screen.getByRole("menuitem", { name: /First floor\s*2\.70 m/ })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: /First floor\s*2\.70 m/ })).toBeInTheDocument();
     expect(state().plan!.levels[1]!.elevationMm).toBe(2700);
 
     await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    expect(screen.getByRole("menuitemradio", { name: "m" })).toBeChecked();
-    await userEvent.click(screen.getByRole("menuitemradio", { name: "cm" }));
+    expect(await screen.findByRole("menuitemradio", { name: "m" })).toBeChecked();
+    await userEvent.click(await screen.findByRole("menuitemradio", { name: "cm" }));
     await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
-    expect(screen.getByRole("menuitem", { name: /First floor\s*270 cm/ })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: /First floor\s*270 cm/ })).toBeInTheDocument();
   });
 
   it("closes the project from the project menu", async () => {
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Sample house|Edited/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Close project" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Close project" }));
     expect(state().plan).toBeNull();
   });
 
   it("renames the project from the project menu, and undo brings the old name back", async () => {
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    const field = screen.getByRole("textbox", { name: "Project name" });
+    const field = await screen.findByRole("textbox", { name: "Project name" });
     expect(field).toHaveValue("Sample house");
     await userEvent.clear(field);
     await userEvent.type(field, "  Lake cabin {Enter}");
@@ -84,7 +84,7 @@ describe("top bar", () => {
   it("keeps the project name when the field is emptied or Esc is pressed", async () => {
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
-    const field = screen.getByRole("textbox", { name: "Project name" });
+    const field = await screen.findByRole("textbox", { name: "Project name" });
     await userEvent.clear(field);
     await userEvent.type(field, "{Enter}");
     expect(state().plan!.name).toBe("Sample house");
@@ -95,14 +95,17 @@ describe("top bar", () => {
   it("switches Level and goes into the attic from the Level menu", async () => {
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
-    expect(screen.getByRole("menuitem", { name: /Ground floor/ })).toHaveAttribute("aria-current", "true");
-    await userEvent.click(screen.getByRole("menuitem", { name: /First floor, attic/ }));
+    expect(await screen.findByRole("menuitem", { name: /Ground floor/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await userEvent.click(await screen.findByRole("menuitem", { name: /First floor, attic/ }));
     expect(state().activeLevelId).toBe("level-2");
     expect(state().mode).toBe("attic");
     expect(screen.getByRole("button", { name: /Ground floor|First floor/ })).toHaveTextContent(
       "First floor, attic",
     );
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
   });
 
   it("lists the Levels sorted by elevation, whatever order the Plan keeps them in", async () => {
@@ -110,15 +113,17 @@ describe("top bar", () => {
     act(() => state().commitPlan({ ...plan, levels: [...plan.levels].reverse() }));
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
-    const names = screen.getAllByRole("menuitem").map((item) => item.querySelector("span")?.textContent);
+    const names = (await screen.findAllByRole("menuitem")).map(
+      (item) => item.querySelector("span")?.textContent,
+    );
     expect(names).toEqual(["Ground floor", "First floor", "First floor, attic", "Add Level above"]);
   });
 
   it("adds a Level above the top one, goes to it, and undoes in one step", async () => {
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: /Add Level above/ }));
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Add Level above/ }));
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
     const plan = state().plan!;
     expect(plan.levels).toHaveLength(3);
     const added = plan.levels[2]!;
@@ -139,7 +144,7 @@ describe("top bar", () => {
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
     await userEvent.keyboard("{Escape}");
-    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
   });
 
   it("undoes and redoes from its buttons, which are off when there is nothing to do", async () => {

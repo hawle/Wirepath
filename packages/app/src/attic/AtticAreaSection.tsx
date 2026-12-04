@@ -1,12 +1,11 @@
 import type { AtticArea } from "@wirepath/engine";
+import { InspectorError, InspectorFacts, InspectorPanel, InspectorRow } from "@/components/inspector";
+import { Button } from "@/components/ui/button";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useState } from "react";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
-import { Button } from "../ui/Button.tsx";
-import fields from "../ui/Field.module.css";
-import styles from "../workbench/Inspector.module.css";
 import { areaM2 } from "./areaGeometry.ts";
-import local from "./roof.module.css";
 
 const KINDS: readonly AtticArea["kind"][] = ["trunk", "avoid", "keep-out"];
 
@@ -21,54 +20,44 @@ export function AtticAreaSection({ areaId }: { areaId: string }) {
   if (area === undefined) return null;
 
   return (
-    <section className={styles.panel} aria-label={t("area.title")}>
-      <h2>{t("area.title")}</h2>
-      <div className={styles.stack}>
-        <div className={fields.field}>
-          <label htmlFor="area-kind">{t("area.kind")}</label>
-          <select
-            id="area-kind"
-            className={fields.input}
-            value={area.kind}
-            onChange={(e) =>
-              setError(
-                applyEdit({
-                  type: "updateAtticArea",
-                  areaId: area.id,
-                  changes: { kind: e.target.value as AtticArea["kind"] },
-                }),
-              )
-            }
-          >
-            {KINDS.map((kind) => (
-              <option key={kind} value={kind}>
-                {t(`area.${kind}`)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className={fields.field}>
-          <span>{t("area.size")}</span>
-          <span>{t("area.sizeValue", { area: areaM2(area.polygon).toFixed(2) })}</span>
-        </div>
-        <div className={fields.field}>
-          <span>{t("area.corners")}</span>
-          <span>{area.polygon.length}</span>
-        </div>
-        <div className={styles.actions}>
-          <Button
-            variant="line"
-            onClick={() => setError(applyEdit({ type: "deleteAtticArea", areaId: area.id }))}
-          >
-            {t("area.delete")}
-          </Button>
-        </div>
-        {error !== null && (
-          <p role="alert" className={local.error}>
-            {error}
-          </p>
-        )}
+    <InspectorPanel aria-label={t("area.title")} title={t("area.title")}>
+      <InspectorRow label={t("area.kind")} htmlFor="area-kind">
+        <NativeSelect
+          id="area-kind"
+          className="w-full"
+          value={area.kind}
+          onChange={(e) =>
+            setError(
+              applyEdit({
+                type: "updateAtticArea",
+                areaId: area.id,
+                changes: { kind: e.target.value as AtticArea["kind"] },
+              }),
+            )
+          }
+        >
+          {KINDS.map((kind) => (
+            <NativeSelectOption key={kind} value={kind}>
+              {t(`area.${kind}`)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </InspectorRow>
+      <InspectorFacts>
+        <dt>{t("area.size")}</dt>
+        <dd>{t("area.sizeValue", { area: areaM2(area.polygon).toFixed(2) })}</dd>
+        <dt>{t("area.corners")}</dt>
+        <dd>{area.polygon.length}</dd>
+      </InspectorFacts>
+      <div className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          onClick={() => setError(applyEdit({ type: "deleteAtticArea", areaId: area.id }))}
+        >
+          {t("area.delete")}
+        </Button>
       </div>
-    </section>
+      {error !== null && <InspectorError>{error}</InspectorError>}
+    </InspectorPanel>
   );
 }

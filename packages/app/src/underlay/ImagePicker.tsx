@@ -1,8 +1,7 @@
 import { useRef, type ComponentProps } from "react";
+import { Button } from "@/components/ui/button";
 import { t } from "../messages/t.ts";
-import { Button } from "../ui/Button.tsx";
 import { loadImage } from "./actions.ts";
-import styles from "./underlay.module.css";
 
 interface Props {
   label: string;
@@ -12,7 +11,7 @@ interface Props {
 }
 
 /** A button that opens the file chooser for a PNG, JPEG or WebP and loads the choice as the Level's image. */
-export function ImagePicker({ label, variant = "line", onResult }: Props) {
+export function ImagePicker({ label, variant = "outline", onResult }: Props) {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
@@ -22,7 +21,7 @@ export function ImagePicker({ label, variant = "line", onResult }: Props) {
       <input
         ref={input}
         type="file"
-        className={styles.file}
+        className="hidden"
         accept="image/png,image/jpeg,image/webp"
         aria-label={t("underlay.fileLabel")}
         onChange={async (e) => {

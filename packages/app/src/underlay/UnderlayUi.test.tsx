@@ -65,7 +65,7 @@ describe("Underlay inspector section", () => {
 
   it("changes the opacity as one undo step", () => {
     render(<UnderlaySection />);
-    const slider = screen.getByLabelText("Opacity");
+    const slider = screen.getByRole("slider", { hidden: true }); // Base UI hides the thumb until it is measured, which jsdom never does;
     fireEvent.change(slider, { target: { value: "30" } });
     fireEvent.change(slider, { target: { value: "20" } });
     fireEvent.blur(slider);
@@ -77,7 +77,7 @@ describe("Underlay inspector section", () => {
 
   it("unlocks the image with Move image", async () => {
     render(<UnderlaySection />);
-    await userEvent.click(screen.getByLabelText("Move image"));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Move image" }));
     expect(underlayStore.getState().moveImage).toBe(true);
   });
 
@@ -142,7 +142,7 @@ describe("Calibrate card", () => {
     await userEvent.type(screen.getByLabelText("A to B is"), "7.35 m");
     await userEvent.click(screen.getByRole("button", { name: "Calibrate" }));
     expect(screen.getByText("The plan is already traced on this image.")).toBeInTheDocument();
-    expect(screen.getByLabelText("Scale plan with image")).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Scale plan with image" })).toBeChecked();
     await userEvent.click(screen.getByRole("button", { name: "Recalibrate" }));
 
     expect(underlay().calibration.realLengthMm).toBe(7350);
@@ -157,7 +157,7 @@ describe("Calibrate card", () => {
 
     await userEvent.type(screen.getByLabelText("A to B is"), "7350");
     await userEvent.click(screen.getByRole("button", { name: "Calibrate" }));
-    await userEvent.click(screen.getByLabelText("Keep plan, move image"));
+    await userEvent.click(screen.getByRole("radio", { name: "Keep plan, move image" }));
     await userEvent.click(screen.getByRole("button", { name: "Recalibrate" }));
 
     expect(plan().wallFaces).toBe(sample.plan.wallFaces);

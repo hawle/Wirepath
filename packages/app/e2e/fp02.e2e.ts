@@ -336,7 +336,7 @@ test.describe.serial("fp-02: trace a second floor plan from an empty project", (
   test("trace it, download the .zip and open it again", async ({ page }, testInfo) => {
     await openStartScreen(page);
     await page.getByRole("button", { name: "New project", exact: true }).click();
-    await page.getByRole("button", { name: "Empty" }).click();
+    await page.getByRole("menuitem", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
     await only2d(page);
 

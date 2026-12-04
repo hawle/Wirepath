@@ -5,7 +5,6 @@ import { pickLabel } from "./pickLabels.ts";
 import { pickStore, usePickStore } from "./pickStore.ts";
 import { selectFrom3d } from "./reveal.ts";
 import { selectionItemOf } from "./scene/picking.ts";
-import styles from "./view3d.module.css";
 
 /**
  * The 3D right-click menu: everything under the cursor, "kind · name", in rank order. Hovering a
@@ -53,7 +52,7 @@ export function PickMenu({ within }: { within: RefObject<HTMLElement | null> }) 
   return (
     <div
       ref={list}
-      className={styles.pickMenu}
+      className="absolute z-50 grid max-h-[60%] max-w-70 min-w-44 gap-0.5 overflow-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10"
       style={{ left, top }}
       role="menu"
       aria-label={t("view3d.pickMenu")}
@@ -65,6 +64,7 @@ export function PickMenu({ within }: { within: RefObject<HTMLElement | null> }) 
           key={`${pick.kind}:${pick.id}`}
           type="button"
           role="menuitem"
+          className="flex min-h-7 items-center rounded-md px-2 text-left text-xs outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
           onPointerEnter={() => pickStore.getState().setHover(pick)}
           onPointerLeave={() => pickStore.getState().setHover(null)}
           onFocus={() => pickStore.getState().setHover(pick)}

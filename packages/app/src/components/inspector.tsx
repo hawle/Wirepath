@@ -1,4 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
+import { Alert } from "@/components/ui/alert";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,7 +30,7 @@ export function InspectorPanel({
   );
 }
 
-/** A label on the left and its control on the right. */
+/** A label on the left and its control on the right. With `htmlFor` the label is a real `<label>`; else a plain span (for a labelled group). */
 export function InspectorRow({
   label,
   htmlFor,
@@ -42,9 +44,13 @@ export function InspectorRow({
 }) {
   return (
     <div className={cn("grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] items-center gap-2", className)}>
-      <label htmlFor={htmlFor} className="text-muted-foreground">
-        {label}
-      </label>
+      {htmlFor === undefined ? (
+        <span className="text-muted-foreground">{label}</span>
+      ) : (
+        <label htmlFor={htmlFor} className="text-muted-foreground">
+          {label}
+        </label>
+      )}
       <div className="min-w-0">{children}</div>
     </div>
   );
@@ -66,4 +72,48 @@ export function InspectorFacts({ className, ...rest }: ComponentProps<"dl">) {
 /** Small grey helper text. */
 export function Muted({ className, ...rest }: ComponentProps<"span">) {
   return <span className={cn("text-muted-foreground", className)} {...rest} />;
+}
+
+/** The engine's reason for a refusal or a parse error, under the controls it belongs to. */
+export function InspectorError({ className, ...rest }: ComponentProps<typeof Alert>) {
+  return <Alert variant="destructive" className={cn("py-1", className)} {...rest} />;
+}
+
+/**
+ * A row that picks one of a few options: a labelled group of toggle buttons (`aria-pressed`) with
+ * exactly one pressed. Pressing the pressed option again does nothing.
+ */
+export function InspectorChoice<V extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: V;
+  options: readonly { value: V; label: ReactNode }[];
+  onChange(value: V): void;
+}) {
+  return (
+    <InspectorRow label={label}>
+      <ToggleGroup
+        aria-label={label}
+        variant="outline"
+        size="sm"
+        spacing={0}
+        className="w-full"
+        value={[value]}
+        onValueChange={(next) => {
+          // Re-clicking the pressed option still reports it, as a plain button did.
+          onChange((next.find((v) => v !== value) ?? value) as V);
+        }}
+      >
+        {options.map((o) => (
+          <ToggleGroupItem key={o.value} value={o.value} className="flex-1">
+            {o.label}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </InspectorRow>
+  );
 }

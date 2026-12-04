@@ -1,10 +1,10 @@
 import { useStore } from "zustand";
+import { InspectorPanel, Muted } from "@/components/inspector";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { t } from "../../messages/t.ts";
 import { useSession } from "../../session/store.ts";
 import { formatLength } from "../../units/length.ts";
-import styles from "../../workbench/Inspector.module.css";
 import { HingeSwingControls } from "./HingeSwingControls.tsx";
-import controls from "./openingControls.module.css";
 import { armedType, effectiveHingeSwing, openingOptions } from "./state.ts";
 
 /** With the Opening tool armed: the catalog's Opening types to pick from, and the hinge and swing to place with. */
@@ -18,34 +18,39 @@ export function OpeningTypesSection() {
   const unit = plan.preferences.lengthUnit;
 
   return (
-    <section className={styles.panel} aria-label={t("opening.types")}>
-      <div className={styles.head}>
-        <h2>{t("opening.types")}</h2>
-      </div>
+    <InspectorPanel aria-label={t("opening.types")} title={t("opening.types")}>
       {armed === undefined ? (
-        <p className={styles.muted}>{t("opening.noTypes")}</p>
+        <p className="m-0 text-muted-foreground">{t("opening.noTypes")}</p>
       ) : (
         <>
-          <ul className={controls.chips}>
+          <ToggleGroup
+            aria-label={t("opening.types")}
+            variant="outline"
+            spacing={1}
+            orientation="vertical"
+            className="w-full"
+            value={[armed.id]}
+            onValueChange={(next) => {
+              // Re-clicking the armed type re-arms it, which resets hinge and swing.
+              options.setType(next.find((v) => v !== armed.id) ?? armed.id);
+            }}
+          >
             {types.map((type) => (
-              <li key={type.id}>
-                <button
-                  type="button"
-                  className={controls.chip}
-                  aria-pressed={type.id === armed.id}
-                  onClick={() => options.setType(type.id)}
-                >
-                  <span>{type.name}</span>
-                  <span className={styles.muted}>
-                    {t("opening.size", {
-                      width: formatLength(type.widthMm, unit),
-                      height: formatLength(type.heightMm, unit),
-                    })}
-                  </span>
-                </button>
-              </li>
+              <ToggleGroupItem
+                key={type.id}
+                value={type.id}
+                className="h-auto justify-between gap-2 py-1.5 text-left aria-pressed:border-primary"
+              >
+                <span>{type.name}</span>
+                <Muted>
+                  {t("opening.size", {
+                    width: formatLength(type.widthMm, unit),
+                    height: formatLength(type.heightMm, unit),
+                  })}
+                </Muted>
+              </ToggleGroupItem>
             ))}
-          </ul>
+          </ToggleGroup>
           <HingeSwingControls
             {...effectiveHingeSwing(armed, options)}
             onHinge={(hinge) => options.setHinge(hinge)}
@@ -53,6 +58,6 @@ export function OpeningTypesSection() {
           />
         </>
       )}
-    </section>
+    </InspectorPanel>
   );
 }

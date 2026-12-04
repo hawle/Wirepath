@@ -13,7 +13,7 @@ const roomNames = (page: Page) =>
 async function drawRoom(page: Page) {
   await openStartScreen(page);
   await page.getByRole("button", { name: "New project", exact: true }).click();
-  await page.getByRole("button", { name: "Empty" }).click();
+  await page.getByRole("menuitem", { name: "Empty" }).click();
   await only2d(page);
   const canvas = page.getByRole("img", { name: /floor plan/i });
   const box = (await canvas.boundingBox())!;

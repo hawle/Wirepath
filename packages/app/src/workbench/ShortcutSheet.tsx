@@ -1,10 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Kbd } from "@/components/ui/kbd";
 import { bindingsInGroup, currentPlatform, displayKeys, type BindingGroup } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
 import type { MessageKey } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
-import { Button } from "../ui/Button.tsx";
-import styles from "./ShortcutSheet.module.css";
 
 const GROUPS: readonly [BindingGroup, MessageKey][] = [
   ["floorTools", "keys.floorTools"],
@@ -18,38 +19,30 @@ export function ShortcutSheet() {
   const open = useSession((s) => s.shortcutsOpen);
   const setOpen = useSession((s) => s.setShortcutsOpen);
   const closeButton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (open) closeButton.current?.focus();
-  }, [open]);
-
-  if (!open) return null;
   const platform = currentPlatform();
 
   return (
-    <div className={styles.backdrop} data-testid="sheet-backdrop" onClick={() => setOpen(false)}>
-      <div
-        className={styles.sheet}
-        role="dialog"
-        aria-modal="true"
-        aria-label={t("keys.sheetTitle")}
-        onClick={(e) => e.stopPropagation()}
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent
+        showCloseButton={false}
+        initialFocus={closeButton}
+        className="max-h-[86vh] overflow-y-auto sm:max-w-3xl"
       >
-        <div className={styles.head}>
-          <h1>{t("keys.sheetTitle")}</h1>
-          <Button ref={closeButton} variant="link" onClick={() => setOpen(false)}>
+        <DialogHeader className="flex-row items-baseline justify-between gap-2">
+          <DialogTitle>{t("keys.sheetTitle")}</DialogTitle>
+          <Button ref={closeButton} variant="outline" onClick={() => setOpen(false)}>
             {t("keys.close")}
           </Button>
-        </div>
-        <div className={styles.grid}>
+        </DialogHeader>
+        <div className="grid grid-cols-1 gap-6 min-[60rem]:grid-cols-2">
           {GROUPS.map(([group, title]) => (
-            <section key={group} className={styles.group} aria-label={t(title)}>
-              <h3>{t(title)}</h3>
-              <ul className={styles.keys}>
+            <section key={group} className="flex flex-col content-start gap-2" aria-label={t(title)}>
+              <h3 className="font-medium">{t(title)}</h3>
+              <ul className="flex flex-col gap-1 text-muted-foreground">
                 {bindingsInGroup(group).map((binding) => (
-                  <li key={binding.id}>
+                  <li key={binding.id} className="grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-2">
                     <span>
-                      <kbd>{displayKeys(binding, platform)}</kbd>
+                      <Kbd>{displayKeys(binding, platform)}</Kbd>
                     </span>
                     <span>{t(binding.label)}</span>
                   </li>
@@ -58,7 +51,7 @@ export function ShortcutSheet() {
             </section>
           ))}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

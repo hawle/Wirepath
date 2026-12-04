@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
 import { PlanCanvas } from "../canvas/PlanCanvas.tsx";
 import { t } from "../messages/t.ts";
@@ -6,7 +7,6 @@ import { Panel3D } from "../view3d/Panel3D.tsx";
 import { useWidenOnSelect } from "../view3d/reveal.ts";
 import { SPLIT_MAX, SPLIT_MIN, useView3d, view3dStore } from "../view3d/view3dStore.ts";
 import { Notice } from "./Notice.tsx";
-import styles from "./Workbench.module.css";
 
 /** Arrow keys on the divider move it by this share of the stage. */
 const KEY_STEP = 0.05;
@@ -55,20 +55,23 @@ export function Stage() {
   return (
     <main
       ref={stage}
-      className={styles.stage}
+      className="relative grid min-h-0 min-w-0 [grid-area:stage]"
       style={{
         gridTemplateColumns: both ? `minmax(0, ${split}fr) 6px minmax(0, ${1 - split}fr)` : "minmax(0, 1fr)",
       }}
     >
       {show2d && (
-        <div className={styles.pane} data-testid="panel-2d">
+        <div className="relative grid min-h-0 min-w-0 *:[grid-area:1/1]" data-testid="panel-2d">
           <PlanCanvas />
           <Notice />
         </div>
       )}
       {both && (
         <div
-          className={styles.divider}
+          className={cn(
+            "cursor-col-resize touch-none bg-border outline-none",
+            "hover:bg-ring focus-visible:bg-ring",
+          )}
           role="separator"
           aria-orientation="vertical"
           aria-label={t("panels.divider")}

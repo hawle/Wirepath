@@ -1,9 +1,19 @@
 import { useEffect, useRef, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { regionAreaM2 } from "../canvas/geometry.ts";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
-import { Button } from "../ui/Button.tsx";
-import styles from "./MergeRoomsDialog.module.css";
 
 /** "A and B", "A, B and C". */
 function listOf(names: readonly string[]): string {
@@ -27,7 +37,6 @@ export function MergeRoomsDialog() {
 
   useEffect(() => {
     setKeepId(merge?.spaceIds[0] ?? null);
-    if (merge !== null) first.current?.focus();
   }, [merge]);
 
   if (merge === null || plan === null) return null;
@@ -48,35 +57,43 @@ export function MergeRoomsDialog() {
         : t("merge.devices", { count: moving, name: kept.name });
 
   return (
-    <div className={styles.backdrop}>
-      <div className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby="merge-rooms-title">
-        <h1 id="merge-rooms-title">{t("merge.title", { names: listOf(rooms.map((r) => r.name)) })}</h1>
-        <p>{t("merge.body")}</p>
-        <fieldset className={styles.choices}>
-          <legend>{t("merge.keep")}</legend>
-          {rooms.map((room) => (
-            <label key={room.id} className={styles.choice}>
-              <input
-                type="radio"
-                name="merge-keep"
-                value={room.id}
-                checked={room.id === kept.id}
-                onChange={() => setKeepId(room.id)}
-              />
-              {t("merge.option", { name: room.name, area: regionAreaM2(room.polygon).toFixed(1) })}
-            </label>
-          ))}
-        </fieldset>
-        <p className={styles.devices}>{devicesText}</p>
-        <div className={styles.actions}>
+    <AlertDialog open onOpenChange={(open) => !open && cancel()}>
+      <AlertDialogContent initialFocus={first} finalFocus={false}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t("merge.title", { names: listOf(rooms.map((r) => r.name)) })}</AlertDialogTitle>
+          <AlertDialogDescription>{t("merge.body")}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <FieldSet>
+          <FieldLegend variant="label" className="text-muted-foreground">
+            {t("merge.keep")}
+          </FieldLegend>
+          <RadioGroup value={kept.id} onValueChange={(id) => setKeepId(id as string)}>
+            {rooms.map((room) => {
+              const label = t("merge.option", {
+                name: room.name,
+                area: regionAreaM2(room.polygon).toFixed(1),
+              });
+              return (
+                <Field key={room.id} orientation="horizontal">
+                  <RadioGroupItem id={`merge-keep-${room.id}`} value={room.id} />
+                  <Label htmlFor={`merge-keep-${room.id}`} className="tabular-nums">
+                    {label}
+                  </Label>
+                </Field>
+              );
+            })}
+          </RadioGroup>
+        </FieldSet>
+        <p className="m-0">{devicesText}</p>
+        <AlertDialogFooter>
+          <Button variant="outline" onClick={cancel}>
+            {t("merge.cancel")}
+          </Button>
           <Button ref={first} onClick={() => confirm(kept.id)}>
             {t("merge.confirm")}
           </Button>
-          <Button variant="line" onClick={cancel}>
-            {t("merge.cancel")}
-          </Button>
-        </div>
-      </div>
-    </div>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

@@ -1,9 +1,10 @@
+import { Badge } from "@/components/ui/badge";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { t } from "../messages/t.ts";
 import { isTopLevel } from "../session/levels.ts";
 import { useSession } from "../session/store.ts";
 import { countsFor } from "../warnings/entries.ts";
 import { useWarningEntries } from "../warnings/useWarnings.ts";
-import styles from "./ModeToggle.module.css";
 
 /** Floor / Attic, top left of the canvas. The attic belongs to the top Level. */
 export function ModeToggle() {
@@ -17,26 +18,34 @@ export function ModeToggle() {
   const otherMode = mode === "floor" ? "attic" : "floor";
   const other = levelId === null ? 0 : countsFor(entries, { levelId, mode: otherMode }).warnings;
   const badge = other > 0 && (
-    <span className={styles.badge} title={t("warnings.otherMode", { count: other })}>
+    <Badge variant="destructive" title={t("warnings.otherMode", { count: other })}>
       {other}
-    </span>
+    </Badge>
   );
 
   return (
-    <div className={styles.toggle} role="group" aria-label={t("canvas.modeLabel")}>
-      <button type="button" aria-pressed={mode === "floor"} onClick={() => setMode("floor")}>
+    <ToggleGroup
+      aria-label={t("canvas.modeLabel")}
+      value={[mode]}
+      onValueChange={(value) => {
+        const next = value[0] ?? mode;
+        if (next === "floor" || next === "attic") setMode(next);
+      }}
+      spacing={1}
+      className="absolute top-3 left-3 z-10 rounded-lg border bg-background/90 p-0.5 shadow-sm"
+    >
+      <ToggleGroupItem value="floor" className="text-muted-foreground aria-pressed:text-foreground">
         {t("canvas.floor")}
         {mode === "attic" && badge}
-      </button>
-      <button
-        type="button"
-        aria-pressed={mode === "attic"}
+      </ToggleGroupItem>
+      <ToggleGroupItem
+        value="attic"
         disabled={!hasAttic}
-        onClick={() => setMode("attic")}
+        className="text-muted-foreground aria-pressed:text-foreground"
       >
         {t("canvas.attic")}
         {mode === "floor" && badge}
-      </button>
-    </div>
+      </ToggleGroupItem>
+    </ToggleGroup>
   );
 }

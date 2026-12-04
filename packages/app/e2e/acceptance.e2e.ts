@@ -402,7 +402,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
   }, testInfo) => {
     await openStartScreen(page);
     await page.getByRole("button", { name: "New project", exact: true }).click();
-    await page.getByRole("button", { name: "Empty" }).click();
+    await page.getByRole("menuitem", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
 
     await buildHouse(page);
@@ -435,7 +435,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     await openStartScreen(page);
     await pickFolder(page, "acceptance-house");
     await page.getByRole("button", { name: "New project", exact: true }).click();
-    await page.getByRole("button", { name: "New project in a folder…" }).click();
+    await page.getByRole("menuitem", { name: "New project in a folder…" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
 
     await buildHouse(page);

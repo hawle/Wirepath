@@ -30,7 +30,7 @@ describe("the app", () => {
   it("opens the Workbench on the sample house, with its faces, rooms and chrome", async () => {
     const { container } = render(<App />);
     await userEvent.click(screen.getByRole("button", { name: "New project" }));
-    await userEvent.click(screen.getByRole("button", { name: "From the sample house" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "From the sample house" }));
     expect(await screen.findByRole("navigation", { name: "Tools" })).toBeInTheDocument();
     expect(screen.getByRole("complementary", { name: "Inspector" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Ground floor plan" })).toBeInTheDocument();
@@ -42,7 +42,7 @@ describe("the app", () => {
   it("opens an empty canvas for an empty project", async () => {
     const { container } = render(<App />);
     await userEvent.click(screen.getByRole("button", { name: "New project" }));
-    await userEvent.click(screen.getByRole("button", { name: "Empty" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Empty" }));
     expect(await screen.findByRole("img", { name: "Ground floor plan" })).toBeInTheDocument();
     expect(container.querySelector("[data-face]")).toBeNull();
     expect(container.querySelector("[data-room]")).toBeNull();
@@ -51,7 +51,7 @@ describe("the app", () => {
   it("opens the shortcut sheet with ? and lists the keys of the tool rail", async () => {
     render(<App />);
     await userEvent.click(screen.getByRole("button", { name: "New project" }));
-    await userEvent.click(screen.getByRole("button", { name: "Empty" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Empty" }));
     await screen.findByRole("navigation", { name: "Tools" });
     await userEvent.keyboard("?");
     const sheet = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
@@ -66,7 +66,7 @@ describe("the app", () => {
   it("arms a tool from its key, and shows the tool in the inspector and the status bar", async () => {
     render(<App />);
     await userEvent.click(screen.getByRole("button", { name: "New project" }));
-    await userEvent.click(screen.getByRole("button", { name: "Empty" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Empty" }));
     await screen.findByRole("navigation", { name: "Tools" });
     await userEvent.keyboard("w");
     expect(screen.getByRole("button", { name: "Wall face" })).toHaveAttribute("aria-pressed", "true");
@@ -79,9 +79,9 @@ describe("the app", () => {
   it("goes back to the start screen when the project is closed", async () => {
     render(<App />);
     await userEvent.click(screen.getByRole("button", { name: "New project" }));
-    await userEvent.click(screen.getByRole("button", { name: "Empty" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Empty" }));
     await userEvent.click(await screen.findByRole("button", { name: /Untitled project/ }));
-    await userEvent.click(screen.getByRole("menuitem", { name: "Close project" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Close project" }));
     expect(screen.getByRole("button", { name: "New project" })).toBeInTheDocument();
   });
 });

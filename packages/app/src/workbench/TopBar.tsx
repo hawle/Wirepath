@@ -1,16 +1,32 @@
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
+import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Kbd } from "@/components/ui/kbd";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
 import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
 import { sortedLevels, isTopLevel } from "../session/levels.ts";
 import { isDirty, sessionStore, useSession } from "../session/store.ts";
-import { formatLength, LENGTH_UNITS } from "../units/length.ts";
-import { Button } from "../ui/Button.tsx";
+import { formatLength, LENGTH_UNITS, type LengthUnit } from "../units/length.ts";
 import { Wordmark } from "../ui/Wordmark.tsx";
-import { Menu } from "../ui/Menu.tsx";
+import { useEscapeShield } from "../ui/useEscapeShield.ts";
 import { TextInput } from "../ui/TextInput.tsx";
 import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
 import { PanelToggles } from "../view3d/controls.tsx";
-import styles from "./TopBar.module.css";
+import { ThemeToggle } from "../theme/ThemeToggle.tsx";
 
 const DOWNLOAD_BINDING = BINDINGS.find((b) => b.id === "project.download")!;
 
@@ -35,6 +51,11 @@ export function TopBar() {
   const setMode = useSession((s) => s.setMode);
   const setShortcutsOpen = useSession((s) => s.setShortcutsOpen);
 
+  const [projectOpen, setProjectOpen] = useState(false);
+  const [levelOpen, setLevelOpen] = useState(false);
+  useEscapeShield(projectOpen, () => setProjectOpen(false));
+  useEscapeShield(levelOpen, () => setLevelOpen(false));
+
   if (plan === null) return null;
   const levels = sortedLevels(plan);
   const active = levels.find((l) => l.id === activeLevelId);
@@ -52,146 +73,149 @@ export function TopBar() {
     closeProject();
   };
 
+  const chevron = <HugeiconsIcon icon={ArrowDown01Icon} strokeWidth={2} data-icon="inline-end" />;
+
   return (
-    <header className={styles.bar}>
-      <Wordmark className={styles.wordmark} />
-      <Menu
-        label={t("bar.projectMenu")}
-        trigger={
-          <>
-            {plan.name}
-            {unsaved && storageKind === "zip" && (
-              <span role="img" aria-label={t("bar.unsaved")} className={styles.dot} />
-            )}
-          </>
-        }
-      >
-        {(closeMenu) => (
-          <>
-            <div className={styles.nameField}>
-              <label htmlFor="project-name">{t("bar.projectName")}</label>
-              <TextInput
-                id="project-name"
-                label={t("bar.projectName")}
-                value={plan.name}
-                onCommit={(name) => applyEdit({ type: "setProjectName", name })}
-              />
-            </div>
-            {storageKind === "zip" && <span className={styles.menuNote}>{t("bar.zipMode")}</span>}
-            {storage?.kind === "folder" && (
-              <span className={styles.menuNote}>{t("bar.folderMode", { name: storage.name })}</span>
-            )}
-            <button
-              type="button"
-              role="menuitem"
+    <header className="relative flex min-w-0 items-center gap-2 border-b px-3 [grid-area:bar]">
+      <Wordmark className="text-xl" />
+      <DropdownMenu open={projectOpen} onOpenChange={setProjectOpen}>
+        <DropdownMenuTrigger render={<Button variant="ghost" title={t("bar.projectMenu")} />}>
+          {plan.name}
+          {unsaved && storageKind === "zip" && (
+            <span role="img" aria-label={t("bar.unsaved")} className="size-2 rounded-full bg-primary" />
+          )}
+          {chevron}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-64" aria-label={t("bar.projectMenu")}>
+          {/* Typing in the field must not drive the menu's own arrow keys and type-ahead. */}
+          <div className="flex flex-col gap-1.5 px-2 py-1.5" onKeyDown={(e) => e.stopPropagation()}>
+            <Label htmlFor="project-name" className="text-muted-foreground">
+              {t("bar.projectName")}
+            </Label>
+            <TextInput
+              id="project-name"
+              label={t("bar.projectName")}
+              value={plan.name}
+              onCommit={(name) => applyEdit({ type: "setProjectName", name })}
+            />
+          </div>
+          {storageKind === "zip" && (
+            <p className="px-2 py-1 text-xs text-muted-foreground">{t("bar.zipMode")}</p>
+          )}
+          {storage?.kind === "folder" && (
+            <p className="px-2 py-1 text-xs text-muted-foreground">
+              {t("bar.folderMode", { name: storage.name })}
+            </p>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuItem
               onClick={() => {
-                closeMenu();
+                setProjectOpen(false);
                 void downloadZip();
               }}
             >
               {t("bar.downloadZip")}
-              {storageKind === "zip" && <kbd>{displayKeys(DOWNLOAD_BINDING, currentPlatform())}</kbd>}
-            </button>
-            <button
-              type="button"
-              role="menuitem"
+              {storageKind === "zip" && (
+                <Kbd className="ml-auto">{displayKeys(DOWNLOAD_BINDING, currentPlatform())}</Kbd>
+              )}
+            </DropdownMenuItem>
+            <DropdownMenuItem
               onClick={() => {
-                closeMenu();
+                setProjectOpen(false);
                 void close();
               }}
             >
               {t("bar.closeProject")}
-            </button>
-            <div className={styles.menuHeading} title={t("bar.unitsHint")}>
-              {t("bar.units")}
-            </div>
-            {LENGTH_UNITS.map((unit) => (
-              <button
-                key={unit}
-                type="button"
-                role="menuitemradio"
-                aria-checked={unit === plan.preferences.lengthUnit}
-                onClick={() => {
-                  closeMenu();
-                  applyEdit({ type: "setPreferences", preferences: { lengthUnit: unit } });
-                }}
-              >
-                {unit}
-              </button>
-            ))}
-          </>
-        )}
-      </Menu>
-      <Menu
-        label={t("bar.levelMenu")}
-        trigger={
-          <>
-            {active === undefined ? "" : mode === "attic" ? levelName(active.name) : active.name}
-            <span className={styles.muted}>{t("inspector.level")}</span>
-          </>
-        }
-      >
-        {(close) => (
-          <>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuLabel title={t("bar.unitsHint")}>{t("bar.units")}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={plan.preferences.lengthUnit}
+              onValueChange={(unit) => {
+                setProjectOpen(false);
+                applyEdit({ type: "setPreferences", preferences: { lengthUnit: unit as LengthUnit } });
+              }}
+            >
+              {LENGTH_UNITS.map((unit) => (
+                <DropdownMenuRadioItem key={unit} value={unit}>
+                  {unit}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <DropdownMenu open={levelOpen} onOpenChange={setLevelOpen}>
+        <DropdownMenuTrigger render={<Button variant="ghost" title={t("bar.levelMenu")} />}>
+          {active === undefined ? "" : mode === "attic" ? levelName(active.name) : active.name}
+          <span className="text-muted-foreground">{t("inspector.level")}</span>
+          {chevron}
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-64" aria-label={t("bar.levelMenu")}>
+          <DropdownMenuGroup>
             {levels.map((level) => (
               <Fragment key={level.id}>
-                <button
-                  type="button"
-                  role="menuitem"
+                <DropdownMenuItem
+                  className="aria-[current=true]:bg-muted aria-[current=true]:font-medium"
                   aria-current={level.id === activeLevelId && mode === "floor"}
                   onClick={() => {
-                    close();
+                    setLevelOpen(false);
                     setActiveLevel(level.id);
                   }}
                 >
                   <span>{level.name}</span>
-                  <span className={styles.muted}>
+                  <span className="ml-auto text-muted-foreground">
                     {formatLength(level.elevationMm, plan.preferences.lengthUnit)}
                   </span>
-                </button>
+                </DropdownMenuItem>
                 {isTopLevel(plan, level.id) && (
-                  <button
-                    type="button"
-                    role="menuitem"
+                  <DropdownMenuItem
+                    className="aria-[current=true]:bg-muted aria-[current=true]:font-medium"
                     aria-current={level.id === activeLevelId && mode === "attic"}
                     onClick={() => {
-                      close();
+                      setLevelOpen(false);
                       setActiveLevel(level.id);
                       setMode("attic");
                     }}
                   >
                     <span>{levelName(level.name)}</span>
-                    <span className={styles.muted}>{t("canvas.attic")}</span>
-                  </button>
+                    <span className="ml-auto text-muted-foreground">{t("canvas.attic")}</span>
+                  </DropdownMenuItem>
                 )}
               </Fragment>
             ))}
-            <button
-              type="button"
-              role="menuitem"
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuGroup>
+            <DropdownMenuItem
               onClick={() => {
-                close();
+                setLevelOpen(false);
                 addLevelAbove();
               }}
             >
               <span>{t("bar.addLevel")}</span>
-              <span className={styles.muted}>{t("bar.addLevelHint")}</span>
-            </button>
-          </>
-        )}
-      </Menu>
+              <span className="ml-auto text-muted-foreground">{t("bar.addLevelHint")}</span>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <PanelToggles />
-      <div className={styles.end}>
+      <div className="ml-auto flex items-center gap-1">
         <SnapshotsPopover />
-        <Button variant="link" disabled={!canUndo} onClick={undo}>
+        <Button variant="ghost" disabled={!canUndo} onClick={undo}>
           {t("bar.undo")}
         </Button>
-        <Button variant="link" disabled={!canRedo} onClick={redo}>
+        <Button variant="ghost" disabled={!canRedo} onClick={redo}>
           {t("bar.redo")}
         </Button>
-        <Button variant="link" onClick={() => setShortcutsOpen(true)}>
-          {t("bar.shortcuts")} <kbd>?</kbd>
+        <Button variant="ghost" onClick={() => setShortcutsOpen(true)}>
+          {t("bar.shortcuts")} <Kbd>?</Kbd>
         </Button>
+        <Separator orientation="vertical" className="mx-1 h-4" />
+        <ThemeToggle />
       </div>
     </header>
   );

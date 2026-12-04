@@ -1,9 +1,14 @@
 import { levelsByElevation } from "@wirepath/engine";
+import { Button } from "@/components/ui/button";
+import { ButtonGroup } from "@/components/ui/button-group";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Separator } from "@/components/ui/separator";
+import { Toggle } from "@/components/ui/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { useView3d, view3dStore, type Preset } from "./view3dStore.ts";
-import styles from "./view3d.module.css";
 
 const keysOf = (id: string) =>
   displayKeys(
@@ -16,27 +21,33 @@ export function PanelToggles() {
   const show2d = useView3d((s) => s.show2d);
   const show3d = useView3d((s) => s.show3d);
   const { toggle } = view3dStore.getState();
+  const item = "px-3 text-muted-foreground aria-pressed:text-foreground";
   return (
-    <span className={styles.seg} role="group" aria-label={t("panels.label")}>
-      <button
-        type="button"
-        aria-pressed={show2d}
+    <ToggleGroup
+      multiple
+      spacing={1}
+      aria-label={t("panels.label")}
+      value={[...(show2d ? ["2d"] : []), ...(show3d ? ["3d"] : [])]}
+      onValueChange={(value) => toggle(value.includes("2d") !== show2d ? "2d" : "3d")}
+      className="rounded-lg border p-0.5"
+    >
+      <ToggleGroupItem
+        value="2d"
+        className={item}
         aria-keyshortcuts={keysOf("panel.toggle2d")}
         title={`${t("panels.2dTitle")} (${keysOf("panel.toggle2d")})`}
-        onClick={() => toggle("2d")}
       >
         {t("panels.2d")}
-      </button>
-      <button
-        type="button"
-        aria-pressed={show3d}
+      </ToggleGroupItem>
+      <ToggleGroupItem
+        value="3d"
+        className={item}
         aria-keyshortcuts={keysOf("panel.toggle3d")}
         title={`${t("panels.3dTitle")} (${keysOf("panel.toggle3d")})`}
-        onClick={() => toggle("3d")}
       >
         {t("panels.3d")}
-      </button>
-    </span>
+      </ToggleGroupItem>
+    </ToggleGroup>
   );
 }
 
@@ -47,29 +58,37 @@ const PRESETS: readonly [Preset, "view3d.oblique" | "view3d.top" | "view3d.front
 ];
 
 /** Oblique / Top / Front: an animated camera move (instant under reduced motion). */
-export function PresetButtons() {
+export function PresetButtons({ vertical = false }: { vertical?: boolean }) {
   return (
-    <span className={styles.seg}>
+    <ButtonGroup
+      orientation={vertical ? "vertical" : "horizontal"}
+      className={vertical ? "w-full" : undefined}
+    >
       {PRESETS.map(([preset, label]) => (
-        <button key={preset} type="button" onClick={() => view3dStore.getState().preset(preset)}>
+        <Button
+          key={preset}
+          variant="outline"
+          size="sm"
+          onClick={() => view3dStore.getState().preset(preset)}
+        >
           {t(label)}
-        </button>
+        </Button>
       ))}
-    </span>
+    </ButtonGroup>
   );
 }
 
 /** Frame: mouse only, there is no key for it (F is the Opening tool's swing flip). */
 export function FrameButton() {
   return (
-    <button
-      type="button"
-      className={styles.chip}
+    <Button
+      variant="outline"
+      size="sm"
       title={t("view3d.frameTitle")}
       onClick={() => view3dStore.getState().frame()}
     >
       {t("view3d.frame")}
-    </button>
+    </Button>
   );
 }
 
@@ -80,7 +99,11 @@ export function FrameButton() {
 export function Header3D() {
   const show2d = useView3d((s) => s.show2d);
   return (
-    <div className={styles.header} role="toolbar" aria-label={t("view3d.cameraToolbar")}>
+    <div
+      className="flex flex-wrap items-center gap-2 border-b bg-background px-2 py-1"
+      role="toolbar"
+      aria-label={t("view3d.cameraToolbar")}
+    >
       {show2d && (
         <>
           <PresetButtons />
@@ -101,16 +124,20 @@ function LevelsUpTo() {
   // A removed Level reads as All (the scene does the same).
   const value = sorted.some((l) => l.id === upTo) ? upTo! : "";
   return (
-    <label className={styles.levelsUpTo}>
+    <label className="inline-flex items-center gap-1.5 text-muted-foreground">
       {t("view3d.showLevels")}
-      <select value={value} onChange={(e) => view3dStore.getState().setUpTo(e.target.value || null)}>
-        <option value="">{t("view3d.allLevels")}</option>
+      <NativeSelect
+        size="sm"
+        value={value}
+        onChange={(e) => view3dStore.getState().setUpTo(e.target.value || null)}
+      >
+        <NativeSelectOption value="">{t("view3d.allLevels")}</NativeSelectOption>
         {sorted.map((l) => (
-          <option key={l.id} value={l.id}>
+          <NativeSelectOption key={l.id} value={l.id}>
             {l.name}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
+      </NativeSelect>
     </label>
   );
 }
@@ -118,29 +145,31 @@ function LevelsUpTo() {
 function RoofSwitch() {
   const roof = useView3d((s) => s.roof);
   return (
-    <button
-      type="button"
-      className={styles.chip}
-      aria-pressed={roof}
+    <Toggle
+      variant="outline"
+      size="sm"
+      pressed={roof}
       title={t("view3d.roofTitle")}
-      onClick={() => view3dStore.getState().setRoof(!roof)}
+      onPressedChange={(pressed) => view3dStore.getState().setRoof(pressed)}
     >
       {t("view3d.roof")}
-    </button>
+    </Toggle>
   );
 }
 
 /** The rail while 2D is off: editing is in 2D, so it offers the way back and the camera. */
 export function Rail3D() {
   return (
-    <nav className={styles.rail} aria-label={t("view3d.rail")}>
-      <p className={styles.railNote}>{t("view3d.viewOnly")}</p>
-      <button type="button" className={styles.chip} onClick={() => view3dStore.getState().show("2d")}>
+    <nav className="flex flex-col gap-2 border-r p-2 text-xs [grid-area:rail]" aria-label={t("view3d.rail")}>
+      <p className="m-0 text-center leading-snug text-muted-foreground">{t("view3d.viewOnly")}</p>
+      <Button variant="outline" size="sm" onClick={() => view3dStore.getState().show("2d")}>
         {t("view3d.show2d")}
-      </button>
-      <hr />
-      <span className={styles.railHead}>{t("view3d.camera")}</span>
-      <PresetButtons />
+      </Button>
+      <Separator className="mx-auto w-3/5" />
+      <span className="text-center text-[0.625rem] tracking-wider text-muted-foreground uppercase">
+        {t("view3d.camera")}
+      </span>
+      <PresetButtons vertical />
       <FrameButton />
     </nav>
   );

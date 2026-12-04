@@ -18,7 +18,9 @@ function read(): ThemeChoice {
 let choice: ThemeChoice = typeof window === "undefined" ? "system" : read();
 
 function systemDark(): boolean {
-  return typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches === true;
+  return (
+    typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches === true
+  );
 }
 
 /** Puts `.dark` on <html> when the resolved mode is dark. */

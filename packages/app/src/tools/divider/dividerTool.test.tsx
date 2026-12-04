@@ -63,7 +63,8 @@ beforeEach(() => {
   state().setTool("divider");
 });
 
-const canvas = () => screen.getByRole("img", { name: "Ground floor plan" });
+// `hidden`: the split dialog opens on the press of the last click and, being modal, hides the page from the accessibility tree before the release.
+const canvas = () => screen.getByRole("img", { name: "Ground floor plan", hidden: true });
 const client = (x: number, y: number) => ({ clientX: x / 10 + 100, clientY: y / 10 + 100 });
 const move = (x: number, y: number) => fireEvent.pointerMove(canvas(), { pointerId: 1, ...client(x, y) });
 const press = (x: number, y: number) => {
@@ -149,6 +150,7 @@ describe("Room divider tool", () => {
     const { container } = render(<Editor />);
     click(4000, 0);
     click(4000, 4000);
+    accept(); // the split dialog is modal now: it hides the inspector until answered
     act(() => state().setTool("select"));
     click(4030, 1000);
 

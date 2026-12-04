@@ -1,12 +1,11 @@
 import type { Edit, Plan } from "@wirepath/engine";
+import { InspectorPanel, InspectorRow, Muted } from "@/components/inspector";
 import { t } from "../../messages/t.ts";
 import type { SelectionItem } from "../../session/selection.ts";
 import { useSession } from "../../session/store.ts";
 import { CatalogNote } from "../../ui/CatalogNote.tsx";
-import fields from "../../ui/Field.module.css";
 import { LengthInput } from "../../ui/LengthInput.tsx";
 import { formatLength } from "../../units/length.ts";
-import styles from "../../workbench/Inspector.module.css";
 import { HingeSwingControls } from "./HingeSwingControls.tsx";
 import { type Hinge, type Swing } from "./state.ts";
 
@@ -45,8 +44,7 @@ export function OpeningSection() {
     const overridden = own !== undefined && selected.some((o) => o[key] !== own);
     return (
       <>
-        <div className={fields.field}>
-          <label htmlFor={id}>{label}</label>
+        <InspectorRow label={label} htmlFor={id}>
           <LengthInput
             id={id}
             label={label}
@@ -55,7 +53,7 @@ export function OpeningSection() {
             validate={(mm) => (key === "sillMm" ? mm >= 0 : mm > 0)}
             onCommit={(mm) => update({ [key]: mm })}
           />
-        </div>
+        </InspectorRow>
         {own !== undefined && (
           <CatalogNote
             overridden={overridden}
@@ -68,17 +66,17 @@ export function OpeningSection() {
   };
 
   return (
-    <section className={styles.panel} aria-label={t("tool.opening")}>
-      <div className={styles.head}>
-        <h2>
-          {selected.length > 1 ? t("opening.count", { count: selected.length }) : (type?.name ?? first.type)}
-        </h2>
-        <span className={styles.muted}>{t(`opening.kind.${first.kind}`)}</span>
-      </div>
+    <InspectorPanel
+      aria-label={t("tool.opening")}
+      title={
+        selected.length > 1 ? t("opening.count", { count: selected.length }) : (type?.name ?? first.type)
+      }
+      action={<Muted>{t(`opening.kind.${first.kind}`)}</Muted>}
+    >
       {!sameType ? (
-        <p className={styles.muted}>{t("opening.mixedTypes")}</p>
+        <p className="m-0 text-muted-foreground">{t("opening.mixedTypes")}</p>
       ) : (
-        <div className={styles.stack}>
+        <>
           {valueField("widthMm", t("opening.width"), "opening-width")}
           {valueField("heightMm", t("opening.height"), "opening-height")}
           {valueField("sillMm", t("opening.sill"), "opening-sill")}
@@ -89,14 +87,13 @@ export function OpeningSection() {
             onSwing={(swing: Swing) => update({ swing })}
           />
           {selected.length === 1 && (
-            <div className={fields.field}>
-              <span className={styles.muted}>{t("opening.onFace")}</span>
+            <InspectorRow label={t("opening.onFace")}>
               <span>{first.wallFaceId}</span>
-            </div>
+            </InspectorRow>
           )}
-        </div>
+        </>
       )}
-    </section>
+    </InspectorPanel>
   );
 }
 

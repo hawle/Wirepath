@@ -22,7 +22,7 @@ export interface Topology {
   readonly counters: Plan["counters"];
   /** The Plan's boxes: the proposed Room junction boxes (in id order) after every other box (wiring.ts). */
   readonly boxes: Plan["boxes"];
-  /** Feeders, Hub links, chain hops, switch cables and direct cables, by kind and endpoints (wiring.ts). */
+  /** Feeders, Hub links, chain hops, switch cables and Direct connections, by kind and endpoints (wiring.ts). */
   readonly cables: Plan["cables"];
 }
 

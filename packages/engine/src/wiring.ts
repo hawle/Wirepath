@@ -45,7 +45,7 @@ export interface Wiring {
 
 const isRoom = (s: Space | undefined): s is Room => s !== undefined && s.kind !== "outdoor";
 const dist = (a: P3, b: P3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-const dist2 = (a: P2, b: P2) => Math.hypot(a.x - b.x, a.y - b.y);
+const planDistance = (a: P2, b: P2) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Where a device is in 3D (absolute z), and on which Level. */
 function devicePoint(plan: Plan, device: Device): { at: P3; levelId: string } | undefined {
@@ -64,13 +64,13 @@ function devicePoint(plan: Plan, device: Device): { at: P3; levelId: string } | 
 
 /** The closest point of segment a–b to p, and how far along it (mm from a). */
 function project(p: P2, a: P2, b: P2): { point: P2; along: number; distance: number } {
-  const length = dist2(a, b);
+  const length = planDistance(a, b);
   const t =
     length === 0
       ? 0
       : Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / length ** 2));
   const point = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-  return { point, along: t * length, distance: dist2(p, point) };
+  return { point, along: t * length, distance: planDistance(p, point) };
 }
 
 const edgesOf = (room: Room) => {
@@ -89,18 +89,45 @@ function alongOutline(room: Room, p: P2): { s: number; perimeter: number } {
   for (const { a, b } of edgesOf(room)) {
     const hit = project(p, a, b);
     if (hit.distance < best.distance) best = { distance: hit.distance, s: s + hit.along };
-    s += dist2(a, b);
+    s += planDistance(a, b);
   }
   return { s: best.s, perimeter: s };
 }
 
-/** The room a device's box is in: its own room, or for an outdoor device the room behind its Wall. */
+/** The point across the Wall from `offsetMm` along a face: on the partner face of each two-face Wall there. */
+function behind(plan: Plan, faceId: string, offsetMm: number): { at: P2; face: Plan["wallFaces"][number] }[] {
+  const face = plan.wallFaces.find((f) => f.id === faceId);
+  if (face === undefined) return [];
+  const here = pointAlongFace(face, offsetMm);
+  return plan.walls.flatMap((wall) => {
+    const i = wall.faceIds.indexOf(faceId);
+    if (i < 0 || wall.faceIds.length !== 2) return [];
+    const span = wall.spans[i]!;
+    if (offsetMm < span.fromMm || offsetMm > span.toMm) return [];
+    const partner = plan.wallFaces.find((f) => f.id === wall.faceIds[1 - i]);
+    return partner === undefined
+      ? []
+      : [{ at: pointAlongFace(partner, distanceAlongFace(partner, here)), face: partner }];
+  });
+}
+
+/**
+ * The room a device's box is in: its own room, or for an outdoor device the room behind its Wall
+ * (on the other face of an exterior-wall device's Wall; else, and for an outdoor ceiling device,
+ * the room whose outline is nearest).
+ */
 function roomFor(plan: Plan, device: Device, at: P2, levelId: string): Room | undefined {
   const own = plan.spaces.find((s) => s.id === device.spaceId);
   if (isRoom(own)) return own;
+  const rooms = plan.spaces.filter((s): s is Room => isRoom(s) && s.levelId === levelId);
+  if (device.mount !== "ceiling") {
+    for (const { at: inside } of behind(plan, device.wallFaceId, device.offsetMm)) {
+      const room = rooms.find((r) => outlineDistance(r, inside) <= ON_OUTLINE_MM);
+      if (room !== undefined) return room;
+    }
+  }
   let best: { room: Room; d: number } | undefined;
-  for (const s of plan.spaces) {
-    if (!isRoom(s) || s.levelId !== levelId) continue;
+  for (const s of rooms) {
     const d = outlineDistance(s, at);
     if (best === undefined || d < best.d) best = { room: s, d };
   }
@@ -120,10 +147,11 @@ interface Spot {
 function boxSpot(plan: Plan, room: Room, board: P2 | undefined): Spot | undefined {
   const onOutline = (p: P2) => outlineDistance(room, p) <= ON_OUTLINE_MM;
   const unit = (a: P2, b: P2): P2 => {
-    const l = dist2(a, b) || 1;
+    const l = planDistance(a, b) || 1;
     return { x: (b.x - a.x) / l, y: (b.y - a.y) / l };
   };
-  const nearer = (p: P2, q: P2) => (board === undefined ? 0 : dist2(p, board) - dist2(q, board));
+  const nearer = (p: P2, q: P2) =>
+    board === undefined ? 0 : planDistance(p, board) - planDistance(q, board);
 
   const doors: (Spot & { width: number; id: string })[] = [];
   for (const opening of plan.openings) {
@@ -132,20 +160,14 @@ function boxSpot(plan: Plan, room: Room, board: P2 | undefined): Spot | undefine
     if (face === undefined || face.levelId !== room.levelId) continue;
     const centreMm = opening.offsetMm + opening.widthMm / 2;
     const centre = pointAlongFace(face, centreMm);
-    const sides = [{ at: centre, dir: unit(face.a, face.b) }];
-    // The partner face of the Wall the door is in: the door's other side.
-    for (const wall of plan.walls) {
-      const i = wall.faceIds.indexOf(face.id);
-      if (i < 0 || wall.faceIds.length !== 2) continue;
-      const span = wall.spans[i]!;
-      if (centreMm < span.fromMm || centreMm > span.toMm) continue;
-      const partner = plan.wallFaces.find((f) => f.id === wall.faceIds[1 - i]);
-      if (partner === undefined) continue;
-      sides.push({
-        at: pointAlongFace(partner, distanceAlongFace(partner, centre)),
+    // The door's own face, and the partner face of its Wall: the door's other side.
+    const sides = [
+      { at: centre, dir: unit(face.a, face.b) },
+      ...behind(plan, face.id, centreMm).map(({ at, face: partner }) => ({
+        at,
         dir: unit(partner.a, partner.b),
-      });
-    }
+      })),
+    ];
     const side = sides.find((s) => onOutline(s.at));
     if (side !== undefined) doors.push({ ...side, width: opening.widthMm, id: opening.id });
   }
@@ -162,7 +184,7 @@ function boxSpot(plan: Plan, room: Room, board: P2 | undefined): Spot | undefine
     .map(({ a, b }, i) => ({
       at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
       dir: unit(a, b),
-      length: dist2(a, b),
+      length: planDistance(a, b),
       i,
     }));
   stretches.sort((p, q) => q.length - p.length || nearer(p.at, q.at) || p.i - q.i);
@@ -187,7 +209,8 @@ function nearestNeighbour<T extends { id: string }>(start: P3, items: readonly T
 
 /**
  * Devices in the order a chain from the box visits them going round the room's outline: one way
- * round, the way that leaves the largest stretch of outline unwired (a tie: the outline's own way).
+ * round, the way whose farthest device is nearer, so the longest stretch of outline is the one left
+ * unwired (a tie: the outline's own way).
  */
 function aroundTheWalls<T extends { id: string }>(
   room: Room,
@@ -235,7 +258,8 @@ export function proposeWiring(
     .sort((a, b) => compareIds(a.id, b.id))[0];
   const boardAt = board === undefined ? undefined : devicePoint(plan, board)?.at;
 
-  const isProposed = (box: Box) => box.type === "room-junction" && box.id.startsWith("box:");
+  const isProposed = (box: Box) =>
+    box.type === "room-junction" && box.id === roomJunctionBoxId(box.spaceId, box.crossSectionMm2 ?? null);
   const userBoxes = plan.boxes.filter((b) => b.type === "room-junction" && !isProposed(b));
   const userBox = (spaceId: string, cs: number | null) =>
     userBoxes.find((b) => b.spaceId === spaceId && (cs === null || b.crossSectionMm2 === cs));
@@ -425,7 +449,7 @@ export interface CircuitWiring {
   readonly chains: { boxId: string; deviceIds: string[] }[];
   /** The switches each box has a switch cable to. */
   readonly switches: { boxId: string; deviceId: string }[];
-  /** The devices on a direct cable from the board. */
+  /** The devices on a Direct connection from the board. */
   readonly directDeviceIds: string[];
 }
 

@@ -86,6 +86,7 @@ const topologyInputChanged = (before: Plan, after: Plan) =>
   before.boxes !== after.boxes ||
   before.openings !== after.openings ||
   before.wallFaces !== after.wallFaces ||
+  before.walls !== after.walls ||
   before.levels !== after.levels ||
   before.switchedOutputs !== after.switchedOutputs ||
   before.preferences !== after.preferences;

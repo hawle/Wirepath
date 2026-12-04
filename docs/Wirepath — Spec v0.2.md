@@ -113,7 +113,7 @@ The house uses the room-hub model ([ADR-0001](adr/0001-room-hub-wiring.md)).
 
 **Room junction boxes**
 
-- One per room and cross-section (no-mixing preference on, default), or one per room (off). Proposed 30 cm below the ceiling above the room's door, on the room side; with two doors, over the wider one (a tie goes nearer the board); with no door, above the middle of the longest Wall face. The user may also place a box, outdoors on an exterior Wall too; devices in that Space with that cross-section then join it. Without one, outdoor devices hang off the box of the room behind their Wall.
+- One per room and cross-section (no-mixing preference on, default), or one per room (off). Proposed 30 cm below the ceiling above the room's door, on the room side; with two doors, over the wider one (a tie goes nearer the board); with no door, above the middle of the longest Wall face (a tie goes nearer the board). A room's second box (its other cross-section) sits 20 cm beside the first along the face. A proposed box stays where it was first proposed (pinned); an unpinned box follows the proposal. The user may also place a box, outdoors on an exterior Wall too; devices in that Space with that cross-section then join it. Without one, outdoor devices hang off the box of the room behind their Wall.
 - One box may hold joints of several circuits of the same cross-section.
 - The tool proposes the position (upper horizontal wall zone, above the door). Dragging the box, in 2D or 3D, pins it.
 

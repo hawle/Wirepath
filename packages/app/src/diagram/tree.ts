@@ -54,7 +54,7 @@ export interface TreeCircuit {
   readonly title: string;
   readonly cableName: string | undefined;
   readonly boxes: readonly TreeBox[];
-  /** The device on a direct cable from the board, for a direct Circuit. */
+  /** The device on a Direct connection from the board, for a direct Circuit. */
   readonly direct: readonly TreeDevice[];
   readonly devices: number;
   readonly sockets: number;

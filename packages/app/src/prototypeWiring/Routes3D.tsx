@@ -28,7 +28,43 @@ export function Routes3D() {
   const r = useRoutes();
   if (tab !== "plan" || r === null) return null;
   // Kept mounted while Routes is off (hidden instead): unmounting drei <Html> labels mid-render throws.
-  return <RoutesScene r={r} />;
+  return (
+    <>
+      <RoutesScene r={r} />
+      <Boxes3D r={r} />
+    </>
+  );
+}
+
+/** Room junction boxes in 3D: always shown (like 2D), highlighted when picked or on a lit cable. */
+function Boxes3D({ r }: { r: RouteResult }) {
+  const plan = useSession((s) => s.plan)!;
+  const levelId = useSession((s) => s.activeLevelId)!;
+  const elev = plan.levels.find((l) => l.id === levelId)?.elevationMm ?? 0;
+  const picked = useRoutesUi((s) => s.picked);
+  const cable = useRoutesUi((s) => s.cable);
+  const hoverCircuit = useRoutesUi((s) => s.hoverCircuit);
+  const lit = litCables(r, picked, cable, hoverCircuit);
+  return (
+    <group>
+      {r.boxes.map((b) => {
+        const on = picked === b.id || (lit !== null && r.cables.some((c) => lit.has(c.id) && (c.from === b.id || c.to === b.id)));
+        const faint = lit !== null && !on;
+        return (
+          <group key={b.id} position={[b.at.x / 1000, (b.at.z + elev) / 1000, b.at.y / 1000]}>
+            <mesh renderOrder={4}>
+              <boxGeometry args={[0.2, 0.2, 0.2]} />
+              <meshBasicMaterial color={on ? "#facc15" : "#e8a33a"} transparent opacity={faint ? 0.25 : 1} />
+            </mesh>
+            <lineSegments renderOrder={5}>
+              <edgesGeometry args={[new THREE.BoxGeometry(0.2, 0.2, 0.2)]} />
+              <lineBasicMaterial color={b.user ? "#0f172a" : "#7c4a03"} transparent opacity={faint ? 0.25 : 1} />
+            </lineSegments>
+          </group>
+        );
+      })}
+    </group>
+  );
 }
 
 function RoutesScene({ r }: { r: RouteResult }) {
@@ -170,6 +206,16 @@ function RoutesScene({ r }: { r: RouteResult }) {
       <group ref={pickGroup} visible={true}>
         {picks.map(({ st, geo }) => (
           <mesh key={st.key} geometry={geo} userData={{ id: st.key, cableIds: st.cableIds }}>
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+          </mesh>
+        ))}
+        {r.boxes.map((b) => (
+          <mesh
+            key={b.id}
+            position={V(b.at)}
+            userData={{ id: b.id, cableIds: r.cables.filter((c) => c.from === b.id || c.to === b.id).map((c) => c.id) }}
+          >
+            <boxGeometry args={[0.32, 0.32, 0.32]} />
             <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
           </mesh>
         ))}

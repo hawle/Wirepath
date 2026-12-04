@@ -89,7 +89,9 @@ export function litCables(r: RouteResult, picked: string | null, cable: string |
   const st = r.stretches.find((s) => s.key === picked);
   if (st !== undefined) return new Set(st.cableIds);
   const d = r.drills.find((x) => x.id === picked) ?? r.crossings.find((x) => x.id === picked);
-  return d === undefined ? null : new Set(d.cableIds);
+  if (d !== undefined) return new Set(d.cableIds);
+  const atBox = r.cables.filter((c) => c.from === picked || c.to === picked);
+  return atBox.length === 0 ? null : new Set(atBox.map((c) => c.id));
 }
 
 /** What the current pick is, for the panels. */
@@ -106,5 +108,10 @@ export function pickedThing(r: RouteResult, picked: string | null) {
   const c = r.crossings.find((x) => x.id === picked);
   if (c !== undefined)
     return { title: "Crossing", detail: `${(c.lengthMm / 1000).toFixed(1)} m through the Walkway (Avoid area)`, cableIds: c.cableIds };
+  const b = r.boxes.find((x) => x.id === picked);
+  if (b !== undefined) {
+    const ids = r.cables.filter((x) => x.from === b.id || x.to === b.id).map((x) => x.id);
+    return { title: "Room junction box", detail: `${b.roomName}${b.user ? " · placed by you" : ""}`, cableIds: ids };
+  }
   return null;
 }

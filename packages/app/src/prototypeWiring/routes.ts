@@ -54,6 +54,8 @@ export interface RouteResult {
   drills: DrillPoint[];
   crossings: Crossing[];
   areas: Area[];
+  /** Room junction boxes, at the upper wall zone (where the cables meet them). */
+  boxes: { id: string; at: P3; roomName: string; user: boolean }[];
   ceilingMm: number;
   planeMm: number;
   summary: { lengthM: number; drills: number; trunkShare: number };
@@ -224,6 +226,7 @@ export function computeRoutes(plan: Plan, levelId: string, t: Topology): RouteRe
     drills: [...drillMap.values()],
     crossings: [...crossMap.values()],
     areas,
+    boxes: [...t.boxes.values()].map((b) => ({ id: b.id, at: { x: q(b.at.x), y: q(b.at.y), z: zoneMm }, roomName: b.roomName, user: b.user })),
     ceilingMm,
     planeMm,
     summary: {

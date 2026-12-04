@@ -280,3 +280,10 @@ export function suggestedCircuits(plan: Plan): Map<string, string> {
     for (const id of circuit.deviceIds) suggested.set(id, circuit.id);
   return suggested;
 }
+
+/** Which kind of Circuit a device goes on (lights and switches: lights; the rest: sockets); null for the main board. */
+export function feedsOfDevice(plan: Plan, device: Device): "lights" | "sockets" | null {
+  const type = typeOf(plan, device);
+  if (type === undefined || type.kind === "board") return null;
+  return type.kind === "light" || type.kind === "switch" ? "lights" : "sockets";
+}

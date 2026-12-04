@@ -1,7 +1,7 @@
 import { nextId } from "../ids.ts";
 import { removeObjects } from "../references.ts";
 import type { Circuit, Plan } from "../schema.ts";
-import { circuitSummary } from "../topology.ts";
+import { circuitSummary, feedsOfDevice } from "../topology.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
 /*
@@ -21,9 +21,9 @@ function requireCircuit(plan: Plan, id: string): Circuit {
 function kindOfDevice(plan: Plan, deviceId: string): Kind {
   const device = plan.devices.find((d) => d.id === deviceId);
   if (device === undefined) throw new EditError(`device ${deviceId} does not exist`);
-  const type = plan.catalog.deviceTypes.find((t) => t.id === device.type);
-  if (type === undefined || type.kind === "board") throw new EditError("the main board is on no Circuit");
-  return type.kind === "light" || type.kind === "switch" ? "lights" : "sockets";
+  const kind = feedsOfDevice(plan, device);
+  if (kind === null) throw new EditError("the main board is on no Circuit");
+  return kind;
 }
 
 /** Move the devices to the Circuit and pin them there; refuse a Circuit of another kind. */

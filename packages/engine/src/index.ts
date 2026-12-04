@@ -30,6 +30,7 @@ export {
   boardOrder,
   circuitSummary,
   suggestedCircuits,
+  feedsOfDevice,
   devicesNotOnACircuit,
   proposeTopology,
   withTopology,

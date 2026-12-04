@@ -608,6 +608,17 @@ export const en = {
   "circuits.edit.unpinned": "unpinned",
   "circuits.edit.nowOn": "Now on {circuit}",
   "circuits.edit.suggestedHere": "The tool suggests it here. Move it to another circuit instead.",
+  "circuits.edit.oneAppliance": "One appliance",
+  "circuits.edit.fixedDirect":
+    "This circuit serves one appliance, on its own cable straight from the board, so there is nothing to pick.",
+  "circuits.edit.fixedDedicated":
+    "This circuit serves one appliance, through its room's junction box, so there is nothing to pick.",
+  "circuits.search": "Search",
+  "circuits.searchPlaceholder": "Search room or device",
+  "circuits.noMatch": "No circuit matches “{query}”",
+  "circuits.noMatchHint": "Search by circuit name, room or device.",
+  "circuits.newLights": "New lights circuit",
+  "circuits.newLightsHint": "for an outdoor or garden group",
   "circuits.edit.nothing": "Nothing changes yet. Click a {kind} on the plan or tick it in the list.",
   "circuits.edit.save": "Save",
   "circuits.edit.create": "Create circuit",

@@ -19,13 +19,6 @@ export interface Draft {
 
 type Device = Plan["devices"][number];
 
-/** Which kind of Circuit a device goes on. */
-export function feedsOfDevice(plan: Plan, device: Device): Feeds | null {
-  const type = plan.catalog.deviceTypes.find((x) => x.id === device.type);
-  if (type === undefined || type.kind === "board") return null;
-  return type.kind === "light" || type.kind === "switch" ? "lights" : "sockets";
-}
-
 /** The devices a Circuit holds now: the draft's starting point. */
 export function initialPicked(plan: Plan, circuitId: string | null): Set<string> {
   return new Set(plan.circuits.find((c) => c.id === circuitId)?.deviceIds ?? []);

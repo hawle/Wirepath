@@ -1,15 +1,18 @@
-import type { Plan } from "@wirepath/engine";
+import { feedsOfDevice, type Plan } from "@wirepath/engine";
 import {
   Add01Icon,
   Alert02Icon,
   ArrowTurnBackwardIcon,
   MoreHorizontalIcon,
   Pin02Icon,
+  Search01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { DeviceGlyph } from "../devices/DeviceGlyph.tsx";
@@ -22,7 +25,6 @@ import { layoutStore } from "../workbench/layoutStore.ts";
 import { circuitCards, type CardDevice, type CircuitCard, type RoomRow } from "./cards.ts";
 import { CircuitEditDialog, type CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { circuitColors } from "./colors.ts";
-import { feedsOfDevice } from "./draft.ts";
 
 /*
  * The Circuits tab (PRD #172 stories 9–11, 14): the engine's Circuits as cards in three columns,
@@ -43,9 +45,24 @@ export function CircuitsPage() {
   const plan = useSession((s) => s.plan);
   const entries = useWarningEntries();
   const [dialog, setDialog] = useState<CircuitDialogTarget | null>(null);
+  const [query, setQuery] = useState("");
   if (plan === null) return null;
-  const cards = circuitCards(plan);
-  const total = cards.lights.length + cards.sockets.length + cards.appliances.length;
+  const all = circuitCards(plan);
+  const needle = query.trim().toLowerCase();
+  const matches = (card: CircuitCard) =>
+    needle === "" ||
+    [card.circuit.label, card.summary.name, ...card.devices.map((d) => `${d.type.name} ${d.roomName}`)]
+      .join(" ")
+      .toLowerCase()
+      .includes(needle);
+  const cards = {
+    ...all,
+    lights: all.lights.filter(matches),
+    sockets: all.sockets.filter(matches),
+    appliances: all.appliances.filter(matches),
+  };
+  const none = needle !== "" && cards.lights.length + cards.sockets.length + cards.appliances.length === 0;
+  const total = all.lights.length + all.sockets.length + all.appliances.length;
   const boardWarnings = entries.filter((e) => e.ui?.board === true);
   return (
     <div className="h-full min-h-0 overflow-y-auto text-[13px] leading-5">
@@ -58,21 +75,32 @@ export function CircuitsPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5"
-            disabled={cards.pinnedCount === 0}
-            onClick={() => sessionStore.getState().applyEdit({ type: "clearCircuitPins" })}
-          >
-            <HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} />
-            {t("circuits.back")}
-            {cards.pinnedCount > 0 && (
+          <InputGroup className="h-8 w-60">
+            <InputGroupAddon>
+              <HugeiconsIcon icon={Search01Icon} strokeWidth={1.75} />
+            </InputGroupAddon>
+            <InputGroupInput
+              type="search"
+              placeholder={t("circuits.searchPlaceholder")}
+              aria-label={t("circuits.search")}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </InputGroup>
+          {cards.pinnedCount > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="gap-1.5"
+              onClick={() => sessionStore.getState().applyEdit({ type: "clearCircuitPins" })}
+            >
+              <HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} />
+              {t("circuits.back")}
               <span className="rounded-full bg-muted px-2 text-xs leading-5 font-medium">
                 {t("circuits.pinned", { count: cards.pinnedCount })}
               </span>
-            )}
-          </Button>
+            </Button>
+          )}
           <Button size="sm" className="gap-1.5" onClick={() => setDialog({ newKind: "sockets" })}>
             <HugeiconsIcon icon={Add01Icon} strokeWidth={2} />
             {t("circuits.new")}
@@ -85,42 +113,70 @@ export function CircuitsPage() {
           <WarningNote entries={boardWarnings} className="max-w-xl rounded-xl" />
         </div>
       )}
-      <div className="grid grid-cols-[1.06fr_1fr_1fr] items-start gap-5 px-6 pt-1 pb-6">
-        <Column title={t("circuits.lights")} circuits={cards.lights.length}>
-          {cards.lights.map((card) => (
-            <CircuitCardView
-              key={card.circuit.id}
-              plan={plan}
-              card={card}
-              entries={entries}
-              onEdit={setDialog}
-            />
-          ))}
-        </Column>
-        <Column title={t("circuits.sockets")} circuits={cards.sockets.length}>
-          {cards.sockets.map((card) => (
-            <CircuitCardView
-              key={card.circuit.id}
-              plan={plan}
-              card={card}
-              entries={entries}
-              onEdit={setDialog}
-            />
-          ))}
-        </Column>
-        <Column title={t("circuits.appliances")} circuits={cards.appliances.length}>
-          {cards.appliances.length > 0 && (
-            <Card className="gap-0 rounded-xl py-0 text-[13px] leading-5 shadow-xs">
-              <ul aria-label={t("circuits.oneDevice")} className="m-0 list-none p-0">
-                {cards.appliances.map((card) => (
-                  <ApplianceRow key={card.circuit.id} plan={plan} card={card} entries={entries} />
-                ))}
-              </ul>
-            </Card>
-          )}
-          <NotOnACircuit rows={cards.notOnCircuit} total={cards.notOnCircuitCount} />
-        </Column>
-      </div>
+      {none ? (
+        <div className="px-6 pb-6">
+          <Empty className="border">
+            <EmptyHeader>
+              <EmptyTitle>{t("circuits.noMatch", { query })}</EmptyTitle>
+              <EmptyDescription>{t("circuits.noMatchHint")}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        </div>
+      ) : (
+        <div className="grid grid-cols-[1.06fr_1fr_1fr] items-start gap-5 px-6 pt-1 pb-6">
+          <Column title={t("circuits.lights")} circuits={cards.lights.length}>
+            {cards.lights.map((card) => (
+              <CircuitCardView
+                key={card.circuit.id}
+                plan={plan}
+                card={card}
+                entries={entries}
+                onEdit={setDialog}
+              />
+            ))}
+            {needle === "" && (
+              <button
+                type="button"
+                className="flex h-12 items-center gap-2 rounded-xl border border-dashed border-foreground/20 px-4 text-left font-medium text-foreground/80 transition-colors hover:border-foreground/40 hover:bg-muted/50"
+                onClick={() => setDialog({ newKind: "lights" })}
+              >
+                <HugeiconsIcon icon={Add01Icon} strokeWidth={2} className="size-3.5" />
+                {t("circuits.newLights")}
+                <span className="font-normal text-muted-foreground">{t("circuits.newLightsHint")}</span>
+              </button>
+            )}
+          </Column>
+          <Column title={t("circuits.sockets")} circuits={cards.sockets.length}>
+            {cards.sockets.map((card) => (
+              <CircuitCardView
+                key={card.circuit.id}
+                plan={plan}
+                card={card}
+                entries={entries}
+                onEdit={setDialog}
+              />
+            ))}
+          </Column>
+          <Column title={t("circuits.appliances")} circuits={cards.appliances.length}>
+            {cards.appliances.length > 0 && (
+              <Card className="gap-0 rounded-xl py-0 text-[13px] leading-5 shadow-xs">
+                <ul aria-label={t("circuits.oneDevice")} className="m-0 list-none p-0">
+                  {cards.appliances.map((card) => (
+                    <ApplianceRow
+                      key={card.circuit.id}
+                      plan={plan}
+                      card={card}
+                      entries={entries}
+                      onEdit={setDialog}
+                    />
+                  ))}
+                </ul>
+              </Card>
+            )}
+            <NotOnACircuit rows={cards.notOnCircuit} total={cards.notOnCircuitCount} />
+          </Column>
+        </div>
+      )}
     </div>
   );
 }
@@ -207,13 +263,11 @@ function DeviceIcon({
             onDragStart={
               draggable
                 ? (e) => {
-                    dragged = d.device.id;
                     e.dataTransfer.effectAllowed = "move";
-                    e.dataTransfer.setData("text/plain", d.device.id);
+                    e.dataTransfer.setData(DEVICE_DRAG, d.device.id);
                   }
                 : undefined
             }
-            onDragEnd={draggable ? () => (dragged = null) : undefined}
             className={cn(
               "relative grid size-[26px] shrink-0 place-items-center rounded-md text-foreground",
               draggable && "cursor-grab active:cursor-grabbing",
@@ -243,8 +297,8 @@ function DeviceIcon({
   );
 }
 
-/** The device being dragged between cards (a drag carries its id; this is the same, readable in dragover). */
-let dragged: string | null = null;
+/** The drag data type that carries a device id from one card to another. */
+const DEVICE_DRAG = "application/x-wirepath-device";
 
 function RoomRows({ rows, draggable = false }: { rows: readonly RoomRow[]; draggable?: boolean }) {
   return (
@@ -280,15 +334,15 @@ function CircuitCardView({
 }) {
   const warnings = warningsOn(card, entries);
   const [over, setOver] = useState(false);
-  /** A device of this card's kind, from another card, can be dropped here. */
-  const accepts = () => {
-    if (dragged === null) return false;
-    const device = plan.devices.find((d) => d.id === dragged);
-    return (
-      device !== undefined &&
+  /** A device of this card's kind, from another card, can be dropped here (a drag shows its type, its data only on drop). */
+  const deviceOf = (e: React.DragEvent) => {
+    const id = e.dataTransfer.getData(DEVICE_DRAG);
+    const device = plan.devices.find((d) => d.id === id);
+    return device !== undefined &&
       feedsOfDevice(plan, device) === card.summary.feeds &&
       !card.circuit.deviceIds.includes(device.id)
-    );
+      ? device
+      : undefined;
   };
   const meta = [
     card.cableName,
@@ -307,19 +361,19 @@ function CircuitCardView({
         over && "ring-2 ring-primary",
       )}
       onDragOver={(e) => {
-        if (!accepts()) return;
+        if (!Array.from(e.dataTransfer.types).includes(DEVICE_DRAG)) return;
         e.preventDefault();
         setOver(true);
       }}
       onDragLeave={() => setOver(false)}
       onDrop={(e) => {
         setOver(false);
-        if (!accepts()) return;
+        const device = deviceOf(e);
+        if (device === undefined) return;
         e.preventDefault();
         sessionStore
           .getState()
-          .applyEdit({ type: "moveDevices", deviceIds: [dragged!], circuitId: card.circuit.id });
-        dragged = null;
+          .applyEdit({ type: "moveDevices", deviceIds: [device.id], circuitId: card.circuit.id });
       }}
     >
       <div className="flex h-6 min-w-0 items-center gap-2">
@@ -352,10 +406,12 @@ function ApplianceRow({
   plan,
   card,
   entries,
+  onEdit,
 }: {
   plan: Plan;
   card: CircuitCard;
   entries: readonly WarningEntry[];
+  onEdit: (target: CircuitDialogTarget) => void;
 }) {
   const device = card.devices[0];
   const room = device?.roomName ?? t("circuits.noRoom");
@@ -373,6 +429,15 @@ function ApplianceRow({
           </span>
         </span>
         {device !== undefined && <DeviceIcon device={device} className="text-foreground/80" />}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="-mr-2 text-muted-foreground"
+          aria-label={t("circuits.edit", { circuit: card.title })}
+          onClick={() => onEdit({ circuitId: card.circuit.id })}
+        >
+          <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} />
+        </Button>
       </div>
       {warnings.length > 0 && <WarningNote entries={warnings} className="-mx-1" />}
     </li>

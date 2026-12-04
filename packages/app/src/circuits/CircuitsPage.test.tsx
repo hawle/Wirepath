@@ -135,6 +135,9 @@ describe("Hand-made Circuits (#177)", () => {
     const dataTransfer = {
       setData: (k: string, v: string) => data.set(k, v),
       getData: (k: string) => data.get(k) ?? "",
+      get types() {
+        return [...data.keys()];
+      },
       effectAllowed: "",
     };
     fireEvent.dragStart(symbol, { dataTransfer });
@@ -166,7 +169,7 @@ describe("Hand-made Circuits (#177)", () => {
 
   it("goes Back to suggestions, clearing the pins, in one undo step", async () => {
     render(<CircuitsPage />);
-    expect(screen.getByRole("button", { name: /Back to suggestions/ })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /Back to suggestions/ })).not.toBeInTheDocument();
     const before = state().plan!;
     // A Circuit emptied by the move is dropped, and comes back with a new id.
     const shape = (plan: Plan) => boardOrder(plan).map((c) => [c.label, c.deviceIds]);
@@ -236,5 +239,37 @@ describe("Hand-made Circuits (#177)", () => {
     await userEvent.click(off);
     expect(off).toHaveAttribute("aria-checked", "true");
     expect(within(dialog).getByRole("status")).toHaveTextContent(/^Save moves /);
+  });
+
+  it("searches by circuit, room or device, and offers New lights circuit while not searching", async () => {
+    render(<CircuitsPage />);
+    expect(screen.getByRole("button", { name: /New lights circuit/ })).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "laundry");
+    expect(screen.queryByRole("button", { name: /New lights circuit/ })).not.toBeInTheDocument();
+    expect(within(column("Appliances")).getAllByRole("listitem")[0]).toHaveAccessibleName(
+      "D1 Washing machine",
+    );
+    await userEvent.clear(screen.getByRole("searchbox", { name: "Search" }));
+    await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "zzzz");
+    expect(screen.getByText("No circuit matches “zzzz”")).toBeInTheDocument();
+  });
+
+  it("opens New lights circuit with Lights chosen", async () => {
+    render(<CircuitsPage />);
+    await userEvent.click(screen.getByRole("button", { name: /New lights circuit/ }));
+    const feeds = within(screen.getByRole("dialog")).getByRole("group", { name: "Feeds" });
+    expect(within(feeds).getByRole("button", { name: "Lights" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("renames a dedicated Circuit from its row", async () => {
+    render(<CircuitsPage />);
+    await userEvent.click(screen.getByRole("button", { name: /^Edit D1 / }));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("One appliance")).toBeInTheDocument();
+    const name = within(dialog).getByRole("textbox", { name: "Circuit name" });
+    await userEvent.clear(name);
+    await userEvent.type(name, "Washer");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(screen.getByRole("listitem", { name: "D1 Washer" })).toBeInTheDocument();
   });
 });

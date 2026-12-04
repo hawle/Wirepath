@@ -1,4 +1,4 @@
-import { circuitSummary, suggestedCircuits } from "@wirepath/engine";
+import { circuitSummary, feedsOfDevice, suggestedCircuits } from "@wirepath/engine";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -13,7 +13,6 @@ import { circuitColors } from "./colors.ts";
 import {
   draftCircuitId,
   draftEdits,
-  feedsOfDevice,
   initialPicked,
   previewDraft,
   saveSentence,
@@ -61,10 +60,8 @@ function Body({ target, onClose }: { target: CircuitDialogTarget; onClose: () =>
 
   const draft: Draft = { circuitId, kind, name, picked };
   const dedicated = summary !== undefined && summary.feeds !== "lights" && summary.feeds !== "sockets";
-  const wanted = kind === "lights" ? "light" : "socket";
   const candidates = plan.devices.filter((d) => {
-    const type = plan.catalog.deviceTypes.find((x) => x.id === d.type);
-    if (type === undefined || type.kind !== wanted) return false;
+    if (feedsOfDevice(plan, d) !== kind) return false;
     const holder = plan.circuits.find((c) => c.deviceIds.includes(d.id));
     return holder === undefined || circuitSummary(plan, holder.id)?.feeds === kind;
   });
@@ -136,35 +133,46 @@ function Body({ target, onClose }: { target: CircuitDialogTarget; onClose: () =>
         />
         <span className="ml-3 flex items-center gap-2">
           <span className="text-muted-foreground">{t("circuits.edit.feeds")}</span>
-          <Tooltip>
-            <TooltipTrigger render={<span className="inline-flex" />}>
-              <span
-                role="group"
-                aria-label={t("circuits.edit.feeds")}
-                className="flex h-[30px] rounded-lg bg-muted p-[3px]"
-              >
-                {(["sockets", "lights"] as const).map((k) => (
-                  <button
-                    key={k}
-                    type="button"
-                    aria-pressed={kind === k}
-                    disabled={circuitId !== null}
-                    onClick={() => {
-                      setKind(k);
-                      setPicked(new Set());
-                    }}
-                    className="h-6 rounded-md px-3 text-[13px] text-muted-foreground disabled:cursor-default aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm dark:aria-pressed:bg-input/40"
-                  >
-                    {t(k === "lights" ? "circuits.lights" : "circuits.sockets")}
-                  </button>
-                ))}
-              </span>
-            </TooltipTrigger>
-            {circuitId !== null && <TooltipContent>{t("circuits.edit.feedsFixed")}</TooltipContent>}
-          </Tooltip>
+          {dedicated ? (
+            <span className="flex h-[30px] items-center rounded-lg bg-muted px-3 font-medium">
+              {t("circuits.edit.oneAppliance")}
+            </span>
+          ) : (
+            <Tooltip>
+              <TooltipTrigger render={<span className="inline-flex" />}>
+                <span
+                  role="group"
+                  aria-label={t("circuits.edit.feeds")}
+                  className="flex h-[30px] rounded-lg bg-muted p-[3px]"
+                >
+                  {(["sockets", "lights"] as const).map((k) => (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={kind === k}
+                      disabled={circuitId !== null}
+                      onClick={() => {
+                        setKind(k);
+                        setPicked(new Set());
+                      }}
+                      className="h-6 rounded-md px-3 text-[13px] text-muted-foreground disabled:cursor-default aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm dark:aria-pressed:bg-input/40"
+                    >
+                      {t(k === "lights" ? "circuits.lights" : "circuits.sockets")}
+                    </button>
+                  ))}
+                </span>
+              </TooltipTrigger>
+              {circuitId !== null && <TooltipContent>{t("circuits.edit.feedsFixed")}</TooltipContent>}
+            </Tooltip>
+          )}
         </span>
       </header>
 
+      {dedicated && (
+        <p className="px-6 py-5 text-muted-foreground">
+          {t(summary?.feeds === "direct" ? "circuits.edit.fixedDirect" : "circuits.edit.fixedDedicated")}
+        </p>
+      )}
       {!dedicated && (
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_340px]">
           <section className="flex min-h-0 flex-col gap-3 overflow-y-auto border-r bg-muted/40 px-6 py-5 dark:bg-muted/20">

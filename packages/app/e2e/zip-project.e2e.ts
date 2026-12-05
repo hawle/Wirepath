@@ -8,6 +8,7 @@ import {
   unsavedDot,
   zipFile,
   openInspector,
+  routed,
 } from "./helpers.ts";
 
 test("a zip project: edit, download, close, open the .zip and see the edit", async ({ page }, testInfo) => {
@@ -18,6 +19,8 @@ test("a zip project: edit, download, close, open the .zip and see the edit", asy
     window.__wirepath!.edit({ type: "setPreferences", preferences: { lengthUnit: "cm" } }),
   );
   await expect(unsavedDot(page)).toBeVisible();
+  // The edit's Routes arrive from the Worker a moment later; download them too.
+  await routed(page);
 
   await projectMenu(page, "Sample house").click();
   const download = page.waitForEvent("download");

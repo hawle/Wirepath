@@ -22,7 +22,7 @@ import { screenToPlan } from "../view/matrix.ts";
 import { DevicesLayer } from "../devices/DevicesLayer.tsx";
 import { OpeningsLayer } from "./OpeningsLayer.tsx";
 import { SelectionLayer } from "./SelectionLayer.tsx";
-import { IsolateVeil } from "./IsolateVeil.tsx";
+import { IsolateVeil, SupplyPathVeil } from "./IsolateVeil.tsx";
 import { PlanCircuitLines } from "../circuits/PlanCircuitLines.tsx";
 import { RoutesLayer } from "../routing/RoutesLayer.tsx";
 import { useSameForRoutes, useSameUnlessRoutes } from "../routing/sameUnlessRoutes.ts";
@@ -164,6 +164,7 @@ export function PlanCanvas() {
           <MemoPlanDrawing plan={drawn} levelId={levelId} mode={mode} scale={view.scale} />
           {mode === "floor" && <MemoOpeningsLayer plan={drawn} levelId={levelId} scale={view.scale} />}
           {mode === "attic" && <MemoAtticAreaLayer plan={drawn} levelId={levelId} scale={view.scale} />}
+          <SupplyPathVeil />
           <MemoRoutesLayer plan={forRoutes!} levelId={levelId} mode={mode} scale={view.scale} />
           {mode === "floor" && <PlanCircuitLines plan={plan} levelId={levelId} scale={view.scale} />}
           {mode === "floor" && <MemoDevicesLayer plan={drawn} levelId={levelId} scale={view.scale} />}

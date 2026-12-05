@@ -42,7 +42,7 @@ const sleeveMaterial = new THREE.MeshBasicMaterial({
 
 export interface RoutePickLook {
   readonly picked: RoutePick | null;
-  /** The cables that stay lit, or null when nothing is picked (`litCables`). */
+  /** The cables that stay lit, or null when nothing is picked or isolated (`litCables`). */
   readonly lit: ReadonlySet<string> | null;
   /** The cables at each box (a box fades when none of them is lit). */
   readonly boxCables: (boxId: string) => readonly string[];
@@ -74,13 +74,15 @@ export function createRoutePickView(): RoutePickView {
     clear,
     apply(build, { picked, lit, boxCables }) {
       clear();
-      if (picked === null || lit === null) return;
+      // With no pick, `lit` is the Supply path Isolate shows (#187).
+      if (lit === null) return;
       const anyLit = (ids: readonly string[]) => ids.some((id) => lit.has(id));
       build.root.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;
         const tag = tagOf(object);
         if (tag === undefined) return;
-        const isPicked = picked.kind !== "run" && picked.kind === tag.kind && picked.id === tag.id;
+        const isPicked =
+          picked !== null && picked.kind !== "run" && picked.kind === tag.kind && picked.id === tag.id;
         if (isPicked) return swap(object, () => pickedMaterial);
         switch (tag.kind) {
           case "cable":
@@ -95,7 +97,7 @@ export function createRoutePickView(): RoutePickView {
             return;
         }
       });
-      if (picked.kind === "run") {
+      if (picked?.kind === "run") {
         const a = V(picked.a.x, picked.a.y, picked.a.z);
         const b = V(picked.b.x, picked.b.y, picked.b.z);
         const length = a.distanceTo(b);

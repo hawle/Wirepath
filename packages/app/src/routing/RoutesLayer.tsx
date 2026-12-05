@@ -6,6 +6,7 @@ import { circuitColors } from "../circuits/colors.ts";
 import { t } from "../messages/t.ts";
 import { levelMarks } from "./routeHit.ts";
 import { routeLines, type RouteLine } from "./routeLines.ts";
+import { useSupplyPath } from "./useSupplyPath.ts";
 import { cablesAtBox, litCables, PICK_FADE, type RoutePick } from "./routePick.ts";
 import { useRouting } from "./routingStore.ts";
 
@@ -155,9 +156,11 @@ function Routes({
   const picked = useRouting((s) => s.picked);
   const isolatedCable = useRouting((s) => s.isolatedCable);
   const hoverCable = useRouting((s) => s.hoverCable);
+  // The Supply path Isolate shows (#187) lights its cables the same way, when nothing is picked.
+  const supply = useSupplyPath();
   const lit = useMemo(
-    () => litCables(plan, result, { picked, isolatedCable, hoverCable }),
-    [plan, result, picked, isolatedCable, hoverCable],
+    () => litCables(plan, result, { picked, isolatedCable, hoverCable, supply: supply?.cableIds ?? null }),
+    [plan, result, picked, isolatedCable, hoverCable, supply],
   );
   const faded = (cableIds: readonly string[]) => lit !== null && !cableIds.some((id) => lit.has(id));
   const isPicked = (kind: RoutePick["kind"], id: string) =>

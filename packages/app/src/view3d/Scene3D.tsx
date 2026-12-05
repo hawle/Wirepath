@@ -21,6 +21,7 @@ import { createRouteLegendView } from "./scene/routeLegend.ts";
 import { createRoutePickView } from "./scene/routePickView.ts";
 import { cablesAtBox, litCables } from "../routing/routePick.ts";
 import { CrossingLabels3D } from "./CrossingLabels3D.tsx";
+import { useSupplyPath } from "../routing/useSupplyPath.ts";
 import { useLayout, type IsolateTarget } from "../workbench/layoutStore.ts";
 import { routingStore, useRouting } from "../routing/routingStore.ts";
 import { recordSceneBuild, sceneBuilds, setView3dTestApi, type View3dObject } from "./testHandle.ts";
@@ -129,6 +130,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
   const isolatedCable = useRouting((s) => s.isolatedCable);
   const hoverCable = useRouting((s) => s.hoverCable);
   const result = useRouting((s) => s.result);
+  const supply = useSupplyPath();
   const framed = useRef<IsolateTarget | null>(null);
   useLayoutEffect(() => {
     let box: THREE.Box3 | null = null;
@@ -136,12 +138,22 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
     pickView.clear();
     legend.apply(build, { hiddenCircuits, hoverCircuit, underProposal });
     if (plan !== null) {
-      const lit = litCables(plan, result, { picked, isolatedCable, hoverCable });
+      const lit = litCables(plan, result, {
+        picked,
+        isolatedCable,
+        hoverCable,
+        supply: supply?.cableIds ?? null,
+      });
       pickView.apply(build, { picked, lit, boxCables: (boxId) => cablesAtBox(plan, boxId) });
     }
-    if (isolate !== null && plan !== null) box = fade.apply(build, plan, isolate.spaceId);
-    if (isolate !== framed.current) {
-      framed.current = isolate;
+    if (plan !== null) {
+      if (supply !== null) box = fade.applySupply(build, plan, supply.cableIds);
+      else if (isolate?.kind === "room") box = fade.apply(build, plan, isolate.spaceId);
+    }
+    // A newly isolated room or Supply path is framed (not again for the same one).
+    const target = supply !== null ? isolate : isolate?.kind === "room" ? isolate : null;
+    if (target !== framed.current) {
+      framed.current = target;
       // A sphere keeps the camera's direction (a box would turn it to the nearest axis).
       if (box !== null)
         void controls.current?.fitToSphere(
@@ -154,6 +166,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
     build,
     plan,
     isolate,
+    supply,
     hiddenCircuits,
     hoverCircuit,
     underProposal,

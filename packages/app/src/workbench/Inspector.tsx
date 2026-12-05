@@ -2,6 +2,7 @@ import { InspectorPanel, Muted } from "@/components/inspector";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { usePlanApartFromRoutes } from "../routing/sameUnlessRoutes.ts";
+import { SupplyPathSection } from "../routing/SupplyPathSection.tsx";
 import { RoutePickSection } from "../routing/RoutePickSection.tsx";
 import { useRouting } from "../routing/routingStore.ts";
 import { SelectionWarnings } from "../warnings/SelectionWarnings.tsx";
@@ -33,6 +34,7 @@ export function Inspector() {
 
   return (
     <aside className={ASIDE} aria-label={t("inspector.label")}>
+      <SupplyPathSection />
       <SelectionWarnings />
       {section !== undefined ? (
         <section.Component />

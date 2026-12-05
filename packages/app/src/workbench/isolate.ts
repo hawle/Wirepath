@@ -1,4 +1,4 @@
-import type { Plan } from "@wirepath/engine";
+import { supplyPath, type Plan } from "@wirepath/engine";
 import type { SelectionItem } from "../session/selection.ts";
 import type { IsolateTarget } from "./layoutStore.ts";
 
@@ -24,5 +24,22 @@ export function isolateCandidate(
 
 /** The room Isolate shows, while it still exists (Undo can take it away). */
 export function isolatedRoom(plan: Plan | null, target: IsolateTarget | null): IsolatableRoom | undefined {
-  return plan === null || target === null ? undefined : roomOf(plan, target.spaceId);
+  return plan === null || target?.kind !== "room" ? undefined : roomOf(plan, target.spaceId);
+}
+
+/** The device Isolate can show the Supply path of: the one selected device, when it has cables. */
+export function supplyCandidate(plan: Plan, selection: readonly SelectionItem[]): string | undefined {
+  if (selection.length !== 1 || selection[0]!.kind !== "device") return undefined;
+  const id = selection[0]!.id;
+  return supplyPath(plan, id).length > 0 ? id : undefined;
+}
+
+/** The Supply path Isolate shows: its device and cables in order, while the device and its cables exist. */
+export function isolatedSupply(
+  plan: Plan | null,
+  target: IsolateTarget | null,
+): { deviceId: string; cableIds: readonly string[] } | undefined {
+  if (plan === null || target?.kind !== "supply-path") return undefined;
+  const cableIds = supplyPath(plan, target.deviceId);
+  return cableIds.length === 0 ? undefined : { deviceId: target.deviceId, cableIds };
 }

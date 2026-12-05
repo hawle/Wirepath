@@ -1,6 +1,8 @@
 import type { Plan } from "@wirepath/engine";
 import { useMemo } from "react";
 import { Label } from "../canvas/marks.tsx";
+import { PICK_FADE } from "../routing/routePick.ts";
+import { useSupplyPath } from "../routing/useSupplyPath.ts";
 import { useSession } from "../session/store.ts";
 import { formatLength } from "../units/length.ts";
 import styles from "./devices.module.css";
@@ -55,6 +57,15 @@ export function DevicesLayer({ plan, levelId, scale }: { plan: Plan; levelId: st
   const devices = useMemo(() => devicesOnLevel(plan, levelId), [plan, levelId]);
   const selected = new Set(selection.filter((i) => i.kind === "device").map((i) => i.id));
   const unit = plan.preferences.lengthUnit;
+  // Isolate → Supply path (#187): the devices off the path fade; the path's ends stay clear.
+  const supply = useSupplyPath();
+  const onPath = useMemo(
+    () =>
+      supply === null
+        ? null
+        : new Set(plan.cables.filter((c) => supply.cableIds.includes(c.id)).flatMap((c) => [c.from, c.to])),
+    [plan, supply],
+  );
   return (
     <g data-devices="">
       {devices.map((device) => {
@@ -63,7 +74,11 @@ export function DevicesLayer({ plan, levelId, scale }: { plan: Plan; levelId: st
         if (type === undefined || pose === null) return null;
         const isSelected = selected.has(device.id);
         return (
-          <g key={device.id}>
+          <g
+            key={device.id}
+            opacity={onPath !== null && !onPath.has(device.id) ? PICK_FADE : undefined}
+            data-faded={onPath !== null && !onPath.has(device.id) ? "" : undefined}
+          >
             <DeviceGlyph
               id={device.id}
               type={type}

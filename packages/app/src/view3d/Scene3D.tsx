@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { t } from "../messages/t.ts";
 import { sessionStore, useSession } from "../session/store.ts";
 import { cameraMemory, MAX_POLAR_ANGLE, prefersReducedMotion, presetPose } from "./camera.ts";
+import { ProposalRoutes } from "./ProposalRoutes.tsx";
 import { PickMenu } from "./PickMenu.tsx";
 import { Picking } from "./Picking.tsx";
 import { WarningMarkers3D } from "./WarningMarkers3D.tsx";
@@ -117,13 +118,14 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
   const isolate = useLayout((s) => s.isolate);
   const hiddenCircuits = useRouting((s) => s.hiddenCircuits);
   const hoverCircuit = useRouting((s) => s.hoverCircuit);
+  const underProposal = useRouting((s) => s.proposal !== null);
   const fade = useMemo(createIsolateFade, []);
   const legend = useMemo(createRouteLegendView, []);
   const framed = useRef<IsolateTarget | null>(null);
   useLayoutEffect(() => {
     let box: THREE.Box3 | null = null;
     fade.clear();
-    legend.apply(build, { hiddenCircuits, hoverCircuit });
+    legend.apply(build, { hiddenCircuits, hoverCircuit, underProposal });
     if (isolate !== null && plan !== null) box = fade.apply(build, plan, isolate.spaceId);
     if (isolate !== framed.current) {
       framed.current = isolate;
@@ -135,7 +137,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
         );
     }
     invalidate();
-  }, [build, plan, isolate, hiddenCircuits, hoverCircuit, fade, legend, invalidate]);
+  }, [build, plan, isolate, hiddenCircuits, hoverCircuit, underProposal, fade, legend, invalidate]);
   useEffect(
     () => () => {
       fade.clear();
@@ -222,6 +224,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
       />
       <ambientLight intensity={1.6} />
       <directionalLight position={[8, 14, 6]} intensity={1.4} />
+      <ProposalRoutes materials={materials} />
       <Picking build={build} materials={materials} />
       <WarningMarkers3D build={build} materials={materials} />
     </>

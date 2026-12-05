@@ -75,7 +75,7 @@ export function LayoutToggle() {
 export function TopBarViews() {
   const tab = useLayout((s) => s.tab);
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex min-w-0 flex-1 items-center gap-2">
       <MainTabsList />
       {tab === "plan" && (
         <>

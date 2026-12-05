@@ -21,6 +21,18 @@ export function formatLength(mm: number, unit: LengthUnit): string {
   }
 }
 
+/** Cable length for the Route summary: metres with one decimal, a whole number without ".0". */
+export function formatCableMetres(mm: number): string {
+  return `${(Math.round(mm / 100) / 10).toFixed(1).replace(/\.0$/, "")} m`;
+}
+
+/** A change in cable length: signed (with a true minus), metres, one decimal; "" when it rounds to none. */
+export function formatCableDelta(mm: number): string {
+  const tenths = Math.round(mm / 100);
+  if (tenths === 0) return "";
+  return `${tenths < 0 ? "−" : "+"}${formatCableMetres(Math.abs(mm))}`;
+}
+
 const NUMBER = String.raw`(?:\d+(?:[.,]\d*)?|[.,]\d+)`;
 /** Inches: `8`, `3.5`, `1/2` or `3 1/2`. */
 const INCHES = String.raw`(?:\d+\s+\d+/\d+|\d+/\d+|${NUMBER})`;

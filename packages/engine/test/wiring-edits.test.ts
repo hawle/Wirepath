@@ -107,6 +107,37 @@ describe("editing the wiring order", () => {
     expect(() => applyEdit(plan, { type: "splitChain", circuitId: c, deviceId: first })).toThrow(/first/);
   });
 
+  it("moves a device across a chain boundary: the first device of a chain joins the end of the one before", () => {
+    const plan = sockets();
+    const c = plan.circuits[0]!.id;
+    const [first, second] = wiringOf(plan).chains.find((x) => x.boxId === A_BOX)!.deviceIds as [
+      string,
+      string,
+    ];
+    const split = applyEdit(plan, { type: "splitChain", circuitId: c, deviceId: second });
+    const joined = applyEdit(split, {
+      type: "moveChainDevice",
+      circuitId: c,
+      deviceId: second,
+      chain: 0,
+      index: 1,
+    });
+    expect(wiringOf(joined).chains.filter((x) => x.boxId === A_BOX)).toEqual([
+      { boxId: A_BOX, deviceIds: [first, second] },
+    ]);
+    // Moved to the front of the other chain: the emptied chain is gone.
+    const front = applyEdit(split, {
+      type: "moveChainDevice",
+      circuitId: c,
+      deviceId: second,
+      chain: 0,
+      index: 0,
+    });
+    expect(wiringOf(front).chains.filter((x) => x.boxId === A_BOX)).toEqual([
+      { boxId: A_BOX, deviceIds: [second, first] },
+    ]);
+  });
+
   it("lets the order go back to the proposal", () => {
     const plan = sockets();
     const c = plan.circuits[0]!.id;

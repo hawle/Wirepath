@@ -17,6 +17,7 @@ import { DeviceGlyph } from "../devices/DeviceGlyph.tsx";
 import { t, type MessageKey } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { DiagramInspector, type DiagramSelection } from "./DiagramInspector.tsx";
+import { boxDropAllowed, deviceDropAllowed, dropOnBox, dropOnDevice, endDrag, startDrag } from "./drag.ts";
 import { BoxGlyph } from "./parts.tsx";
 import {
   diagramTree,
@@ -276,6 +277,7 @@ function CircuitBlock({
               key={box.boxId}
               tree={tree}
               box={box}
+              circuit={c}
               circuitId={c.circuit.id}
               selection={selection}
               onSelect={onSelect}
@@ -293,6 +295,7 @@ function CircuitBlock({
 function BoxRow({
   tree,
   box,
+  circuit,
   circuitId,
   selection,
   onSelect,
@@ -302,6 +305,7 @@ function BoxRow({
 }: {
   tree: DiagramTree;
   box: TreeBox;
+  circuit: TreeCircuit;
   circuitId: string;
   selection: DiagramSelection | null;
   onSelect: (selection: DiagramSelection | null) => void;
@@ -321,6 +325,15 @@ function BoxRow({
           "bg-muted",
       )}
       tabIndex={0}
+      draggable
+      onDragStart={(e) => startDrag(e, { kind: "box", circuitId, boxId: box.boxId })}
+      onDragEnd={endDrag}
+      onDragOver={(e) => boxDropAllowed(circuitId, box.boxId) && e.preventDefault()}
+      onDrop={(e) => {
+        if (!boxDropAllowed(circuitId, box.boxId)) return;
+        e.preventDefault();
+        dropOnBox(circuit, box.boxId);
+      }}
       onClick={() => onSelect({ kind: "box", circuitId, boxId: box.boxId })}
       onKeyDown={(e) => {
         if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
@@ -363,6 +376,7 @@ function BoxRow({
                     device={d}
                     label={nameUnder(d, box.spaceId)}
                     unswitched={tree.unswitched.has(d.device.id)}
+                    drag={{ circuitId, box }}
                     onSelect={() =>
                       onSelect({ kind: "device", circuitId, boxId: box.boxId, deviceId: d.device.id })
                     }
@@ -398,6 +412,7 @@ function DeviceItem({
   unswitched = false,
   room = false,
   onSelect,
+  drag,
 }: {
   device: TreeDevice;
   label: string;
@@ -405,6 +420,8 @@ function DeviceItem({
   room?: boolean;
   /** Click selects the device in the docked inspector. */
   onSelect?: () => void;
+  /** In a box's chain: the device drags, and drops on another device of its box. */
+  drag?: { circuitId: string; box: TreeBox };
 }) {
   const tip = t(unswitched ? "diagram.deviceNoSwitch" : "diagram.device", {
     device: d.name,
@@ -420,6 +437,26 @@ function DeviceItem({
             ) : (
               <button
                 type="button"
+                draggable={drag !== undefined || undefined}
+                onDragStart={(e) =>
+                  drag &&
+                  startDrag(e, {
+                    kind: "device",
+                    circuitId: drag.circuitId,
+                    boxId: drag.box.boxId,
+                    deviceId: d.device.id,
+                  })
+                }
+                onDragEnd={endDrag}
+                onDragOver={(e) =>
+                  drag && deviceDropAllowed(drag.circuitId, drag.box.boxId, d.device.id) && e.preventDefault()
+                }
+                onDrop={(e) => {
+                  if (!drag || !deviceDropAllowed(drag.circuitId, drag.box.boxId, d.device.id)) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  dropOnDevice(drag.circuitId, drag.box, d.device.id);
+                }}
                 className="-mx-1 inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1 whitespace-nowrap text-foreground/80 hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 onClick={(e) => {
                   e.stopPropagation();

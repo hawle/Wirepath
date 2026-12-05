@@ -12,6 +12,10 @@ test("Circuit diagram: docked inspector, Move down pins the order; the Box tool 
   await page.keyboard.press("b");
   await expect(page.getByRole("button", { name: "Box" })).toHaveAttribute("aria-pressed", "true");
   const canvas = (await page.getByRole("img", { name: /floor plan/i }).boundingBox())!;
+  await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
+  // The ghost of the box that a click would place.
+  await expect(page.locator('[data-tool-overlay="box"] rect.fill-\\(--color-accent\\)\\/30')).toHaveCount(1);
+  await page.screenshot({ path: "/tmp/s180/ghost.png" });
   await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
   await expect.poll(placed).toBeGreaterThan(0);
   await page.keyboard.press("Escape");

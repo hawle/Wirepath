@@ -1,5 +1,5 @@
 import { createMemoryFolder, createProjectFromSample } from "@wirepath/engine";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
@@ -127,5 +127,46 @@ describe("the docked inspector", () => {
     expect(within(box).getByText("2 chains from this box")).toBeInTheDocument();
     const l = plan().circuits.find((c) => c.label === "S3")!;
     expect(l.pinnedOrder?.chains.filter((c) => c.deviceIds.length === 1).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("drags a box row onto another to reorder the Circuit, one undo step", () => {
+    render(<DiagramPage />);
+    const bedrooms = circuit(/^L3 /);
+    const from = within(bedrooms).getByRole("listitem", { name: "3, Bedroom 2 box" });
+    const onto = within(bedrooms).getByRole("listitem", { name: "1, Bedroom 1 box" });
+    fireEvent.dragStart(from, { dataTransfer: { setData() {}, effectAllowed: "" } });
+    fireEvent.dragOver(onto);
+    fireEvent.drop(onto);
+    expect(rows(bedrooms)).toEqual(["1, Bedroom 2 box", "2, Bedroom 1 box", "3, Bedroom 3 box"]);
+    act(() => state().undo());
+    expect(rows(bedrooms)).toEqual(["1, Bedroom 1 box", "2, Bedroom 3 box", "3, Bedroom 2 box"]);
+  });
+
+  it("drags a device before another in its box", () => {
+    const bedroom = spaceId("Bedroom 1");
+    const socket = plan().devices.find((d) => d.spaceId === bedroom && d.type === "socket")!;
+    if (socket.mount === "ceiling") throw new Error("a wall socket");
+    act(() => {
+      state().applyEdit({
+        type: "addDevice",
+        deviceType: "socket",
+        mount: "wall",
+        wallFaceId: socket.wallFaceId,
+        offsetMm: socket.offsetMm > 1000 ? socket.offsetMm - 600 : socket.offsetMm + 600,
+      });
+    });
+    render(<DiagramPage />);
+    const box = within(circuit(/^S3 /)).getByRole("listitem", { name: "1, Bedroom 1 box" });
+    const order = () =>
+      within(box)
+        .getAllByRole("button", { name: /^Socket \d/ })
+        .map((b) => b.textContent);
+    const [a, b] = within(box).getAllByRole("button", { name: /^Socket \d/ });
+    const before = order();
+    fireEvent.dragStart(b!, { dataTransfer: { setData() {}, effectAllowed: "" } });
+    fireEvent.dragOver(a!);
+    fireEvent.drop(a!);
+    expect(order()).toEqual([...before].reverse());
+    expect(plan().circuits.find((c) => c.label === "S3")!.pinnedOrder).toBeDefined();
   });
 });

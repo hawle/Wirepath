@@ -11,7 +11,8 @@ import {
   type Floor,
   type FloorImage,
 } from "./fp03House.ts";
-import { AREAS, FIRST_DEVICES, GROUND_DEVICES, STAIRS_LINKS } from "./fp03M4House.ts";
+import { AREAS, FIRST_DEVICES, GROUND_DEVICES, STAIRS_LINKS, HAND_EDITS, WARNINGS } from "./fp03M4House.ts";
+import { acceptance, watchLongTasks } from "./m4Acceptance.ts";
 import {
   addOpenings,
   addOutdoorSwitch,
@@ -80,7 +81,8 @@ test.use({ viewport: { width: 2400, height: 1400 } });
 test("fp-03, Milestone 4: trace both floors, place the devices and areas, link the stairs, save the router fixture", async ({
   page,
 }, testInfo) => {
-  test.setTimeout(300_000);
+  test.setTimeout(360_000);
+  await watchLongTasks(page);
   await newEmptyProject(page);
 
   const ground = driver(page, FP03_IMAGE.width, 0);
@@ -137,5 +139,8 @@ test("fp-03, Milestone 4: trace both floors, place the devices and areas, link t
   expect(plan.atticAreas.map((a) => a.kind)).toEqual(AREAS.map((a) => a.kind));
   expect(plan.atticAreas.every((a) => a.levelId === firstLevel.id)).toBe(true);
   expect(plan.cables.length).toBeGreaterThan(0);
-  saveFixture("fp03", plan);
+
+  // The acceptance test (#194): the proposed topology, four hand edits, the pass criteria.
+  const finished = await acceptance(page, testInfo, HAND_EDITS, WARNINGS);
+  saveFixture("fp03", finished);
 });

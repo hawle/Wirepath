@@ -1,5 +1,6 @@
 import { FACE } from "./fp01House.ts";
 import { P, ceilingLight, h, outside, v, wall, type M4Area, type M4Device } from "./m4Trace.ts";
+import type { M4HandEdits } from "./m4Acceptance.ts";
 
 /*
  * docs/fp-01.png for Milestone 4 (#193): its devices from the one device rule (PRD #172 "Testing
@@ -87,3 +88,18 @@ export const AREAS: readonly M4Area[] = [
     polygon: [P(950, 1300), P(1050, 1300), P(1050, 1380), P(950, 1380)],
   },
 ];
+
+/**
+ * The acceptance test's hand edits (#194): Master Bedroom's sockets on a Circuit of their own,
+ * the Kitchen and Dining area lights two-way from both rooms' switches (they are one open plan),
+ * a box placed outdoors beside the outdoor light (the one house with an outdoor box), a dragged
+ * Waypoint.
+ */
+export const HAND_EDITS: M4HandEdits = {
+  circuit: { name: "Master Bedroom sockets", socketsFrom: "Master Bedroom" },
+  switchLink: { rooms: ["Kitchen", "Dining area"] },
+  box: { in: "Outdoor" },
+};
+
+/** The Warnings the finished fp-01 has: none. */
+export const WARNINGS: readonly string[] = [];

@@ -59,4 +59,22 @@ describe("the Box tool", () => {
     expect(placed()).toEqual([]);
     expect(toolStatus.getState().refusal).toMatch(/Click in a room/);
   });
+
+  it("puts an outdoor box outside the Wall for a click on its outer face or inside the Wall", () => {
+    const plan = state().plan!;
+    const outdoor = plan.spaces.find((s) => s.kind === "outdoor")!;
+    state().setActiveLevel(levelOf(outdoor.id));
+    const faces = plan.wallFaces.filter((f) => f.levelId === outdoor.levelId && f.a.x === f.b.x);
+    const minX = Math.min(...faces.map((f) => f.a.x));
+    const face = faces.find((f) => f.a.x === minX)!;
+    const y = Math.round((face.a.y + face.b.y) / 2);
+    // On the outer face's line, and 40 mm into the Wall: the box still goes 16 cm out from it.
+    for (const x of [minX, minX + 40]) {
+      click({ x, y });
+      const box = placed()[0]!;
+      expect(box.spaceId).toBe(outdoor.id);
+      expect(box.position.x).toBe(minX - 160);
+      state().undo();
+    }
+  });
 });

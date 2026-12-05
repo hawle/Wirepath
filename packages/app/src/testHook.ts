@@ -1,8 +1,19 @@
-import { applyEdit, type Edit, type Plan } from "@wirepath/engine";
+import { applyEdit, type Edit, type Plan, type RoutingResult } from "@wirepath/engine";
 import type { SelectionItem } from "./session/selection.ts";
 import { routingStore } from "./routing/routingStore.ts";
 import { sessionStore } from "./session/store.ts";
 import { view3dTestApi, type View3dTestApi } from "./view3d/testHandle.ts";
+
+/** What `routing()` reads back: plain data from the routing store. */
+export interface RoutingTestState {
+  readonly running: boolean;
+  /** The last result on screen (its Warnings and summary). */
+  readonly result: RoutingResult | null;
+  /** Re-optimize under way, its proposal, or "No better routes found.". */
+  readonly optimizing: boolean;
+  readonly proposal: RoutingResult | null;
+  readonly noBetter: boolean;
+}
 
 /**
  * What end-to-end tests can reach on `window.__wirepath`. Installed by the dev server only, never
@@ -26,8 +37,11 @@ export interface WirepathTestHook {
   select(items: readonly SelectionItem[]): void;
   /** The 3D view while its scene is on screen, else null. */
   view3d(): View3dTestApi | null;
-  /** The routing Worker: a run is under way. */
-  routing(): { readonly running: boolean };
+  /**
+   * The routing Worker: a run is under way; the last result on screen (its Warnings and summary);
+   * Re-optimize under way, its proposal, or "No better routes found.".
+   */
+  routing(): RoutingTestState;
 }
 
 declare global {
@@ -56,6 +70,9 @@ export function installTestHook(): void {
     selection: () => sessionStore.getState().selection,
     select: (items) => sessionStore.getState().select(items),
     view3d: view3dTestApi,
-    routing: () => ({ running: routingStore.getState().running }),
+    routing: () => {
+      const { running, result, optimizing, proposal, noBetter } = routingStore.getState();
+      return { running, result, optimizing, proposal: proposal?.result ?? null, noBetter };
+    },
   };
 }

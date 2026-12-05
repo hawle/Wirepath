@@ -1,5 +1,6 @@
 import { FACE, MM_PER_PX, THICKNESS_MM } from "./exampleHouse.ts";
 import { P, ceilingLight, h, outside, v, wall, type M4Area, type M4Device } from "./m4Trace.ts";
+import type { M4HandEdits } from "./m4Acceptance.ts";
 
 /*
  * The sample house (docs/example-floorplan.png) for Milestone 4 (#193): its devices from the one
@@ -77,3 +78,18 @@ export const AREAS: readonly M4Area[] = [
   },
   { kind: "avoid", over: "the Bathroom", polygon: [P(390, 420), P(520, 420), P(520, 530), P(390, 530)] },
 ];
+
+/**
+ * The acceptance test's hand edits (#194): Bedroom 3's sockets on a Circuit of their own, the
+ * Kitchen and Laundry lights two-way from both rooms' switches, a box placed in Bedroom 2, a dragged Waypoint; the
+ * Bathroom light is the device moved.
+ */
+export const HAND_EDITS: M4HandEdits = {
+  circuit: { name: "Bedroom 3 sockets", socketsFrom: "Bedroom 3" },
+  switchLink: { rooms: ["Kitchen", "Laundry"] },
+  box: { in: "Bedroom 2" },
+  moveLightIn: "Bathroom",
+};
+
+/** The Warnings the finished sample house has: none. */
+export const WARNINGS: readonly string[] = [];

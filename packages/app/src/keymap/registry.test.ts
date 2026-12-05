@@ -101,7 +101,7 @@ describe("registry", () => {
       ["select", "pan"],
       ["calibrate"],
       ["wallFace", "rectangle", "divider", "room"],
-      ["opening", "device"],
+      ["opening", "device", "box"],
     ]);
     expect(names("attic")).toEqual([["select", "pan"], ["eave"], ["trunk", "avoid", "keepOut"]]);
   });

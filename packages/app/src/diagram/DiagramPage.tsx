@@ -10,11 +10,14 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { CircuitEditDialog, type CircuitDialogTarget } from "../circuits/CircuitEditDialog.tsx";
 import { circuitColors } from "../circuits/colors.ts";
 import { AddSwitchButton } from "../circuits/AddSwitch.tsx";
 import { DeviceGlyph } from "../devices/DeviceGlyph.tsx";
 import { t, type MessageKey } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
+import { DiagramInspector, type DiagramSelection } from "./DiagramInspector.tsx";
+import { BoxGlyph } from "./parts.tsx";
 import {
   diagramTree,
   nameUnder,
@@ -43,64 +46,78 @@ export function DiagramPage() {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [boardOpen, setBoardOpen] = useState(true);
   const [showOff, setShowOff] = useState(false);
+  const [selection, setSelection] = useState<DiagramSelection | null>(null);
+  const [dialog, setDialog] = useState<CircuitDialogTarget | null>(null);
   if (plan === null) return null;
   const tree = diagramTree(plan);
   const isOpen = (c: TreeCircuit) => open[c.circuit.id] ?? startsOpen(c);
   const allOpen = boardOpen && tree.circuits.every(isOpen);
   const off = tree.notOnCircuit;
   return (
-    <div className="flex h-full min-h-0 flex-col text-[13px] leading-5">
-      <header className="flex h-13 shrink-0 items-center gap-3 pr-4 pl-6">
-        <h1 className="text-[15px] font-semibold">{t("diagram.title")}</h1>
-        <OffPill count={off.length} open={showOff} onToggle={() => setShowOff((s) => !s)} />
-        <Button
-          variant="ghost"
-          className="ml-auto h-8 text-[13px]"
-          onClick={() => {
-            setBoardOpen(true);
-            setOpen(Object.fromEntries(tree.circuits.map((c) => [c.circuit.id, !allOpen])));
-          }}
-        >
-          <HugeiconsIcon icon={UnfoldMoreIcon} strokeWidth={1.75} data-icon="inline-start" />
-          {allOpen ? t("diagram.collapseAll") : t("diagram.expandAll")}
-        </Button>
-      </header>
-      {showOff && off.length > 0 && (
-        <section
-          aria-label={t("diagram.off")}
-          className="mx-6 mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 animate-in fade-in-0 slide-in-from-top-1"
-        >
-          {off.map((d) => (
-            <DeviceItem key={d.device.id} device={d} label={d.name} room />
-          ))}
-        </section>
-      )}
-      <main aria-label={t("diagram.tree")} className="min-h-0 flex-1 overflow-auto pr-4 pb-6">
-        <div className="flex min-h-8 items-start pr-2">
-          <span className="w-6 shrink-0" />
-          <Chevron open={boardOpen} onClick={() => setBoardOpen((o) => !o)} label={t("diagram.board")} />
-          <BoxGlyph solid className="mt-2 mr-2 ml-0.5 text-foreground" />
-          <span className="leading-8 font-semibold">{t("diagram.board")}</span>
-          <span className="ml-3 text-xs leading-8 text-muted-foreground">
-            {t("diagram.boardMeta", {
-              room: tree.boardRoom ?? t("diagram.noBoard"),
-              circuits: count(tree.circuits.length, "circuits.countOne", "circuits.count"),
-            })}
-          </span>
-        </div>
-        {boardOpen &&
-          tree.circuits.map((c, i) => (
-            <CircuitBlock
-              key={c.circuit.id}
-              plan={plan}
-              tree={tree}
-              c={c}
-              last={i === tree.circuits.length - 1}
-              open={isOpen(c)}
-              onToggle={() => setOpen((o) => ({ ...o, [c.circuit.id]: !isOpen(c) }))}
-            />
-          ))}
-      </main>
+    <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_20rem] text-[13px] leading-5">
+      <div className="flex min-h-0 min-w-0 flex-col">
+        <header className="flex h-13 shrink-0 items-center gap-3 pr-4 pl-6">
+          <h1 className="text-[15px] font-semibold">{t("diagram.title")}</h1>
+          <OffPill count={off.length} open={showOff} onToggle={() => setShowOff((s) => !s)} />
+          <Button
+            variant="ghost"
+            className="ml-auto h-8 text-[13px]"
+            onClick={() => {
+              setBoardOpen(true);
+              setOpen(Object.fromEntries(tree.circuits.map((c) => [c.circuit.id, !allOpen])));
+            }}
+          >
+            <HugeiconsIcon icon={UnfoldMoreIcon} strokeWidth={1.75} data-icon="inline-start" />
+            {allOpen ? t("diagram.collapseAll") : t("diagram.expandAll")}
+          </Button>
+        </header>
+        {showOff && off.length > 0 && (
+          <section
+            aria-label={t("diagram.off")}
+            className="mx-6 mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-muted/50 px-3 py-2 animate-in fade-in-0 slide-in-from-top-1"
+          >
+            {off.map((d) => (
+              <DeviceItem key={d.device.id} device={d} label={d.name} room />
+            ))}
+          </section>
+        )}
+        <main aria-label={t("diagram.tree")} className="min-h-0 flex-1 overflow-auto pr-4 pb-6">
+          <div className="flex min-h-8 items-start pr-2">
+            <span className="w-6 shrink-0" />
+            <Chevron open={boardOpen} onClick={() => setBoardOpen((o) => !o)} label={t("diagram.board")} />
+            <BoxGlyph solid className="mt-2 mr-2 ml-0.5 text-foreground" />
+            <span className="leading-8 font-semibold">{t("diagram.board")}</span>
+            <span className="ml-3 text-xs leading-8 text-muted-foreground">
+              {t("diagram.boardMeta", {
+                room: tree.boardRoom ?? t("diagram.noBoard"),
+                circuits: count(tree.circuits.length, "circuits.countOne", "circuits.count"),
+              })}
+            </span>
+          </div>
+          {boardOpen &&
+            tree.circuits.map((c, i) => (
+              <CircuitBlock
+                key={c.circuit.id}
+                plan={plan}
+                tree={tree}
+                c={c}
+                last={i === tree.circuits.length - 1}
+                open={isOpen(c)}
+                selection={selection}
+                onSelect={setSelection}
+                onToggle={() => setOpen((o) => ({ ...o, [c.circuit.id]: !isOpen(c) }))}
+              />
+            ))}
+        </main>
+      </div>
+      <DiagramInspector
+        plan={plan}
+        tree={tree}
+        selection={selection}
+        onSelect={setSelection}
+        onEditLinks={(circuitId) => setDialog({ circuitId, tab: "links" })}
+      />
+      <CircuitEditDialog target={dialog} onClose={() => setDialog(null)} />
     </div>
   );
 }
@@ -170,24 +187,6 @@ function Indent({ guides }: { guides: Guide[] }) {
   );
 }
 
-/** A Room junction box (outline), or the main board (solid). */
-function BoxGlyph({ solid = false, className }: { solid?: boolean; className?: string }) {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true" className={cn("size-4 shrink-0", className)}>
-      <rect
-        x="2.5"
-        y="2.5"
-        width="11"
-        height="11"
-        rx="1.5"
-        fill={solid ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="1.5"
-      />
-    </svg>
-  );
-}
-
 function CodeChip({ plan, c, className }: { plan: Plan; c: TreeCircuit; className?: string }) {
   return (
     <span
@@ -212,6 +211,8 @@ function CircuitBlock({
   c,
   last,
   open,
+  selection,
+  onSelect,
   onToggle,
 }: {
   plan: Plan;
@@ -219,6 +220,8 @@ function CircuitBlock({
   c: TreeCircuit;
   last: boolean;
   open: boolean;
+  selection: DiagramSelection | null;
+  onSelect: (selection: DiagramSelection | null) => void;
   onToggle: () => void;
 }) {
   const boxes = count(c.boxes.length, "diagram.boxesOne", "diagram.boxes");
@@ -273,6 +276,9 @@ function CircuitBlock({
               key={box.boxId}
               tree={tree}
               box={box}
+              circuitId={c.circuit.id}
+              selection={selection}
+              onSelect={onSelect}
               index={i}
               feeder={i === 0 && tree.boardRoom !== null}
               guides={[inner, i === c.boxes.length - 1 ? "end" : "line"]}
@@ -287,12 +293,18 @@ function CircuitBlock({
 function BoxRow({
   tree,
   box,
+  circuitId,
+  selection,
+  onSelect,
   index,
   feeder,
   guides,
 }: {
   tree: DiagramTree;
   box: TreeBox;
+  circuitId: string;
+  selection: DiagramSelection | null;
+  onSelect: (selection: DiagramSelection | null) => void;
   index: number;
   feeder: boolean;
   guides: Guide[];
@@ -300,7 +312,15 @@ function BoxRow({
   return (
     <li
       aria-label={t("diagram.boxRow", { n: index + 1, box: box.name })}
-      className="flex min-h-8 items-start rounded-lg pr-2"
+      aria-current={(selection?.circuitId === circuitId && selection.boxId === box.boxId) || undefined}
+      className={cn(
+        "flex min-h-8 cursor-pointer items-start rounded-lg pr-2 hover:bg-muted/40",
+        selection?.circuitId === circuitId &&
+          selection.boxId === box.boxId &&
+          selection.kind === "box" &&
+          "bg-muted",
+      )}
+      onClick={() => onSelect({ kind: "box", circuitId, boxId: box.boxId })}
     >
       <span className="w-6 shrink-0" />
       <Indent guides={guides} />
@@ -336,13 +356,23 @@ function BoxRow({
                     device={d}
                     label={nameUnder(d, box.spaceId)}
                     unswitched={tree.unswitched.has(d.device.id)}
+                    onSelect={() =>
+                      onSelect({ kind: "device", circuitId, boxId: box.boxId, deviceId: d.device.id })
+                    }
                   />
                 </span>
               ))}
             </span>
           ))}
           {box.switches.map((d) => (
-            <DeviceItem key={d.device.id} device={d} label={nameUnder(d, box.spaceId)} />
+            <DeviceItem
+              key={d.device.id}
+              device={d}
+              label={nameUnder(d, box.spaceId)}
+              onSelect={() =>
+                onSelect({ kind: "device", circuitId, boxId: box.boxId, deviceId: d.device.id })
+              }
+            />
           ))}
           {feeder && <span className="text-xs text-muted-foreground/70">{t("diagram.feeder")}</span>}
         </span>
@@ -360,11 +390,14 @@ function DeviceItem({
   label,
   unswitched = false,
   room = false,
+  onSelect,
 }: {
   device: TreeDevice;
   label: string;
   unswitched?: boolean;
   room?: boolean;
+  /** Click selects the device in the docked inspector. */
+  onSelect?: () => void;
 }) {
   const tip = t(unswitched ? "diagram.deviceNoSwitch" : "diagram.device", {
     device: d.name,
@@ -375,7 +408,18 @@ function DeviceItem({
       <Tooltip>
         <TooltipTrigger
           render={
-            <span className="-mx-1 inline-flex h-6 items-center gap-1 rounded-md px-1 whitespace-nowrap text-foreground/80" />
+            onSelect === undefined ? (
+              <span className="-mx-1 inline-flex h-6 items-center gap-1 rounded-md px-1 whitespace-nowrap text-foreground/80" />
+            ) : (
+              <button
+                type="button"
+                className="-mx-1 inline-flex h-6 cursor-pointer items-center gap-1 rounded-md px-1 whitespace-nowrap text-foreground/80 hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelect();
+                }}
+              />
+            )
           }
         >
           <DeviceGlyph type={d.type} gangs={d.device.gangs} className="size-[18px]" />

@@ -435,6 +435,9 @@ function deviceTerminal(
   return { ...base, ...(behindWall(plan, face, device.offsetMm, at, stretches) ?? { mount: "free" }) };
 }
 
+/** Where an outdoor device or box is reached: the room face behind it, and the Wall crossed. */
+type ThroughWall = Pick<RoutingTerminal, "mount" | "stretchId" | "alongMm" | "through">;
+
 /**
  * How an outdoor device or box at `at`, `offsetMm` along an outer face, is reached: from the room
  * face straight behind it on the other face of its Wall, through that Wall. Null when no room
@@ -446,7 +449,7 @@ function behindWall(
   offsetMm: number,
   at: P3,
   stretches: RoutingStretch[],
-): Pick<RoutingTerminal, "mount" | "stretchId" | "alongMm" | "through"> | null {
+): ThroughWall | null {
   for (const wall of [...plan.walls].sort(byId)) {
     const i = wall.faceIds.indexOf(face.id);
     if (i < 0 || wall.faceIds.length !== 2) continue;
@@ -487,7 +490,7 @@ function outdoorBoxPlace(
   levelId: string,
   at: P3,
   stretches: RoutingStretch[],
-): Pick<RoutingTerminal, "mount" | "stretchId" | "alongMm" | "through"> | null {
+): ThroughWall | null {
   let best: { face: Face; offsetMm: number; off: number } | null = null;
   for (const face of plan.wallFaces.filter((f) => f.levelId === levelId).sort(byId)) {
     const c = lineCoords(at, face.a, face.b);

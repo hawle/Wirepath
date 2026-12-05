@@ -138,6 +138,37 @@ describe("route: stacked-wall Drops", () => {
   });
 });
 
+describe("route: two Levels, shuffled", () => {
+  it("gives the same stacked Drops, Ceiling runs and outdoor routes for shuffled input", async () => {
+    let plan = onFace(await twoLevels(), "wall-face-4", 500, "board");
+    plan = onFace(plan, "wall-face-10", 500);
+    plan = ceiling(plan, "level-1", { x: 1000, y: 1500 });
+    plan = ceiling(plan, "level-1", { x: 2000, y: 2200 });
+    plan = deepFreeze(
+      applyEdit(plan, {
+        type: "addDevice",
+        deviceType: "socket",
+        mount: "exterior-wall",
+        wallFaceId: "wall-face-5", // A's top Wall, outside
+        offsetMm: 1300,
+      }),
+    );
+    const result = routed(plan);
+    expect(result.warnings).toEqual([]);
+    const reversed: Plan = {
+      ...plan,
+      devices: [...plan.devices].reverse(),
+      cables: [...plan.cables].reverse(),
+      boxes: [...plan.boxes].reverse(),
+      wallFaces: [...plan.wallFaces].reverse(),
+      walls: [...plan.walls].reverse(),
+      spaces: [...plan.spaces].reverse(),
+      levels: [...plan.levels].reverse(),
+    };
+    expect(routed(reversed)).toEqual(result);
+  });
+});
+
 describe("route: boxes on a Level under another one", () => {
   it("reaches a box the user placed beside a ground-floor Wall from that Wall's upper zone", async () => {
     let plan = onFace(await twoLevels(), "wall-face-4", 500, "board");

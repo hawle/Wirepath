@@ -326,7 +326,6 @@ interface Column {
   zs: Set<number>;
   down?: boolean;
   landing?: boolean;
-  /** The lowest outdoor box behind this column: from there up it is a Drop. */
   dropTo?: number;
 }
 
@@ -544,6 +543,12 @@ export function buildGraph(input: RoutingInput): Graph {
     }
     return { at, c };
   };
+  /** How far along a room face a plan point falls, and how far off its line. */
+  const project = (g: StretchGeometry, p: P2) => {
+    const rx = p.x - g.stretch.a.x;
+    const ry = p.y - g.stretch.a.y;
+    return { along: rx * g.tx + ry * g.ty, off: Math.abs(-rx * g.ty + ry * g.tx) };
+  };
   const pointOf = (g: StretchGeometry, s: number): P2 => ({
     x: Math.round(g.stretch.a.x + g.tx * s) + 0,
     y: Math.round(g.stretch.a.y + g.ty * s) + 0,
@@ -563,10 +568,7 @@ export function buildGraph(input: RoutingInput): Graph {
       let best: { gL: StretchGeometry; along: number; off: number } | null = null;
       for (const gL of geo.values()) {
         if (gL.level.id !== lower.id || gL.tx * gU.tx + gL.ty * gU.ty < STACK_PARALLEL) continue;
-        const rx = p.x - gL.stretch.a.x;
-        const ry = p.y - gL.stretch.a.y;
-        const along = rx * gL.tx + ry * gL.ty;
-        const off = Math.abs(-rx * gL.ty + ry * gL.tx);
+        const { along, off } = project(gL, p);
         if (off > STACK_MM || along < 0 || along > gL.length) continue;
         if (best === null || off < best.off) best = { gL, along, off };
       }
@@ -592,20 +594,21 @@ export function buildGraph(input: RoutingInput): Graph {
 
   // Ceiling runs: a ceiling device on a Level under another one is reached straight out at a right
   // angle from its room's nearest face (the first by id on a tie), from that face's upper zone.
-  const ceilingFoot = new Map<string, { g: StretchGeometry; s: number }>();
+  const ceilingFoot = new Map<string, { g: StretchGeometry; s: number; roomId: string }>();
   for (const t of terminals) {
     if (t.mount !== "ceiling" || t.roomId === undefined || levels.get(t.levelId)?.top !== false) continue;
     let best: { g: StretchGeometry; along: number; off: number } | null = null;
     for (const g of geo.values()) {
       if (g.stretch.roomId !== t.roomId) continue;
-      const rx = t.at.x - g.stretch.a.x;
-      const ry = t.at.y - g.stretch.a.y;
-      const along = rx * g.tx + ry * g.ty;
-      const off = Math.abs(-rx * g.ty + ry * g.tx);
+      const { along, off } = project(g, t.at);
       if (along < 0 || along > g.length) continue;
+      // A face whose foot is under an Opening reaching the ceiling cannot start a Ceiling run.
+      if (g.stretch.openings.some((o) => along > o.fromMm && along < o.toMm && o.topMm >= g.level.ceilingMm))
+        continue;
       if (best === null || off < best.off) best = { g, along, off };
     }
-    if (best !== null) ceilingFoot.set(t.id, { g: best.g, s: columnOf(best.g, best.along).at });
+    if (best !== null)
+      ceilingFoot.set(t.id, { g: best.g, s: columnOf(best.g, best.along).at, roomId: t.roomId });
   }
 
   // Waypoints: on the cable plane, or on a room face at a zone or ceiling height.
@@ -719,19 +722,7 @@ export function buildGraph(input: RoutingInput): Graph {
         const z1 = sorted[k + 1]!;
         if (z0 < bottom) continue;
         if (openingBlocks(g, s, s, z0, z1)) continue;
-        // Above the upper zone a column is a Drop from the attic or the Level above; on a Level
-        // under another one it is otherwise the start of a Ceiling run. A stacked-wall Drop runs
-        // down its whole vertical zone.
-        const kind =
-          z0 >= g.upperZ
-            ? level.top || col.landing === true
-              ? KIND_DROP
-              : KIND_WALL_ZONE
-            : col.down === true || z0 >= (col.dropTo ?? Infinity)
-              ? KIND_DROP
-              : col.zone
-                ? KIND_WALL_ZONE
-                : KIND_STUB;
+        const kind = columnKind(g, col, z0);
         b.edge(wallNode(g, s, z0), wallNode(g, s, z1), kind, z1 - z0);
       }
       if (level.top && attic !== null && !openingBlocks(g, s, s, level.ceilingMm, level.ceilingMm)) {
@@ -798,7 +789,7 @@ export function buildGraph(input: RoutingInput): Graph {
   const terminalNode = new Map<string, number>();
   const dropNode = new Map<string, number>();
   /** Per room, the ceiling devices reached by Ceiling runs (in terminal id order), with their nearest face. */
-  const ceilingLights = new Map<string, { node: number; g: StretchGeometry }[]>();
+  const ceilingDevices = new Map<string, { node: number; g: StretchGeometry }[]>();
   /** A straight Ceiling run between two nodes at a ceiling: a wall-zone edge at twice its length. */
   const ceilingRun = (p: number, q: number) =>
     b.edge(p, q, KIND_WALL_ZONE, CEILING_RUN_FACTOR * roundedLength(b.x[q]! - b.x[p]!, b.y[q]! - b.y[p]!, 0));
@@ -811,7 +802,7 @@ export function buildGraph(input: RoutingInput): Graph {
   }
   // Light to light in one room, with at most one bend: straight when they line up with the first
   // light's nearest face (or square to it), else both ways round its corner.
-  for (const lights of ceilingLights.values()) {
+  for (const lights of ceilingDevices.values()) {
     for (let i = 0; i < lights.length; i++) {
       for (let j = i + 1; j < lights.length; j++) {
         const { node: p, g } = lights[i]!;
@@ -872,9 +863,9 @@ export function buildGraph(input: RoutingInput): Graph {
       const c = b.nodeKeyed({ x: t.at.x, y: t.at.y, z: level.ceilingMm });
       b.connector(n, c);
       ceilingRun(wallNode(foot.g, foot.s, level.ceilingMm), c);
-      const list = ceilingLights.get(t.roomId!) ?? [];
+      const list = ceilingDevices.get(foot.roomId) ?? [];
       list.push({ node: c, g: foot.g });
-      ceilingLights.set(t.roomId!, list);
+      ceilingDevices.set(foot.roomId, list);
       return;
     }
     // Anything else on a Level under another one is on no room face and has no attic above it.
@@ -914,6 +905,19 @@ export function buildGraph(input: RoutingInput): Graph {
   }
 
   return finish(b, { ux, uy, areaIds, terminalNode, dropNode, waypoints });
+}
+
+/**
+ * The kind of a column edge starting at height z0. Above the upper zone a column is a Drop from
+ * the attic, from the Level above, or down to an outdoor box behind it; on a Level under another
+ * one it is otherwise the start of a Ceiling run. A stacked-wall Drop runs down its whole
+ * vertical zone, and the column above an outdoor box is a Drop down to it.
+ */
+function columnKind(g: StretchGeometry, col: Column, z0: number): number {
+  const toBox = col.dropTo !== undefined;
+  if (z0 >= g.upperZ) return g.level.top || col.landing === true || toBox ? KIND_DROP : KIND_WALL_ZONE;
+  if (col.down === true || (toBox && z0 >= col.dropTo!)) return KIND_DROP;
+  return col.zone ? KIND_WALL_ZONE : KIND_STUB;
 }
 
 function finish(

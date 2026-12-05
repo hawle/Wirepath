@@ -8,7 +8,7 @@ import { Tip } from "../ui/Tip.tsx";
 import { cableRows, cablesHere, pickHeading, type CableRow } from "./routePick.ts";
 import { routingStore, useRouting } from "./routingStore.ts";
 
-function Row({ row, isolated }: { row: CableRow; isolated: boolean }) {
+export function Row({ row, isolated }: { row: CableRow; isolated: boolean }) {
   const store = routingStore.getState();
   return (
     <li>

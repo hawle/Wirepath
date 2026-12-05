@@ -8,11 +8,13 @@ import { createStore, useStore } from "zustand";
 
 export type MainTab = "plan" | "circuits" | "diagram";
 
-/**
- * What Isolate shows. A room for now; the Supply path ticket adds
- * `{ kind: "supply-path"; deviceId }` here.
- */
-export type IsolateTarget = { readonly kind: "room"; readonly spaceId: string };
+/** What Isolate shows: one room, or one device's Supply path (#187). */
+export type IsolateTarget =
+  | { readonly kind: "room"; readonly spaceId: string }
+  | { readonly kind: "supply-path"; readonly deviceId: string };
+
+/** What Isolate does for a selected device (the ▴ menu): its Supply path, or its room. */
+export type IsolateMode = "supply-path" | "room";
 
 export interface LayoutState {
   readonly tab: MainTab;
@@ -20,15 +22,24 @@ export interface LayoutState {
   /** The bottom drawer is pulled open (to the Circuit legend); closed, it peeks. */
   readonly drawerOpen: boolean;
   readonly isolate: IsolateTarget | null;
+  /** What Isolate shows for a selected device; the Supply path unless the ▴ menu says Room. */
+  readonly isolateMode: IsolateMode;
   setTab(tab: MainTab): void;
   setInspectorOpen(open: boolean): void;
   setDrawerOpen(open: boolean): void;
   setIsolate(target: IsolateTarget | null): void;
+  setIsolateMode(mode: IsolateMode): void;
 }
 
 // A project opens with the Inspector closed (the plan gets the full width). A selection, an armed
 // drawing tool or the top bar Inspector button (the idle sections: Level, Underlay, Roof) open it.
-const INITIAL = { tab: "plan", inspectorOpen: false, drawerOpen: false, isolate: null } as const;
+const INITIAL = {
+  tab: "plan",
+  inspectorOpen: false,
+  drawerOpen: false,
+  isolate: null,
+  isolateMode: "supply-path",
+} as const;
 
 export const layoutStore = createStore<LayoutState>()((set) => ({
   ...INITIAL,
@@ -36,6 +47,7 @@ export const layoutStore = createStore<LayoutState>()((set) => ({
   setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
   setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
   setIsolate: (isolate) => set({ isolate }),
+  setIsolateMode: (isolateMode) => set({ isolateMode }),
 }));
 
 export const useLayout = <T>(select: (s: LayoutState) => T): T => useStore(layoutStore, select);

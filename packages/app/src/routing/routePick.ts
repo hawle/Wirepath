@@ -65,16 +65,20 @@ export interface PickLight {
   readonly picked: RoutePick | null;
   readonly isolatedCable: string | null;
   readonly hoverCable: string | null;
+  /** The cables of the Supply path Isolate shows (#187): lit when nothing is picked. */
+  readonly supply?: readonly string[] | null;
 }
 
 /**
- * The cables that stay lit (the others fade), or null when nothing is picked: the hovered row's
- * cable, else the isolated one, else every cable of the pick.
+ * The cables that stay lit (the others fade), or null when nothing is picked or isolated: the
+ * hovered row's cable, else the isolated one, else every cable of the pick, else the Supply path.
  */
 export function litCables(plan: Plan, result: Marks | null, light: PickLight): ReadonlySet<string> | null {
-  if (light.picked === null) return null;
+  const supply = light.supply ?? null;
+  if (light.picked === null && supply === null) return null;
   if (light.hoverCable !== null) return new Set([light.hoverCable]);
   if (light.isolatedCable !== null) return new Set([light.isolatedCable]);
+  if (light.picked === null) return new Set(supply);
   return new Set(pickedCableIds(plan, result, light.picked) ?? []);
 }
 
@@ -154,7 +158,7 @@ export interface CableRow {
 }
 
 /** A cable end's name: "Main board", "Socket · Kitchen", "Kitchen box". */
-function endName(plan: Plan, id: string): string {
+export function endName(plan: Plan, id: string): string {
   const box = plan.boxes.find((b) => b.id === id);
   if (box !== undefined)
     return t("diagram.box", { room: plan.spaces.find((s) => s.id === box.spaceId)?.name ?? "" });

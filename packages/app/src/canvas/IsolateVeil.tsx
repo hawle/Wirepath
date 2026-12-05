@@ -1,4 +1,5 @@
 import type { Plan } from "@wirepath/engine";
+import { useSupplyPath } from "../routing/useSupplyPath.ts";
 import { useLayout } from "../workbench/layoutStore.ts";
 import { isolatedRoom } from "../workbench/isolate.ts";
 
@@ -27,6 +28,26 @@ export function IsolateVeil({ plan, levelId }: { plan: Plan; levelId: string }) 
       fillRule="evenodd"
       className="pointer-events-none fill-background/75"
       data-testid="isolate-veil"
+    />
+  );
+}
+
+/**
+ * Isolate → Supply path in 2D (#187): a veil over the whole plan, drawn under the Routes layer and
+ * the devices, so the path's cables and the devices stay clear while the walls and rooms fade (the
+ * Routes layer fades the other cables itself). It never takes a click.
+ */
+export function SupplyPathVeil() {
+  const supply = useSupplyPath();
+  if (supply === null) return null;
+  return (
+    <rect
+      x={-FAR}
+      y={-FAR}
+      width={2 * FAR}
+      height={2 * FAR}
+      className="pointer-events-none fill-background/75"
+      data-testid="supply-path-veil"
     />
   );
 }

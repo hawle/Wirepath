@@ -112,7 +112,8 @@ describe("top bar", () => {
     expect(screen.getByRole("button", { name: /Ground floor|First floor/ })).toHaveTextContent(
       "First floor, attic",
     );
-    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    // The menu animates out; under a full parallel run that can take longer than waitFor's 1 s.
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument(), { timeout: 5000 });
   });
 
   it("lists the Levels sorted by elevation, whatever order the Plan keeps them in", async () => {
@@ -130,7 +131,8 @@ describe("top bar", () => {
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /Add Level above/ }));
-    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    // The menu animates out; under a full parallel run that can take longer than waitFor's 1 s.
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument(), { timeout: 5000 });
     const plan = state().plan!;
     expect(plan.levels).toHaveLength(3);
     const added = plan.levels[2]!;
@@ -151,7 +153,8 @@ describe("top bar", () => {
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
     await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    // The menu animates out; under a full parallel run that can take longer than waitFor's 1 s.
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument(), { timeout: 5000 });
   });
 
   it("undoes and redoes from its buttons, which are off when there is nothing to do", async () => {

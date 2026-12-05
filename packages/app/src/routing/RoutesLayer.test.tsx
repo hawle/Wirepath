@@ -81,6 +81,20 @@ describe("Routes in 2D", () => {
     expect(wall.every((l) => l.hasAttribute("stroke-dasharray"))).toBe(true);
   });
 
+  it("draws a Re-optimize proposal over the current routes, which dim", () => {
+    routingStore.setState({ proposal: { result, plan: routed } });
+    render(<PlanCanvas />);
+    const layers = [...document.querySelectorAll("[data-routes-layer]")];
+    expect(layers.map((l) => l.getAttribute("data-routes-layer"))).toEqual(["", "preview"]);
+    const [current, proposed] = layers as [Element, Element];
+    const cables = (g: Element) => [...g.querySelectorAll("[data-cable]")];
+    expect(cables(current).length).toBeGreaterThan(0);
+    expect(cables(current).every((c) => c.hasAttribute("data-rerouting"))).toBe(true);
+    expect(cables(proposed).length).toBe(cables(current).length);
+    expect(cables(proposed).some((c) => c.hasAttribute("data-rerouting"))).toBe(false);
+    routingStore.setState({ proposal: null });
+  });
+
   it("keeps devices on top of the routes", () => {
     render(<PlanCanvas />);
     const devices = document.querySelector("[data-devices]")!;

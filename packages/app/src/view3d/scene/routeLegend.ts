@@ -12,6 +12,8 @@ import { tagOf } from "./tags.ts";
 export interface RouteLegend {
   readonly hiddenCircuits: readonly string[];
   readonly hoverCircuit: string | null;
+  /** Re-optimize's proposal is drawn over them (#189): every cable dims, the marks (the proposal draws its own) hide. */
+  readonly underProposal?: boolean;
 }
 
 /** A dimmed cable shows at this opacity (2D uses 0.2 too). */
@@ -50,9 +52,9 @@ export function createRouteLegendView(): RouteLegendView {
   };
   return {
     clear,
-    apply(build, { hiddenCircuits, hoverCircuit }) {
+    apply(build, { hiddenCircuits, hoverCircuit, underProposal = false }) {
       clear();
-      if (hiddenCircuits.length === 0 && hoverCircuit === null) return;
+      if (hiddenCircuits.length === 0 && hoverCircuit === null && !underProposal) return;
       const off = new Set(hiddenCircuits);
       const hiddenCables = new Set<string>();
       const marks: THREE.Mesh[] = [];
@@ -68,7 +70,7 @@ export function createRouteLegendView(): RouteLegendView {
             hiddenCables.add(tag.id);
             object.visible = false;
             hidden.add(object);
-          } else if (hoverCircuit !== null && circuitId !== hoverCircuit) {
+          } else if (underProposal || (hoverCircuit !== null && circuitId !== hoverCircuit)) {
             const material = object.material as THREE.Material | THREE.Material[];
             dimmed.set(object, material);
             object.material = Array.isArray(material) ? material.map(dimmedOf) : dimmedOf(material);
@@ -77,7 +79,7 @@ export function createRouteLegendView(): RouteLegendView {
       }
       for (const mark of marks) {
         const cables = tagOf(mark)?.cableIds ?? [];
-        if (cables.length > 0 && cables.every((id) => hiddenCables.has(id))) {
+        if (underProposal || (cables.length > 0 && cables.every((id) => hiddenCables.has(id)))) {
           mark.visible = false;
           hidden.add(mark);
         }

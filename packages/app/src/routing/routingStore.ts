@@ -1,4 +1,4 @@
-import type { Plan, RoutingResult } from "@wirepath/engine";
+import type { Plan, RoutingResult, RoutingSummary } from "@wirepath/engine";
 import { createStore, useStore } from "zustand";
 
 /**
@@ -26,6 +26,18 @@ export interface RoutingState {
    * drawn, dimmed, until the result arrives (#188). Empty when no run is under way.
    */
   readonly affected: readonly string[];
+  /** The summary of the result before the last one this session (the Route summary's changes); null after a project opens. */
+  readonly previousSummary: RoutingSummary | null;
+  /** Re-optimize (#189): a full route is under way for the button's spinner. */
+  readonly optimizing: boolean;
+  /** The cheaper full route Re-optimize found, drawn over the current routes until accepted or discarded. */
+  readonly proposal: Proposal | null;
+  /** Re-optimize ran and found nothing cheaper ("No better routes found." in the status bar). */
+  readonly noBetter: boolean;
+  /** Run Re-optimize, accept or discard its proposal. Installed by `connectRouting`; no-ops until then. */
+  reoptimize(): void;
+  acceptProposal(): void;
+  discardProposal(): void;
   setRoutesOn(on: boolean): void;
   /** Hides the Circuit, or shows it again. */
   toggleCircuit(circuitId: string): void;
@@ -36,6 +48,12 @@ export interface RoutingState {
   setHoverCircuit(circuitId: string | null): void;
   /** Back to every Circuit shown, nothing lit (a project opens). */
   resetLegend(): void;
+}
+
+/** A Re-optimize result cheaper than the current routes, for the Plan it was worked out for. */
+export interface Proposal {
+  readonly result: RoutingResult;
+  readonly plan: Plan;
 }
 
 /** Whether a Circuit's cables are drawn (not hidden in the legend). */
@@ -51,6 +69,13 @@ export function createRoutingStore() {
     hiddenCircuits: [],
     hoverCircuit: null,
     affected: [],
+    previousSummary: null,
+    optimizing: false,
+    proposal: null,
+    noBetter: false,
+    reoptimize: () => {},
+    acceptProposal: () => {},
+    discardProposal: () => set({ proposal: null }),
     setRoutesOn: (routesOn) => set({ routesOn }),
     toggleCircuit: (id) =>
       set((s) => ({

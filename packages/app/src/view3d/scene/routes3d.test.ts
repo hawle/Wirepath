@@ -261,6 +261,19 @@ describe("the Circuit legend in 3D", () => {
     expect(cables.every((m) => opacity(m) === 1)).toBe(true);
   });
 
+  it("dims every cable and hides the marks under a Re-optimize proposal, then puts them back", () => {
+    const build = buildScene(routed, materials, { routing: result });
+    const view = createRouteLegendView();
+    const opacity = (m: THREE.Mesh) => (m.material as THREE.Material).opacity;
+    view.apply(build, { hiddenCircuits: [], hoverCircuit: null, underProposal: true });
+    expect(tagged(build, "cable").length).toBeGreaterThan(0);
+    for (const m of tagged(build, "cable")) expect(opacity(m)).toBe(0.2);
+    for (const m of [...tagged(build, "drill"), ...tagged(build, "crossing")]) expect(m.visible).toBe(false);
+    view.apply(build, { hiddenCircuits: [], hoverCircuit: null });
+    for (const m of tagged(build, "cable")) expect(opacity(m)).toBe(1);
+    for (const m of tagged(build, "drill")) expect(m.visible).toBe(true);
+  });
+
   it("works with Isolate: the fade goes over the dimmed cables, and both come off cleanly", () => {
     const build = buildScene(routed, materials, { routing: result });
     const cables = tagged(build, "cable");

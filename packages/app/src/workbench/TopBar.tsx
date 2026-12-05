@@ -218,7 +218,7 @@ export function TopBar() {
         </DropdownMenuContent>
       </DropdownMenu>
       <TopBarViews />
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         <SnapshotsPopover />
         <Button variant="ghost" disabled={!canUndo} onClick={undo}>
           {t("bar.undo")}

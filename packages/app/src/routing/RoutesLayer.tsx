@@ -55,10 +55,40 @@ export function RoutesLayer({
   const on = useRouting((s) => s.routesOn);
   const result = useRouting((s) => s.result);
   const affected = useRouting((s) => s.affected);
+  const proposal = useRouting((s) => s.proposal);
   const rerouting = useMemo(() => new Set(affected), [affected]);
+  // Re-optimize's proposal is drawn over the current routes, which dim (#189).
+  const dimmed = useMemo(() => new Set(plan.cables.map((c) => c.id)), [plan.cables]);
+  const proposed = useMemo(
+    () =>
+      proposal === null
+        ? null
+        : { ...plan, routes: proposal.result.routes, segments: proposal.result.segments },
+    [plan, proposal],
+  );
   if (!on) return null;
   return (
-    <Routes plan={plan} levelId={levelId} mode={mode} scale={scale} result={result} rerouting={rerouting} />
+    <>
+      <Routes
+        plan={plan}
+        levelId={levelId}
+        mode={mode}
+        scale={scale}
+        result={result}
+        rerouting={proposal === null ? rerouting : dimmed}
+      />
+      {proposed !== null && (
+        <Routes
+          plan={proposed}
+          levelId={levelId}
+          mode={mode}
+          scale={scale}
+          result={proposal!.result}
+          rerouting={NONE}
+          preview
+        />
+      )}
+    </>
   );
 }
 
@@ -89,6 +119,8 @@ function pathsOf(lines: readonly RouteLine[], scale: number) {
   return [...paths.values()].map((p) => ({ ...p, d: p.d.join("") }));
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
 function Routes({
   plan,
   levelId,
@@ -96,6 +128,7 @@ function Routes({
   scale,
   result,
   rerouting,
+  preview = false,
 }: {
   plan: Plan;
   levelId: string;
@@ -104,6 +137,8 @@ function Routes({
   result: RoutingResult | null;
   /** Cables being re-routed: their old routes are drawn dimmed until the result arrives. */
   rerouting: ReadonlySet<string>;
+  /** Re-optimize's proposal over the current routes: only the cables, Drill points and Crossings. */
+  preview?: boolean;
 }) {
   const px = (n: number) => n / scale;
   const hiddenIds = useRouting((s) => s.hiddenCircuits);
@@ -131,8 +166,13 @@ function Routes({
   }, [plan, levelId]);
 
   return (
-    <g data-routes-layer="" aria-label={t("routes.layer")} className="pointer-events-none">
+    <g
+      data-routes-layer={preview ? "preview" : ""}
+      aria-label={preview ? t("reoptimize.preview") : t("routes.layer")}
+      className="pointer-events-none"
+    >
       {mode === "floor" &&
+        !preview &&
         plan.atticAreas
           .filter((a) => a.levelId === levelId)
           .map((a) => (
@@ -176,7 +216,7 @@ function Routes({
             opacity={opacityOf(hover !== null && hover !== c.circuitId, rerouting.has(c.cableId))}
           />
         ))}
-      {boxes.map((b) => (
+      {(preview ? [] : boxes).map((b) => (
         <rect
           key={b.id}
           data-box={b.id}

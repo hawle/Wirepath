@@ -11,7 +11,7 @@ import type { createSessionStore } from "../session/store.ts";
 import type { RoutingClient } from "./client.ts";
 import type { RoutingJob } from "./protocol.ts";
 import { shareDerivedWarnings } from "../warnings/useWarnings.ts";
-import { whenRouted, type RoutingStore } from "./routingStore.ts";
+import { whenRouted, type RoutingState, type RoutingStore } from "./routingStore.ts";
 
 type SessionStore = ReturnType<typeof createSessionStore>;
 
@@ -102,6 +102,20 @@ export function connectRouting(
     return scope.kind === "full" ? { input } : { input, previous, affected: scope.affected };
   };
 
+  /** Show a result: the one it replaces becomes the summary's "previous". */
+  const publish = (result: RoutingResult, resultPlan: Plan, extra: Partial<RoutingState> = {}) =>
+    routing.setState((s) => ({
+      result,
+      resultPlan,
+      ...(s.result === null || s.result === result ? {} : { previousSummary: s.result.summary }),
+      ...extra,
+    }));
+  const dropPreview = () => {
+    const s = routing.getState();
+    if (s.proposal !== null || s.optimizing || s.noBetter)
+      routing.setState({ proposal: null, optimizing: false, noBetter: false });
+  };
+
   const idle = () => routing.setState({ running: false, affected: [] });
   const cancel = () => {
     client.cancel();
@@ -151,14 +165,16 @@ export function connectRouting(
     unrouted.delete(plan);
     results.set(saved, result);
     bases.set(saved, { input: job.input, previous: { routes: saved.routes, segments: saved.segments } });
-    routing.setState({ running: false, affected: [], result, resultPlan: saved });
+    publish(result, saved, { running: false, affected: [] });
   };
 
   const unsubscribe = session.subscribe((s, prev) => {
     if (folding) return;
+    // Any Plan edit (or Undo, a Snapshot, a project opening) discards the Re-optimize preview.
+    if (s.plan !== prev.plan) dropPreview();
     if (s.project !== prev.project) {
       cancel();
-      routing.setState({ result: null, resultPlan: null });
+      routing.setState({ result: null, resultPlan: null, previousSummary: null });
       if (s.plan !== null) void start(s.plan, "missing");
       return;
     }
@@ -179,7 +195,54 @@ export function connectRouting(
       return;
     }
     cancel();
-    routing.setState({ result: known, resultPlan: plan });
+    publish(known, plan);
+  });
+
+  /** Re-optimize: a full route keeping Waypoints and boxes (they are in the routing input); a proposal only if cheaper. */
+  const reoptimize = async () => {
+    const plan = session.getState().plan;
+    const { running, optimizing, result: current, resultPlan } = routing.getState();
+    if (plan === null || running || optimizing || current === null || resultPlan !== plan) return;
+    routing.setState({ optimizing: true, noBetter: false, proposal: null });
+    const result = await client.run({ input: inputOf(plan) });
+    // An edit (or Undo) meanwhile superseded the run and discarded the preview.
+    if (session.getState().plan !== plan || !routing.getState().optimizing) return;
+    routing.setState({ optimizing: false });
+    if (result === null) return;
+    if (result.cost < current.cost) routing.setState({ proposal: { result, plan } });
+    else routing.setState({ noBetter: true });
+  };
+  /** Accept: the proposal's Routes become the Plan's, as one undo step of their own. */
+  const acceptProposal = () => {
+    const { proposal } = routing.getState();
+    const plan = session.getState().plan;
+    if (proposal === null) return;
+    if (plan !== proposal.plan) return dropPreview();
+    folding = true;
+    let failed: string | null;
+    try {
+      failed = session.getState().applyEdit({
+        type: "setRoutes",
+        routes: proposal.result.routes,
+        segments: proposal.result.segments,
+      });
+    } finally {
+      folding = false;
+    }
+    const saved = session.getState().plan;
+    if (failed !== null || saved === null || saved === plan) return dropPreview();
+    shareDerivedWarnings(saved, plan);
+    results.set(saved, proposal.result);
+    bases.set(saved, {
+      input: inputOf(plan),
+      previous: { routes: saved.routes, segments: saved.segments },
+    });
+    publish(proposal.result, saved, { proposal: null, noBetter: false, optimizing: false });
+  };
+  routing.setState({
+    reoptimize: () => void reoptimize(),
+    acceptProposal,
+    discardProposal: dropPreview,
   });
 
   const opened = session.getState().plan;
@@ -188,6 +251,11 @@ export function connectRouting(
 
   return () => {
     session.getState().setUntilRouted(() => Promise.resolve());
+    routing.setState({
+      reoptimize: () => {},
+      acceptProposal: () => {},
+      discardProposal: () => routing.setState({ proposal: null }),
+    });
     unsubscribe();
     client.dispose();
   };

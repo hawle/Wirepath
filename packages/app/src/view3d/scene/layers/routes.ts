@@ -30,9 +30,9 @@ import { tag } from "../tags.ts";
 const ROD_RADIUS_MM = 16;
 const LANE_MM = 42;
 /** Dashes of the non-attic runs (mm). */
-const DASH_MM = 120;
-const GAP_MM = 70;
-const ROD_SIDES = 6;
+const DASH_MM = 150;
+const GAP_MM = 100;
+const ROD_SIDES = 4;
 /** A Room junction box's cube (mm), larger than life so it is easy to find. */
 export const BOX_MM = 200;
 const RING_RADIUS_MM = 60;
@@ -68,7 +68,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 /** A rod from a to b (three.js space), a little longer so the rods of a bend meet. */
 function rod(a: THREE.Vector3, b: THREE.Vector3, radius: number): THREE.BufferGeometry {
   const length = a.distanceTo(b);
-  const geometry = new THREE.CylinderGeometry(radius, radius, length + radius * 1.6, ROD_SIDES, 1, false);
+  const geometry = new THREE.CylinderGeometry(radius, radius, length + radius * 1.6, ROD_SIDES, 1, true);
   geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, b.clone().sub(a).normalize()));
   const mid = a.clone().add(b).multiplyScalar(0.5);
   geometry.translate(mid.x, mid.y, mid.z);
@@ -105,13 +105,14 @@ function runRods(run: RouteRun): THREE.BufferGeometry[] {
 /** What a cable mesh's `userData.runs` holds, one entry per run drawn in it. */
 export interface DrawnRun {
   readonly segmentId: string;
+  readonly kind: RouteRun["kind"];
   readonly a: RouteRun["a"];
   readonly b: RouteRun["b"];
   /** The run's triangles in the mesh's geometry: [first, end). */
   readonly triangles: readonly [number, number];
 }
 
-/** One mesh of merged rods for some of a cable's runs. */
+/** One mesh of merged rods for a cable's runs on a Level (one draw call per cable). */
 function cableMesh(runs: readonly RouteRun[], material: THREE.Material, levelId: string, name: string) {
   const geometries: THREE.BufferGeometry[] = [];
   const drawn: DrawnRun[] = [];
@@ -119,7 +120,7 @@ function cableMesh(runs: readonly RouteRun[], material: THREE.Material, levelId:
   for (const run of runs) {
     const rods = runRods(run);
     const count = rods.reduce((n, g) => n + (g.index?.count ?? 0) / 3, 0);
-    drawn.push({ segmentId: run.segmentId, a: run.a, b: run.b, triangles: [triangle, triangle + count] });
+    drawn.push({ segmentId: run.segmentId, kind: run.kind, a: run.a, b: run.b, triangles: [triangle, triangle + count] });
     triangle += count;
     geometries.push(...rods);
   }
@@ -138,12 +139,8 @@ export function routeLayer({ plan, materials, level, part }: LayerContext): void
   for (const cable of routeRuns(plan)) {
     const color = colors.get(cable.circuitId) ?? "#888888";
     part(level(cable.levelId), `part-route:${cable.cableId}:${cable.levelId}`, [color, cable.signature], (p) => {
-      const material = basic(materials, color);
-      for (const kind of ["attic", "wall"] as const) {
-        const runs = cable.runs.filter((r) => r.kind === kind);
-        if (runs.length === 0) continue;
-        p.group.add(cableMesh(runs, material, cable.levelId, `cable:${cable.cableId}:${cable.levelId}:${kind}`));
-      }
+      const name = `cable:${cable.cableId}:${cable.levelId}`;
+      p.group.add(cableMesh(cable.runs, basic(materials, color), cable.levelId, name));
     });
   }
 }
@@ -173,7 +170,7 @@ export function drillLayer({ plan, model, materials, level, part, drillPoints }:
     if (levelId === undefined || !model.levels.some((l) => l.levelId === levelId)) continue;
     const turn = drill.kind === "wall" ? wallTurn(plan, drill.surfaceId) : 0;
     part(level(levelId), `part-drill:${drill.id}`, [drill.cableIds.join(","), turn], (p) => {
-      const geometry = new THREE.TorusGeometry(M(RING_RADIUS_MM), M(RING_TUBE_MM), 6, 20);
+      const geometry = new THREE.TorusGeometry(M(RING_RADIUS_MM), M(RING_TUBE_MM), 4, 12);
       const ring = tag(new THREE.Mesh(geometry, basic(materials, `#${materials.palette.wall.getHexString()}`)), {
         kind: "drill",
         id: drill.id,

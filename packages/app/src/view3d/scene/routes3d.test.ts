@@ -72,31 +72,34 @@ describe("routes in 3D", () => {
 
   it("draws attic runs solid and the other runs dashed, cables side by side on a shared run", () => {
     const build = buildScene(routed, materials, { drillPoints: result.drillPoints });
-    const cables = tagged(build, "cable");
-    const attic = cables.filter((m) => m.name.endsWith(":attic"));
-    const dashed = cables.filter((m) => m.name.endsWith(":wall"));
+    type Run = { kind: string; a: object; b: object; triangles: [number, number] };
+    const drawn = tagged(build, "cable").flatMap((mesh) =>
+      (mesh.userData.runs as Run[]).map((run) => ({ mesh, run })),
+    );
+    // A solid run is one rod (4 sides, open: 8 triangles); a dashed run is several, apart.
+    const rods = (run: Run) => (run.triangles[1] - run.triangles[0]) / 8;
+    const attic = drawn.filter((d) => d.run.kind === "attic");
     expect(attic.length).toBeGreaterThan(0);
-    expect(dashed.length).toBeGreaterThan(0);
-    // A solid run is one rod; a dashed run of the same length is several.
-    const rodsPerRun = (m: THREE.Mesh) => {
-      const runs = m.userData.runs as { triangles: [number, number] }[];
-      return runs.map((r) => (r.triangles[1] - r.triangles[0]) / 24); // 6 sides, closed: 24 triangles
-    };
-    expect(attic.flatMap(rodsPerRun).every((n) => n === 1)).toBe(true);
-    expect(dashed.flatMap(rodsPerRun).some((n) => n > 1)).toBe(true);
+    expect(attic.every((d) => rods(d.run) === 1)).toBe(true);
+    expect(drawn.some((d) => d.run.kind === "wall" && rods(d.run) > 1)).toBe(true);
 
     // Two cables on the same stretch are drawn apart, not on top of each other.
-    type Run = { segmentId: string; a: { x: number; y: number; z: number }; b: unknown };
-    const byStretch = new Map<string, THREE.Mesh[]>();
-    for (const m of attic)
-      for (const run of m.userData.runs as Run[]) {
-        const key = JSON.stringify([run.a, run.b]);
-        byStretch.set(key, [...(byStretch.get(key) ?? []), m]);
-      }
-    const shared = [...byStretch.values()].find((ms) => ms.length > 1)!;
+    const centre = ({ mesh, run }: (typeof drawn)[number]) => {
+      const index = mesh.geometry.index!;
+      const position = mesh.geometry.getAttribute("position");
+      const box = new THREE.Box3();
+      for (let i = run.triangles[0] * 3; i < run.triangles[1] * 3; i++)
+        box.expandByPoint(new THREE.Vector3().fromBufferAttribute(position, index.getX(i)));
+      return box.getCenter(new THREE.Vector3());
+    };
+    const byStretch = new Map<string, (typeof drawn)[number][]>();
+    for (const d of attic) {
+      const key = JSON.stringify([d.run.a, d.run.b]);
+      byStretch.set(key, [...(byStretch.get(key) ?? []), d]);
+    }
+    const shared = [...byStretch.values()].find((ds) => ds.length > 1)!;
     expect(shared).toBeDefined();
-    const centre = (m: THREE.Mesh) => new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
-    expect(centre(shared[0]!).distanceTo(centre(shared[1]!))).toBeGreaterThan(0);
+    expect(centre(shared[0]!).distanceTo(centre(shared[1]!))).toBeCloseTo(0.042);
   });
 
   it("draws the routing result's Drill points as rings", () => {

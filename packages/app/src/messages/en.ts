@@ -799,4 +799,35 @@ export const en = {
 
   // Incremental re-route (#188)
   "status.routing": "Routing…",
+
+  // Routing settings (#192)
+  "routingSettings.open": "Routing settings…",
+  "routingSettings.title": "Routing settings",
+  "routingSettings.description":
+    "How the router trades cable length against Drill points and areas. A change re-routes every cable.",
+  "routingSettings.wallZoneDefault": "Wall-zone default",
+  "routingSettings.wallZoneDefaultHint": "Which Wall zones cables may run in. A room can override this.",
+  "routingSettings.attic": "Attic",
+  "routingSettings.room": "Rooms",
+  "routingSettings.sharedRun": "Run beside another cable",
+  "routingSettings.sharedRunHint": "Length cost on a run another cable already uses: ×0.4 is 60% cheaper.",
+  "routingSettings.drillPoint": "Drill point",
+  "routingSettings.drillPointHint": "Added once per Drill point, counted as this much cable.",
+  "routingSettings.bend45": "45° bend",
+  "routingSettings.bend90": "90° bend",
+  "routingSettings.bendHint": "Added per bend, counted as this much cable.",
+  "routingSettings.trunkArea": "Trunk area",
+  "routingSettings.trunkAreaHint": "Length cost inside a Trunk area: ×0.5 is half price.",
+  "routingSettings.avoidArea": "Avoid area",
+  "routingSettings.avoidAreaHint": "Length cost inside an Avoid area: ×10 is ten times the price.",
+  "routingSettings.headroomLow": "Headroom under 0.5 m",
+  "routingSettings.headroomMid": "Headroom 0.5 to 1.2 m",
+  "routingSettings.headroomHint": "Length cost where the attic is this low.",
+  "routingSettings.reset": "Reset to defaults",
+  "routingSettings.done": "Done",
+  "wallZone.vertical": "Vertical zones only",
+  "wallZone.vertical+upper": "Vertical and upper zone",
+  "wallZone.vertical+lower": "Vertical and lower zone",
+  "wallZone.projectDefault": "Project default ({mode})",
+  "inspector.wallZones": "Wall zones",
 } as const;

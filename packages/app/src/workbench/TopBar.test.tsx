@@ -60,6 +60,13 @@ describe("top bar", () => {
     expect(await screen.findByRole("menuitem", { name: /First floor\s*270 cm/ })).toBeInTheDocument();
   });
 
+  it("opens the Routing settings from the project menu", async () => {
+    render(<TopBar />);
+    await userEvent.click(screen.getByRole("button", { name: /Sample house/ }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Routing settings…" }));
+    expect(await screen.findByRole("dialog", { name: "Routing settings" })).toBeInTheDocument();
+  });
+
   it("closes the project from the project menu", async () => {
     render(<TopBar />);
     await userEvent.click(screen.getByRole("button", { name: /Sample house|Edited/ }));

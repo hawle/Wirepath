@@ -9,7 +9,7 @@ import {
   roomMerges,
   roomNameCounter,
 } from "../rooms.ts";
-import { RoomType, type Plan } from "../schema.ts";
+import { RoomType, type Plan, type WallZoneMode } from "../schema.ts";
 import { EditError, requireLevel, type EditHandlers } from "./common.ts";
 
 type Pt = { x: number; y: number };
@@ -102,6 +102,19 @@ export const spaceEdits = {
     const updated = { ...space, roomType, name } as typeof space;
     const counters = countName(plan, roomType, nameNumber);
     return { ...plan, counters, spaces: plan.spaces.map((s) => (s === space ? updated : s)) };
+  },
+
+  /**
+   * Set a room's own Wall-zone mode, or clear it (`null`) so the project's Wall-zone default
+   * applies. Only rooms carry one.
+   */
+  setRoomWallZoneMode(plan: Plan, { spaceId, mode }: { spaceId: string; mode: WallZoneMode | null }): Plan {
+    const space = plan.spaces.find((s) => s.id === spaceId);
+    if (space === undefined) throw new EditError(`space ${spaceId} does not exist`);
+    if (space.kind !== "room") throw new EditError(`${spaceId} is not a room`);
+    const { wallZoneMode: _old, ...rest } = space;
+    const updated = mode === null ? rest : { ...rest, wallZoneMode: mode };
+    return { ...plan, spaces: plan.spaces.map((s) => (s === space ? updated : s)) };
   },
 
   /**

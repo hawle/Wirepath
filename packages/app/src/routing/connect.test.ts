@@ -293,6 +293,20 @@ describe("routing in the Worker", () => {
     expect(routing.getState().resultPlan).toBe(saved);
   }, 20_000);
 
+  it("lets a Snapshot taken while routing wait for the result, so it holds the edit's Routes", async () => {
+    const opened = await openRouted();
+    moveSocket();
+    const taken = session.getState().takeSnapshot("moved");
+    for (let i = 0; i < 5; i++) await settled();
+    worker().answer();
+    expect(await taken).toBeNull();
+    const project = session.getState().project!;
+    const id = session.getState().snapshots.at(-1)!.id;
+    const snapshot = await project.snapshotPlan(id);
+    expect(session.getState().plan!.routes).not.toEqual(opened.routes);
+    expect(snapshot.routes).toEqual(session.getState().plan!.routes);
+  }, 20_000);
+
   it("ends the run when the Worker fails", async () => {
     session.getState().openProject(sample);
     worker().onerror?.({ message: "boom" } as ErrorEvent);

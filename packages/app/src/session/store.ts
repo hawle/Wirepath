@@ -151,6 +151,12 @@ export interface Session {
   keepMine(): Promise<void>;
   /** Download the project as a .zip: zip mode saves it, folder mode zips the folder with the current Plan. */
   downloadZip(): Promise<void>;
+  /**
+   * What a download or a Snapshot waits for first: the routing run under way (`connectRouting`
+   * sets it), so it holds the last edit's Routes, and the result is not lost when a Snapshot
+   * replaces the Plan it was routed for.
+   */
+  setUntilRouted(wait: () => Promise<void>): void;
   dismissNotice(): void;
 
   // Snapshots
@@ -270,6 +276,7 @@ export function createSessionStore() {
         tool: mode === state.mode ? state.tool : "select",
       };
     };
+    let untilRouted = (): Promise<void> => Promise.resolve();
     /** Saves and Snapshot writes run one at a time: a second one waits for the first. */
     let queue: Promise<unknown> = Promise.resolve();
     const serialized = <T>(job: () => Promise<T>): Promise<T> => {
@@ -379,7 +386,14 @@ export function createSessionStore() {
       closeProject() {
         set(emptySession);
       },
-      saveProject: () => serialized(writeProject),
+      async saveProject() {
+        // Zip mode downloads: with the last edit's Routes. (Folder autosave runs again when they arrive.)
+        if (get().storage?.kind === "zip") await untilRouted();
+        return serialized(writeProject);
+      },
+      setUntilRouted(wait) {
+        untilRouted = wait;
+      },
       async retrySave() {
         const { project, storage } = get();
         if (project === null) return;
@@ -422,6 +436,7 @@ export function createSessionStore() {
         await get().saveProject();
       },
       async downloadZip() {
+        await untilRouted();
         const { project, history, storage } = get();
         if (project === null || history === null) return;
         if (storage?.kind !== "folder") return get().saveProject();
@@ -449,6 +464,7 @@ export function createSessionStore() {
       async takeSnapshot(name) {
         const trimmed = name.trim();
         if (trimmed === "") return t("snapshots.nameRequired");
+        await untilRouted();
         return changeSnapshots((project) => project.createSnapshot(trimmed), false);
       },
       restoreSnapshot: (id) => changeSnapshots((project) => project.restoreSnapshot(id), true),

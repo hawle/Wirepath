@@ -11,7 +11,7 @@ import type { createSessionStore } from "../session/store.ts";
 import type { RoutingClient } from "./client.ts";
 import type { RoutingJob } from "./protocol.ts";
 import { shareDerivedWarnings } from "../warnings/useWarnings.ts";
-import type { RoutingStore } from "./routingStore.ts";
+import { whenRouted, type RoutingStore } from "./routingStore.ts";
 
 type SessionStore = ReturnType<typeof createSessionStore>;
 
@@ -184,8 +184,10 @@ export function connectRouting(
 
   const opened = session.getState().plan;
   if (opened !== null) void start(opened, "missing");
+  session.getState().setUntilRouted(() => whenRouted(routing));
 
   return () => {
+    session.getState().setUntilRouted(() => Promise.resolve());
     unsubscribe();
     client.dispose();
   };

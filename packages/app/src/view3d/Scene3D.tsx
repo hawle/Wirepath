@@ -17,6 +17,7 @@ import { boxOfObject, roofBox } from "./scene/warningMarkers.ts";
 import { applyVisibility } from "./scene/visibility.ts";
 import { createIsolateFade } from "./scene/isolate.ts";
 import { useLayout, type IsolateTarget } from "../workbench/layoutStore.ts";
+import { routingStore, useRouting } from "../routing/routingStore.ts";
 import { recordSceneBuild, sceneBuilds, setView3dTestApi, type View3dObject } from "./testHandle.ts";
 import { useView3d, view3dStore, type Preset } from "./view3dStore.ts";
 import styles from "./view3d.module.css";
@@ -59,11 +60,12 @@ function Live({ materials }: { materials: Materials }) {
   const { invalidate } = useThree();
   const plan = useSession((s) => s.plan);
   const gestureOpen = useSession((s) => s.history?.gestureBase != null);
+  const drillPoints = useRouting((s) => s.result?.drillPoints);
   const [build, setBuild] = useState<SceneBuild | null>(null);
   const onBuild = useRef<(build: SceneBuild, ms: number) => void>(() => {});
   onBuild.current = (b, ms) => {
     // Before the frame: a rebuilt roof or Level must not show for a frame when it is hidden.
-    applyVisibility(b, view3dStore.getState());
+    applyVisibility(b, { ...view3dStore.getState(), routes: routingStore.getState().routesOn });
     const built = b.rebuilt.length;
     recordSceneBuild({ ms, built, reused: b.parts.size - built, roof: b.rebuilt.includes("roof") });
     setBuild(b);
@@ -81,8 +83,8 @@ function Live({ materials }: { materials: Materials }) {
     [updater],
   );
   useLayoutEffect(() => {
-    if (plan !== null) updater.update(plan, gestureOpen);
-  }, [updater, plan, gestureOpen]);
+    if (plan !== null) updater.update(plan, gestureOpen, drillPoints);
+  }, [updater, plan, gestureOpen, drillPoints]);
   return (
     <>
       <primitive object={updater.stage} />
@@ -95,11 +97,13 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
   const { camera, gl, scene, invalidate } = useThree();
   const upTo = useView3d((s) => s.upTo);
   const roof = useView3d((s) => s.roof);
-  // Show Levels up to … and the Roof switch: set before paint, so a rebuilt scene never flashes.
+  const routes = useRouting((s) => s.routesOn);
+  // Show Levels up to …, the Roof switch and the Routes toggle: set before paint, so a rebuilt
+  // scene never flashes.
   useLayoutEffect(() => {
-    applyVisibility(build, { upTo, roof });
+    applyVisibility(build, { upTo, roof, routes });
     invalidate();
-  }, [build, upTo, roof, invalidate]);
+  }, [build, upTo, roof, routes, invalidate]);
   const controls = useRef<CameraControls>(null);
   const current = useRef(build);
   current.current = build;

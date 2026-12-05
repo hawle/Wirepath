@@ -1,4 +1,4 @@
-import type { Plan } from "@wirepath/engine";
+import type { DrillPoint, Plan } from "@wirepath/engine";
 import * as THREE from "three";
 import { buildScene, disposeScene, type SceneBuild } from "./buildScene.ts";
 import type { Materials } from "./materials.ts";
@@ -27,8 +27,11 @@ export interface SceneUpdater {
    * Put it in the scene once; call for a new frame from `onBuild`.
    */
   readonly stage: THREE.Group;
-  /** Show this Plan: build it from the scene on screen, reusing the parts that did not change. */
-  update(plan: Plan, gestureOpen: boolean): void;
+  /**
+   * Show this Plan (with the last routing result's Drill points): build it from the scene on
+   * screen, reusing the parts that did not change.
+   */
+  update(plan: Plan, gestureOpen: boolean, drillPoints?: readonly DrillPoint[]): void;
   /** Free the scene on screen and stop any pending roof update. */
   dispose(): void;
 }
@@ -52,15 +55,20 @@ export function createSceneUpdater(
   let roofBuiltAt = -Infinity;
   let pending: unknown = null;
   let latest: Plan | null = null;
+  let latestDrills: readonly DrillPoint[] = [];
 
   const cancel = () => {
     if (pending !== null) clock.clearTimeout(pending);
     pending = null;
   };
-  const build = (plan: Plan, holdRoof: boolean) => {
+  const build = (plan: Plan, holdRoof: boolean, drillPoints: readonly DrillPoint[]) => {
     const start = clock.now();
     const before = current;
-    current = buildScene(plan, materials, { previous: before, hold: holdRoof ? HELD : undefined });
+    current = buildScene(plan, materials, {
+      previous: before,
+      hold: holdRoof ? HELD : undefined,
+      drillPoints,
+    });
     // Swap at once: the old root has lost its reused parts and the rest is disposed, so it must
     // never be drawn again (drawing it would upload the disposed geometry again, for good).
     if (before !== null) stage.remove(before.root);
@@ -72,17 +80,18 @@ export function createSceneUpdater(
 
   return {
     stage,
-    update(plan, gestureOpen) {
+    update(plan, gestureOpen, drillPoints = []) {
       latest = plan;
+      latestDrills = drillPoints;
       const now = clock.now();
       const hold = gestureOpen && current !== null && now - roofBuiltAt < ROOF_HOLD_MS;
       if (!hold) cancel();
-      build(plan, hold);
+      build(plan, hold, drillPoints);
       if (hold && pending === null)
         pending = clock.setTimeout(
           () => {
             pending = null;
-            if (latest !== null) build(latest, false);
+            if (latest !== null) build(latest, false, latestDrills);
           },
           roofBuiltAt + ROOF_HOLD_MS - now,
         );

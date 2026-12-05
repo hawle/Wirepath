@@ -1,8 +1,9 @@
-import { buildingModel, type BuildingModel, type Plan } from "@wirepath/engine";
+import { buildingModel, type BuildingModel, type DrillPoint, type Plan } from "@wirepath/engine";
 import * as THREE from "three";
 import { deviceLayer } from "./layers/devices.ts";
 import { groundLayer } from "./layers/ground.ts";
 import { roofLayer } from "./layers/roof.ts";
+import { boxLayer, drillLayer, routeLayer } from "./layers/routes.ts";
 import { slabLayer } from "./layers/slabs.ts";
 import { wallLayer } from "./layers/walls.ts";
 import type { Materials } from "./materials.ts";
@@ -39,6 +40,8 @@ export interface LayerContext {
   readonly plan: Plan;
   readonly model: BuildingModel;
   readonly materials: Materials;
+  /** The last routing result's Drill points (derived, never saved). */
+  readonly drillPoints: readonly DrillPoint[];
   /** The group of a Level (hidden as a whole by Show Levels up to …). */
   level(levelId: string): THREE.Group;
   /**
@@ -62,6 +65,9 @@ export const SCENE_LAYERS: readonly SceneLayer[] = [
   slabLayer,
   wallLayer,
   deviceLayer,
+  routeLayer,
+  drillLayer,
+  boxLayer,
   roofLayer,
   groundLayer,
 ];
@@ -91,10 +97,12 @@ export interface BuildOptions {
   readonly previous?: SceneBuild | null;
   /** Part IDs to take over from `previous` even though their key changed (the roof during a drag). */
   readonly hold?: ReadonlySet<string>;
+  /** The last routing result's Drill points, drawn as rings. */
+  readonly drillPoints?: readonly DrillPoint[];
 }
 
 export function buildScene(plan: Plan, materials: Materials, options: BuildOptions = {}): SceneBuild {
-  const { layers = SCENE_LAYERS, previous = null, hold } = options;
+  const { layers = SCENE_LAYERS, previous = null, hold, drillPoints = [] } = options;
   const model = buildingModel(plan);
   const root = new THREE.Group();
   root.name = "building";
@@ -114,6 +122,7 @@ export function buildScene(plan: Plan, materials: Materials, options: BuildOptio
     plan,
     model,
     materials,
+    drillPoints,
     root,
     boxes,
     level(levelId) {

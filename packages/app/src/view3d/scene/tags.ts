@@ -10,6 +10,8 @@ export interface Tag {
   readonly kind: TagKind | (string & {});
   readonly id: string;
   readonly levelId: string | null;
+  /** The cables through it (a Drill point). */
+  readonly cableIds?: readonly string[];
 }
 
 export function tag<T extends THREE.Object3D>(object: T, value: Tag): T {

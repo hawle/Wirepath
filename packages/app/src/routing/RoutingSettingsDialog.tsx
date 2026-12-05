@@ -15,9 +15,10 @@ import { Tip } from "../ui/Tip.tsx";
 import { TextInput } from "../ui/TextInput.tsx";
 import { formatLength, parseLength, type LengthUnit } from "../units/length.ts";
 import { formatFactor, parseFactor } from "./routingSettings.ts";
+import { WALL_ZONE_MODES, wallZoneLabel } from "./wallZone.ts";
 
-export const WALL_ZONE_MODES: readonly WallZoneMode[] = ["vertical", "vertical+upper", "vertical+lower"];
-export const wallZoneLabel = (mode: WallZoneMode) => t(`wallZone.${mode}` as MessageKey);
+const stageLabel = (stage: "attic" | "room") =>
+  t(stage === "attic" ? "routingSettings.attic" : "routingSettings.room");
 
 type Stage = "attic" | "room";
 interface Row {
@@ -89,7 +90,7 @@ const valueOf = (weights: RoutingWeights, row: Row) =>
 
 function WeightField({ row, weights, unit }: { row: Row; weights: RoutingWeights; unit: LengthUnit }) {
   const applyEdit = useSession((s) => s.applyEdit);
-  const group = t(row.stage === "attic" ? "routingSettings.attic" : "routingSettings.room");
+  const group = stageLabel(row.stage);
   const value = valueOf(weights, row);
   const shown = row.kind === "factor" ? formatFactor(value) : formatLength(value, unit);
   return (
@@ -165,14 +166,8 @@ export function RoutingSettingsDialog({
           </NativeSelect>
         </div>
         {(["attic", "room"] as const).map((stage) => (
-          <section
-            key={stage}
-            aria-label={t(stage === "attic" ? "routingSettings.attic" : "routingSettings.room")}
-            className="grid gap-2"
-          >
-            <h3 className="font-heading text-xs font-medium">
-              {t(stage === "attic" ? "routingSettings.attic" : "routingSettings.room")}
-            </h3>
+          <section key={stage} aria-label={stageLabel(stage)} className="grid gap-2">
+            <h3 className="font-heading text-xs font-medium">{stageLabel(stage)}</h3>
             {ROWS[stage].map((row) => (
               <WeightField key={row.key} row={row} weights={weights} unit={lengthUnit} />
             ))}

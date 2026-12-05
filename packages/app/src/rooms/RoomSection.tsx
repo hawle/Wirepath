@@ -4,7 +4,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { regionAreaM2 } from "../canvas/geometry.ts";
 import type { WallZoneMode } from "@wirepath/engine";
 import { t } from "../messages/t.ts";
-import { WALL_ZONE_MODES, wallZoneLabel } from "../routing/RoutingSettingsDialog.tsx";
+import { WALL_ZONE_MODES, wallZoneLabel } from "../routing/wallZone.ts";
 import { useSession } from "../session/store.ts";
 import { TextInput } from "../ui/TextInput.tsx";
 import { ROOM_TYPES, roomTypeEdit, roomTypeLabel } from "./naming.ts";

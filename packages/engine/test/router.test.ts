@@ -156,6 +156,46 @@ describe("route: a room", () => {
     expect(result.drillPoints.filter((d) => d.cableIds.includes(chain))).toEqual([]);
   });
 
+  it("reaches a socket under a window along the lower zone, from the vertical zone beside the nearer jamb", () => {
+    // A 1.2 m window on A's top Wall, 1000..2200 along it, sill 900; a socket under it at (2000, 0).
+    let plan = applyEdit(base, {
+      type: "addOpening",
+      wallFaceId: "wall-face-1",
+      openingType: "window-120",
+      offsetMm: 1000,
+    });
+    plan = onFace(plan, "wall-face-1", 2000);
+    const result = routed(plan);
+    expect(result.warnings).toEqual([]);
+    const chain = cableOf(plan, "chain-hop", boxOf(A, 2.5), "device-2");
+    expect(segmentsOf(result, chain)).toEqual([
+      "wall-zone 3000,1500,2400 → 3000,0,2400 → 2400,0,2400 → 2400,0,300 → 2000,0,300",
+    ]);
+
+    // Higher up, still under the sill, a Device stub goes up from the lower zone; the nearer jamb is now the left one.
+    const higher = applyEdit(
+      applyEdit(base, {
+        type: "addOpening",
+        wallFaceId: "wall-face-1",
+        openingType: "window-120",
+        offsetMm: 1000,
+      }),
+      {
+        type: "addDevice",
+        deviceType: "socket",
+        mount: "wall",
+        wallFaceId: "wall-face-1",
+        offsetMm: 1200,
+        heightMm: 700,
+      },
+    );
+    const hop = cableOf(higher, "chain-hop", boxOf(A, 2.5), "device-2");
+    expect(segmentsOf(routed(higher), hop)).toEqual([
+      "wall-zone 3000,1500,2400 → 3000,0,2400 → 800,0,2400 → 800,0,300 → 1200,0,300",
+      "device-stub 1200,0,300 → 1200,0,700",
+    ]);
+  });
+
   it("reaches a ceiling light by a Drop from the attic, through one ceiling Drill point", () => {
     const plan = ceiling(base, { x: 1500, y: 1500 });
     const result = routed(plan);
@@ -455,6 +495,20 @@ describe("route: previous routes", () => {
       expect(atticPoints(result, cable).some((p) => p.y <= 1000 || p.y >= 5000)).toBe(true);
     }
   });
+});
+
+describe("route: the sample house, previous routes", () => {
+  it("keeps every Route it just made when given its own result back", async () => {
+    const { plan } = await createProjectFromSample(createMemoryFolder());
+    const input = buildRoutingInput(plan);
+    const full = route(input);
+    const again = route(input, full);
+    expect([again.routes, again.segments, again.drillPoints]).toEqual([
+      full.routes,
+      full.segments,
+      full.drillPoints,
+    ]);
+  }, 20_000);
 });
 
 describe("route: the sample house", () => {

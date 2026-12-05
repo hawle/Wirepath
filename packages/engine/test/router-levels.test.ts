@@ -138,6 +138,68 @@ describe("route: stacked-wall Drops", () => {
   });
 });
 
+describe("route: Trunk proposal from a ground-floor board", () => {
+  it("bundles Feeders rising from a ground-floor board into the attic Trunk area", async () => {
+    // Two 10 × 6 m storeys; upstairs Wall zones are vertical only, so its cables cross the attic.
+    let plan = (await createProject(createMemoryFolder(), { name: "House" })).plan;
+    plan = applyEdit(plan, {
+      type: "addLevel",
+      level: { name: "Ground", elevationMm: 0, ceilingHeightMm: 2700 },
+    });
+    plan = applyEdit(plan, {
+      type: "addWallFaces",
+      levelId: "level-1",
+      faces: [...rect(0, 10000, 0, 6000), ...rect(-300, 10300, -300, 6300)],
+    });
+    plan = applyEdit(plan, {
+      type: "addRoom",
+      levelId: "level-1",
+      point: { x: 5000, y: 3000 },
+      name: "Hall",
+    });
+    plan = applyEdit(plan, {
+      type: "addLevel",
+      level: { name: "First", elevationMm: 3000, ceilingHeightMm: 2500 },
+    });
+    plan = applyEdit(plan, {
+      type: "addWallFaces",
+      levelId: "level-2",
+      faces: [...rect(0, 10000, 0, 6000), ...rect(-300, 10300, -300, 6300)],
+    });
+    plan = applyEdit(plan, {
+      type: "addRoom",
+      levelId: "level-2",
+      point: { x: 5000, y: 3000 },
+      name: "Loft",
+    });
+    plan = {
+      ...plan,
+      spaces: plan.spaces.map((s) => (s.id === "space-4" ? { ...s, wallZoneMode: "vertical" as const } : s)),
+    };
+    plan = onFace(plan, "wall-face-4", 3000, "board"); // (0, 3000) downstairs
+    plan = onFace(plan, "wall-face-10", 2500, "cooktop"); // (10000, 2500) upstairs
+    plan = onFace(plan, "wall-face-10", 3500, "oven"); // (10000, 3500)
+    plan = deepFreeze(
+      applyEdit(plan, {
+        type: "addAtticArea",
+        levelId: "level-2",
+        kind: "trunk",
+        polygon: [
+          { x: 1000, y: 5300 },
+          { x: 9000, y: 5300 },
+          { x: 9000, y: 5700 },
+          { x: 1000, y: 5700 },
+        ],
+      }),
+    );
+    const result = routed(plan);
+    expect(result.warnings).toEqual([]);
+    // The proposal starts where the farthest cable rises onto the cable plane, and pulls both
+    // direct cables 2.5 m aside into the Trunk area: about 2 × 8 m inside it.
+    expect(result.summary.trunkLengthMm).toBeGreaterThanOrEqual(14000);
+  });
+});
+
 describe("route: two Levels, shuffled", () => {
   it("gives the same stacked Drops, Ceiling runs and outdoor routes for shuffled input", async () => {
     let plan = onFace(await twoLevels(), "wall-face-4", 500, "board");
@@ -207,23 +269,17 @@ describe("route: fp-03, two Levels", () => {
     const ms = performance.now() - started;
     expect(ms).toBeLessThan(3000);
 
-    // The trace puts three sockets and a dishwasher under windows, where only the upper zone runs
-    // (a Device stub may not cross the window), and Bed 3's light inside the Keep-out area.
+    // The sockets and the dishwasher under windows route along the lower zone; only Bed 3's
+    // light, which the trace put inside the Keep-out area, cannot be reached.
     const unrouted = result.warnings.map((w) => {
       expect(w.ruleId).toBe("no-route-found");
       const cable = plan.cables.find((c) => c.id === w.objectIds[0])!;
       return `${cable.from} → ${cable.to}`;
     });
-    expect(unrouted.sort()).toEqual(
-      [
-        "device-1 → device-10",
-        "box:space-15:room-junction:2.5 → device-47",
-        "device-47 → device-46",
-        "box:space-19:room-junction:2.5 → device-51",
-        "device-51 → device-50",
-        "box:space-17:room-junction:1.5 → device-36",
-      ].sort(),
-    );
+    expect(unrouted).toEqual(["box:space-17:room-junction:1.5 → device-36"]);
+    // With its own result as the previous routes, every Route is kept as it is.
+    const again = route(input, result);
+    expect([again.routes, again.segments]).toEqual([result.routes, result.segments]);
     // Feeders rise from the ground-floor board to the first floor's boxes through floor Drill points.
     const levelOf = new Map(input.terminals.map((t) => [t.id, t.levelId]));
     const upstairs = plan.cables.filter((c) => c.kind === "feeder" && levelOf.get(c.to) === "level-2");

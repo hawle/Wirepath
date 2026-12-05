@@ -136,18 +136,37 @@ export function route(
     if (!ATTIC_STAGE.has(c.kind)) continue;
     for (const end of [c.from, c.to]) if (end !== board?.id) proposalEnds.add(end);
   }
-  const proposalNodes: number[] = [];
-  const boardDrop = board === undefined ? undefined : graph.dropNode.get(board.id);
-  if (boardDrop !== undefined) {
-    proposalNodes.push(boardDrop);
+  const proposalFrom = (root: number) => {
+    const nodes = [root];
     for (const id of [...proposalEnds].sort(compareIds)) {
       const n = graph.dropNode.get(id);
-      if (n !== undefined && !proposalNodes.includes(n)) proposalNodes.push(n);
+      if (n !== undefined && !nodes.includes(n)) nodes.push(n);
     }
-  }
+    return trunkProposal(graph, nodes);
+  };
+  const boardDrop = board === undefined ? undefined : graph.dropNode.get(board.id);
   const usage: Usage = {
     count: new Int32Array(graph.edgeCount),
-    proposal: trunkProposal(graph, proposalNodes),
+    proposal: boardDrop === undefined ? new Uint8Array(graph.edgeCount) : proposalFrom(boardDrop),
+  };
+  /*
+   * A board on a Level under another one has no Drop of its own: the proposal starts where its
+   * first routed cable (a kept one, else the farthest Feeder or direct cable) rises out onto the
+   * attic cable plane, and that first cable is routed again against it.
+   */
+  let needsRoot = board !== undefined && boardDrop === undefined;
+  const riserTop = (c: RoutingCable, r: Routed | null): number | undefined => {
+    if (r === null || board === undefined || (c.from !== board.id && c.to !== board.id)) return undefined;
+    const halves = c.from === board.id ? r.halves : [...r.halves].reverse().map((h) => h ^ 1);
+    const h = halves.find((x) => graph.kind[x >> 1] === KIND_ATTIC);
+    return h === undefined ? undefined : tailOf(graph, h);
+  };
+  const rootAt = (c: RoutingCable, r: Routed | null) => {
+    const root = needsRoot ? riserTop(c, r) : undefined;
+    if (root === undefined) return false;
+    usage.proposal = proposalFrom(root);
+    needsRoot = false;
+    return true;
   };
 
   // Farthest first: attic-stage cables, then room-stage ones; integer straight-line mm from the board.
@@ -229,6 +248,7 @@ export function route(
         use(walked, 1);
       }
     }
+    for (const c of order) if (kept.has(c.id) && rootAt(c, kept.get(c.id)!.routed)) break;
   }
 
   /*
@@ -255,7 +275,8 @@ export function route(
   const paths = new Map<string, Routed | null>();
   const routing = order.filter((c) => toRoute.has(c.id));
   for (const c of routing) {
-    const r = routeCable(c);
+    let r = routeCable(c);
+    if (rootAt(c, r)) r = routeCable(c) ?? r;
     seen.set(c.id, changes.length);
     paths.set(c.id, r);
     use(r, 1);
@@ -378,6 +399,8 @@ function walkRoute(
   const head = (h: number) => headOf(graph, h);
   const halves: number[] = [];
   const visited = new Set<number>([start]);
+  // Another cable end on the way is never stepped onto: a route passes beside it, not through it.
+  const ends = new Set(graph.terminalNode.values());
   let node = start;
   if (points.length === 0 || !same(pos(start), points[0]!)) return null;
   for (let i = 1; i < points.length; i++) {
@@ -396,7 +419,7 @@ function walkRoute(
         const h = graph.out[k]!;
         if (graph.keepOut[h >> 1] === 1 && !allowKeepOut) continue;
         const m = head(h);
-        if (visited.has(m)) continue;
+        if (visited.has(m) || (m !== end && ends.has(m))) continue;
         const p = pos(m);
         if (!onPiece(p, from, target)) continue;
         const d = d2(p, target);

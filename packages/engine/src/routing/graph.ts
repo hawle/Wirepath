@@ -314,6 +314,8 @@ interface StretchGeometry {
   lower: boolean;
   /** s (integer mm along) → the column there. */
   columns: Map<number, Column>;
+  /** Where the lower zone runs on a face without one, to reach devices under Openings (s from, s to). */
+  lowerRanges: [number, number][];
 }
 
 /**
@@ -326,6 +328,8 @@ interface Column {
   zs: Set<number>;
   down?: boolean;
   landing?: boolean;
+  /** A device here is under an Opening and reached from the lower zone. */
+  lowered?: boolean;
   dropTo?: number;
 }
 
@@ -509,6 +513,7 @@ export function buildGraph(input: RoutingInput): Graph {
       upper: stretch.wallZoneMode === "vertical+upper",
       lower: stretch.wallZoneMode === "vertical+lower",
       columns: new Map(),
+      lowerRanges: [],
     };
     const L = Math.round(length);
     const column = (s: number) => {
@@ -586,8 +591,24 @@ export function buildGraph(input: RoutingInput): Graph {
     if (t.mount !== "wall" || t.stretchId === undefined) continue;
     const g = geo.get(t.stretchId);
     if (g === undefined) continue;
-    const { c } = columnOf(g, t.alongMm ?? 0);
+    const { at: s, c } = columnOf(g, t.alongMm ?? 0);
     c.zs.add(t.at.z);
+    // A device under an Opening, whose stub up to the upper zone would cross it: the lower zone is
+    // used on that face for it, from the vertical zone beside the nearer jamb to below the device.
+    const opening = g.lower || t.at.z >= g.upperZ ? undefined : blockingOpening(g, s, s, t.at.z, g.upperZ);
+    if (opening !== undefined) {
+      const zones = [...g.columns].filter(([, col]) => col.zone).map(([at]) => at);
+      const before = zones.filter((at) => at <= opening.fromMm);
+      const after = zones.filter((at) => at >= opening.toMm);
+      const left = before.length === 0 ? undefined : Math.max(...before);
+      const right = after.length === 0 ? undefined : Math.min(...after);
+      const jamb =
+        left !== undefined && (right === undefined || s - opening.fromMm <= opening.toMm - s) ? left : right;
+      if (jamb !== undefined) {
+        c.lowered = true;
+        g.lowerRanges.push([Math.min(jamb, s), Math.max(jamb, s)]);
+      }
+    }
     // An outdoor box is reached by a Drop on the inside face above it.
     if (t.kind === "box" && t.through !== undefined) c.dropTo = Math.min(c.dropTo ?? Infinity, t.at.z);
   }
@@ -693,14 +714,6 @@ export function buildGraph(input: RoutingInput): Graph {
   }
 
   // --- Wall-zone nodes and edges.
-  const openingBlocks = (g: StretchGeometry, s0: number, s1: number, z0: number, z1: number) =>
-    g.stretch.openings.some((o) => {
-      const alongOverlap =
-        s0 === s1 ? s0 > o.fromMm && s0 < o.toMm : Math.min(s1, o.toMm) > Math.max(s0, o.fromMm);
-      const heightOverlap =
-        z0 === z1 ? z0 >= o.bottomMm && z0 <= o.topMm : Math.min(z1, o.topMm) > Math.max(z0, o.bottomMm);
-      return alongOverlap && heightOverlap;
-    });
   const wallNode = (g: StretchGeometry, s: number, z: number) => b.nodeKeyed({ ...pointOf(g, s), z });
   for (const g of geo.values()) {
     const ss = [...g.columns.keys()].sort((p, q) => p - q);
@@ -708,7 +721,7 @@ export function buildGraph(input: RoutingInput): Graph {
     for (const s of ss) {
       const col = g.columns.get(s)!;
       const zs = new Set<number>([g.upperZ, level.ceilingMm, ...col.zs]);
-      if (g.lower || col.zone) zs.add(g.lowerZ);
+      if (g.lower || col.zone || col.lowered === true) zs.add(g.lowerZ);
       if (col.down === true) zs.add(level.floorMm);
       const sorted = [...zs].sort((p, q) => p - q);
       const termZs = [...col.zs].filter((z) => z < g.upperZ);
@@ -716,7 +729,7 @@ export function buildGraph(input: RoutingInput): Graph {
         ? sorted[0]!
         : termZs.length === 0
           ? g.upperZ
-          : Math.min(...termZs, g.lower ? g.lowerZ : Infinity);
+          : Math.min(...termZs, g.lower || col.lowered === true ? g.lowerZ : Infinity);
       for (let k = 0; k + 1 < sorted.length; k++) {
         const z0 = sorted[k]!;
         const z1 = sorted[k + 1]!;
@@ -738,14 +751,16 @@ export function buildGraph(input: RoutingInput): Graph {
         b.edge(c, a, KIND_DROP, attic.planeMm - level.ceilingMm, { drill });
       }
     }
-    const line = (z: number) => {
+    const line = (z: number, within?: [number, number][]) => {
       for (let k = 0; k + 1 < ss.length; k++) {
+        if (within !== undefined && !within.some(([lo, hi]) => lo <= ss[k]! && ss[k + 1]! <= hi)) continue;
         if (openingBlocks(g, ss[k]!, ss[k + 1]!, z, z)) continue;
         b.edge(wallNode(g, ss[k]!, z), wallNode(g, ss[k + 1]!, z), KIND_WALL_ZONE, ss[k + 1]! - ss[k]!);
       }
     };
     if (g.upper) line(g.upperZ);
     if (g.lower) line(g.lowerZ);
+    else if (g.lowerRanges.length > 0) line(g.lowerZ, g.lowerRanges);
   }
   for (const { gU, s, gL, sL } of stacks) {
     const floor = gU.level.floorMm;
@@ -919,6 +934,19 @@ function columnKind(g: StretchGeometry, col: Column, z0: number): number {
   if (col.down === true || (toBox && z0 >= col.dropTo!)) return KIND_DROP;
   return col.zone ? KIND_WALL_ZONE : KIND_STUB;
 }
+
+/** The first Opening of a room face that a piece of zone between (s0, z0) and (s1, z1) passes through. */
+function blockingOpening(g: StretchGeometry, s0: number, s1: number, z0: number, z1: number) {
+  return g.stretch.openings.find((o) => {
+    const alongOverlap =
+      s0 === s1 ? s0 > o.fromMm && s0 < o.toMm : Math.min(s1, o.toMm) > Math.max(s0, o.fromMm);
+    const heightOverlap =
+      z0 === z1 ? z0 >= o.bottomMm && z0 <= o.topMm : Math.min(z1, o.topMm) > Math.max(z0, o.bottomMm);
+    return alongOverlap && heightOverlap;
+  });
+}
+const openingBlocks = (g: StretchGeometry, s0: number, s1: number, z0: number, z1: number) =>
+  blockingOpening(g, s0, s1, z0, z1) !== undefined;
 
 function finish(
   b: Builder,

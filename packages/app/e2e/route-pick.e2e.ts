@@ -9,10 +9,20 @@ import { newSampleProject, routed } from "./helpers.ts";
 const inspector = (page: Page) => page.getByRole("complementary", { name: "Inspector" });
 const rows = (page: Page) => inspector(page).getByRole("list", { name: "Cables here" }).getByRole("button");
 
-/** The middle of the first Room junction box drawn on the 2D plan. */
-async function boxOnPlan(page: Page) {
-  const box = (await page.locator("[data-routes-layer] [data-box]").first().boundingBox())!;
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+/**
+ * Clicks the Room junction boxes drawn on the 2D plan until one is picked (a box at a Wall corner
+ * or by an Opening gives the click to those), and gives where it was.
+ */
+async function pickABoxOnPlan(page: Page) {
+  const boxes = page.locator("[data-routes-layer] [data-box]");
+  const heading = inspector(page).getByRole("heading", { name: "Room junction box" });
+  for (let i = 0; i < (await boxes.count()); i++) {
+    const box = (await boxes.nth(i).boundingBox())!;
+    const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await page.mouse.click(at.x, at.y);
+    if (await heading.isVisible()) return at;
+  }
+  throw new Error("no box on the plan could be picked");
 }
 
 /**
@@ -37,8 +47,7 @@ test("a box picked in 2D and a Drill point picked in 3D list their cables", asyn
   await newSampleProject(page, { with3d: true });
   await routed(page);
 
-  const at = await boxOnPlan(page);
-  await page.mouse.click(at.x, at.y);
+  const at = await pickABoxOnPlan(page);
   await expect(inspector(page).getByRole("heading", { name: "Room junction box" })).toBeVisible();
   await expect(inspector(page)).toContainText(/cables? here/);
   expect(await rows(page).count()).toBeGreaterThan(0);

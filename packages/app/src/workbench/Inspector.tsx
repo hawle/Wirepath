@@ -2,6 +2,8 @@ import { InspectorPanel, Muted } from "@/components/inspector";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { usePlanApartFromRoutes } from "../routing/sameUnlessRoutes.ts";
+import { RoutePickSection } from "../routing/RoutePickSection.tsx";
+import { useRouting } from "../routing/routingStore.ts";
 import { SelectionWarnings } from "../warnings/SelectionWarnings.tsx";
 import { IDLE_SECTIONS } from "./idleSections.ts";
 import { SELECTION_SECTIONS } from "./selectionSections.ts";
@@ -17,6 +19,14 @@ export function Inspector() {
   const levelId = useSession((s) => s.activeLevelId);
   const mode = useSession((s) => s.mode);
   const selection = useSession((s) => s.selection);
+  // A picked run, Drill point, Crossing or box (#186) shows instead of everything else.
+  const picking = useRouting((s) => s.picked !== null && s.routesOn);
+  if (picking)
+    return (
+      <aside className={ASIDE} aria-label={t("inspector.label")}>
+        <RoutePickSection />
+      </aside>
+    );
   if (plan === null || !plan.levels.some((l) => l.id === levelId))
     return <aside className={ASIDE} aria-label={t("inspector.label")} />;
   const section = SELECTION_SECTIONS.find((s) => s.matches(selection, plan));

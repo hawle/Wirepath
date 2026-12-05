@@ -4,6 +4,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import { t } from "../messages/t.ts";
+import { routingStore } from "../routing/routingStore.ts";
 import { sessionStore } from "../session/store.ts";
 import { isDrawingTool } from "../tools/registry.ts";
 import { Inspector } from "./Inspector.tsx";
@@ -11,8 +12,8 @@ import { layoutStore, useLayout } from "./layoutStore.ts";
 
 /**
  * Selecting something, or arming a drawing tool (its options live in the Inspector), opens the
- * Inspector. Nothing closes it but its × and a swipe. Later tickets open it the same way for a
- * picked run, Drill point or box: `layoutStore.getState().setInspectorOpen(true)`.
+ * Inspector, and so does picking a run, Drill point, Crossing or box. Nothing closes it but its ×
+ * and a swipe.
  */
 function useOpenOnSelectOrTool() {
   useEffect(
@@ -21,6 +22,18 @@ function useOpenOnSelectOrTool() {
         const selected = s.selection !== prev.selection && s.selection.length > 0;
         const armed = s.tool !== prev.tool && isDrawingTool(s.tool);
         if ((selected || armed) && !layoutStore.getState().inspectorOpen)
+          layoutStore.getState().setInspectorOpen(true);
+        // A selection or another tool ends a route pick (#186): the Inspector shows one thing.
+        if ((selected || s.tool !== prev.tool) && routingStore.getState().picked !== null)
+          routingStore.getState().clearPick();
+      }),
+    [],
+  );
+  // A picked run, Drill point, Crossing or box opens it too.
+  useEffect(
+    () =>
+      routingStore.subscribe((s, prev) => {
+        if (s.picked !== null && s.picked !== prev.picked && !layoutStore.getState().inspectorOpen)
           layoutStore.getState().setInspectorOpen(true);
       }),
     [],

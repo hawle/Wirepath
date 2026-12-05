@@ -33,6 +33,14 @@ export function formatCableDelta(mm: number): string {
   return `${tenths < 0 ? "−" : "+"}${formatCableMetres(Math.abs(mm))}`;
 }
 
+/**
+ * A cable or run length, always in metres to one decimal ("1.9 m"): cable is bought and laid by
+ * the metre, and routed lengths are approximate, whatever the project unit.
+ */
+export function formatCableLength(mm: number): string {
+  return `${(Math.round(mm / 100) / 10).toFixed(1)} m`;
+}
+
 const NUMBER = String.raw`(?:\d+(?:[.,]\d*)?|[.,]\d+)`;
 /** Inches: `8`, `3.5`, `1/2` or `3 1/2`. */
 const INCHES = String.raw`(?:\d+\s+\d+/\d+|\d+/\d+|${NUMBER})`;

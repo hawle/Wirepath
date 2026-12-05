@@ -1,0 +1,192 @@
+import type { CableKind, Plan, RoutingResult } from "@wirepath/engine";
+import { circuitColors } from "../circuits/colors.ts";
+import { t, type MessageKey } from "../messages/t.ts";
+import { formatCableLength } from "../units/length.ts";
+
+type P3 = { readonly x: number; readonly y: number; readonly z: number };
+type Segment = Plan["segments"][number];
+
+/**
+ * What the Select tool picked on the Routes layer (#186), in 2D or 3D:
+ *
+ * - a **run**: one straight stretch between two points where cables join or part, with the cables
+ *   on it (kept with the pick, as the views found them); `segmentId` is the Segment of one of them,
+ *   which gives the run's kind;
+ * - a **Drill point** or a **Crossing** of the last routing result, by id;
+ * - a **Room junction box**, by id (its cables are the ones that start or end there).
+ */
+export type RoutePick =
+  | {
+      readonly kind: "run";
+      readonly segmentId: string;
+      readonly a: P3;
+      readonly b: P3;
+      readonly cableIds: readonly string[];
+    }
+  | { readonly kind: "drill"; readonly id: string }
+  | { readonly kind: "crossing"; readonly id: string }
+  | { readonly kind: "box"; readonly id: string };
+
+type Marks = Pick<RoutingResult, "drillPoints" | "crossings">;
+
+/** What is not picked fades to this, in 2D and 3D (a legend hover dims to 0.2). */
+export const PICK_FADE = 0.15;
+
+/** The cables that start or end at a box: the ones that meet there. */
+export const cablesAtBox = (plan: Plan, boxId: string): string[] =>
+  plan.cables.filter((c) => c.from === boxId || c.to === boxId).map((c) => c.id);
+
+/**
+ * The cables of a pick that the Plan still has, or null when what was picked is gone (a Drill
+ * point or Crossing no longer in the result, a deleted box).
+ */
+export function pickedCableIds(plan: Plan, result: Marks | null, pick: RoutePick): string[] | null {
+  const exists = new Set(plan.cables.map((c) => c.id));
+  const present = (ids: readonly string[]) => ids.filter((id) => exists.has(id));
+  switch (pick.kind) {
+    case "run":
+      return present(pick.cableIds);
+    case "drill": {
+      const drill = result?.drillPoints.find((d) => d.id === pick.id);
+      return drill === undefined ? null : present(drill.cableIds);
+    }
+    case "crossing": {
+      const crossing = result?.crossings.find((c) => c.id === pick.id);
+      return crossing === undefined ? null : present(crossing.cableIds);
+    }
+    case "box":
+      if (!plan.boxes.some((b) => b.id === pick.id)) return null;
+      return cablesAtBox(plan, pick.id);
+  }
+}
+
+/** What lights the Routes layer: the pick, the cable isolated from it, the row under the pointer. */
+export interface PickLight {
+  readonly picked: RoutePick | null;
+  readonly isolatedCable: string | null;
+  readonly hoverCable: string | null;
+}
+
+/**
+ * The cables that stay lit (the others fade), or null when nothing is picked: the hovered row's
+ * cable, else the isolated one, else every cable of the pick.
+ */
+export function litCables(plan: Plan, result: Marks | null, light: PickLight): ReadonlySet<string> | null {
+  if (light.picked === null) return null;
+  if (light.hoverCable !== null) return new Set([light.hoverCable]);
+  if (light.isolatedCable !== null) return new Set([light.isolatedCable]);
+  return new Set(pickedCableIds(plan, result, light.picked) ?? []);
+}
+
+const RUN_TITLE: Record<Segment["kind"], MessageKey> = {
+  attic: "routePick.atticRun",
+  "wall-zone": "routePick.wallZoneRun",
+  drop: "routePick.drop",
+  "device-stub": "routePick.deviceStub",
+};
+
+/** The Inspector's heading for a pick: "Attic run" and "1.9 m", and the cables there. */
+export interface PickHeading {
+  readonly title: string;
+  readonly detail: string;
+  readonly cableIds: readonly string[];
+}
+
+export function pickHeading(plan: Plan, result: Marks | null, pick: RoutePick): PickHeading | null {
+  const cableIds = pickedCableIds(plan, result, pick);
+  if (cableIds === null) return null;
+  // pickedCableIds found the Drill point, Crossing or box, so the lookups below cannot miss.
+  switch (pick.kind) {
+    case "run": {
+      const kind = plan.segments.find((s) => s.id === pick.segmentId)?.kind ?? "attic";
+      const length = Math.hypot(pick.b.x - pick.a.x, pick.b.y - pick.a.y, pick.b.z - pick.a.z);
+      return { title: t(RUN_TITLE[kind]), detail: formatCableLength(length), cableIds };
+    }
+    case "drill": {
+      const drill = result!.drillPoints.find((d) => d.id === pick.id)!;
+      return {
+        title: t("routePick.drill"),
+        detail: t(drill.kind === "ceiling" ? "routePick.throughCeiling" : "routePick.throughWall"),
+        cableIds,
+      };
+    }
+    case "crossing": {
+      const crossing = result!.crossings.find((c) => c.id === pick.id)!;
+      return {
+        title: t("routePick.crossing"),
+        detail: t("routePick.throughAvoid", { length: formatCableLength(crossing.lengthMm) }),
+        cableIds,
+      };
+    }
+    case "box": {
+      const box = plan.boxes.find((b) => b.id === pick.id)!;
+      const room = plan.spaces.find((s) => s.id === box.spaceId)?.name ?? "";
+      return {
+        title: t("routePick.box"),
+        detail: /^box-[1-9]\d*$/.test(box.id) ? t("routePick.boxPlaced", { room }) : room,
+        cableIds,
+      };
+    }
+  }
+}
+
+/** "1 cable here", "3 cables here". */
+export const cablesHere = (count: number): string =>
+  count === 1 ? t("routePick.cableHere") : t("routePick.cablesHere", { count });
+
+const KIND_LABEL: Record<CableKind, MessageKey> = {
+  feeder: "routePick.kind.feeder",
+  "hub-link": "routePick.kind.hubLink",
+  "chain-hop": "routePick.kind.chain",
+  "switch-cable": "routePick.kind.switchCable",
+  direct: "routePick.kind.direct",
+};
+
+/** One cable's row in the Inspector: its Circuit, kind, ends and routed length. */
+export interface CableRow {
+  readonly cableId: string;
+  readonly circuitCode: string;
+  readonly color: string;
+  readonly kind: string;
+  readonly from: string;
+  readonly to: string;
+  readonly length: string;
+}
+
+/** A cable end's name: "Main board", "Socket · Kitchen", "Kitchen box". */
+function endName(plan: Plan, id: string): string {
+  const box = plan.boxes.find((b) => b.id === id);
+  if (box !== undefined)
+    return t("diagram.box", { room: plan.spaces.find((s) => s.id === box.spaceId)?.name ?? "" });
+  const device = plan.devices.find((d) => d.id === id);
+  const type = plan.catalog.deviceTypes.find((x) => x.id === device?.type);
+  if (type?.kind === "board") return t("diagram.board");
+  const room = plan.spaces.find((s) => s.id === device?.spaceId)?.name ?? "";
+  const kind = type === undefined ? id : t(`view3d.pick.device.${type.kind}`);
+  return t("view3d.pick.label", { kind, name: room });
+}
+
+/** The rows for the cables; lengths are the routing result's (empty before the first result). */
+export function cableRows(
+  plan: Plan,
+  result: Pick<RoutingResult, "summary"> | null,
+  cableIds: readonly string[],
+): CableRow[] {
+  const colors = circuitColors(plan);
+  const length = result?.summary.lengthByCableMm ?? {};
+  return cableIds.flatMap((id) => {
+    const cable = plan.cables.find((c) => c.id === id);
+    if (cable === undefined) return [];
+    return [
+      {
+        cableId: id,
+        circuitCode: plan.circuits.find((c) => c.id === cable.circuitId)?.label ?? "",
+        color: colors.get(cable.circuitId) ?? "currentColor",
+        kind: t(KIND_LABEL[cable.kind]),
+        from: endName(plan, cable.from),
+        to: endName(plan, cable.to),
+        length: length[id] === undefined ? "" : formatCableLength(length[id]),
+      },
+    ];
+  });
+}

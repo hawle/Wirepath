@@ -57,6 +57,8 @@ export interface RoutingSummary {
   drillPointCount: number;
   noRouteCount: number;
   lengthByCircuitMm: Record<string, number>;
+  /** Each routed cable's length along its path (a cable with no route has none). */
+  lengthByCableMm: Record<string, number>;
 }
 
 export interface RoutingResult {
@@ -506,6 +508,7 @@ function output(
   let atticLengthMm = 0;
   let trunkLengthMm = 0;
   const lengthByCircuitMm: Record<string, number> = {};
+  const lengthByCableMm: Record<string, number> = {};
   let noRouteCount = 0;
 
   for (const cable of cables) {
@@ -527,6 +530,7 @@ function output(
       const len = graph.realLen[e]!;
       totalLengthMm += len;
       lengthByCircuitMm[cable.circuitId] = (lengthByCircuitMm[cable.circuitId] ?? 0) + len;
+      lengthByCableMm[cable.id] = (lengthByCableMm[cable.id] ?? 0) + len;
       if (graph.kind[e] === KIND_ATTIC) {
         atticLengthMm += len;
         if (graph.areaKind[e] === AREA_TRUNK) trunkLengthMm += len;
@@ -610,6 +614,7 @@ function output(
       drillPointCount: drillPoints.length,
       noRouteCount,
       lengthByCircuitMm,
+      lengthByCableMm,
     },
     cost,
     expanded,

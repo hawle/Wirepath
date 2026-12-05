@@ -75,6 +75,8 @@ export interface Drill {
 
 /** Where a Waypoint is in the graph. */
 export interface WaypointPlace {
+  /** The Waypoint's id. */
+  id: string;
   node: number;
   /** In a Keep-out area: its cable may cross Keep-out edges. */
   inKeepOut: boolean;
@@ -679,7 +681,9 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
 
   // Waypoints: on the cable plane, or on a room face at a zone or ceiling height.
   const cables = [...input.cables].sort((p, q) => compareIds(p.id, q.id));
-  type Placed = { attic: P2; inKeepOut: boolean } | { g: StretchGeometry; s: number; z: number };
+  type Placed = { id: string } & (
+    { attic: P2; inKeepOut: boolean } | { g: StretchGeometry; s: number; z: number }
+  );
   const placedWaypoints = new Map<string, Placed[] | null>();
   for (const cable of cables) {
     if (cable.waypoints.length === 0) continue;
@@ -693,7 +697,7 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
     for (const wp of ordered) {
       if (attic !== null && Math.abs(wp.at.z - attic.planeMm) <= WAYPOINT_HEIGHT_MM) {
         const inKeepOut = areas.some((a) => a.kind === "keep-out" && pointInRing(wp.at, a.polygon));
-        places.push({ attic: { x: wp.at.x, y: wp.at.y }, inKeepOut });
+        places.push({ id: wp.id, attic: { x: wp.at.x, y: wp.at.y }, inKeepOut });
         continue;
       }
       let best: { g: StretchGeometry; s: number; off: number; z: number } | null = null;
@@ -718,7 +722,7 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
       }
       const { at, c } = columnOf(best.g, best.s);
       if (best.z !== best.g.level.ceilingMm) c.zs.add(best.z);
-      places.push({ g: best.g, s: at, z: best.z });
+      places.push({ id: wp.id, g: best.g, s: at, z: best.z });
     }
     placedWaypoints.set(cable.id, ok ? places : null);
   }
@@ -958,8 +962,8 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
         ? null
         : places.map((p) =>
             "attic" in p
-              ? { node: atticNode(p.attic), inKeepOut: p.inKeepOut }
-              : { node: wallNode(p.g, p.s, p.z), inKeepOut: false },
+              ? { id: p.id, node: atticNode(p.attic), inKeepOut: p.inKeepOut }
+              : { id: p.id, node: wallNode(p.g, p.s, p.z), inKeepOut: false },
           ),
     );
   }

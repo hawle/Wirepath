@@ -25,6 +25,7 @@ import { SelectionLayer } from "./SelectionLayer.tsx";
 import { IsolateVeil, SupplyPathVeil } from "./IsolateVeil.tsx";
 import { PlanCircuitLines } from "../circuits/PlanCircuitLines.tsx";
 import { RoutesLayer } from "../routing/RoutesLayer.tsx";
+import { PinLayer } from "../routing/PinLayer.tsx";
 import { useSameForRoutes, useSameUnlessRoutes } from "../routing/sameUnlessRoutes.ts";
 
 // The layers that do not draw Routes skip a render when only the Routes changed (`useSameUnlessRoutes`).
@@ -177,6 +178,7 @@ export function PlanCanvas() {
               scale={view.scale}
             />
           )}
+          <PinLayer plan={plan!} levelId={levelId} scale={view.scale} />
           <MemoIsolateVeil plan={drawn} levelId={levelId} />
           {calibrating && <CalibrateLayer plan={plan} levelId={levelId} />}
           {mode === "floor" && !calibrating && <MemoAlignmentLayer plan={drawn} levelId={levelId} />}

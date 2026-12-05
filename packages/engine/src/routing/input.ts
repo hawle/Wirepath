@@ -1,3 +1,4 @@
+import { cableWaypoints } from "../waypoints.ts";
 import { buildingFootprint } from "../building.ts";
 import { deriveId } from "../derived-ids.ts";
 import { CRAWL_BELOW_MM, NO_ACCESS_BELOW_MM } from "../headroom.ts";
@@ -375,22 +376,15 @@ export function buildRoutingInput(plan: Plan): RoutingInput {
     );
   }
 
-  const waypointsById = new Map(plan.waypoints.map((w) => [w.id, w]));
-  const routeOf = new Map(plan.routes.map((r) => [r.cableId, r]));
   const cables: RoutingCable[] = [...plan.cables].sort(byId).map((c) => {
-    // The order the cable's Route lists them in, then any others by id.
-    const listed = (routeOf.get(c.id)?.waypointIds ?? []).flatMap((id) => {
-      const w = waypointsById.get(id);
-      return w !== undefined && w.cableId === c.id ? [w] : [];
-    });
-    const rest = plan.waypoints.filter((w) => w.cableId === c.id && !listed.includes(w)).sort(byId);
     return {
       id: c.id,
       circuitId: c.circuitId,
       kind: c.kind,
       from: c.from,
       to: c.to,
-      waypoints: [...listed, ...rest].map((w) => ({
+      // The order the cable's Route lists them in, then any others by id.
+      waypoints: cableWaypoints(plan, c.id).map((w) => ({
         id: w.id,
         at: { ...w.position },
         ...(w.end === undefined ? {} : { end: w.end }),

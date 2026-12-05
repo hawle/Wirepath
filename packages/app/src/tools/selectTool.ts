@@ -4,6 +4,7 @@ import { snapJamb, type SnapResult } from "../canvas/snapping.ts";
 import type { KeyEventLike } from "../keymap/registry.ts";
 import { pickRoute, routesPickable } from "../routing/pickRoute.ts";
 import { routePickAt, type RoutePart } from "../routing/routeHit.ts";
+import { cancelPinDrag, endPinDrag, movePinDrag, startPinDragAt } from "../routing/pinTool.ts";
 import { routingStore } from "../routing/routingStore.ts";
 import { sessionStore } from "../session/store.ts";
 import { atticAreaSelect } from "./atticAreas/areaSelect.ts";
@@ -207,6 +208,8 @@ export const selectTool: CanvasTool = {
     const { plan, activeLevelId } = session();
     if (plan === null || activeLevelId === null) return;
     toolStatus.getState().clear();
+    // Drag and pin (#190): a run's handle, a Waypoint, or Alt on a run sit over everything.
+    if (startPinDragAt(plan, activeLevelId, pointer)) return;
     // Attic mode: the Attic areas are what Select works on (Wall faces are dimmed references there).
     // Areas drag whole, by a corner or by an edge, so they keep their own handler (areaSelect.ts)
     // rather than an entry in HIT_TESTS.
@@ -238,6 +241,7 @@ export const selectTool: CanvasTool = {
     selectAt(plan, activeLevelId, pointer);
   },
   pointerMove(pointer) {
+    if (movePinDrag(pointer)) return;
     if (session().mode === "attic") return atticAreaSelect.pointerMove(pointer);
     if (moveDeviceDrag(pointer) || moveFaceDrag(pointer)) return;
     if (!moveCornerDrag(pointer)) move(pointer);
@@ -246,6 +250,7 @@ export const selectTool: CanvasTool = {
     if (session().mode === "attic") atticAreaSelect.doubleClick(pointer);
   },
   pointerUp(pointer) {
+    if (endPinDrag()) return;
     if (session().mode === "attic") return atticAreaSelect.pointerUp();
     if (endDeviceDrag(pointer)) return;
     if (endFaceDrag() !== null) return;
@@ -266,6 +271,7 @@ export const selectTool: CanvasTool = {
   },
   key(event: KeyEventLike) {
     if (event.key !== "Escape") return false;
+    if (cancelPinDrag()) return true;
     if (cancelDeviceDrag() || cancelFaceDrag() || cancelCornerDrag()) {
       toolStatus.getState().clear();
       return true;
@@ -280,6 +286,7 @@ export const selectTool: CanvasTool = {
     return true;
   },
   reset() {
+    cancelPinDrag();
     cancelDeviceDrag();
     cancelFaceDrag();
     cancelCornerDrag();

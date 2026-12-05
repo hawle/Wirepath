@@ -6,6 +6,7 @@ import { openingStraddlesWalls, openingsOverlap, openingTallerThanRoom } from ".
 import { roofNoEaves } from "./rules/roof-no-eaves.ts";
 import { roofTooSteep } from "./rules/roof-too-steep.ts";
 import { roomNotEnclosed } from "./rules/room-not-enclosed.ts";
+import { waypointHasNoCable } from "./rules/waypoint-has-no-cable.ts";
 import type { Plan } from "./schema.ts";
 import { lightNotSwitched, switchGangUnlinked } from "./switch-links.ts";
 
@@ -77,6 +78,7 @@ const WARNING_RULES: readonly WarningRule[] = [
   deviceOutsideRoom,
   deviceInOpening,
   roofTooSteep,
+  waypointHasNoCable,
 ];
 
 const cache = new WeakMap<Plan, Derived>();

@@ -426,6 +426,7 @@ describe("route: pins", () => {
     const result = routed(plan);
     expect(atticPoints(result, cable)).toContainEqual(at);
     expect(result.warnings.map((w) => [w.ruleId, w.objectIds])).toEqual([
+      ["route-through-keep-out", [cable, "waypoint-1"]],
       ["no-route-found", [direct(plan, "device-3")]],
     ]);
   });

@@ -2,6 +2,7 @@ import { isPlacedBox, type CableKind, type Plan, type RoutingResult } from "@wir
 import { circuitColors } from "../circuits/colors.ts";
 import { t, type MessageKey } from "../messages/t.ts";
 import { formatCableMetres } from "../units/length.ts";
+import { planeOf } from "./pins.ts";
 
 type P3 = { readonly x: number; readonly y: number; readonly z: number };
 type Segment = Plan["segments"][number];
@@ -13,7 +14,9 @@ type Segment = Plan["segments"][number];
  *   on it (kept with the pick, as the views found them); `segmentId` is the Segment of one of them,
  *   which gives the run's kind;
  * - a **Drill point** or a **Crossing** of the last routing result, by id;
- * - a **Room junction box**, by id (its cables are the ones that start or end there).
+ * - a **Room junction box**, by id (its cables are the ones that start or end there);
+ * - a **Waypoint** ◆ (#190): every Waypoint at one spot (`ids`, one per cable pinned there; `id`
+ *   is the first).
  */
 export type RoutePick =
   | {
@@ -25,7 +28,8 @@ export type RoutePick =
     }
   | { readonly kind: "drill"; readonly id: string }
   | { readonly kind: "crossing"; readonly id: string }
-  | { readonly kind: "box"; readonly id: string };
+  | { readonly kind: "box"; readonly id: string }
+  | { readonly kind: "waypoint"; readonly id: string; readonly ids: readonly string[] };
 
 type Marks = Pick<RoutingResult, "drillPoints" | "crossings">;
 
@@ -57,6 +61,10 @@ export function pickedCableIds(plan: Plan, result: Marks | null, pick: RoutePick
     case "box":
       if (!plan.boxes.some((b) => b.id === pick.id)) return null;
       return cablesAtBox(plan, pick.id);
+    case "waypoint": {
+      const waypoints = plan.waypoints.filter((w) => pick.ids.includes(w.id));
+      return waypoints.length === 0 ? null : present(waypoints.map((w) => w.cableId));
+    }
   }
 }
 
@@ -128,6 +136,14 @@ export function pickHeading(plan: Plan, result: Marks | null, pick: RoutePick): 
       return {
         title: t("routePick.box"),
         detail: isPlacedBox(box) ? t("routePick.boxPlaced", { room }) : room,
+        cableIds,
+      };
+    }
+    case "waypoint": {
+      const at = plan.waypoints.find((w) => pick.ids.includes(w.id))!.position;
+      return {
+        title: t("routePick.waypoint"),
+        detail: t(`routePick.plane.${planeOf(plan, at.z)}`),
         cableIds,
       };
     }

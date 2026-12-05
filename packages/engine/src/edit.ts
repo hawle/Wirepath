@@ -18,6 +18,7 @@ import { switchLinkEdits } from "./edits/switch-links.ts";
 import { wiringOrderEdits } from "./edits/wiring-order.ts";
 import { underlayEdits } from "./edits/underlays.ts";
 import { wallFaceEdits } from "./edits/wall-faces.ts";
+import { waypointEdits } from "./edits/waypoints.ts";
 import { mergeCounters } from "./snapshot.ts";
 import { withTopology } from "./topology.ts";
 
@@ -51,6 +52,7 @@ const EDITS = {
   ...roomDividerEdits,
   ...faceSizeEdits,
   ...routeEdits,
+  ...waypointEdits,
 } satisfies EditHandlers;
 
 type Handlers = typeof EDITS;

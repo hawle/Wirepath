@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { newSampleProject, only2d } from "./helpers.ts";
+import { newSampleProject, only2d, routed } from "./helpers.ts";
 
 test("Attic areas: draw a Keep-out rectangle, edit it with Select, undo each step", async ({ page }) => {
   await newSampleProject(page);
@@ -24,7 +24,9 @@ test("Attic areas: draw a Keep-out rectangle, edit it with Select, undo each ste
   expect(await count()).toBe(before + 1);
   await page.screenshot({ path: "/tmp/m2-tickets/attic-areas-70.png" });
 
-  // Select it and drag it; one undo step puts it back.
+  // Select it and drag it; one undo step puts it back. Routes pick before areas in Attic mode, so
+  // wait for the re-route: until then the old runs still cross the new Keep-out area.
+  await routed(page);
   await page.keyboard.press("v");
   await page.mouse.click(cx + 45, cy + 35);
   await expect(page.getByLabel("Kind")).toHaveValue("keep-out");

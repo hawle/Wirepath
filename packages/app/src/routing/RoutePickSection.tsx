@@ -1,17 +1,33 @@
 import { useEffect } from "react";
 import { InspectorPanel, Muted } from "@/components/inspector";
+import { PinIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { Tip } from "../ui/Tip.tsx";
-import { cableRows, cablesHere, pickHeading, type CableRow } from "./routePick.ts";
+import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
+import { useWarningEntries } from "../warnings/useWarnings.ts";
+import { removeWaypoints } from "./pinDrag.ts";
+import { cableRows, cablesHere, pickHeading, type CableRow, type RoutePick } from "./routePick.ts";
 import { routingStore, useRouting } from "./routingStore.ts";
 
-export function Row({ row, isolated }: { row: CableRow; isolated: boolean }) {
+export function Row({
+  row,
+  isolated,
+  waypointIds = [],
+}: {
+  row: CableRow;
+  isolated: boolean;
+  /** The cable's Waypoints (#190): a pin badge and Remove all when there are any. */
+  waypointIds?: readonly string[];
+}) {
   const store = routingStore.getState();
   return (
-    <li>
+    <li className="flex flex-col">
       <button
         type="button"
         aria-pressed={isolated}
@@ -42,6 +58,21 @@ export function Row({ row, isolated }: { row: CableRow; isolated: boolean }) {
           <span className="flex items-center gap-1.5">
             <span className="rounded bg-muted px-1 font-mono text-xs">{row.circuitCode}</span>
             <span className="truncate">{row.kind}</span>
+            {waypointIds.length > 0 && (
+              <Badge
+                variant="secondary"
+                data-pin-badge={waypointIds.length}
+                aria-label={
+                  waypointIds.length === 1
+                    ? t("pins.badgeOne")
+                    : t("pins.badge", { count: waypointIds.length })
+                }
+                className="h-4 gap-1 px-1 text-[10px]"
+              >
+                <HugeiconsIcon icon={PinIcon} className="size-2.5" />
+                {waypointIds.length}
+              </Badge>
+            )}
             <Muted className="ml-auto text-xs tabular-nums">{row.length}</Muted>
           </span>
           <Muted className="truncate text-xs">
@@ -49,6 +80,23 @@ export function Row({ row, isolated }: { row: CableRow; isolated: boolean }) {
           </Muted>
         </span>
       </button>
+      {waypointIds.length > 0 && (
+        <span className="flex items-center gap-2 pl-6 text-xs">
+          <Muted className="text-xs">
+            {waypointIds.length === 1 ? t("pins.badgeOne") : t("pins.badge", { count: waypointIds.length })}
+          </Muted>
+          <Tip text={t("pins.removeAllTitle")}>
+            <Button
+              variant="ghost"
+              size="xs"
+              className="h-5 px-1.5"
+              onClick={() => removeWaypoints(waypointIds)}
+            >
+              {t("pins.removeAll")}
+            </Button>
+          </Tip>
+        </span>
+      )}
     </li>
   );
 }
@@ -86,11 +134,60 @@ export function RoutePickSection() {
       <Muted className="-mt-2 text-xs">
         {t("routePick.heading", { detail: heading.detail, cables: cablesHere(rows.length) })}
       </Muted>
+      {pick?.kind === "waypoint" && <WaypointSection pick={pick} />}
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0" aria-label={t("routePick.cables")}>
         {rows.map((row) => (
-          <Row key={row.cableId} row={row} isolated={isolated === row.cableId} />
+          <Row
+            key={row.cableId}
+            row={row}
+            isolated={isolated === row.cableId}
+            waypointIds={plan.waypoints.filter((w) => w.cableId === row.cableId).map((w) => w.id)}
+          />
         ))}
       </ul>
     </InspectorPanel>
+  );
+}
+
+const WAYPOINT_RULES = ["route-through-keep-out", "waypoint-has-no-cable"];
+
+/**
+ * A picked Waypoint (#190): how to move or remove it, Remove Waypoint, and its Warnings (Route
+ * through keep-out, Waypoint has no cable) with their fix, Delete Waypoint.
+ */
+function WaypointSection({ pick }: { pick: Extract<RoutePick, { kind: "waypoint" }> }) {
+  const entries = useWarningEntries().filter(
+    (e) =>
+      WAYPOINT_RULES.includes(e.warning.ruleId) && e.warning.objectIds.some((id) => pick.ids.includes(id)),
+  );
+  const seen = new Set<string>();
+  const warnings = entries.filter((e) => !seen.has(e.warning.ruleId) && seen.add(e.warning.ruleId));
+  return (
+    <div className="flex flex-col gap-2">
+      {warnings.map((e) => (
+        <Alert key={e.key} variant="destructive" data-waypoint-warning={e.warning.ruleId}>
+          <AlertTitle>{e.text}</AlertTitle>
+          <AlertDescription className="flex flex-col items-start gap-1.5">
+            {t(e.warning.ruleId === "waypoint-has-no-cable" ? "pins.noCableText" : "pins.keepOutText")}
+            <Button variant="outline" size="xs" onClick={() => removeWaypoints(pick.ids)}>
+              {t("pins.deleteWaypoint")}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      ))}
+      <Muted className="text-xs">
+        {t("pins.waypointHelp", {
+          key: displayKeys(
+            BINDINGS.find((b) => b.id === "edit.delete")!,
+            currentPlatform(),
+          ),
+        })}
+      </Muted>
+      <div>
+        <Button variant="outline" size="xs" onClick={() => removeWaypoints(pick.ids)}>
+          {t("pins.removeWaypoint")}
+        </Button>
+      </div>
+    </div>
   );
 }

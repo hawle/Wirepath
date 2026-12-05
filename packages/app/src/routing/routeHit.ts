@@ -1,5 +1,5 @@
 import type { Plan, RoutingResult } from "@wirepath/engine";
-import { levelHeights, routeLines } from "./routeLines.ts";
+import { levelHeights, routeLines, type RouteLine } from "./routeLines.ts";
 import type { RoutePick } from "./routePick.ts";
 
 type Pt = { readonly x: number; readonly y: number };
@@ -109,4 +109,36 @@ export function routePickAt(
     b: { ...line.b, z: line.z },
     cableIds: onStretch.map((l) => l.cableId),
   };
+}
+
+/** Screen pixels between two cables side by side (the Routes layer draws them this far apart). */
+export const LANE_PX = 3;
+
+/**
+ * The one cable under the pointer on an attic or wall-zone run (Alt+drag, #190): the nearest
+ * cable's own lane, not the whole run. Null when none is within reach.
+ */
+export function cableLineAt(
+  plan: Plan,
+  levelId: string,
+  point: Pt,
+  scale: number,
+  hiddenCircuits: readonly string[],
+): RouteLine | null {
+  const kinds = new Map(plan.segments.map((s) => [s.id, s.kind]));
+  let best: { line: RouteLine; d: number } | null = null;
+  for (const line of routeLines(plan, levelId)) {
+    if (hiddenCircuits.includes(line.circuitId)) continue;
+    const kind = kinds.get(line.segmentId);
+    if (kind !== "attic" && kind !== "wall-zone") continue;
+    const dx = line.b.x - line.a.x;
+    const dy = line.b.y - line.a.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const off = ((line.slot - (line.count - 1) / 2) * LANE_PX) / scale;
+    const a = { x: line.a.x - (dy / length) * off, y: line.a.y + (dx / length) * off };
+    const b = { x: line.b.x - (dy / length) * off, y: line.b.y + (dx / length) * off };
+    const d = distanceToSegment(point, a, b);
+    if (d <= ROUTE_REACH_PX.run / scale && (best === null || d < best.d)) best = { line, d };
+  }
+  return best?.line ?? null;
 }

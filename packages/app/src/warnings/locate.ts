@@ -106,6 +106,12 @@ export function createLocator(plan: Plan): (id: string) => Located | null {
     const end = byId.get(cable.to) ?? byId.get(cable.from);
     if (end !== undefined) byId.set(cable.id, end);
   }
+  // A Waypoint (#190) is picked on the Routes layer, not selected: it has a Level and a place only.
+  const levels = [...plan.levels].sort((a, b) => b.elevationMm - a.elevationMm);
+  for (const w of plan.waypoints) {
+    const level = levels.find((l) => w.position.z >= l.elevationMm) ?? levels.at(-1);
+    byId.set(w.id, { levelId: level?.id ?? null, at: w.position });
+  }
 
   return (id) => byId.get(id) ?? null;
 }

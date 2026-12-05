@@ -1,5 +1,7 @@
 import type { PreviousRoutes, RoutingInput, RoutingResult } from "@wirepath/engine";
 
+type P3 = { readonly x: number; readonly y: number; readonly z: number };
+
 /**
  * What the app and the routing Worker say to each other: plain, structured-clone data only (no
  * SharedArrayBuffer). A full route sends only `input`; an incremental one (#188) adds the previous
@@ -26,5 +28,39 @@ export interface RoutingWorker {
   postMessage(request: WorkerRequest): void;
   terminate(): void;
   onmessage: ((e: MessageEvent<WorkerReply>) => void) | null;
+  onerror: ((e: ErrorEvent) => void) | null;
+}
+
+/**
+ * Drag and pin (#190): "each dragged cable's route without this Waypoint", asked when a ◆ drag
+ * starts, for "Release to remove the Waypoint". `input` and `previous` are of the Plan with the
+ * Waypoint removed; `cableIds` are the cables pinned there (routed incrementally). It goes to a
+ * Worker of its own with its own `id`s, so it never meets the main runs' generations or their
+ * supersede-by-terminate.
+ */
+export interface UnpinnedJob {
+  readonly input: RoutingInput;
+  readonly previous: PreviousRoutes;
+  readonly cableIds: readonly string[];
+}
+
+export interface UnpinnedRequest {
+  readonly kind: "unpinned";
+  readonly id: number;
+  readonly job: UnpinnedJob;
+}
+
+export interface UnpinnedReply {
+  readonly kind: "unpinned";
+  readonly id: number;
+  /** Per cable of the job, in its order: the path it would take (empty when it has no route). */
+  readonly paths: P3[][];
+}
+
+/** The part of a `Worker` the unpinned-routes client uses. */
+export interface UnpinnedWorker {
+  postMessage(request: UnpinnedRequest): void;
+  terminate(): void;
+  onmessage: ((e: MessageEvent<UnpinnedReply>) => void) | null;
   onerror: ((e: ErrorEvent) => void) | null;
 }

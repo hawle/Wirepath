@@ -47,7 +47,12 @@ export function SupplyPathSection() {
       </Muted>
       <ol className="m-0 flex list-none flex-col gap-0.5 p-0" aria-label={t("supplyPath.list")}>
         {rows.map((row) => (
-          <Row key={row.cableId} row={row} isolated={isolated === row.cableId} />
+          <Row
+            key={row.cableId}
+            row={row}
+            isolated={isolated === row.cableId}
+            waypointIds={plan.waypoints.filter((w) => w.cableId === row.cableId).map((w) => w.id)}
+          />
         ))}
       </ol>
     </InspectorPanel>

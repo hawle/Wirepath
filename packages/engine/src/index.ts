@@ -135,4 +135,14 @@ export {
   type RoutingResult,
   type RoutingSummary,
 } from "./routing/route.ts";
+export {
+  cablePath,
+  cableWaypoints,
+  keepOutAt,
+  onAtticPlane,
+  placeWaypoint,
+  snapWaypoint,
+  WAYPOINT_LATTICE_MM,
+  waypointSlot,
+} from "./waypoints.ts";
 export { rerouteScope, type FullRouteReason, type RerouteScope } from "./routing/scope.ts";

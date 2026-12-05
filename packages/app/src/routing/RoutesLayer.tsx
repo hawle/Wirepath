@@ -4,14 +4,12 @@ import { cn } from "@/lib/utils";
 import { Label } from "../canvas/marks.tsx";
 import { circuitColors } from "../circuits/colors.ts";
 import { t } from "../messages/t.ts";
-import { levelMarks } from "./routeHit.ts";
+import { LANE_PX, levelMarks } from "./routeHit.ts";
 import { routeLines, type RouteLine } from "./routeLines.ts";
 import { useSupplyPath } from "./useSupplyPath.ts";
 import { cablesAtBox, litCables, PICK_FADE, type RoutePick } from "./routePick.ts";
 import { useRouting } from "./routingStore.ts";
 
-/** Screen pixels between two cables side by side. */
-const LANE_PX = 3;
 const ATTIC_WIDTH_PX = 2.2;
 const WALL_WIDTH_PX = 1.6;
 const DASH_PX = [5, 3] as const;

@@ -404,6 +404,8 @@ export const Box = z.object({
   /** The cross-section a Room junction box serves; absent for other boxes and when mixing is allowed. */
   crossSectionMm2: z.number().positive().optional(),
   pinned: z.boolean().default(true),
+  /** A proposed box the user dragged here (pinned, with a pin dot); Unpin clears it. */
+  moved: z.literal(true).optional(),
 });
 
 export const Circuit = z.object({

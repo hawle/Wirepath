@@ -15,6 +15,8 @@ import { EditError, type EditHandlers } from "./common.ts";
 type Order = { boxIds: string[]; chains: { boxId: string; deviceIds: string[] }[] };
 type Box = Plan["boxes"][number];
 
+/** A dragged box snaps to this plan lattice (mm), like a Waypoint. */
+const BOX_LATTICE_MM = 100;
 /** How far apart the boxes placed together (one per cross-section) go. */
 const SPACING_MM = 200;
 
@@ -153,6 +155,34 @@ export const wiringOrderEdits = {
       pinned: true,
     }));
     return { ...plan, counters, boxes: [...plan.boxes, ...added] };
+  },
+
+  /**
+   * Drag a box to a plan point (PRD #172 story 46), at its height. A proposed box stays pinned
+   * there and is marked as moved by the user (pin dot, Unpin); a box you placed just moves.
+   */
+  moveBoxTo(plan: Plan, { boxId, position }: { boxId: string; position: { x: number; y: number } }): Plan {
+    const box = plan.boxes.find((b) => b.id === boxId);
+    if (box === undefined) throw new EditError(`box ${boxId} does not exist`);
+    const at = {
+      x: Math.round(position.x / BOX_LATTICE_MM) * BOX_LATTICE_MM,
+      y: Math.round(position.y / BOX_LATTICE_MM) * BOX_LATTICE_MM,
+    };
+    const next: Box = {
+      ...box,
+      position: { ...box.position, x: at.x + 0, y: at.y + 0 },
+      ...(isPlacedBox(box) ? {} : { pinned: true, moved: true as const }),
+    };
+    return { ...plan, boxes: plan.boxes.map((b) => (b.id === boxId ? next : b)) };
+  },
+
+  /** Unpin a proposed box: it follows the proposal again (and loses its pin dot). */
+  unpinBox(plan: Plan, { boxId }: { boxId: string }): Plan {
+    const box = plan.boxes.find((b) => b.id === boxId);
+    if (box === undefined) throw new EditError(`box ${boxId} does not exist`);
+    if (isPlacedBox(box)) throw new EditError("a box you placed stays where you put it");
+    const { moved: _moved, ...rest } = box;
+    return { ...plan, boxes: plan.boxes.map((b) => (b.id === boxId ? { ...rest, pinned: false } : b)) };
   },
 
   /** Remove a box the user placed; its devices go back to the proposed box. */

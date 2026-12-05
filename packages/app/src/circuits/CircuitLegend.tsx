@@ -134,7 +134,7 @@ export function CircuitLegend() {
       </div>
       <div className="grid min-h-0 flex-1 grid-cols-3 gap-x-4 overflow-y-auto px-2 pb-2">
         {columns.map((column) => (
-          <div key={column.key} className="flex min-w-0 flex-col" role="group" aria-label={column.title}>
+          <div key={column.key} data-column={column.key} className="flex min-w-0 flex-col">
             <h3 className="px-1.5 pb-1 text-xs font-medium text-muted-foreground">{column.title}</h3>
             <ul className="m-0 flex list-none flex-col p-0">
               {column.entries.map((e) => (

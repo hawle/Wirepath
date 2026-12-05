@@ -17,11 +17,11 @@ test("the legend hides Circuits and the plan follows", async ({ page }) => {
   await page.waitForTimeout(1000);
   await page.screenshot({ path: "test-results/legend-open.png" });
 
-  await legend.getByRole("group", { name: "Lights" }).getByRole("button").first().click();
+  await legend.locator("[data-column=lights]").getByRole("button").first().click();
   await expect(summary).toHaveText(/^\d+ of \d+ shown$/);
   expect(await layer.locator("[data-cable]").count()).toBeLessThan(cablesBefore);
 
-  await legend.getByRole("group", { name: "Sockets" }).getByRole("button").first().dblclick();
+  await legend.locator("[data-column=sockets]").getByRole("button").first().dblclick();
   const colours = await layer
     .locator("[data-cable]")
     .evaluateAll((els) => new Set(els.map((e) => e.getAttribute("stroke"))).size);

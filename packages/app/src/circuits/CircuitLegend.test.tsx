@@ -95,13 +95,13 @@ describe("the peek line", () => {
 describe("the legend", () => {
   it("shows three columns with a row per Circuit", () => {
     render(<CircuitLegend />);
-    const lights = within(screen.getByRole("group", { name: "Lights" }));
+    const lights = within(document.querySelector("[data-column=lights]") as HTMLElement);
     const first = circuitLegend(routed).lights[0]!;
     const button = lights.getByRole("button", { name: new RegExp(`^${first.code}(?!\\d)`) });
     expect(button).toHaveTextContent(first.name);
     expect(button).toHaveTextContent(`${first.cables} cable`);
-    expect(screen.getByRole("group", { name: "Sockets" })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "Appliances" })).toBeInTheDocument();
+    expect(document.querySelector("[data-column=sockets]")).toBeInTheDocument();
+    expect(document.querySelector("[data-column=appliances]")).toBeInTheDocument();
   });
 
   it("hides a Circuit on a click and shows it on the next", async () => {

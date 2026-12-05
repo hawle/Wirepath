@@ -1,14 +1,31 @@
-import { buildRoutingInput, compareIds, type Plan, type RoutingResult } from "@wirepath/engine";
+import {
+  buildRoutingInput,
+  compareIds,
+  rerouteScope,
+  type Plan,
+  type PreviousRoutes,
+  type RoutingInput,
+  type RoutingResult,
+} from "@wirepath/engine";
 import type { createSessionStore } from "../session/store.ts";
 import type { RoutingClient } from "./client.ts";
 import type { RoutingJob } from "./protocol.ts";
 import { shareDerivedWarnings } from "../warnings/useWarnings.ts";
-import type { RoutingStore } from "./routingStore.ts";
+import { whenRouted, type RoutingStore } from "./routingStore.ts";
 
 type SessionStore = ReturnType<typeof createSessionStore>;
 
-/** What a run routes: every cable (after an edit), or only the cables with no saved Route. */
-type RunKind = "full" | "missing";
+/**
+ * What a run routes: after an edit, the cables it affected (or every cable when the engine says a
+ * full route); or only the cables with no saved Route.
+ */
+type RunKind = "edit" | "missing";
+
+/** What a Plan's Routes were worked out from: the routing input, and the Routes it gave. */
+interface Basis {
+  readonly input: RoutingInput;
+  readonly previous: PreviousRoutes;
+}
 
 /**
  * The Routes to save after a "missing" run: every saved Route as it is, plus the new ones for the
@@ -32,15 +49,18 @@ function keepSaved(plan: Plan, result: RoutingResult): Pick<RoutingResult, "rout
  * Keep the Plan's Routes in step with the Plan, routing in the Worker (PRD #172 "Incremental
  * re-route", "Worker"):
  *
- * - **After a committed edit** (on release, never during a gesture) a full route runs. Its Routes
- *   are saved by a `setRoutes` edit folded into that edit's undo step (`foldIntoStep`).
+ * - **After a committed edit** (on release, never during a gesture) only the cables the edit
+ *   affected re-route, against the others' kept Routes. The engine's `rerouteScope` compares the
+ *   routing input the Plan's Routes were worked out from (its Basis) with the edited one, and may
+ *   ask for a full route instead, which applies directly. Either way the Routes are saved by a
+ *   `setRoutes` edit folded into that edit's undo step (`foldIntoStep`).
+ * - While a run is under way, `routing.affected` names the cables it re-routes (drawn dimmed).
  * - **When a project opens, or the Plan is replaced otherwise** (Undo, Redo, a Snapshot restored)
  *   saved Routes stay; only the cables with no saved Route are routed. A Plan whose result is
  *   already known (an Undo back to it) needs no run at all.
  * - A newer run supersedes the one under way, and an Undo before the result arrives cancels it.
- *   A Plan whose full route never arrived gets a full route when it is shown again (Undo, Redo).
+ *   A Plan whose edit run never arrived runs that edit's run again when it is shown again (Redo).
  *
- * #188 swaps the full route after an edit for an incremental one: `jobFor` is the seam.
  * Returns the function that disconnects it.
  */
 export function connectRouting(
@@ -49,38 +69,66 @@ export function connectRouting(
   routing: RoutingStore,
 ): () => void {
   const results = new WeakMap<Plan, RoutingResult>();
-  /** Plans an edit made whose full route never arrived (superseded, or undone first): they get one when shown again. */
+  /** Plans an edit made whose run never arrived (superseded, or undone first): they run again when shown again. */
   const unrouted = new WeakSet<Plan>();
+  /**
+   * Each Plan's Basis. A Plan an edit made carries the Basis of the Plan it was made from, until
+   * its own result arrives; so a superseded edit's changes count for the next edit too.
+   */
+  const bases = new WeakMap<Plan, Basis>();
+  /** Each Plan's routing input, built once. */
+  const inputs = new WeakMap<Plan, RoutingInput>();
+  const inputOf = (plan: Plan) => {
+    let input = inputs.get(plan);
+    if (input === undefined) inputs.set(plan, (input = buildRoutingInput(plan)));
+    return input;
+  };
+  const savedBasis = (plan: Plan): Basis => ({
+    input: inputOf(plan),
+    previous: { routes: plan.routes, segments: plan.segments },
+  });
   /** The run under way, and the Plan it routes. */
   let pending: { readonly plan: Plan } | null = null;
   /** A result is being folded in: that Plan change is ours. */
   let folding = false;
 
   const jobFor = (plan: Plan, kind: RunKind): RoutingJob => {
-    const input = buildRoutingInput(plan);
-    return kind === "full"
-      ? { input }
-      : { input, previous: { routes: plan.routes, segments: plan.segments } };
+    const input = inputOf(plan);
+    const previous = { routes: plan.routes, segments: plan.segments };
+    if (kind === "missing") return { input, previous };
+    const basis = bases.get(plan);
+    if (basis === undefined) return { input };
+    const scope = rerouteScope(basis.input, input, basis.previous);
+    return scope.kind === "full" ? { input } : { input, previous, affected: scope.affected };
   };
 
+  const idle = () => routing.setState({ running: false, affected: [] });
   const cancel = () => {
     client.cancel();
     pending = null;
-    routing.setState({ running: false });
+    idle();
   };
 
   const start = async (plan: Plan, kind: RunKind) => {
     const run = { plan };
     pending = run;
-    if (kind === "full") unrouted.add(plan);
-    routing.setState({ running: true });
-    const result = await client.run(jobFor(plan, kind));
+    if (kind === "edit") unrouted.add(plan);
+    // Saved Routes belong to the Plan they were saved with, so an edit before this run's result is incremental too.
+    else if (!bases.has(plan)) bases.set(plan, savedBasis(plan));
+    const job = jobFor(plan, kind);
+    const routed = new Set(plan.routes.map((r) => r.cableId));
+    const affected =
+      job.previous === undefined
+        ? plan.cables.map((c) => c.id)
+        : (job.affected ?? plan.cables.filter((c) => !routed.has(c.id)).map((c) => c.id));
+    routing.setState({ running: true, affected });
+    const result = await client.run(job);
     // Superseded or cancelled: a newer run (or none) owns the state now.
     if (pending !== run) return;
     pending = null;
     if (result === null) {
       // The Worker failed.
-      routing.setState({ running: false });
+      idle();
       return;
     }
     folding = true;
@@ -88,7 +136,7 @@ export function connectRouting(
     try {
       saved = session.getState().foldIntoStep(
         plan,
-        { type: "setRoutes", ...(kind === "full" ? result : keepSaved(plan, result)) },
+        { type: "setRoutes", ...(kind === "missing" ? keepSaved(plan, result) : result) },
         // Routes worked out again for a saved Plan (just opened) are not unsaved work.
         { keepsSaved: kind === "missing" },
       );
@@ -96,13 +144,14 @@ export function connectRouting(
       folding = false;
     }
     if (saved === null) {
-      routing.setState({ running: false });
+      idle();
       return;
     }
     shareDerivedWarnings(saved, plan);
     unrouted.delete(plan);
     results.set(saved, result);
-    routing.setState({ running: false, result, resultPlan: saved });
+    bases.set(saved, { input: job.input, previous: { routes: saved.routes, segments: saved.segments } });
+    routing.setState({ running: false, affected: [], result, resultPlan: saved });
   };
 
   const unsubscribe = session.subscribe((s, prev) => {
@@ -116,13 +165,17 @@ export function connectRouting(
     const plan = s.plan;
     if (plan === null || s.history === null || s.history.gestureBase !== null) return;
     if (s.editCount !== prev.editCount) {
-      void start(plan, "full");
+      // The Plan the edit was made from is the newest undo step.
+      const from = s.history.past.at(-1);
+      const basis = from === undefined ? undefined : bases.get(from);
+      if (basis !== undefined) bases.set(plan, basis);
+      void start(plan, "edit");
       return;
     }
     if (plan === prev.plan || plan === pending?.plan) return;
     const known = results.get(plan);
     if (known === undefined) {
-      void start(plan, unrouted.has(plan) ? "full" : "missing");
+      void start(plan, unrouted.has(plan) ? "edit" : "missing");
       return;
     }
     cancel();
@@ -131,8 +184,10 @@ export function connectRouting(
 
   const opened = session.getState().plan;
   if (opened !== null) void start(opened, "missing");
+  session.getState().setUntilRouted(() => whenRouted(routing));
 
   return () => {
+    session.getState().setUntilRouted(() => Promise.resolve());
     unsubscribe();
     client.dispose();
   };

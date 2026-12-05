@@ -16,6 +16,7 @@ import { circuitColors } from "../circuits/colors.ts";
 import { sessionStore } from "../session/store.ts";
 import { routingStore } from "./routingStore.ts";
 import { RoutesToggle } from "./RoutesToggle.tsx";
+import { StatusBar } from "../workbench/StatusBar.tsx";
 
 let sample: Project;
 let routed: Plan;
@@ -44,7 +45,7 @@ beforeEach(() => {
   state().closeProject();
   state().openProject(sample);
   state().commitPlan(routed);
-  routingStore.setState({ routesOn: true, result, resultPlan: routed, running: false });
+  routingStore.setState({ routesOn: true, result, resultPlan: routed, running: false, affected: [] });
 });
 
 const layer = () => document.querySelector("[data-routes-layer]");
@@ -108,5 +109,34 @@ describe("Routes in 2D", () => {
     await userEvent.click(toggle);
     expect(layer()).not.toBeNull();
     expect(feederLines()).toHaveLength(0);
+  });
+
+  it("dims the old routes of the cables being re-routed, and only while the run is under way", () => {
+    const [first, second] = routed.routes.map((r) => r.cableId);
+    render(<PlanCanvas />);
+    const dimmed = () =>
+      new Set(
+        [...layer()!.querySelectorAll("[data-cable][data-rerouting]")].map((l) =>
+          l.getAttribute("data-cable"),
+        ),
+      );
+    expect(dimmed()).toEqual(new Set());
+    act(() => routingStore.setState({ running: true, affected: [first!] }));
+    expect(dimmed()).toEqual(new Set([first]));
+    // Still drawn, the others at full strength.
+    expect(layer()!.querySelector(`[data-cable="${second}"]:not([data-rerouting])`)).not.toBeNull();
+    act(() => routingStore.setState({ running: false, affected: [] }));
+    expect(dimmed()).toEqual(new Set());
+  });
+});
+
+describe("Routing… in the status bar", () => {
+  it("shows while a run is under way", () => {
+    render(<StatusBar />);
+    expect(screen.queryByText("Routing…")).toBeNull();
+    act(() => routingStore.setState({ running: true, affected: [] }));
+    expect(screen.getByText("Routing…")).toBeInTheDocument();
+    act(() => routingStore.setState({ running: false }));
+    expect(screen.queryByText("Routing…")).toBeNull();
   });
 });

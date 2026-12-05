@@ -15,6 +15,13 @@ const DASH_PX = [5, 3] as const;
 const DRILL_RADIUS_PX = 3.5;
 const CROSSING_WIDTH_PX = 12;
 const BOX_PX = 8;
+/** A cable being re-routed: its old route stays drawn this faint (the prototype's 0.4). */
+const REROUTING_OPACITY = 0.4;
+/** A cable of another Circuit than the one lit in the legend. */
+const UNLIT_OPACITY = 0.2;
+/** Both dims multiply; undefined when the cable is drawn at full strength. */
+const opacityOf = (unlit: boolean, rerouting: boolean) =>
+  unlit || rerouting ? (unlit ? UNLIT_OPACITY : 1) * (rerouting ? REROUTING_OPACITY : 1) : undefined;
 
 const AREA_TINT = {
   trunk: "fill-emerald-500/10 stroke-emerald-600/60",
@@ -47,8 +54,12 @@ export function RoutesLayer({
 }) {
   const on = useRouting((s) => s.routesOn);
   const result = useRouting((s) => s.result);
+  const affected = useRouting((s) => s.affected);
+  const rerouting = useMemo(() => new Set(affected), [affected]);
   if (!on) return null;
-  return <Routes plan={plan} levelId={levelId} mode={mode} scale={scale} result={result} />;
+  return (
+    <Routes plan={plan} levelId={levelId} mode={mode} scale={scale} result={result} rerouting={rerouting} />
+  );
 }
 
 /**
@@ -84,12 +95,15 @@ function Routes({
   mode,
   scale,
   result,
+  rerouting,
 }: {
   plan: Plan;
   levelId: string;
   mode: "floor" | "attic";
   scale: number;
   result: RoutingResult | null;
+  /** Cables being re-routed: their old routes are drawn dimmed until the result arrives. */
+  rerouting: ReadonlySet<string>;
 }) {
   const px = (n: number) => n / scale;
   const hiddenIds = useRouting((s) => s.hiddenCircuits);
@@ -151,6 +165,7 @@ function Routes({
             key={c.key}
             data-cable={c.cableId}
             data-kind={c.kind}
+            data-rerouting={rerouting.has(c.cableId) || undefined}
             d={c.d}
             fill="none"
             stroke={colors.get(c.circuitId) ?? "currentColor"}
@@ -158,7 +173,7 @@ function Routes({
             strokeDasharray={c.kind === "wall" ? `${px(DASH_PX[0])} ${px(DASH_PX[1])}` : undefined}
             strokeLinecap={c.kind === "attic" ? "round" : "butt"}
             data-lit={hover === null ? undefined : hover === c.circuitId ? "on" : "off"}
-            opacity={hover !== null && hover !== c.circuitId ? 0.2 : undefined}
+            opacity={opacityOf(hover !== null && hover !== c.circuitId, rerouting.has(c.cableId))}
           />
         ))}
       {boxes.map((b) => (

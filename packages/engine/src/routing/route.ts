@@ -4,6 +4,7 @@ import { compareIds } from "../ids.ts";
 import type { CableKind, Plan } from "../schema.ts";
 import {
   buildGraph,
+  type GraphCache,
   KIND_ATTIC,
   KIND_CONNECTOR,
   AREA_AVOID,
@@ -99,21 +100,46 @@ interface Routed {
 }
 
 /**
+ * What `route` may reuse between runs (the routing Worker keeps one): the attic lattice, and the
+ * whole graph with its search tables (the heuristic per goal) while nothing that shapes the graph
+ * changed. It never changes a result: the same input gives the same output with or without it.
+ */
+export interface RoutingCache {
+  readonly graph: GraphCache;
+  whole: { key: string; graph: Graph; searcher: Searcher } | null;
+}
+
+export function createRoutingCache(): RoutingCache {
+  return { graph: { lattice: null }, whole: null };
+}
+
+/** What the graph is built from: the input, with each cable only by its id and Waypoints. */
+const graphKey = (input: RoutingInput) =>
+  JSON.stringify({ ...input, cables: input.cables.map((c) => [c.id, c.waypoints]) });
+
+/**
  * Route the cables of a routing input.
  *
  * - With no `previous`, every cable is routed (a full route).
  * - With `previous`, its Routes are kept as they are, and only cables with no previous Route,
  *   plus those in `affected`, are routed against the kept cables' usage, with one rip-up pass
  *   among them (incremental; #188 picks `affected`). A kept Route that no longer fits the graph
- *   is routed again.
+ *   is routed again. When no routed cable's path differs from its previous Route, the rip-up
+ *   pass is skipped.
+ * - `cache` only saves work (see `RoutingCache`).
  */
 export function route(
   input: RoutingInput,
   previous?: PreviousRoutes,
   affected?: Iterable<string>,
+  cache?: RoutingCache,
 ): RoutingResult {
-  const graph = buildGraph(input);
-  const searcher = new Searcher(graph);
+  const key = cache === undefined ? "" : graphKey(input);
+  const reuse = cache?.whole?.key === key ? cache.whole : null;
+  const graph = reuse?.graph ?? buildGraph(input, cache?.graph);
+  const searcher = reuse?.searcher ?? new Searcher(graph);
+  if (cache !== undefined && reuse === null) cache.whole = { key, graph, searcher };
+  const expandedBefore = searcher.expanded;
   const cables = [...input.cables].sort((a, b) => compareIds(a.id, b.id));
   const terminals = new Map(input.terminals.map((t) => [t.id, t]));
   const board = [...input.terminals].sort((a, b) => compareIds(a.id, b.id)).find((t) => t.board);
@@ -227,6 +253,8 @@ export function route(
   // Kept cables (incremental runs).
   const kept = new Map<string, Kept>();
   const toRoute = new Set<string>();
+  /** The previous Routes of the cables routed again, walked onto the graph where they still fit. */
+  const before = new Map<string, Routed>();
   if (previous === undefined) {
     for (const c of cables) toRoute.add(c.id);
   } else {
@@ -234,7 +262,7 @@ export function route(
     const segmentsById = new Map(previous.segments.map((s) => [s.id, s]));
     for (const c of cables) {
       const old = previous.routes.find((r) => r.cableId === c.id);
-      if (old === undefined || wanted.has(c.id)) {
+      if (old === undefined) {
         toRoute.add(c.id);
         continue;
       }
@@ -242,7 +270,10 @@ export function route(
       const walked = segments.every((s) => s !== undefined)
         ? walkRoute(graph, c, segments as Segment[], stageOf(c).allowKeepOut)
         : null;
-      if (walked === null) toRoute.add(c.id);
+      if (wanted.has(c.id)) {
+        toRoute.add(c.id);
+        if (walked !== null) before.set(c.id, walked);
+      } else if (walked === null) toRoute.add(c.id);
       else {
         kept.set(c.id, { routed: walked, route: old, segments: segments as Segment[] });
         use(walked, 1);
@@ -289,7 +320,13 @@ export function route(
   };
   let best = new Map(paths);
   let bestCost = totalCost(graph, searcher, order, all(), stageOf, usage);
-  const passes = previous === undefined ? RIP_UP_PASSES : 1;
+  // Every cable routed again took its previous path: nothing moved, so a rip-up pass changes nothing.
+  const moved = routing.some((c) => {
+    const old = before.get(c.id);
+    const now = paths.get(c.id) ?? null;
+    return old === undefined || now === null || !sameHalves(old, now);
+  });
+  const passes = previous === undefined ? RIP_UP_PASSES : moved ? 1 : 0;
   for (let pass = 0; pass < passes; pass++) {
     let changed = false;
     for (const c of routing) {
@@ -313,7 +350,7 @@ export function route(
     }
   }
 
-  return output(input, graph, cables, kept, best, bestCost, searcher.expanded);
+  return output(input, graph, cables, kept, best, bestCost, searcher.expanded - expandedBefore);
 }
 
 function sameHalves(a: Routed, b: Routed) {

@@ -125,9 +125,12 @@ export {
 } from "./routing/input.ts";
 export {
   route,
+  createRoutingCache,
+  type RoutingCache,
   type Crossing,
   type DrillPoint,
   type PreviousRoutes,
   type RoutingResult,
   type RoutingSummary,
 } from "./routing/route.ts";
+export { rerouteScope, type FullRouteReason, type RerouteScope } from "./routing/scope.ts";

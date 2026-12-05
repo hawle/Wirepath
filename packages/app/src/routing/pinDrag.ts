@@ -2,7 +2,6 @@ import {
   applyEdit,
   buildRoutingInput,
   keepOutAt,
-  route,
   placeWaypoint,
   snapWaypoint,
   type Edit,
@@ -12,6 +11,7 @@ import { createStore, useStore } from "zustand";
 import { t } from "../messages/t.ts";
 import { sessionStore } from "../session/store.ts";
 import { pickRoute } from "./pickRoute.ts";
+import type { UnpinnedJob } from "./protocol.ts";
 import { dragBands, distanceToPath, type Band, type P3, type WaypointSpot } from "./pins.ts";
 import { routingStore } from "./routingStore.ts";
 
@@ -77,8 +77,16 @@ export function dismissPinToast(): void {
   pinDragStore.setState({ toast: null });
 }
 
-/** Each cable's route without the dragged Waypoints (worked out on the first move of a ◆ drag). */
-let unpinned: { key: PinDrag; paths: P3[][] } | null = null;
+/** Where "each dragged cable's route without this Waypoint" comes from: the routing Worker (`startRouting`). */
+export type UnpinnedSource = (job: UnpinnedJob) => Promise<readonly (readonly P3[])[] | null>;
+let unpinnedSource: UnpinnedSource | null = null;
+export function setUnpinnedSource(source: UnpinnedSource | null): void {
+  unpinnedSource = source;
+}
+
+/** The drag under way (each start counts one), and its cables' routes without the Waypoint once they arrive. */
+let dragSeq = 0;
+let unpinned: readonly (readonly P3[])[] | null = null;
 
 const plan = (): Plan | null => sessionStore.getState().plan;
 
@@ -87,6 +95,8 @@ export function startRunDrag(cableIds: readonly string[], grabbedAt: P3): boolea
   const p = plan();
   if (p === null || cableIds.length === 0) return false;
   const origin = snapWaypoint(grabbedAt);
+  dragSeq += 1;
+  unpinned = null;
   pinDragStore.setState({
     drag: {
       kind: "run",
@@ -109,6 +119,9 @@ export function startRunDrag(cableIds: readonly string[], grabbedAt: P3): boolea
 export function startWaypointDrag(spot: WaypointSpot): boolean {
   const p = plan();
   if (p === null) return false;
+  const seq = ++dragSeq;
+  unpinned = null;
+  askUnpinned(p, spot, seq);
   pinDragStore.setState({
     drag: {
       kind: "waypoint",
@@ -126,19 +139,27 @@ export function startWaypointDrag(spot: WaypointSpot): boolean {
   return true;
 }
 
-/** The routes the cables would take without the dragged Waypoints, from the engine's router. */
-function unpinnedPaths(p: Plan, d: PinDrag): P3[][] {
-  if (unpinned?.key === d) return unpinned.paths;
-  const without = applyEdit(p, { type: "removeWaypoints", waypointIds: [...d.waypointIds] });
-  const result = route(buildRoutingInput(without), without, d.cableIds);
-  const segments = new Map(result.segments.map((s) => [s.id, s]));
-  const paths = d.cableIds.map((id) =>
-    (result.routes.find((r) => r.cableId === id)?.segmentIds ?? []).flatMap(
-      (s) => segments.get(s)?.path ?? [],
-    ),
-  );
-  unpinned = { key: d, paths };
-  return paths;
+/**
+ * Asks the Worker for each pinned cable's route without the ◆'s Waypoints. Until it answers, a
+ * drop never removes (the label says "N cables · release to pin"); when it does, the drag in hand
+ * is checked again where it is.
+ */
+function askUnpinned(p: Plan, spot: WaypointSpot, seq: number): void {
+  if (unpinnedSource === null || spot.cableIds.length === 0) return;
+  const without = applyEdit(p, { type: "removeWaypoints", waypointIds: [...spot.waypointIds] });
+  const job = { input: buildRoutingInput(without), previous: without, cableIds: spot.cableIds };
+  void unpinnedSource(job).then((paths) => {
+    if (paths === null || seq !== dragSeq) return;
+    unpinned = paths;
+    const d = pinDragStore.getState().drag;
+    if (d !== null) pinDragStore.setState({ drag: { ...d, willRemove: removes(d, d.at) } });
+  });
+}
+
+/** A ◆ dropped at `at` lands back on every pinned cable's route without it. */
+function removes(d: PinDrag, at: P3): boolean {
+  if (d.kind !== "waypoint" || unpinned === null || d.at === d.origin) return false;
+  return unpinned.every((path) => path.length > 1 && distanceToPath(at, path, d.z) < REMOVE_MM);
 }
 
 /** The pointer moved to plan point `point` on the drag's plane. */
@@ -149,13 +170,9 @@ export function moveDrag(point: Pt): void {
   if (d === null || p === null) return;
   const at = placeWaypoint(p, { ...point, z: d.z });
   if (at.x === d.at.x && at.y === d.at.y) return;
-  const willRemove =
-    d.kind === "waypoint" &&
-    d.cableIds.length > 0 &&
-    unpinnedPaths(p, d).every((path) => path.length > 1 && distanceToPath(at, path, d.z) < REMOVE_MM);
-  const next = { ...d, at, willRemove, keepOut: keepOutAt(p, at) };
-  if (unpinned?.key === d) unpinned = { ...unpinned, key: next };
-  pinDragStore.setState({ drag: next });
+  pinDragStore.setState({
+    drag: { ...d, at, willRemove: removes({ ...d, at }, at), keepOut: keepOutAt(p, at) },
+  });
 }
 
 /** "1 cable", "3 cables". */
@@ -181,6 +198,7 @@ export function endDrag(): void {
   const d = pinDragStore.getState().drag;
   pinDragStore.setState({ drag: null });
   unpinned = null;
+  dragSeq += 1;
   const session = sessionStore.getState();
   const before = session.plan;
   if (d === null || before === null) return;
@@ -219,6 +237,7 @@ export function cancelDrag(): boolean {
   if (pinDragStore.getState().drag === null) return false;
   pinDragStore.setState({ drag: null });
   unpinned = null;
+  dragSeq += 1;
   return true;
 }
 

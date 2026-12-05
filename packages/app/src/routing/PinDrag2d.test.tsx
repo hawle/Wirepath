@@ -16,7 +16,9 @@ import { sessionStore } from "../session/store.ts";
 import { planToScreen } from "../view/matrix.ts";
 import { InspectorDrawer } from "../workbench/InspectorDrawer.tsx";
 import { resetLayout } from "../workbench/layoutStore.ts";
-import { dismissPinToast, pinDragStore } from "./pinDrag.ts";
+import { dismissPinToast, pinDragStore, setUnpinnedSource } from "./pinDrag.ts";
+import type { UnpinnedJob } from "./protocol.ts";
+import { unpinnedPaths } from "./unpinned.ts";
 import { runHandles } from "./pins.ts";
 import { PinToast } from "./PinToast.tsx";
 import { routeLines } from "./routeLines.ts";
@@ -250,13 +252,44 @@ describe("removing a Waypoint in 2D", () => {
     expect(waypoints().filter((w) => w.cableId === cableId)).toEqual([]);
   });
 
-  it("removes it when dragged back onto the route it would take without it", () => {
-    render(<Editor />);
-    act(() => down(spot));
-    act(() => moveTo(onOldRoute));
-    expect(screen.getByText("Release to remove the Waypoint")).toBeInTheDocument();
-    act(() => up(onOldRoute));
-    expect(waypoints()).toEqual([]);
+  it("removes it when dragged back onto its route without it, once the Worker has answered", async () => {
+    // A stand-in for the routing Worker that answers when the test says.
+    const asked: { job: UnpinnedJob; answer: (paths: ReturnType<typeof unpinnedPaths>) => void }[] = [];
+    setUnpinnedSource((job) => new Promise((answer) => asked.push({ job, answer })));
+    try {
+      render(<Editor />);
+      act(() => down(spot));
+      expect(asked.map((a) => a.job.cableIds)).toEqual([[cableId]]);
+      expect(asked[0]!.job.input.cables.find((c) => c.id === cableId)!.waypoints).toEqual([]);
+      act(() => moveTo(onOldRoute));
+      // No answer yet: a drop here would move it.
+      expect(screen.getByText("1 cable · release to pin")).toBeInTheDocument();
+      await act(async () => asked[0]!.answer(unpinnedPaths(asked[0]!.job)));
+      expect(screen.getByText("Release to remove the Waypoint")).toBeInTheDocument();
+      act(() => up(onOldRoute));
+      expect(waypoints()).toEqual([]);
+    } finally {
+      setUnpinnedSource(null);
+    }
+  });
+
+  it("ignores an answer that arrives after its drag ended", async () => {
+    const answers: (() => void)[] = [];
+    setUnpinnedSource((job) => new Promise((answer) => answers.push(() => answer(unpinnedPaths(job)))));
+    try {
+      render(<Editor />);
+      act(() => down(spot));
+      act(() => fireEvent.keyDown(document, { key: "Escape" }));
+      act(() => down(spot));
+      act(() => moveTo(onOldRoute));
+      // The cancelled drag's answer arrives during the next drag: it is not this drag's.
+      await act(async () => answers[0]!());
+      expect(screen.getByText("1 cable · release to pin")).toBeInTheDocument();
+      act(() => up(onOldRoute));
+      expect(waypoints().map((w) => [w.position.x, w.position.y])).toEqual([[onOldRoute.x, onOldRoute.y]]);
+    } finally {
+      setUnpinnedSource(null);
+    }
   });
 
   it("moves it when dragged elsewhere, and the moved Waypoint stays picked", () => {

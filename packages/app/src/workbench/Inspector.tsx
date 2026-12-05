@@ -1,6 +1,7 @@
 import { InspectorPanel, Muted } from "@/components/inspector";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
+import { usePlanApartFromRoutes } from "../routing/sameUnlessRoutes.ts";
 import { SelectionWarnings } from "../warnings/SelectionWarnings.tsx";
 import { IDLE_SECTIONS } from "./idleSections.ts";
 import { SELECTION_SECTIONS } from "./selectionSections.ts";
@@ -12,7 +13,7 @@ const ASIDE = "min-h-0 flex-1 overflow-y-auto bg-background";
  * active tool and the Level); with a selection, the first of `SELECTION_SECTIONS` that matches it.
  */
 export function Inspector() {
-  const plan = useSession((s) => s.plan);
+  const plan = usePlanApartFromRoutes();
   const levelId = useSession((s) => s.activeLevelId);
   const mode = useSession((s) => s.mode);
   const selection = useSession((s) => s.selection);

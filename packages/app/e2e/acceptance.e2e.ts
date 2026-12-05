@@ -29,6 +29,7 @@ import {
   pickFolder,
   statusBar,
   openInspector,
+  routed,
 } from "./helpers.ts";
 
 /*
@@ -409,6 +410,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     await openInspector(page);
 
     await buildHouse(page);
+    await routed(page);
     const built = await planOf(page);
     expectHouse(built);
     await page.screenshot({ path: testInfo.outputPath("house.png") });
@@ -425,6 +427,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     await openZip(page, file);
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
     await openInspector(page);
+    await routed(page);
     expect(text(await planOf(page))).toBe(text(built));
     // The image came back with it.
     await expect(page.locator("image[data-underlay]")).toBeVisible();
@@ -444,6 +447,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     await openInspector(page);
 
     await buildHouse(page);
+    await routed(page);
     const built = await planOf(page);
     expectHouse(built);
     await expect(statusBar(page)).toContainText("Saved", { timeout: 10_000 });

@@ -34,6 +34,14 @@ export function zipFile(name: string, files: Record<string, string>) {
   return { name, mimeType: "application/zip", buffer: Buffer.from(zipSync(entries)) };
 }
 
+/**
+ * Wait for the routing Worker to finish: every committed edit routes the Plan, and the result
+ * changes the Plan's Routes a moment later. Read a Plan to compare only once this resolves.
+ */
+export async function routed(page: Page) {
+  await expect.poll(() => page.evaluate(() => window.__wirepath!.routing().running)).toBe(false);
+}
+
 /** The start screen, with the test hook ready. */
 export async function openStartScreen(page: Page) {
   await page.goto("/");

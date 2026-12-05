@@ -33,6 +33,7 @@ import {
   openZip,
   statusBar,
   openInspector,
+  routed,
 } from "./helpers.ts";
 
 /*
@@ -364,6 +365,7 @@ test.describe("fp-01: trace a 40' x 30' imperial floor plan from an empty projec
     await only2d(page);
 
     await buildHouse(page, testInfo);
+    await routed(page);
     const built = await planOf(page);
     await page.screenshot({ path: testInfo.outputPath("fp01.png") });
     const check = built.underlays[0]!.checkMeasurement!;
@@ -392,6 +394,7 @@ test.describe("fp-01: trace a 40' x 30' imperial floor plan from an empty projec
     await openZip(page, file);
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
     await openInspector(page);
+    await routed(page);
     const reopened = await planOf(page);
     expect(summary(reopened)).toEqual(summary(built));
     expect(text(reopened)).toBe(text(built));

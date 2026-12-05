@@ -20,6 +20,8 @@ import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
 import { sortedLevels, isTopLevel } from "../session/levels.ts";
 import { isDirty, sessionStore, useSession } from "../session/store.ts";
+import { usePlanApartFromRoutes } from "../routing/sameUnlessRoutes.ts";
+import { whenRouted } from "../routing/routingStore.ts";
 import { formatLength, LENGTH_UNITS, type LengthUnit } from "../units/length.ts";
 import { Wordmark } from "../ui/Wordmark.tsx";
 import { useEscapeShield } from "../ui/useEscapeShield.ts";
@@ -32,7 +34,7 @@ const DOWNLOAD_BINDING = BINDINGS.find((b) => b.id === "project.download")!;
 
 /** Wordmark, project menu (with Units), Level switcher, the main tabs with Plan | Both | 3D, Undo / Redo and the shortcut sheet. */
 export function TopBar() {
-  const plan = useSession((s) => s.plan);
+  const plan = usePlanApartFromRoutes();
   const activeLevelId = useSession((s) => s.activeLevelId);
   const mode = useSession((s) => s.mode);
   const canUndo = useSession((s) => s.canUndo);
@@ -67,6 +69,8 @@ export function TopBar() {
   const close = async () => {
     if (unsaved && storageKind === "zip" && !window.confirm(t("bar.closeUnsaved"))) return;
     if (unsaved && storageKind === "folder") {
+      // The last edit's Routes arrive from the Worker a moment later: save them too.
+      await whenRouted();
       await saveProject();
       if (isDirty(sessionStore.getState()) && !window.confirm(t("bar.closeNotSaved"))) return;
     }

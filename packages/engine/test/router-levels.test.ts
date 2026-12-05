@@ -138,6 +138,25 @@ describe("route: stacked-wall Drops", () => {
   });
 });
 
+describe("route: boxes on a Level under another one", () => {
+  it("reaches a box the user placed beside a ground-floor Wall from that Wall's upper zone", async () => {
+    let plan = onFace(await twoLevels(), "wall-face-4", 500, "board");
+    plan = onFace(plan, "wall-face-2", 500);
+    // The Box tool puts a room box 16 cm out from the face nearest the click, 30 cm below the ceiling.
+    plan = deepFreeze(
+      applyEdit(plan, { type: "addBox", spaceId: "space-2", position: { x: 160, y: 1000, z: 2400 } }),
+    );
+    const feeder = cableOf(plan, "feeder", "device-1", "box-1");
+    const result = routed(plan);
+    expect(result.warnings).toEqual([]);
+    expect(segmentsOf(result, feeder)).toEqual([
+      "device-stub 0,2500,1400 → 0,2500,2400",
+      "wall-zone 0,2500,2400 → 0,1000,2400",
+      "device-stub 0,1000,2400 → 160,1000,2400",
+    ]);
+  });
+});
+
 describe("route: fp-03, two Levels", () => {
   /**
    * The Milestone 3 trace of docs/fp-03.png (the e2e fixture `houses/fp03.plan.json`): a ground

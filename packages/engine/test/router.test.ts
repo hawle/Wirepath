@@ -259,51 +259,27 @@ describe("route: outdoor", () => {
   it("reaches a user-placed outdoor box by a Drop on the inside face above it, through the exterior Wall", () => {
     let plan = outdoorSocket(base, 1300);
     plan = outdoorSocket(plan, 2300); // (2000, -300)
-    // A box the user put outdoors, 160 mm out from the Wall and 2 m up, taking the outdoor sockets.
-    const box = {
-      id: "box-1",
-      type: "room-junction" as const,
-      position: { x: 1500, y: -460, z: 2000 },
-      spaceId: "space-1",
-      crossSectionMm2: 2.5,
-      pinned: true,
-    };
-    const cable = (kind: "feeder" | "chain-hop", from: string, to: string) => ({
-      id: `cable:circuit-9:${kind}:${from}:${to}:1`,
-      type: "nym-3x2.5",
-      circuitId: "circuit-9",
-      kind,
-      from,
-      to,
-      pinned: false,
-    });
-    const feeder = cable("feeder", "device-1", "box-1");
-    const first = cable("chain-hop", "box-1", "device-2");
-    const second = cable("chain-hop", "device-2", "device-3");
-    const withBox: Plan = deepFreeze({
-      ...plan,
-      boxes: [...plan.boxes, box],
-      cables: [
-        ...plan.cables.filter((c) => c.to !== "device-2" && c.to !== "device-3"),
-        feeder,
-        first,
-        second,
-      ],
-    });
+    // A box the user put outdoors with the Box tool (16 cm out from the Wall, 2 m up): it takes
+    // the outdoor sockets.
+    const at = { x: 1500, y: -460, z: 2000 };
+    const withBox = deepFreeze(applyEdit(plan, { type: "addBox", spaceId: "space-1", position: at }));
+    const feeder = cableOf(withBox, "feeder", "device-1", "box-1");
+    const first = cableOf(withBox, "chain-hop", "box-1", "device-2");
+    const second = cableOf(withBox, "chain-hop", "device-2", "device-3");
     const result = routed(withBox);
     expect(result.warnings).toEqual([]);
     // The box is reached from straight behind it, (1500, 0) on A's top face.
-    expect(segmentsOf(result, feeder.id).slice(-2)).toEqual([
+    expect(segmentsOf(result, feeder).slice(-2)).toEqual([
       "drop 1500,0,2400 → 1500,0,2000",
       "device-stub 1500,0,2000 → 1500,-460,2000",
     ]);
-    expect(result.drillPoints.filter((d) => d.cableIds.includes(feeder.id)).map((d) => d.position)).toEqual([
+    expect(result.drillPoints.filter((d) => d.cableIds.includes(feeder)).map((d) => d.position)).toEqual([
       { x: 1500, y: -150, z: 2000 },
     ]);
     // Every cable stays on the room side but for its last step through the Wall.
-    expect(outside(result, feeder.id)).toEqual([box.position]);
-    expect(outside(result, first.id)).toEqual([box.position, { x: 1000, y: -300, z: 300 }]);
-    expect(outside(result, second.id)).toEqual([
+    expect(outside(result, feeder)).toEqual([at]);
+    expect(outside(result, first)).toEqual([at, { x: 1000, y: -300, z: 300 }]);
+    expect(outside(result, second)).toEqual([
       { x: 1000, y: -300, z: 300 },
       { x: 2000, y: -300, z: 300 },
     ]);

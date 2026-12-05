@@ -153,8 +153,8 @@ const round = (p: P2): P2 => ({ x: Math.round(p.x) + 0, y: Math.round(p.y) + 0 }
 const byId = <T extends { id: string }>(a: T, b: T) => compareIds(a.id, b.id);
 /** A face end this close to a room's outline edge line lies on it. */
 const ON_LINE_MM = 10;
-/** A box this close (in plan) to a room face sits on it. */
-const BOX_ON_FACE_MM = 50;
+/** A box this close (in plan) to a room face sits on it (the Box tool puts one 16 cm out from the face). */
+const BOX_ON_FACE_MM = 200;
 /** An outdoor box this close (in plan) to an outer face hangs on it. */
 const OUTDOOR_BOX_FROM_FACE_MM = 300;
 

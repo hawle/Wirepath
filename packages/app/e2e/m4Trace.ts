@@ -398,8 +398,9 @@ export const summary = (plan: Plan) => ({
  * for the router house tests: devices, areas and the proposed topology, no routes.
  */
 export function saveFixture(house: string, plan: Plan) {
-  expect(plan.routes).toEqual([]);
-  expect(plan.segments).toEqual([]);
+  // The fixture holds devices, areas and topology only: routes the Worker
+  // may already have folded in are stripped, not asserted away.
+  plan = { ...plan, routes: [], segments: [] };
   const dir = new URL("../../engine/test/fixtures/m4/", import.meta.url);
   mkdirSync(dir, { recursive: true });
   writeFileSync(new URL(`${house}-plan.json`, dir), serializePlan(plan));

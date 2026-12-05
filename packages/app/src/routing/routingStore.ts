@@ -14,8 +14,28 @@ export interface RoutingState {
   readonly resultPlan: Plan | null;
   /** A run is under way in the Worker. */
   readonly running: boolean;
+  /**
+   * Circuit legend (#185), read by the 2D Routes layer and by the 3D routes (#184): ids of the
+   * Circuits whose cables are hidden in both views. Use `circuitShown`.
+   */
+  readonly hiddenCircuits: readonly string[];
+  /** The Circuit under the pointer in the legend: its cables light up (the others dim) in 2D and 3D. */
+  readonly hoverCircuit: string | null;
   setRoutesOn(on: boolean): void;
+  /** Hides the Circuit, or shows it again. */
+  toggleCircuit(circuitId: string): void;
+  /** Shows only this Circuit; `allIds` is every Circuit id. */
+  showOnlyCircuit(circuitId: string, allIds: readonly string[]): void;
+  /** Hides every Circuit in `allIds`, or shows all (`[]`). */
+  setHiddenCircuits(ids: readonly string[]): void;
+  setHoverCircuit(circuitId: string | null): void;
+  /** Back to every Circuit shown, nothing lit (a project opens). */
+  resetLegend(): void;
 }
+
+/** Whether a Circuit's cables are drawn (not hidden in the legend). */
+export const circuitShown = (s: Pick<RoutingState, "hiddenCircuits">, circuitId: string): boolean =>
+  !s.hiddenCircuits.includes(circuitId);
 
 export function createRoutingStore() {
   return createStore<RoutingState>()((set) => ({
@@ -23,7 +43,19 @@ export function createRoutingStore() {
     result: null,
     resultPlan: null,
     running: false,
+    hiddenCircuits: [],
+    hoverCircuit: null,
     setRoutesOn: (routesOn) => set({ routesOn }),
+    toggleCircuit: (id) =>
+      set((s) => ({
+        hiddenCircuits: s.hiddenCircuits.includes(id)
+          ? s.hiddenCircuits.filter((h) => h !== id)
+          : [...s.hiddenCircuits, id],
+      })),
+    showOnlyCircuit: (id, allIds) => set({ hiddenCircuits: allIds.filter((x) => x !== id) }),
+    setHiddenCircuits: (hiddenCircuits) => set({ hiddenCircuits }),
+    setHoverCircuit: (hoverCircuit) => set({ hoverCircuit }),
+    resetLegend: () => set({ hiddenCircuits: [], hoverCircuit: null }),
   }));
 }
 

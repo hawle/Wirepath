@@ -8,6 +8,7 @@ import { MergeRoomsDialog } from "../rooms/MergeRoomsDialog.tsx";
 import { sessionStore } from "../session/store.ts";
 import { isDrawingTool } from "../tools/registry.ts";
 import { DiskChangedDialog } from "./DiskChangedDialog.tsx";
+import { routingStore } from "../routing/routingStore.ts";
 import { layoutStore, resetLayout, useLayout } from "./layoutStore.ts";
 import { mainTabId } from "./MainTabs.tsx";
 import { PlanTab } from "./PlanTab.tsx";
@@ -36,7 +37,10 @@ export function Workbench() {
   useAutosave();
   useToolShowsPlan();
   // A project opens on the Plan tab, the Inspector closed, the bottom drawer peeking, nothing isolated.
-  useEffect(resetLayout, []);
+  useEffect(() => {
+    resetLayout();
+    routingStore.getState().resetLegend();
+  }, []);
   const tab = useLayout((s) => s.tab);
   return (
     <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[var(--bar-h)_minmax(0,1fr)_var(--status-h)] [grid-template-areas:'bar''page''status']">

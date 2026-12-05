@@ -92,15 +92,23 @@ function Routes({
   result: RoutingResult | null;
 }) {
   const px = (n: number) => n / scale;
+  const hiddenIds = useRouting((s) => s.hiddenCircuits);
+  const hover = useRouting((s) => s.hoverCircuit);
   const lines = routeLines(plan, levelId);
   const cablePaths = useMemo(() => pathsOf(lines, scale), [lines, scale]);
+  const hiddenCables = useMemo(
+    () => new Set(plan.cables.filter((c) => hiddenIds.includes(c.circuitId)).map((c) => c.id)),
+    [plan.cables, hiddenIds],
+  );
+  const stillShown = (cableIds: readonly string[]) => cableIds.some((id) => !hiddenCables.has(id));
   const colors = circuitColors(plan);
   const heights = levelHeights(plan, levelId);
   const onLevel = (z: number) => heights !== null && z >= heights.low && z < heights.high;
-  const drills = (result?.drillPoints ?? []).filter((d) =>
-    d.kind === "ceiling" ? d.surfaceId === levelId : onLevel(d.position.z),
-  );
+  const drills = (result?.drillPoints ?? [])
+    .filter((d) => stillShown(d.cableIds))
+    .filter((d) => (d.kind === "ceiling" ? d.surfaceId === levelId : onLevel(d.position.z)));
   const crossings = (result?.crossings ?? [])
+    .filter((c) => stillShown(c.cableIds))
     .map((c) => ({ ...c, pieces: c.pieces.filter(([a]) => onLevel(a.z)) }))
     .filter((c) => c.pieces.length > 0);
   const boxes = useMemo(() => {
@@ -136,19 +144,23 @@ function Routes({
           />
         )),
       )}
-      {cablePaths.map((c) => (
-        <path
-          key={c.key}
-          data-cable={c.cableId}
-          data-kind={c.kind}
-          d={c.d}
-          fill="none"
-          stroke={colors.get(c.circuitId) ?? "currentColor"}
-          strokeWidth={px(c.kind === "attic" ? ATTIC_WIDTH_PX : WALL_WIDTH_PX)}
-          strokeDasharray={c.kind === "wall" ? `${px(DASH_PX[0])} ${px(DASH_PX[1])}` : undefined}
-          strokeLinecap={c.kind === "attic" ? "round" : "butt"}
-        />
-      ))}
+      {cablePaths
+        .filter((c) => !hiddenIds.includes(c.circuitId))
+        .map((c) => (
+          <path
+            key={c.key}
+            data-cable={c.cableId}
+            data-kind={c.kind}
+            d={c.d}
+            fill="none"
+            stroke={colors.get(c.circuitId) ?? "currentColor"}
+            strokeWidth={px(c.kind === "attic" ? ATTIC_WIDTH_PX : WALL_WIDTH_PX)}
+            strokeDasharray={c.kind === "wall" ? `${px(DASH_PX[0])} ${px(DASH_PX[1])}` : undefined}
+            strokeLinecap={c.kind === "attic" ? "round" : "butt"}
+            data-lit={hover === null ? undefined : hover === c.circuitId ? "on" : "off"}
+            opacity={hover !== null && hover !== c.circuitId ? 0.2 : undefined}
+          />
+        ))}
       {boxes.map((b) => (
         <rect
           key={b.id}

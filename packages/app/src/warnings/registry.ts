@@ -1,4 +1,7 @@
+import type { Plan } from "@wirepath/engine";
 import { createElement } from "react";
+import { pickRoute } from "../routing/pickRoute.ts";
+import type { WarningEntry } from "./types.ts";
 import { areaOutsideMarker } from "../attic/areaOutsideMarker.tsx";
 import { deviceOptions } from "../tools/device/state.ts";
 import { view3dStore } from "../view3d/view3dStore.ts";
@@ -71,4 +74,19 @@ export const WARNING_UI: WarningUiRegistry = {
   // (circuits/SwitchNote.tsx), and the diagram tags the light "no switch".
   "light-not-switched": { marked: false },
   "switch-gang-unlinked": { marked: false },
+  // Drag and pin (#190): the ◆ is the marker (red in a Keep-out area); the row picks the Waypoint,
+  // whose Inspector shows the Warning with its fix, Delete Waypoint.
+  "route-through-keep-out": { marked: false, action: pickWaypoints },
+  "waypoint-has-no-cable": { marked: false, action: pickWaypoints },
 };
+
+/** Picks the Waypoints a Warning names, at the spot of the first. */
+function pickWaypoints(entry: WarningEntry, session: { readonly plan: Plan | null }): void {
+  const waypoints = session.plan?.waypoints ?? [];
+  const p = waypoints.find((w) => entry.warning.objectIds.includes(w.id))?.position;
+  if (p === undefined) return;
+  const ids = waypoints
+    .filter((w) => w.position.x === p.x && w.position.y === p.y && w.position.z === p.z)
+    .map((w) => w.id);
+  pickRoute({ kind: "waypoint", id: ids[0]!, ids });
+}

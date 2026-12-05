@@ -837,6 +837,36 @@ export const en = {
   "warning.no-route-found": "No route found",
   "warning.box-in-attic": "Box in the attic",
 
+  // Drag and pin (#190)
+  "routePick.waypoint": "Waypoint",
+  "routePick.plane.attic": "attic plane",
+  "routePick.plane.wall-zone": "wall zone",
+  "routePick.plane.ceiling": "ceiling",
+  "pins.oneCable": "1 cable",
+  "pins.cables": "{count} cables",
+  "pins.releaseToPin": "{cables} · release to pin",
+  "pins.releaseToRemove": "Release to remove the Waypoint",
+  "pins.inKeepOut": "In a Keep-out area: Route through keep-out",
+  "pins.pinned": "Pinned {cables}",
+  "pins.moved": "Moved the Waypoint",
+  "pins.removed": "Removed the Waypoint",
+  "pins.removedMany": "Removed {count} Waypoints",
+  "pins.undo": "Undo",
+  "pins.dismiss": "Dismiss",
+  "pins.handle": "Drag to pin {cables} here",
+  "pins.waypointHelp": "Drag it to move it. Drag it back onto the route, or press {key}, to remove it.",
+  "pins.removeWaypoint": "Remove Waypoint",
+  "pins.deleteWaypoint": "Delete Waypoint",
+  "pins.removeAll": "Remove all",
+  "pins.removeAllTitle": "Remove this cable's Waypoints",
+  "pins.badge": "{count} Waypoints",
+  "pins.badgeOne": "1 Waypoint",
+  "pins.keepOutText":
+    "This Waypoint sits in a Keep-out area, so its cables go through it. Move the Waypoint out, or delete it.",
+  "pins.noCableText": "The cable this Waypoint pinned is gone. The Waypoint is kept until you delete it.",
+  "warning.route-through-keep-out": "Route through keep-out",
+  "warning.waypoint-has-no-cable": "Waypoint has no cable",
+
   // Incremental re-route (#188)
   "status.routing": "Routing…",
 

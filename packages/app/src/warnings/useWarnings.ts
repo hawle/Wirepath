@@ -41,7 +41,11 @@ export function entriesOf(plan: Plan, routing: readonly Warning[] = noWarnings):
   const cached = cache.get(plan);
   if (cached !== undefined && cached.routing === routing) return cached.entries;
   // A routing Warning kept from the run before (see useWarningEntries) goes once its cable or box has.
-  const ids = new Set([...plan.cables.map((c) => c.id), ...plan.boxes.map((b) => b.id)]);
+  const ids = new Set([
+    ...plan.cables.map((c) => c.id),
+    ...plan.boxes.map((b) => b.id),
+    ...plan.waypoints.map((w) => w.id),
+  ]);
   const current = routing.filter((w) => w.objectIds.every((id) => ids.has(id)));
   const entries = warningEntries(plan, [...derivedWarnings(plan), ...current]);
   cache.set(plan, { routing, entries });

@@ -1,5 +1,7 @@
 import { useEffect } from "react";
 import { clearCorner } from "../attic/cornerSelection.ts";
+import { removeWaypoints } from "../routing/pinDrag.ts";
+import { routingStore } from "../routing/routingStore.ts";
 import { deleteEditFor } from "../session/deleteSelection.ts";
 import { sessionStore, type Session } from "../session/store.ts";
 import { CANVAS_TOOLS } from "../tools/registry.ts";
@@ -22,6 +24,9 @@ const HANDLERS: Record<string, (s: Session) => void> = {
   "help.shortcuts": (s) => s.setShortcutsOpen(!s.shortcutsOpen),
   "drawing.cancel": (s) => s.cancel(),
   "edit.delete": (s) => {
+    // A picked Waypoint (#190): Delete removes it (every cable pinned at that spot).
+    const picked = routingStore.getState().picked;
+    if (picked?.kind === "waypoint") return removeWaypoints(picked.ids);
     const edit = deleteEditFor(s.selection, s.plan);
     if (edit === null) return;
     // A removed corner is gone: the next one must not look picked.

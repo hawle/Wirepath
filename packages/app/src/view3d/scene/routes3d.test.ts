@@ -61,7 +61,7 @@ const hex = (m: THREE.Mesh) => `#${(m.material as THREE.MeshBasicMaterial).color
 
 describe("routes in 3D", () => {
   it("draws every routed cable in its Circuit's colour", () => {
-    const build = buildScene(routed, materials, { drillPoints: result.drillPoints });
+    const build = buildScene(routed, materials, { routing: result });
     const cables = tagged(build, "cable");
     const routedCables = new Set(routed.routes.map((r) => r.cableId));
     expect(new Set(cables.map((m) => tagOf(m)!.id))).toEqual(routedCables);
@@ -71,7 +71,7 @@ describe("routes in 3D", () => {
   });
 
   it("draws attic runs solid and the other runs dashed, cables side by side on a shared run", () => {
-    const build = buildScene(routed, materials, { drillPoints: result.drillPoints });
+    const build = buildScene(routed, materials, { routing: result });
     type Run = { kind: string; a: object; b: object; triangles: [number, number] };
     const drawn = tagged(build, "cable").flatMap((mesh) =>
       (mesh.userData.runs as Run[]).map((run) => ({ mesh, run })),
@@ -103,11 +103,20 @@ describe("routes in 3D", () => {
   });
 
   it("draws the routing result's Drill points as rings", () => {
-    const build = buildScene(routed, materials, { drillPoints: result.drillPoints });
+    const build = buildScene(routed, materials, { routing: result });
     const rings = tagged(build, "drill");
     expect(rings.length).toBe(result.drillPoints.length);
     expect(rings.every((m) => m.geometry instanceof THREE.TorusGeometry)).toBe(true);
     expect(tagged(buildScene(routed, materials), "drill")).toEqual([]);
+  });
+
+  it("draws each Crossing as amber bands, one per piece of route in the Avoid area", () => {
+    expect(result.crossings.length).toBeGreaterThan(0);
+    const build = buildScene(routed, materials, { routing: result });
+    const bands = tagged(build, "crossing");
+    const pieces = result.crossings.flatMap((c) => c.pieces.filter(([a, b]) => a.x !== b.x || a.y !== b.y));
+    expect(bands).toHaveLength(pieces.length);
+    expect(new Set(bands.map(hex))).toEqual(new Set(["#f5a524"]));
   });
 
   it("draws Room junction boxes as 20 cm amber cubes, outlined dark when the user placed them", () => {
@@ -131,12 +140,13 @@ describe("routes in 3D", () => {
   });
 });
 
-const routeParts = (build: SceneBuild) => [...build.parts.keys()].filter((id) => id.startsWith("part-route:"));
+const routeParts = (build: SceneBuild) =>
+  [...build.parts.keys()].filter((id) => id.startsWith("part-route:"));
 
 describe("route parts are reused", () => {
   it("rebuilds no route, ring or box for the same Plan, nor while a device is dragged", () => {
-    const first = buildScene(routed, materials, { drillPoints: result.drillPoints });
-    const again = buildScene(routed, materials, { previous: first, drillPoints: result.drillPoints });
+    const first = buildScene(routed, materials, { routing: result });
+    const again = buildScene(routed, materials, { previous: first, routing: result });
     expect(again.rebuilt).toEqual([]);
     const device = routed.devices.find((d) => d.mount === "wall")!;
     const dragged = applyEdit(routed, {
@@ -144,13 +154,15 @@ describe("route parts are reused", () => {
       deviceId: device.id,
       changes: { offsetMm: (device.mount === "wall" ? device.offsetMm : 0) + 100 },
     });
-    const preview = buildScene(dragged, materials, { previous: again, drillPoints: result.drillPoints });
+    const preview = buildScene(dragged, materials, { previous: again, routing: result });
     expect(preview.rebuilt.filter((id) => /^part-(route|drill|box):/.test(id))).toEqual([]);
   });
 
   it("rebuilds only the cables a re-route moved", () => {
-    const first = buildScene(routed, materials, { drillPoints: result.drillPoints });
-    const device = routed.devices.find((d) => d.mount === "wall" && routed.cables.some((c) => c.to === d.id))!;
+    const first = buildScene(routed, materials, { routing: result });
+    const device = routed.devices.find(
+      (d) => d.mount === "wall" && routed.cables.some((c) => c.to === d.id),
+    )!;
     const moved = applyEdit(routed, {
       type: "updateDevice",
       deviceId: device.id,
@@ -158,7 +170,7 @@ describe("route parts are reused", () => {
     });
     const next = route(buildRoutingInput(moved));
     const rerouted = applyEdit(moved, { type: "setRoutes", routes: next.routes, segments: next.segments });
-    const build = buildScene(rerouted, materials, { previous: first, drillPoints: next.drillPoints });
+    const build = buildScene(rerouted, materials, { previous: first, routing: next });
 
     const pathsOf = (plan: Plan) => {
       const cableOf = new Map(plan.routes.map((r) => [r.id, r.cableId]));
@@ -174,7 +186,8 @@ describe("route parts are reused", () => {
     const changed = [...after.keys()].filter((c) => before.get(c) !== after.get(c));
     expect(changed.length).toBeGreaterThan(0);
     const rebuiltRoutes = build.rebuilt.filter((id) => id.startsWith("part-route:"));
-    for (const cable of changed) expect(rebuiltRoutes.some((id) => id.startsWith(`part-route:${cable}:`))).toBe(true);
+    for (const cable of changed)
+      expect(rebuiltRoutes.some((id) => id.startsWith(`part-route:${cable}:`))).toBe(true);
     expect(rebuiltRoutes.length).toBeLessThan(routeParts(build).length / 2);
   });
 });
@@ -186,7 +199,7 @@ const shown = (o: THREE.Object3D) => {
 
 describe("the Routes toggle and Isolate", () => {
   it("hides the routes and Drill points with Routes off, and keeps the boxes", () => {
-    const build = buildScene(routed, materials, { drillPoints: result.drillPoints });
+    const build = buildScene(routed, materials, { routing: result });
     applyVisibility(build, { upTo: null, roof: true, routes: false });
     expect(tagged(build, "cable").some(shown)).toBe(false);
     expect(tagged(build, "drill").some(shown)).toBe(false);
@@ -196,20 +209,23 @@ describe("the Routes toggle and Isolate", () => {
   });
 
   it("fades the cables and boxes outside an isolated room", () => {
-    const build = buildScene(routed, materials, { drillPoints: result.drillPoints });
+    const build = buildScene(routed, materials, { routing: result });
     const box = routed.boxes[0]!;
     const room = box.spaceId;
     const inRoom = new Set([
       ...routed.devices.filter((d) => d.spaceId === room).map((d) => d.id),
       ...routed.boxes.filter((b) => b.spaceId === room).map((b) => b.id),
     ]);
-    const kept = new Set(routed.cables.filter((c) => inRoom.has(c.from) || inRoom.has(c.to)).map((c) => c.id));
+    const kept = new Set(
+      routed.cables.filter((c) => inRoom.has(c.from) || inRoom.has(c.to)).map((c) => c.id),
+    );
     createIsolateFade().apply(build, routed, room);
     const faded = (m: THREE.Mesh) => (m.material as THREE.Material).userData.isolateFaded === true;
     const cables = tagged(build, "cable");
     expect(cables.some((m) => kept.has(tagOf(m)!.id))).toBe(true);
     for (const m of cables) expect(faded(m)).toBe(!kept.has(tagOf(m)!.id));
-    for (const m of tagged(build, "box")) expect(faded(m)).toBe(tagOf(m)!.id !== box.id && !inRoom.has(tagOf(m)!.id));
+    for (const m of tagged(build, "box"))
+      expect(faded(m)).toBe(tagOf(m)!.id !== box.id && !inRoom.has(tagOf(m)!.id));
     for (const m of tagged(build, "drill"))
       expect(faded(m)).toBe(!(tagOf(m)!.cableIds ?? []).some((id) => kept.has(id)));
   });
@@ -219,7 +235,7 @@ describe("the Circuit legend in 3D", () => {
   const circuitOf = (id: string) => routed.cables.find((c) => c.id === id)!.circuitId;
 
   it("hides a hidden Circuit's cables and the Drill points only they pass, and shows them again", () => {
-    const build = buildScene(routed, materials, { drillPoints: result.drillPoints });
+    const build = buildScene(routed, materials, { routing: result });
     const hiddenCircuit = circuitOf(tagOf(tagged(build, "cable")[0]!)!.id);
     const view = createRouteLegendView();
     view.apply(build, { hiddenCircuits: [hiddenCircuit], hoverCircuit: null });
@@ -233,7 +249,7 @@ describe("the Circuit legend in 3D", () => {
   });
 
   it("lights the hovered Circuit's cables and dims the rest", () => {
-    const build = buildScene(routed, materials, { drillPoints: result.drillPoints });
+    const build = buildScene(routed, materials, { routing: result });
     const lit = circuitOf(tagOf(tagged(build, "cable")[0]!)!.id);
     const view = createRouteLegendView();
     const opacity = (m: THREE.Mesh) => (m.material as THREE.Material).opacity;

@@ -10,8 +10,8 @@ import { newSampleProject, routed, viewControls } from "./helpers.ts";
 const shown = (page: Page, kind: string) =>
   page.evaluate(
     (kind) =>
-      window.__wirepath!
-        .view3d()!
+      window
+        .__wirepath!.view3d()!
         .objects()
         .filter((o) => o.kind === kind && o.visible).length,
     kind,

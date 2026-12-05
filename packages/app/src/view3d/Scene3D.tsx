@@ -60,7 +60,7 @@ function Live({ materials }: { materials: Materials }) {
   const { invalidate } = useThree();
   const plan = useSession((s) => s.plan);
   const gestureOpen = useSession((s) => s.history?.gestureBase != null);
-  const drillPoints = useRouting((s) => s.result?.drillPoints);
+  const routing = useRouting((s) => s.result);
   const [build, setBuild] = useState<SceneBuild | null>(null);
   const onBuild = useRef<(build: SceneBuild, ms: number) => void>(() => {});
   onBuild.current = (b, ms) => {
@@ -83,8 +83,8 @@ function Live({ materials }: { materials: Materials }) {
     [updater],
   );
   useLayoutEffect(() => {
-    if (plan !== null) updater.update(plan, gestureOpen, drillPoints);
-  }, [updater, plan, gestureOpen, drillPoints]);
+    if (plan !== null) updater.update(plan, gestureOpen, routing);
+  }, [updater, plan, gestureOpen, routing]);
   return (
     <>
       <primitive object={updater.stage} />

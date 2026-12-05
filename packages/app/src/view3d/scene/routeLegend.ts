@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import type { SceneBuild } from "./buildScene.ts";
+import { isRoutePart } from "./layers/routes.ts";
 import { tagOf } from "./tags.ts";
 
 /*
- * The Circuit legend (#185) in 3D: a hidden Circuit's cables are not drawn (a Drill point goes
+ * The Circuit legend (#185) in 3D: a hidden Circuit's cables are not drawn (a Drill point or a Crossing goes
  * when every cable through it is hidden), and while a Circuit is hovered in the legend its cables
  * stay lit and the others dim, as in 2D. Nothing is rebuilt: meshes are hidden and dimmed in place.
  */
@@ -54,13 +55,13 @@ export function createRouteLegendView(): RouteLegendView {
       if (hiddenCircuits.length === 0 && hoverCircuit === null) return;
       const off = new Set(hiddenCircuits);
       const hiddenCables = new Set<string>();
-      const drills: THREE.Mesh[] = [];
+      const marks: THREE.Mesh[] = [];
       for (const part of build.parts.values()) {
-        if (!part.id.startsWith("part-route:") && !part.id.startsWith("part-drill:")) continue;
+        if (!isRoutePart(part.id)) continue;
         part.group.traverse((object) => {
           if (!(object instanceof THREE.Mesh)) return;
           const tag = tagOf(object);
-          if (tag?.kind === "drill") drills.push(object);
+          if (tag?.kind === "drill" || tag?.kind === "crossing") marks.push(object);
           if (tag?.kind !== "cable") return;
           const circuitId = object.userData.circuitId as string;
           if (off.has(circuitId)) {
@@ -74,11 +75,11 @@ export function createRouteLegendView(): RouteLegendView {
           }
         });
       }
-      for (const drill of drills) {
-        const cables = tagOf(drill)?.cableIds ?? [];
+      for (const mark of marks) {
+        const cables = tagOf(mark)?.cableIds ?? [];
         if (cables.length > 0 && cables.every((id) => hiddenCables.has(id))) {
-          drill.visible = false;
-          hidden.add(drill);
+          mark.visible = false;
+          hidden.add(mark);
         }
       }
     },

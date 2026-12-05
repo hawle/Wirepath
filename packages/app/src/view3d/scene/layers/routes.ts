@@ -18,6 +18,7 @@ import { tag } from "../tags.ts";
  *   `part-route:<cable>:<level>`  one cable's runs on a Level (its key is the runs' signature and
  *                                 colour, so a re-route rebuilds only the cables whose runs moved);
  *   `part-drill:<id>`             one Drill point (from the last routing result, never saved);
+ *   `part-crossing:<id>`          one Crossing's amber bands (from the last routing result);
  *   `part-box:<id>`               one Room junction box (shown whether Routes is on or off).
  *
  * Picking (#186): each cable mesh is tagged `cable` with the cable id, and its
@@ -37,6 +38,11 @@ const ROD_SIDES = 4;
 export const BOX_MM = 200;
 const RING_RADIUS_MM = 60;
 const RING_TUBE_MM = 12;
+/** A Crossing's band: across the cables, just under them (mm). */
+const CROSSING_WIDTH_MM = 240;
+const CROSSING_THICK_MM = 20;
+const CROSSING_BELOW_MM = 30;
+const CROSSING_COLOR = "#f5a524";
 
 export const BOX_COLOR = "#e8a33a";
 /** A user-placed box's outline is dark; a proposed one's a darker amber. */
@@ -45,7 +51,7 @@ export const PROPOSED_BOX_OUTLINE = "#7c4a03";
 
 /** Part ids of the Routes layer's runs and Drill points (hidden by the Routes toggle). */
 export const isRoutePart = (partId: string): boolean =>
-  partId.startsWith("part-route:") || partId.startsWith("part-drill:");
+  partId.startsWith("part-route:") || partId.startsWith("part-drill:") || partId.startsWith("part-crossing:");
 
 const cache = new WeakMap<Materials, Map<string, THREE.Material>>();
 
@@ -120,7 +126,13 @@ function cableMesh(runs: readonly RouteRun[], material: THREE.Material, levelId:
   for (const run of runs) {
     const rods = runRods(run);
     const count = rods.reduce((n, g) => n + (g.index?.count ?? 0) / 3, 0);
-    drawn.push({ segmentId: run.segmentId, kind: run.kind, a: run.a, b: run.b, triangles: [triangle, triangle + count] });
+    drawn.push({
+      segmentId: run.segmentId,
+      kind: run.kind,
+      a: run.a,
+      b: run.b,
+      triangles: [triangle, triangle + count],
+    });
     triangle += count;
     geometries.push(...rods);
   }
@@ -138,10 +150,15 @@ export function routeLayer({ plan, materials, level, part }: LayerContext): void
   const colors = circuitColors(plan);
   for (const cable of routeRuns(plan)) {
     const color = colors.get(cable.circuitId) ?? "#888888";
-    part(level(cable.levelId), `part-route:${cable.cableId}:${cable.levelId}`, [color, cable.signature], (p) => {
-      const name = `cable:${cable.cableId}:${cable.levelId}`;
-      p.group.add(cableMesh(cable.runs, basic(materials, color), cable.levelId, name));
-    });
+    part(
+      level(cable.levelId),
+      `part-route:${cable.cableId}:${cable.levelId}`,
+      [color, cable.signature],
+      (p) => {
+        const name = `cable:${cable.cableId}:${cable.levelId}`;
+        p.group.add(cableMesh(cable.runs, basic(materials, color), cable.levelId, name));
+      },
+    );
   }
 }
 
@@ -164,25 +181,73 @@ function wallTurn(plan: Plan, wallId: string): number {
 }
 
 /** The last routing result's Drill points, as rings (horizontal in a ceiling, upright in a Wall). */
-export function drillLayer({ plan, model, materials, level, part, drillPoints }: LayerContext): void {
-  for (const drill of drillPoints) {
+export function drillLayer({ plan, model, materials, level, part, routing }: LayerContext): void {
+  for (const drill of routing?.drillPoints ?? []) {
     const levelId = drillLevel(plan, drill);
     if (levelId === undefined || !model.levels.some((l) => l.levelId === levelId)) continue;
     const turn = drill.kind === "wall" ? wallTurn(plan, drill.surfaceId) : 0;
     part(level(levelId), `part-drill:${drill.id}`, [drill.cableIds.join(","), turn], (p) => {
       const geometry = new THREE.TorusGeometry(M(RING_RADIUS_MM), M(RING_TUBE_MM), 4, 12);
-      const ring = tag(new THREE.Mesh(geometry, basic(materials, `#${materials.palette.wall.getHexString()}`)), {
-        kind: "drill",
-        id: drill.id,
-        levelId,
-        cableIds: drill.cableIds,
-      });
+      const ring = tag(
+        new THREE.Mesh(geometry, basic(materials, `#${materials.palette.wall.getHexString()}`)),
+        {
+          kind: "drill",
+          id: drill.id,
+          levelId,
+          cableIds: drill.cableIds,
+        },
+      );
       ring.name = `drill:${drill.id}`;
       const at = drill.position;
       ring.position.copy(V(at.x, at.y, at.z));
       if (drill.kind === "ceiling") ring.rotation.x = Math.PI / 2;
       else ring.rotation.y = turn;
       p.group.add(ring);
+    });
+  }
+}
+
+/**
+ * The last routing result's Crossings (where routes pass an Avoid area), as see-through amber
+ * bands under the cables, one per piece of route inside the area. The "Crossing · N" label stays
+ * 2D-only for now.
+ */
+export function crossingLayer({ plan, materials, level, part, routing }: LayerContext): void {
+  const levels = [...plan.levels].sort((p, q) => p.elevationMm - q.elevationMm);
+  for (const crossing of routing?.crossings ?? []) {
+    const first = crossing.pieces[0];
+    if (first === undefined) continue;
+    let levelId = levels[0]?.id;
+    for (const l of levels) if (l.elevationMm <= first[0].z) levelId = l.id;
+    if (levelId === undefined) continue;
+    part(level(levelId), `part-crossing:${crossing.id}`, [JSON.stringify(crossing)], (p) => {
+      crossing.pieces.forEach(([a, b], i) => {
+        const from = V(a.x, a.y, a.z - CROSSING_BELOW_MM);
+        const to = V(b.x, b.y, b.z - CROSSING_BELOW_MM);
+        const length = from.distanceTo(to);
+        if (length === 0) return;
+        const band = tag(
+          new THREE.Mesh(
+            new THREE.BoxGeometry(length, M(CROSSING_THICK_MM), M(CROSSING_WIDTH_MM)),
+            shared(
+              materials,
+              "crossing",
+              () =>
+                new THREE.MeshBasicMaterial({
+                  color: CROSSING_COLOR,
+                  transparent: true,
+                  opacity: 0.55,
+                  depthWrite: false,
+                }),
+            ),
+          ),
+          { kind: "crossing", id: crossing.id, levelId, cableIds: crossing.cableIds },
+        );
+        band.name = `crossing:${crossing.id}:${i}`;
+        band.position.copy(from.clone().add(to).multiplyScalar(0.5));
+        band.rotation.y = -Math.atan2(to.z - from.z, to.x - from.x);
+        p.group.add(band);
+      });
     });
   }
 }
@@ -198,7 +263,11 @@ export function boxLayer({ plan, model, materials, level, part }: LayerContext):
     part(level(levelId), `part-box:${box.id}`, [x, y, z, user, box.spaceId], (p) => {
       const size = M(BOX_MM);
       const geometry = new THREE.BoxGeometry(size, size, size);
-      const cube = tag(new THREE.Mesh(geometry, basic(materials, BOX_COLOR)), { kind: "box", id: box.id, levelId });
+      const cube = tag(new THREE.Mesh(geometry, basic(materials, BOX_COLOR)), {
+        kind: "box",
+        id: box.id,
+        levelId,
+      });
       cube.name = `box:${box.id}`;
       cube.position.copy(V(x, y, z));
       const outline = new THREE.LineSegments(

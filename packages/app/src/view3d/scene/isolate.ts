@@ -47,6 +47,7 @@ function keeper(plan: Plan, spaceId: string): ((tag: Tag) => boolean) | null {
       case "cable":
         return cables.has(tag.id);
       case "drill":
+      case "crossing":
         return (tag.cableIds ?? []).some((id) => cables.has(id));
       default:
         return false;

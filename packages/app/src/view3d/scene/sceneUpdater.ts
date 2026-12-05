@@ -1,6 +1,6 @@
-import type { DrillPoint, Plan } from "@wirepath/engine";
+import type { Plan } from "@wirepath/engine";
 import * as THREE from "three";
-import { buildScene, disposeScene, type SceneBuild } from "./buildScene.ts";
+import { buildScene, disposeScene, type RouteMarks, type SceneBuild } from "./buildScene.ts";
 import type { Materials } from "./materials.ts";
 
 /** During a gesture the roof is built again at most this often (it is the slowest part). */
@@ -28,10 +28,10 @@ export interface SceneUpdater {
    */
   readonly stage: THREE.Group;
   /**
-   * Show this Plan (with the last routing result's Drill points): build it from the scene on
+   * Show this Plan (with the last routing result's Drill points and Crossings): build it from the scene on
    * screen, reusing the parts that did not change.
    */
-  update(plan: Plan, gestureOpen: boolean, drillPoints?: readonly DrillPoint[]): void;
+  update(plan: Plan, gestureOpen: boolean, routing?: RouteMarks | null): void;
   /** Free the scene on screen and stop any pending roof update. */
   dispose(): void;
 }
@@ -55,19 +55,19 @@ export function createSceneUpdater(
   let roofBuiltAt = -Infinity;
   let pending: unknown = null;
   let latest: Plan | null = null;
-  let latestDrills: readonly DrillPoint[] = [];
+  let latestRouting: RouteMarks | null = null;
 
   const cancel = () => {
     if (pending !== null) clock.clearTimeout(pending);
     pending = null;
   };
-  const build = (plan: Plan, holdRoof: boolean, drillPoints: readonly DrillPoint[]) => {
+  const build = (plan: Plan, holdRoof: boolean, routing: RouteMarks | null) => {
     const start = clock.now();
     const before = current;
     current = buildScene(plan, materials, {
       previous: before,
       hold: holdRoof ? HELD : undefined,
-      drillPoints,
+      routing,
     });
     // Swap at once: the old root has lost its reused parts and the rest is disposed, so it must
     // never be drawn again (drawing it would upload the disposed geometry again, for good).
@@ -80,18 +80,18 @@ export function createSceneUpdater(
 
   return {
     stage,
-    update(plan, gestureOpen, drillPoints = []) {
+    update(plan, gestureOpen, routing = null) {
       latest = plan;
-      latestDrills = drillPoints;
+      latestRouting = routing;
       const now = clock.now();
       const hold = gestureOpen && current !== null && now - roofBuiltAt < ROOF_HOLD_MS;
       if (!hold) cancel();
-      build(plan, hold, drillPoints);
+      build(plan, hold, routing);
       if (hold && pending === null)
         pending = clock.setTimeout(
           () => {
             pending = null;
-            if (latest !== null) build(latest, false, latestDrills);
+            if (latest !== null) build(latest, false, latestRouting);
           },
           roofBuiltAt + ROOF_HOLD_MS - now,
         );

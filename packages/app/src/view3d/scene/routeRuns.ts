@@ -138,7 +138,10 @@ function compute(plan: Plan): CableRuns[] {
     if (group === undefined) groups.set(key, (group = { a, b, pieces: [] }));
     if (!group.pieces.some((p) => p.cableId === piece.cableId)) group.pieces.push(piece);
   }
-  const byCable = new Map<string, { cableId: string; circuitId: string; levelId: string; runs: RouteRun[] }>();
+  const byCable = new Map<
+    string,
+    { cableId: string; circuitId: string; levelId: string; runs: RouteRun[] }
+  >();
   for (const group of groups.values()) {
     const sorted = group.pieces.sort((u, v) => compareIds(u.cableId, v.cableId));
     sorted.forEach((piece, slot) => {

@@ -9,13 +9,14 @@ import {
 } from "@wirepath/engine";
 import * as THREE from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { dropHandles } from "../../routing/drops.ts";
 import { runHandles, waypointSpots } from "../../routing/pins.ts";
 import { buildScene, type SceneBuild } from "./buildScene.ts";
 import { V } from "./geometry.ts";
 import type { DrawnRun } from "./layers/routes.ts";
 import { materialsFor } from "./materials.ts";
 import type { Palette } from "./palette.ts";
-import { cableRunAt3d, pinHitAt3d, pointOnPlane } from "./pinPicking.ts";
+import { cableRunAt3d, dropHitAt3d, pinHitAt3d, pointOnPlane } from "./pinPicking.ts";
 import { tagOf } from "./tags.ts";
 import { applyVisibility } from "./visibility.ts";
 
@@ -79,5 +80,23 @@ describe("drag and pin in 3D: what a press takes", () => {
   it("finds the pointer on the drag's plane", () => {
     const ray = new THREE.Raycaster(V(1000, 2000, 6000), new THREE.Vector3(0, -1, 0));
     expect(pointOnPlane(ray, 2950)).toEqual({ x: expect.closeTo(1000, 3), y: expect.closeTo(2000, 3) });
+  });
+});
+
+describe("drag a box and its Drill point in 3D (#191): what a press takes", () => {
+  it("takes the picked box's middle, then the ring around it, and nothing farther out", () => {
+    const found = routed.boxes
+      .map((box) => ({
+        box,
+        handles: dropHandles(routed, result.drillPoints, { kind: "box", id: box.id }, null, []),
+      }))
+      .find((x) => x.handles.length > 0)!;
+    const { box, handles } = found;
+    const p = box.position;
+    expect(dropHitAt3d(handles, box, down(V(p.x, p.y, p.z)))).toEqual({ box });
+    expect(dropHitAt3d(handles, box, down(V(p.x + 250, p.y, p.z)))).toEqual({ drop: handles[0] });
+    expect(dropHitAt3d(handles, box, down(V(p.x + 600, p.y, p.z)))).toBeNull();
+    // Not picked: neither.
+    expect(dropHitAt3d([], null, down(V(p.x, p.y, p.z)))).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import type { Plan } from "@wirepath/engine";
 import * as THREE from "three";
+import { DROP_REACH_MM, dropHitAt, type DropHandle } from "../../routing/drops.ts";
 import type { P3, RunHandle, WaypointSpot } from "../../routing/pins.ts";
 import type { SceneBuild } from "./buildScene.ts";
 import { M, V } from "./geometry.ts";
@@ -38,6 +39,19 @@ export function pinHitAt3d(
   if (handle !== null) return { handle };
   const spot = closest(spots, (s) => off(s.at), WAYPOINT_REACH_MM);
   return spot === null ? null : { spot };
+}
+
+/**
+ * #191: the picked box's middle (drags the box), then the ring around it or a Drill point handle
+ * (drags the Drill point), under the ray; null when none.
+ */
+export function dropHitAt3d(
+  handles: readonly DropHandle[],
+  box: Plan["boxes"][number] | null,
+  raycaster: THREE.Raycaster,
+): ReturnType<typeof dropHitAt> {
+  const off = (p: P3) => Math.sqrt(raycaster.ray.distanceSqToPoint(V(p.x, p.y, p.z))) * 1000;
+  return dropHitAt(handles, box, off, DROP_REACH_MM);
 }
 
 /**

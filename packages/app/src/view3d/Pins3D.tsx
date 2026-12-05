@@ -12,18 +12,21 @@ import {
   endDrag,
   moveDrag,
   pinDragStore,
+  startBoxDrag,
+  startDropDrag,
   startRunDrag,
   startWaypointDrag,
   usePinDrag,
   type PinDrag,
 } from "../routing/pinDrag.ts";
+import { dropHandles, movedBoxes } from "../routing/drops.ts";
 import { KEEP_OUT_RED, runHandles, waypointSpots, type P3 } from "../routing/pins.ts";
 import { routingStore, useRouting } from "../routing/routingStore.ts";
 import { sessionStore, useSession } from "../session/store.ts";
 import type { SceneBuild } from "./scene/buildScene.ts";
 import { V } from "./scene/geometry.ts";
 import { rayAt } from "./scene/picking.ts";
-import { cableRunAt3d, pinHitAt3d, pointOnPlane } from "./scene/pinPicking.ts";
+import { cableRunAt3d, dropHitAt3d, pinHitAt3d, pointOnPlane } from "./scene/pinPicking.ts";
 import { useView3d } from "./view3dStore.ts";
 
 const at3 = (p: P3) => V(p.x, p.y, p.z);
@@ -41,7 +44,9 @@ function shownBelow(plan: Plan, upTo: string | null): number {
  * Drag and pin in 3D (#190), as on the plan: ◆ Waypoints, the picked run's ⊕ handle, and Alt+drag
  * on any run. The pointer moves on the drag's plane (the height it started at), the camera is
  * paused while dragging, and a dashed line drops to the floor so the point reads. A press on a
- * handle or ◆ (or Alt on a run) is taken before the camera and the click picking see it.
+ * handle or ◆ (or Alt on a run) is taken before the camera and the click picking see it. #191:
+ * a picked box drags (on its height), the ring around it or a picked Drill point drags the Drill
+ * point (on the ceiling), and a box the user moved shows a pin dot.
  */
 export function Pins3D({ build }: { build: SceneBuild }) {
   const plan = useSession((s) => s.plan);
@@ -52,6 +57,7 @@ export function Pins3D({ build }: { build: SceneBuild }) {
   const isolatedCable = useRouting((s) => s.isolatedCable);
   const upTo = useView3d((s) => s.upTo);
   const drag = usePinDrag((s) => s.drag);
+  const result = useRouting((s) => s.result);
   const current = useRef({ build, upTo });
   current.current = { build, upTo };
 
@@ -66,7 +72,7 @@ export function Pins3D({ build }: { build: SceneBuild }) {
     const onDown = (e: PointerEvent) => {
       const p = sessionStore.getState().plan;
       if (e.button !== 0 || p === null || !routesPickable()) return;
-      const { picked, isolatedCable, hiddenCircuits } = routingStore.getState();
+      const { picked, isolatedCable, hiddenCircuits, result } = routingStore.getState();
       const below = shownBelow(p, current.current.upTo);
       const ray = rayAt(camera, el.getBoundingClientRect(), e.clientX, e.clientY);
       const handles = runHandles(p, picked, isolatedCable, hiddenCircuits).filter((h) => h.at.z < below);
@@ -75,7 +81,19 @@ export function Pins3D({ build }: { build: SceneBuild }) {
       let started = false;
       if (hit !== null && "handle" in hit) started = startRunDrag(hit.handle.cableIds, hit.handle.at);
       else if (hit !== null) started = startWaypointDrag(hit.spot);
-      else if (e.altKey) {
+      const grab =
+        started || hit !== null
+          ? null
+          : dropHitAt3d(
+              dropHandles(p, result?.drillPoints ?? [], picked, isolatedCable, hiddenCircuits).filter(
+                (h) => h.at.z < below,
+              ),
+              picked?.kind === "box" ? (p.boxes.find((b) => b.id === picked.id) ?? null) : null,
+              ray,
+            );
+      if (grab !== null && "box" in grab) started = startBoxDrag(grab.box.id);
+      else if (grab !== null) started = startDropDrag(grab.drop.ends, grab.drop.at);
+      else if (!started && e.altKey) {
         const run = cableRunAt3d(current.current.build, p, ray);
         if (run !== null) started = startRunDrag([run.cableId], run.grabbed);
       }
@@ -118,8 +136,49 @@ export function Pins3D({ build }: { build: SceneBuild }) {
   const handles =
     drag === null ? runHandles(plan, picked, isolatedCable, hidden).filter((h) => h.at.z < below) : [];
   const pickedIds = picked?.kind === "waypoint" ? picked.ids : [];
+  const drops =
+    drag === null
+      ? dropHandles(plan, result?.drillPoints ?? [], picked, isolatedCable, hidden).filter(
+          (h) => h.at.z < below,
+        )
+      : [];
+  const boxAt = new Map(plan.boxes.map((b) => [b.id, b.position]));
   return (
     <group name="pins">
+      {movedBoxes(plan)
+        .filter((b) => b.position.z < below)
+        .map((b) => (
+          <mesh
+            key={b.id}
+            name={`box-pin:${b.id}`}
+            position={at3({ x: b.position.x + 130, y: b.position.y, z: b.position.z + 130 })}
+            renderOrder={6}
+          >
+            <sphereGeometry args={[0.035, 10, 8]} />
+            <meshBasicMaterial color="#0f172a" depthTest={false} transparent />
+          </mesh>
+        ))}
+      {drops.map((h) => {
+        const box = h.boxId === null ? undefined : boxAt.get(h.boxId);
+        // Around the picked box (the ring moves its Drill point), or at the Drill point itself.
+        return (
+          <group
+            key={h.key}
+            name={box === undefined ? `drop-handle:${h.key}` : `drop-ring:${h.boxId}`}
+            position={at3(box ?? h.at)}
+          >
+            <mesh rotation={[Math.PI / 2, 0, 0]} renderOrder={7}>
+              <torusGeometry args={box === undefined ? [0.12, 0.025, 8, 24] : [0.25, 0.04, 8, 32]} />
+              <meshBasicMaterial
+                color={box === undefined ? "#0f172a" : "#0ea5e9"}
+                depthTest={false}
+                transparent
+                opacity={0.8}
+              />
+            </mesh>
+          </group>
+        );
+      })}
       {spots.map((s) => {
         const isPicked = s.waypointIds.some((id) => pickedIds.includes(id));
         const moving = drag?.kind === "waypoint" && s.waypointIds.some((id) => drag.waypointIds.includes(id));
@@ -164,6 +223,7 @@ function floorUnder(plan: Plan, z: number): number {
 function DragBand3D({ plan, drag }: { plan: Plan; drag: PinDrag }) {
   const at = { ...drag.at, z: drag.z };
   const label = dragLabel(drag);
+  const box = drag.kind === "box";
   return (
     <group name="pin-band">
       {drag.bands.map((b, i) => (
@@ -188,7 +248,7 @@ function DragBand3D({ plan, drag }: { plan: Plan; drag: PinDrag }) {
         />
       ))}
       <mesh position={at3(at)} renderOrder={8}>
-        <octahedronGeometry args={[0.1]} />
+        {box ? <boxGeometry args={[0.2, 0.2, 0.2]} /> : <octahedronGeometry args={[0.1]} />}
         <meshBasicMaterial
           color={drag.keepOut !== null ? KEEP_OUT_RED : DRAGGING_COLOR}
           depthTest={false}

@@ -14,9 +14,13 @@ export interface BoxPlacement {
   readonly position: { x: number; y: number; z: number };
 }
 
-/** The nearest Wall face point of the Level to `p`, with the unit direction from it toward `p`. */
+/**
+ * The nearest Wall face point of the Level to `p`, with the unit direction from it toward `p`; for
+ * a face of a Wall, the face's open side (away from the Wall's other face), so a click on the face
+ * or inside the Wall still puts the box beside the face, never in the Wall.
+ */
 function nearestFace(plan: Plan, levelId: string, p: Point) {
-  let best: { at: Point; d: number; toward: Point } | null = null;
+  let best: { at: Point; d: number; toward: Point; faceId: string } | null = null;
   for (const f of plan.wallFaces) {
     if (f.levelId !== levelId) continue;
     const dx = f.b.x - f.a.x;
@@ -30,9 +34,20 @@ function nearestFace(plan: Plan, levelId: string, p: Point) {
         at,
         d,
         toward: d === 0 ? { x: -dy / l, y: dx / l } : { x: (p.x - at.x) / d, y: (p.y - at.y) / d },
+        faceId: f.id,
       };
   }
-  return best;
+  if (best === null) return null;
+  const face = plan.wallFaces.find((f) => f.id === best.faceId)!;
+  const wall = plan.walls.find((w) => w.faceIds.length === 2 && w.faceIds.includes(face.id));
+  const partner = plan.wallFaces.find((f) => f.id === wall?.faceIds.find((id) => id !== face.id));
+  if (partner === undefined) return best;
+  const l = Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y) || 1;
+  let open = { x: -(face.b.y - face.a.y) / l, y: (face.b.x - face.a.x) / l };
+  const mid = { x: (partner.a.x + partner.b.x) / 2, y: (partner.a.y + partner.b.y) / 2 };
+  if ((mid.x - best.at.x) * open.x + (mid.y - best.at.y) * open.y > 0) open = { x: -open.x, y: -open.y };
+  // A click on the face, or on the Wall's side of it, goes to the open side.
+  return best.toward.x * open.x + best.toward.y * open.y > 0 ? best : { ...best, toward: open };
 }
 
 /**

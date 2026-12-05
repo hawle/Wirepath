@@ -1,5 +1,6 @@
 import { MM_PER_PX } from "./fp03House.ts";
 import { P, ceilingLight, h, outside, v, wall, type M4Area, type M4Device } from "./m4Trace.ts";
+import type { M4HandEdits } from "./m4Acceptance.ts";
 
 /*
  * docs/fp-03.png for Milestone 4 (#193): its devices from the one device rule (PRD #172 "Testing
@@ -166,3 +167,18 @@ export const AREAS: readonly M4Area[] = [
     polygon: [P(1615, 600), P(1675, 600), P(1675, 660), P(1615, 660)],
   },
 ];
+
+/**
+ * The acceptance test's hand edits (#194): Bed 2's sockets on a Circuit of their own, the WC
+ * and Bath lights two-way from both rooms' switches, a box placed in Bed 3, a dragged Waypoint
+ * (all on the First floor, the Level the trace ends on); the Bed 4 light is the device moved.
+ */
+export const HAND_EDITS: M4HandEdits = {
+  circuit: { name: "Bed 2 sockets", socketsFrom: "Bed 2" },
+  switchLink: { rooms: ["WC", "Bath"] },
+  box: { in: "Bed 3" },
+  moveLightIn: "Bed 4",
+};
+
+/** The Warnings the finished fp-03 has: none. */
+export const WARNINGS: readonly string[] = [];

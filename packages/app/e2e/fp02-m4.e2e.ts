@@ -11,7 +11,8 @@ import {
   ROOMS,
   WALLS,
 } from "./fp02House.ts";
-import { AREAS, DEVICES } from "./fp02M4House.ts";
+import { AREAS, DEVICES, HAND_EDITS, WARNINGS } from "./fp02M4House.ts";
+import { acceptance, watchLongTasks } from "./m4Acceptance.ts";
 import {
   addOpenings,
   addOutdoorSwitch,
@@ -45,7 +46,8 @@ test.use({ viewport: { width: 1500, height: 2400 } });
 test("fp-02, Milestone 4: trace it, place the devices and areas, save the router fixture", async ({
   page,
 }, testInfo) => {
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
+  await watchLongTasks(page);
   await newEmptyProject(page);
   const d = driver(page, FP02_IMAGE.width);
   await calibrate(page, d, IMAGE, CALIBRATION, CHECK_MEASUREMENT);
@@ -75,5 +77,8 @@ test("fp-02, Milestone 4: trace it, place the devices and areas, save the router
   expect(plan.switchedOutputs.find((o) => o.lightIds.includes(entryLight))!.switches).toHaveLength(2);
   expect(plan.atticAreas.map((a) => a.kind)).toEqual(AREAS.map((a) => a.kind));
   expect(plan.cables.length).toBeGreaterThan(0);
-  saveFixture("fp02", plan);
+
+  // The acceptance test (#194): the proposed topology, four hand edits, the pass criteria.
+  const finished = await acceptance(page, testInfo, HAND_EDITS, WARNINGS);
+  saveFixture("fp02", finished);
 });

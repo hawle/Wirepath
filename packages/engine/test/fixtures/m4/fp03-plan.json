@@ -36,7 +36,8 @@
   },
   "counters": {
     "attic-area": 3,
-    "circuit": 13,
+    "box": 2,
+    "circuit": 14,
     "circuit-group": 11,
     "device": 63,
     "level": 2,
@@ -48,8 +49,9 @@
     "room-name:stairs": 2,
     "room-name:wc": 2,
     "space": 21,
-    "switched-output": 21,
-    "wall-face": 103
+    "switched-output": 22,
+    "wall-face": 103,
+    "waypoint": 3
   },
   "underlays": [
     {
@@ -2992,7 +2994,35 @@
       "crossSectionMm2": 2.5
     }
   ],
-  "waypoints": [],
+  "waypoints": [
+    {
+      "id": "waypoint-1",
+      "cableId": "cable:circuit-8:hub-link:box%3Aspace-20%3Aroom-junction%3A1.5:box%3Aspace-17%3Aroom-junction%3A1.5:1",
+      "position": {
+        "x": -1100,
+        "y": -100,
+        "z": 5950
+      }
+    },
+    {
+      "id": "waypoint-2",
+      "cableId": "cable:circuit-11:chain-hop:box%3Aspace-4%3Aroom-junction%3A2.5:device-31:1",
+      "position": {
+        "x": -1100,
+        "y": -100,
+        "z": 5950
+      }
+    },
+    {
+      "id": "waypoint-3",
+      "cableId": "cable:circuit-12:hub-link:box-2:box%3Aspace-17%3Aroom-junction%3A2.5:1",
+      "position": {
+        "x": -1100,
+        "y": -100,
+        "z": 5950
+      }
+    }
+  ],
   "catalog": {
     "deviceTypes": [
       {
@@ -4317,6 +4347,30 @@
   ],
   "boxes": [
     {
+      "id": "box-1",
+      "type": "room-junction",
+      "position": {
+        "x": 3903,
+        "y": -1858,
+        "z": 5250
+      },
+      "spaceId": "space-19",
+      "crossSectionMm2": 1.5,
+      "pinned": true
+    },
+    {
+      "id": "box-2",
+      "type": "room-junction",
+      "position": {
+        "x": 4103,
+        "y": -1858,
+        "z": 5250
+      },
+      "spaceId": "space-19",
+      "crossSectionMm2": 2.5,
+      "pinned": true
+    },
+    {
       "id": "box:space-2:room-junction:1.5",
       "type": "room-junction",
       "position": {
@@ -4569,30 +4623,6 @@
       "pinned": true
     },
     {
-      "id": "box:space-19:room-junction:1.5",
-      "type": "room-junction",
-      "position": {
-        "x": 2187,
-        "y": -944,
-        "z": 5250
-      },
-      "spaceId": "space-19",
-      "crossSectionMm2": 1.5,
-      "pinned": true
-    },
-    {
-      "id": "box:space-19:room-junction:2.5",
-      "type": "room-junction",
-      "position": {
-        "x": 2187,
-        "y": -744,
-        "z": 5250
-      },
-      "spaceId": "space-19",
-      "crossSectionMm2": 2.5,
-      "pinned": true
-    },
-    {
       "id": "box:space-20:room-junction:1.5",
       "type": "room-junction",
       "position": {
@@ -4800,7 +4830,7 @@
     },
     {
       "id": "circuit-9",
-      "label": "S2",
+      "label": "S3",
       "groupId": "circuit-group-7",
       "breaker": {
         "curve": "B",
@@ -4832,7 +4862,7 @@
     },
     {
       "id": "circuit-11",
-      "label": "S5",
+      "label": "S6",
       "groupId": "circuit-group-11",
       "breaker": {
         "curve": "B",
@@ -4847,7 +4877,7 @@
     },
     {
       "id": "circuit-12",
-      "label": "S3",
+      "label": "S4",
       "groupId": "circuit-group-8",
       "breaker": {
         "curve": "B",
@@ -4860,16 +4890,14 @@
         "device-43",
         "device-44",
         "device-49",
-        "device-50",
-        "device-53",
-        "device-54"
+        "device-50"
       ],
       "pinnedDeviceIds": [],
       "starWiring": false
     },
     {
       "id": "circuit-13",
-      "label": "S4",
+      "label": "S5",
       "groupId": "circuit-group-9",
       "breaker": {
         "curve": "B",
@@ -4881,6 +4909,27 @@
         "device-57"
       ],
       "pinnedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-14",
+      "label": "S2",
+      "name": "Bed 2 sockets",
+      "user": true,
+      "groupId": "circuit-group-6",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "deviceIds": [
+        "device-53",
+        "device-54"
+      ],
+      "pinnedDeviceIds": [
+        "device-53",
+        "device-54"
+      ],
       "starWiring": false
     }
   ],
@@ -5070,21 +5119,6 @@
       "pinned": false
     },
     {
-      "id": "switched-output-14",
-      "circuitId": "circuit-7",
-      "lightIds": [
-        "device-45"
-      ],
-      "switches": [
-        {
-          "deviceId": "device-46",
-          "gang": 1
-        }
-      ],
-      "mode": "travelers",
-      "pinned": false
-    },
-    {
       "id": "switched-output-15",
       "circuitId": "circuit-8",
       "lightIds": [
@@ -5108,21 +5142,6 @@
       "switches": [
         {
           "deviceId": "device-52",
-          "gang": 1
-        }
-      ],
-      "mode": "travelers",
-      "pinned": false
-    },
-    {
-      "id": "switched-output-17",
-      "circuitId": "circuit-7",
-      "lightIds": [
-        "device-55"
-      ],
-      "switches": [
-        {
-          "deviceId": "device-56",
           "gang": 1
         }
       ],
@@ -5177,6 +5196,26 @@
       "switches": [
         {
           "deviceId": "device-63",
+          "gang": 1
+        }
+      ],
+      "mode": "travelers",
+      "pinned": true
+    },
+    {
+      "id": "switched-output-22",
+      "circuitId": "circuit-7",
+      "lightIds": [
+        "device-45",
+        "device-55"
+      ],
+      "switches": [
+        {
+          "deviceId": "device-46",
+          "gang": 1
+        },
+        {
+          "deviceId": "device-56",
           "gang": 1
         }
       ],
@@ -5681,15 +5720,6 @@
       "pinned": false
     },
     {
-      "id": "cable:circuit-8:chain-hop:box%3Aspace-19%3Aroom-junction%3A1.5:device-47:1",
-      "type": "nym-j-3x1.5",
-      "circuitId": "circuit-8",
-      "kind": "chain-hop",
-      "from": "box:space-19:room-junction:1.5",
-      "to": "device-47",
-      "pinned": false
-    },
-    {
       "id": "cable:circuit-8:chain-hop:box%3Aspace-20%3Aroom-junction%3A1.5:device-51:1",
       "type": "nym-j-3x1.5",
       "circuitId": "circuit-8",
@@ -5699,12 +5729,21 @@
       "pinned": false
     },
     {
-      "id": "cable:circuit-8:feeder:device-1:box%3Aspace-19%3Aroom-junction%3A1.5:1",
+      "id": "cable:circuit-8:chain-hop:box-1:device-47:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-8",
+      "kind": "chain-hop",
+      "from": "box-1",
+      "to": "device-47",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-8:feeder:device-1:box-1:1",
       "type": "nym-j-3x1.5",
       "circuitId": "circuit-8",
       "kind": "feeder",
       "from": "device-1",
-      "to": "box:space-19:room-junction:1.5",
+      "to": "box-1",
       "pinned": false
     },
     {
@@ -5726,21 +5765,21 @@
       "pinned": false
     },
     {
-      "id": "cable:circuit-8:hub-link:box%3Aspace-19%3Aroom-junction%3A1.5:box%3Aspace-20%3Aroom-junction%3A1.5:1",
-      "type": "nym-j-3x1.5",
-      "circuitId": "circuit-8",
-      "kind": "hub-link",
-      "from": "box:space-19:room-junction:1.5",
-      "to": "box:space-20:room-junction:1.5",
-      "pinned": false
-    },
-    {
       "id": "cable:circuit-8:hub-link:box%3Aspace-20%3Aroom-junction%3A1.5:box%3Aspace-17%3Aroom-junction%3A1.5:1",
       "type": "nym-j-3x1.5",
       "circuitId": "circuit-8",
       "kind": "hub-link",
       "from": "box:space-20:room-junction:1.5",
       "to": "box:space-17:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-8:hub-link:box-1:box%3Aspace-20%3Aroom-junction%3A1.5:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-8",
+      "kind": "hub-link",
+      "from": "box-1",
+      "to": "box:space-20:room-junction:1.5",
       "pinned": false
     },
     {
@@ -5771,21 +5810,21 @@
       "pinned": false
     },
     {
-      "id": "cable:circuit-8:switch-cable:box%3Aspace-19%3Aroom-junction%3A1.5:device-48:1",
-      "type": "nym-j-3x1.5",
-      "circuitId": "circuit-8",
-      "kind": "switch-cable",
-      "from": "box:space-19:room-junction:1.5",
-      "to": "device-48",
-      "pinned": false
-    },
-    {
       "id": "cable:circuit-8:switch-cable:box%3Aspace-20%3Aroom-junction%3A1.5:device-52:1",
       "type": "nym-j-3x1.5",
       "circuitId": "circuit-8",
       "kind": "switch-cable",
       "from": "box:space-20:room-junction:1.5",
       "to": "device-52",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-8:switch-cable:box-1:device-48:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-8",
+      "kind": "switch-cable",
+      "from": "box-1",
+      "to": "device-48",
       "pinned": false
     },
     {
@@ -5888,21 +5927,12 @@
       "pinned": false
     },
     {
-      "id": "cable:circuit-12:chain-hop:box%3Aspace-19%3Aroom-junction%3A2.5:device-50:1",
+      "id": "cable:circuit-12:chain-hop:box-2:device-49:1",
       "type": "nym-j-3x2.5",
       "circuitId": "circuit-12",
       "kind": "chain-hop",
-      "from": "box:space-19:room-junction:2.5",
-      "to": "device-50",
-      "pinned": false
-    },
-    {
-      "id": "cable:circuit-12:chain-hop:box%3Aspace-20%3Aroom-junction%3A2.5:device-54:1",
-      "type": "nym-j-3x2.5",
-      "circuitId": "circuit-12",
-      "kind": "chain-hop",
-      "from": "box:space-20:room-junction:2.5",
-      "to": "device-54",
+      "from": "box-2",
+      "to": "device-49",
       "pinned": false
     },
     {
@@ -5924,30 +5954,21 @@
       "pinned": false
     },
     {
-      "id": "cable:circuit-12:chain-hop:device-50:device-49:1",
+      "id": "cable:circuit-12:chain-hop:device-49:device-50:1",
       "type": "nym-j-3x2.5",
       "circuitId": "circuit-12",
       "kind": "chain-hop",
-      "from": "device-50",
-      "to": "device-49",
+      "from": "device-49",
+      "to": "device-50",
       "pinned": false
     },
     {
-      "id": "cable:circuit-12:chain-hop:device-54:device-53:1",
-      "type": "nym-j-3x2.5",
-      "circuitId": "circuit-12",
-      "kind": "chain-hop",
-      "from": "device-54",
-      "to": "device-53",
-      "pinned": false
-    },
-    {
-      "id": "cable:circuit-12:feeder:device-1:box%3Aspace-19%3Aroom-junction%3A2.5:1",
+      "id": "cable:circuit-12:feeder:device-1:box-2:1",
       "type": "nym-j-3x2.5",
       "circuitId": "circuit-12",
       "kind": "feeder",
       "from": "device-1",
-      "to": "box:space-19:room-junction:2.5",
+      "to": "box-2",
       "pinned": false
     },
     {
@@ -5960,20 +5981,11 @@
       "pinned": false
     },
     {
-      "id": "cable:circuit-12:hub-link:box%3Aspace-19%3Aroom-junction%3A2.5:box%3Aspace-20%3Aroom-junction%3A2.5:1",
+      "id": "cable:circuit-12:hub-link:box-2:box%3Aspace-17%3Aroom-junction%3A2.5:1",
       "type": "nym-j-3x2.5",
       "circuitId": "circuit-12",
       "kind": "hub-link",
-      "from": "box:space-19:room-junction:2.5",
-      "to": "box:space-20:room-junction:2.5",
-      "pinned": false
-    },
-    {
-      "id": "cable:circuit-12:hub-link:box%3Aspace-20%3Aroom-junction%3A2.5:box%3Aspace-17%3Aroom-junction%3A2.5:1",
-      "type": "nym-j-3x2.5",
-      "circuitId": "circuit-12",
-      "kind": "hub-link",
-      "from": "box:space-20:room-junction:2.5",
+      "from": "box-2",
       "to": "box:space-17:room-junction:2.5",
       "pinned": false
     },
@@ -6011,6 +6023,33 @@
       "kind": "hub-link",
       "from": "box:space-21:room-junction:2.5",
       "to": "box:space-15:room-junction:2.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-14:chain-hop:box%3Aspace-20%3Aroom-junction%3A2.5:device-54:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-14",
+      "kind": "chain-hop",
+      "from": "box:space-20:room-junction:2.5",
+      "to": "device-54",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-14:chain-hop:device-54:device-53:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-14",
+      "kind": "chain-hop",
+      "from": "device-54",
+      "to": "device-53",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-14:feeder:device-1:box%3Aspace-20%3Aroom-junction%3A2.5:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-14",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-20:room-junction:2.5",
       "pinned": false
     }
   ],

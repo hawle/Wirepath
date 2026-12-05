@@ -151,10 +151,15 @@ describe("top bar", () => {
 
   it("closes the menu with Escape", async () => {
     render(<TopBar />);
-    await userEvent.click(screen.getByRole("button", { name: /Ground floor|First floor/ }));
+    const trigger = screen.getByRole("button", { name: /Ground floor|First floor/ });
+    await userEvent.click(trigger);
+    // Wait for the menu to be open before pressing Escape. The old test pressed Escape at
+    // once: the menu often wasn't open yet (so the test passed without closing anything), and
+    // when it opened late the press was lost and the test hung until its timeout.
+    await screen.findByRole("menu");
+    await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "true"));
     await userEvent.keyboard("{Escape}");
-    // The menu animates out; under a full parallel run that can take longer than waitFor's 1 s.
-    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument(), { timeout: 5000 });
+    await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "false"));
   });
 
   it("undoes and redoes from its buttons, which are off when there is nothing to do", async () => {

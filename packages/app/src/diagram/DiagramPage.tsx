@@ -320,7 +320,14 @@ function BoxRow({
           selection.kind === "box" &&
           "bg-muted",
       )}
+      tabIndex={0}
       onClick={() => onSelect({ kind: "box", circuitId, boxId: box.boxId })}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          onSelect({ kind: "box", circuitId, boxId: box.boxId });
+        }
+      }}
     >
       <span className="w-6 shrink-0" />
       <Indent guides={guides} />

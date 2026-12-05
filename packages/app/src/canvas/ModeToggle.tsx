@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { Tip } from "../ui/Tip.tsx";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { t } from "../messages/t.ts";
 import { isTopLevel } from "../session/levels.ts";
@@ -18,9 +19,9 @@ export function ModeToggle() {
   const otherMode = mode === "floor" ? "attic" : "floor";
   const other = levelId === null ? 0 : countsFor(entries, { levelId, mode: otherMode }).warnings;
   const badge = other > 0 && (
-    <Badge variant="warning" title={t("warnings.otherMode", { count: other })}>
-      {other}
-    </Badge>
+    <Tip text={t("warnings.otherMode", { count: other })}>
+      <Badge variant="warning">{other}</Badge>
+    </Tip>
   );
 
   return (

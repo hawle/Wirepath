@@ -1,4 +1,5 @@
 import { Fragment, useState } from "react";
+import { Tip } from "../ui/Tip.tsx";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Button } from "@/components/ui/button";
@@ -85,13 +86,15 @@ export function TopBar() {
     <header className="relative flex min-w-0 items-center gap-2 border-b px-3 [grid-area:bar]">
       <Wordmark className="text-xl" />
       <DropdownMenu open={projectOpen} onOpenChange={setProjectOpen}>
-        <DropdownMenuTrigger render={<Button variant="ghost" title={t("bar.projectMenu")} />}>
-          {plan.name}
-          {unsaved && storageKind === "zip" && (
-            <span role="img" aria-label={t("bar.unsaved")} className="size-2 rounded-full bg-primary" />
-          )}
-          {chevron}
-        </DropdownMenuTrigger>
+        <Tip text={t("bar.projectMenu")}>
+          <DropdownMenuTrigger render={<Button variant="ghost" />}>
+            {plan.name}
+            {unsaved && storageKind === "zip" && (
+              <span role="img" aria-label={t("bar.unsaved")} className="size-2 rounded-full bg-primary" />
+            )}
+            {chevron}
+          </DropdownMenuTrigger>
+        </Tip>
         <DropdownMenuContent align="start" className="w-64" aria-label={t("bar.projectMenu")}>
           {/* Typing in the field must not drive the menu's own arrow keys and type-ahead. */}
           <div className="flex flex-col gap-1.5 px-2 py-1.5" onKeyDown={(e) => e.stopPropagation()}>
@@ -146,7 +149,9 @@ export function TopBar() {
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
-            <DropdownMenuLabel title={t("bar.unitsHint")}>{t("bar.units")}</DropdownMenuLabel>
+            <Tip text={t("bar.unitsHint")} side="right">
+              <DropdownMenuLabel>{t("bar.units")}</DropdownMenuLabel>
+            </Tip>
             <DropdownMenuRadioGroup
               value={plan.preferences.lengthUnit}
               onValueChange={(unit) => {
@@ -164,11 +169,13 @@ export function TopBar() {
         </DropdownMenuContent>
       </DropdownMenu>
       <DropdownMenu open={levelOpen} onOpenChange={setLevelOpen}>
-        <DropdownMenuTrigger render={<Button variant="ghost" title={t("bar.levelMenu")} />}>
-          {active === undefined ? "" : mode === "attic" ? levelName(active.name) : active.name}
-          <span className="text-muted-foreground">{t("inspector.level")}</span>
-          {chevron}
-        </DropdownMenuTrigger>
+        <Tip text={t("bar.levelMenu")}>
+          <DropdownMenuTrigger render={<Button variant="ghost" />}>
+            {active === undefined ? "" : mode === "attic" ? levelName(active.name) : active.name}
+            <span className="text-muted-foreground">{t("inspector.level")}</span>
+            {chevron}
+          </DropdownMenuTrigger>
+        </Tip>
         <DropdownMenuContent align="start" className="w-64" aria-label={t("bar.levelMenu")}>
           <DropdownMenuGroup>
             {levels.map((level) => (

@@ -184,13 +184,7 @@ export function StartScreen({ recent = indexedDbRecent }: Props) {
             <div className="flex flex-wrap gap-2">
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  render={
-                    <Button
-                      size="lg"
-                      variant={recentProject === undefined ? "default" : "outline"}
-                      title={t("start.newProject")}
-                    />
-                  }
+                  render={<Button size="lg" variant={recentProject === undefined ? "default" : "outline"} />}
                 >
                   {t("start.newProject")}
                   <HugeiconsIcon
@@ -231,9 +225,7 @@ export function StartScreen({ recent = indexedDbRecent }: Props) {
                 </DropdownMenuContent>
               </DropdownMenu>
               <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={<Button size="lg" variant="outline" title={t("start.openProject")} />}
-                >
+                <DropdownMenuTrigger render={<Button size="lg" variant="outline" />}>
                   {t("start.openProject")}
                   <HugeiconsIcon
                     icon={ArrowDown01Icon}

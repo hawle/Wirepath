@@ -773,4 +773,12 @@ export const en = {
   "addSwitch.dismiss": "Dismiss",
   "addSwitch.undoOne": "Added to the plan now; Undo removes it.",
   "addSwitch.undoMany": "Added to the plan now; Undo removes them.",
+
+  // Routes in 2D and the routing Worker (#183)
+  "routes.toggle": "Routes",
+  "routes.toggleTitle": "Show or hide the cable routes",
+  "routes.layer": "Cable routes",
+  "routes.crossing": "Crossing · {count}",
+  "warning.no-route-found": "No route found",
+  "warning.box-in-attic": "Box in the attic",
 } as const;

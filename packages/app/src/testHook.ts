@@ -1,5 +1,6 @@
 import { applyEdit, type Edit, type Plan } from "@wirepath/engine";
 import type { SelectionItem } from "./session/selection.ts";
+import { routingStore } from "./routing/routingStore.ts";
 import { sessionStore } from "./session/store.ts";
 import { view3dTestApi, type View3dTestApi } from "./view3d/testHandle.ts";
 
@@ -25,6 +26,8 @@ export interface WirepathTestHook {
   select(items: readonly SelectionItem[]): void;
   /** The 3D view while its scene is on screen, else null. */
   view3d(): View3dTestApi | null;
+  /** The routing Worker: a run is under way. */
+  routing(): { readonly running: boolean };
 }
 
 declare global {
@@ -53,5 +56,6 @@ export function installTestHook(): void {
     selection: () => sessionStore.getState().selection,
     select: (items) => sessionStore.getState().select(items),
     view3d: view3dTestApi,
+    routing: () => ({ running: routingStore.getState().running }),
   };
 }

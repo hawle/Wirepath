@@ -23,6 +23,8 @@ import { DevicesLayer } from "../devices/DevicesLayer.tsx";
 import { OpeningsLayer } from "./OpeningsLayer.tsx";
 import { SelectionLayer } from "./SelectionLayer.tsx";
 import { IsolateVeil } from "./IsolateVeil.tsx";
+import { PlanCircuitLines } from "../circuits/PlanCircuitLines.tsx";
+import { RoutesLayer } from "../routing/RoutesLayer.tsx";
 
 /** How much one wheel notch zooms: a pixel of wheel travel is this many e-folds. */
 const WHEEL_ZOOM_SPEED = 0.002;
@@ -147,6 +149,8 @@ export function PlanCanvas() {
           <PlanDrawing plan={plan} levelId={levelId} mode={mode} scale={view.scale} />
           {mode === "floor" && <OpeningsLayer plan={plan} levelId={levelId} scale={view.scale} />}
           {mode === "attic" && <AtticAreaLayer plan={plan} levelId={levelId} scale={view.scale} />}
+          <RoutesLayer plan={plan} levelId={levelId} mode={mode} scale={view.scale} />
+          {mode === "floor" && <PlanCircuitLines plan={plan} levelId={levelId} scale={view.scale} />}
           {mode === "floor" && <DevicesLayer plan={plan} levelId={levelId} scale={view.scale} />}
           {warningPlan !== null && (
             <WarningMarkers

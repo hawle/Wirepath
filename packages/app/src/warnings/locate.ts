@@ -97,6 +97,15 @@ export function createLocator(plan: Plan): (id: string) => Located | null {
       check === undefined ? null : imageToPlan(placementOf(underlay), mean([check.pointA, check.pointB]));
     byId.set(underlayId(underlay.levelId), { levelId: underlay.levelId, at: middle });
   }
+  // Boxes are not selectable yet; a routing Warning on one ("Box in the attic") pans to it.
+  for (const box of plan.boxes) {
+    byId.set(box.id, { levelId: spaces.get(box.spaceId)?.levelId ?? null, at: box.position });
+  }
+  // A cable ("No route found") is found by its far end: the device it feeds, else its box.
+  for (const cable of plan.cables) {
+    const end = byId.get(cable.to) ?? byId.get(cable.from);
+    if (end !== undefined) byId.set(cable.id, end);
+  }
 
   return (id) => byId.get(id) ?? null;
 }

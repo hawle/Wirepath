@@ -1,0 +1,112 @@
+import {
+  applyEdit,
+  buildRoutingInput,
+  createMemoryFolder,
+  createProjectFromSample,
+  route,
+  type Plan,
+  type Project,
+  type RoutingResult,
+} from "@wirepath/engine";
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { PlanCanvas } from "../canvas/PlanCanvas.tsx";
+import { circuitColors } from "../circuits/colors.ts";
+import { sessionStore } from "../session/store.ts";
+import { routingStore } from "./routingStore.ts";
+import { RoutesToggle } from "./RoutesToggle.tsx";
+
+let sample: Project;
+let routed: Plan;
+let result: RoutingResult;
+beforeAll(async () => {
+  sample = await createProjectFromSample(createMemoryFolder());
+  result = route(buildRoutingInput(sample.plan));
+  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, segments: result.segments });
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(
+        private callback: (entries: { contentRect: { width: number; height: number } }[]) => void,
+      ) {}
+      observe() {
+        this.callback([{ contentRect: { width: 1000, height: 800 } }]);
+      }
+      disconnect() {}
+    },
+  );
+}, 20_000);
+
+const state = () => sessionStore.getState();
+
+beforeEach(() => {
+  state().closeProject();
+  state().openProject(sample);
+  state().commitPlan(routed);
+  routingStore.setState({ routesOn: true, result, resultPlan: routed, running: false });
+});
+
+const layer = () => document.querySelector("[data-routes-layer]");
+/** The straight Feeder lines, from the board to a Circuit's first box. */
+const feederLines = () => screen.queryAllByRole("img", { name: /^Feeder from the board/ });
+const deviceOnL1 = () => routed.circuits.find((c) => c.label === "L1")!.deviceIds[0]!;
+
+describe("Routes in 2D", () => {
+  it("draws every routed cable in its Circuit's colour, with Drill points and the Crossing", () => {
+    render(<PlanCanvas />);
+    const drawn = layer()!;
+    const colors = new Set([...drawn.querySelectorAll("[data-cable]")].map((l) => l.getAttribute("stroke")));
+    const expected = new Set(
+      routed.cables
+        .filter((c) => routed.routes.some((r) => r.cableId === c.id))
+        .map((c) => circuitColors(routed).get(c.circuitId)),
+    );
+    expect(colors).toEqual(expected);
+    expect(drawn.querySelectorAll("[data-drill-point]")).toHaveLength(
+      result.drillPoints.filter((d) => d.kind === "wall" || d.surfaceId === "level-1").length,
+    );
+    expect(screen.getByText(`Crossing · ${result.crossings[0]!.cableIds.length}`)).toBeInTheDocument();
+  });
+
+  it("draws attic runs solid and wall-zone runs dashed", () => {
+    render(<PlanCanvas />);
+    const lines = [...layer()!.querySelectorAll("[data-cable]")];
+    const attic = lines.filter((l) => l.getAttribute("data-kind") === "attic");
+    const wall = lines.filter((l) => l.getAttribute("data-kind") === "wall");
+    expect(attic.length).toBeGreaterThan(0);
+    expect(wall.length).toBeGreaterThan(0);
+    expect(attic.every((l) => !l.hasAttribute("stroke-dasharray"))).toBe(true);
+    expect(wall.every((l) => l.hasAttribute("stroke-dasharray"))).toBe(true);
+  });
+
+  it("keeps devices on top of the routes", () => {
+    render(<PlanCanvas />);
+    const devices = document.querySelector("[data-devices]")!;
+    expect(layer()!.compareDocumentPosition(devices) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("the Routes toggle hides the routes, and brings back the straight box-to-box lines", async () => {
+    render(
+      <>
+        <RoutesToggle />
+        <PlanCanvas />
+      </>,
+    );
+    act(() => state().select([{ kind: "device", id: deviceOnL1() }]));
+    const toggle = screen.getByRole("button", { name: "Routes" });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    // Routes on: the real routes replace the straight lines.
+    expect(layer()).not.toBeNull();
+    expect(feederLines()).toHaveLength(0);
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(layer()).toBeNull();
+    expect(feederLines()).toHaveLength(1);
+
+    await userEvent.click(toggle);
+    expect(layer()).not.toBeNull();
+    expect(feederLines()).toHaveLength(0);
+  });
+});

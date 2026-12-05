@@ -1,4 +1,5 @@
-import { derive, type Plan } from "@wirepath/engine";
+import { derive, type Plan, type Warning } from "@wirepath/engine";
+import { useRouting } from "../routing/routingStore.ts";
 import type { Session } from "../session/store.ts";
 import { useSession } from "../session/store.ts";
 import { warningEntries } from "./entries.ts";
@@ -11,24 +12,31 @@ import type { WarningEntry } from "./types.ts";
 export const committedPlan = (s: Pick<Session, "history">): Plan | null =>
   s.history === null ? null : (s.history.gestureBase ?? s.history.present);
 
-const cache = new WeakMap<Plan, WarningEntry[]>();
+const noWarnings: readonly Warning[] = [];
+const cache = new WeakMap<Plan, { routing: readonly Warning[]; entries: WarningEntry[] }>();
 
-/** The Warnings of a Plan, placed on it. The same Plan value gives the same array. */
-export function entriesOf(plan: Plan): WarningEntry[] {
-  let entries = cache.get(plan);
-  if (entries === undefined) {
-    entries = warningEntries(plan, derive(plan).warnings);
-    cache.set(plan, entries);
-  }
+/**
+ * The Warnings of a Plan, placed on it: `derive`'s, then the routing ones (`route()` raises
+ * those, not `derive`). The same Plan and routing Warnings give the same array.
+ */
+export function entriesOf(plan: Plan, routing: readonly Warning[] = noWarnings): WarningEntry[] {
+  const cached = cache.get(plan);
+  if (cached !== undefined && cached.routing === routing) return cached.entries;
+  const entries = warningEntries(plan, [...derive(plan).warnings, ...routing]);
+  cache.set(plan, { routing, entries });
   return entries;
 }
 
 const none: WarningEntry[] = [];
 
-/** The current Warnings, recomputed per committed Plan only. */
+/**
+ * The current Warnings, recomputed per committed Plan only. The last routing result's Warnings
+ * count while they belong to that Plan, and while the next run is under way (so they do not blink).
+ */
 export function useWarningEntries(): WarningEntry[] {
-  return useSession((s) => {
-    const plan = committedPlan(s);
-    return plan === null ? none : entriesOf(plan);
-  });
+  const plan = useSession(committedPlan);
+  const routing = useRouting((s) =>
+    s.result !== null && (s.resultPlan === plan || s.running) ? s.result.warnings : noWarnings,
+  );
+  return plan === null ? none : entriesOf(plan, routing);
 }

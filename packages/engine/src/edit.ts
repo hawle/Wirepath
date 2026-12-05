@@ -12,6 +12,7 @@ import { pointEdits } from "./edits/points.ts";
 import { projectSettingsEdits } from "./edits/project-settings.ts";
 import { roofEdits } from "./edits/roof.ts";
 import { roomDividerEdits } from "./edits/room-dividers.ts";
+import { routeEdits } from "./edits/routes.ts";
 import { spaceEdits } from "./edits/spaces.ts";
 import { switchLinkEdits } from "./edits/switch-links.ts";
 import { wiringOrderEdits } from "./edits/wiring-order.ts";
@@ -49,6 +50,7 @@ const EDITS = {
   ...deviceEdits,
   ...roomDividerEdits,
   ...faceSizeEdits,
+  ...routeEdits,
 } satisfies EditHandlers;
 
 type Handlers = typeof EDITS;

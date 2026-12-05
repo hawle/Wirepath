@@ -79,6 +79,15 @@ export interface Session {
    * the edit (the Plan and the history are then untouched). Every UI plan change goes through here.
    */
   applyEdit(edit: Edit): string | null;
+  /** Counts the undo steps edits have made (not Undo or Redo): routing runs when it changes. */
+  readonly editCount: number;
+  /**
+   * Apply an engine edit to `from` without a new undo step: the result takes `from`'s place
+   * wherever it still is (the top of the stack, or the Plan an open gesture began from), so it
+   * belongs to the step that made `from`. For results computed later (the routing Worker's Routes).
+   * Returns the new Plan, or null when `from` is no longer there or the engine refused.
+   */
+  foldIntoStep(from: Plan, edit: Edit): Plan | null;
   /** Add a Level on top of the top Level and go to it. One undo step. */
   addLevelAbove(): void;
   /** A gesture (a drag, a drawn shape) is one undo step: begin, preview as often as needed, end. */
@@ -207,6 +216,7 @@ const emptySession = {
   plan: null,
   canUndo: false,
   canRedo: false,
+  editCount: 0,
   storage: null,
   savedPlan: null,
   saveError: null,
@@ -295,7 +305,15 @@ export function createSessionStore() {
         base === null || base === history.present ? undefined : roomMerges(history.present, base)[0];
       // The selection stays as it was: a cancel brings back what the edit removed.
       if (merge !== undefined) set({ ...fromHistory(history), pendingMerge: merge });
-      else set({ ...settle(endGesture(history)), pendingMerge: null });
+      else {
+        const ended = endGesture(history);
+        const stepped = ended.past !== history.past;
+        set({
+          ...settle(ended),
+          pendingMerge: null,
+          ...(stepped ? { editCount: get().editCount + 1 } : {}),
+        });
+      }
     };
     const withHistory = (change: (h: History) => History) => () => {
       const history = get().history;
@@ -446,6 +464,26 @@ export function createSessionStore() {
           if (e instanceof EditError) return e.message;
           throw e;
         }
+      },
+      foldIntoStep(from, edit) {
+        const history = get().history;
+        if (history === null || (history.present !== from && history.gestureBase !== from)) return null;
+        let next: Plan;
+        try {
+          next = engineApplyEdit(from, edit);
+        } catch (e) {
+          if (e instanceof EditError) return null;
+          throw e;
+        }
+        if (next === from) return from;
+        set(
+          settle({
+            ...history,
+            present: history.present === from ? next : history.present,
+            gestureBase: history.gestureBase === from ? next : history.gestureBase,
+          }),
+        );
+        return next;
       },
       addLevelAbove() {
         const { plan } = get();

@@ -333,7 +333,41 @@ interface Column {
   dropTo?: number;
 }
 
-export function buildGraph(input: RoutingInput): Graph {
+/** The Builder arrays the attic lattice fills (it comes first, so a cached copy goes back as it was). */
+const LATTICE_ARRAYS = [
+  "x",
+  "y",
+  "z",
+  "ea",
+  "eb",
+  "kind",
+  "lenAH",
+  "factor",
+  "realLen",
+  "keepOut",
+  "drill",
+  "area",
+  "areaKind",
+] as const;
+
+/** A built attic lattice, kept for the next build whose lattice is made from the same input. */
+interface LatticeEntry {
+  key: string;
+  planeZ: number;
+  latticeAt: (i: number, j: number) => number;
+  arrays: Record<(typeof LATTICE_ARRAYS)[number], number[]>;
+}
+
+/**
+ * What a graph build can reuse from earlier builds (the routing Worker keeps one). Reusing it never
+ * changes the graph: the attic lattice is built first, from the attic, its weights and the top
+ * Level only, so a copy is exactly what building it again gives.
+ */
+export interface GraphCache {
+  lattice: LatticeEntry | null;
+}
+
+export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
   const b = new Builder();
   const levels = new Map(input.levels.map((l) => [l.id, l]));
   const attic = input.attic;
@@ -407,7 +441,14 @@ export function buildGraph(input: RoutingInput): Graph {
   let i0 = 0;
   let j0 = 0;
   let planeZ = 0;
-  if (attic !== null && attic.footprint.length > 0) {
+  const latticeKey =
+    cache === undefined || attic === null ? null : JSON.stringify([attic, w, topLevel ?? null]);
+  const cached = latticeKey !== null && cache!.lattice?.key === latticeKey ? cache!.lattice : null;
+  if (cached !== null) {
+    planeZ = cached.planeZ;
+    latticeAt = cached.latticeAt;
+    for (const name of LATTICE_ARRAYS) b[name] = cached.arrays[name].slice();
+  } else if (attic !== null && attic.footprint.length > 0) {
     planeZ = attic.planeMm;
     const frameA = (p: P2) => p.x * ux + p.y * uy;
     const frameB = (p: P2) => -p.x * uy + p.y * ux;
@@ -459,6 +500,10 @@ export function buildGraph(input: RoutingInput): Graph {
         if (northWest >= 0) atticEdge(n, northWest, DIAGONAL_COST, true);
       }
     }
+  }
+  if (latticeKey !== null && cached === null) {
+    const arrays = Object.fromEntries(LATTICE_ARRAYS.map((name) => [name, b[name].slice()]));
+    cache!.lattice = { key: latticeKey, planeZ, latticeAt, arrays: arrays as LatticeEntry["arrays"] };
   }
 
   /** The attic node at a plan point on the cable plane, joined to the lattice by escape edges. */

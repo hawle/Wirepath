@@ -4,7 +4,9 @@ import {
   applyEdit,
   buildRoutingInput,
   createMemoryFolder,
+  compareIds,
   createProject,
+  createRoutingCache,
   rerouteScope,
   route,
   type Edit,
@@ -212,58 +214,120 @@ describe("rerouteScope with route(): incremental runs", () => {
 });
 
 /*
- * The four Milestone 4 houses (#193): an everyday edit re-routes only a few cables, the same way
- * every time. The PRD's incremental budget is 100 ms, asserted on the sample house (the acceptance
- * criterion; about 40 ms locally). The others assert a looser CI-safe bound, since fp-02's long
- * board cables cost up to about 110 ms locally (see the PR).
+ * The four Milestone 4 houses (#193): everyday edits re-route only a few cables, the same way every
+ * time, and a routing cache (as the Worker keeps one) never changes a result. The PRD's
+ * incremental budget is 100 ms: asserted on the sample house and fp-01, and as a CI-safe 300 ms on
+ * fp-02 and fp-03 (local timings are in the PR).
  */
-const BUDGET_MS: Record<string, number> = { sample: 100, fp01: 300, fp02: 300, fp03: 300 };
+const BUDGET_MS: Record<string, number> = { sample: 100, fp01: 100, fp02: 300, fp03: 300 };
 const fixture = (house: string) => new URL(`./fixtures/m4/${house}-plan.json`, import.meta.url);
 const load = (house: string): Plan =>
   deepFreeze(parseAnyPlan(JSON.parse(readFileSync(fixture(house), "utf8"))).plan);
+type WallDevice = Extract<Plan["devices"][number], { offsetMm: number }>;
+
+/** A wall device moved `mm` along its Wall face, or back the other way when that would leave the face. */
+function moveAlong(plan: Plan, device: WallDevice, mm: number): Plan {
+  const to = (offsetMm: number) =>
+    applyEdit(plan, { type: "updateDevice", deviceId: device.id, changes: { offsetMm } });
+  try {
+    return to(device.offsetMm + mm);
+  } catch {
+    return to(device.offsetMm - mm);
+  }
+}
+
+/** Three everyday edits: a socket moved 30 cm, a box moved 30 cm, a Waypoint added on a run. */
+function everydayEdits(routed: Plan): { name: string; plan: Plan }[] {
+  const socket = routed.devices
+    .filter((d): d is WallDevice => d.type === "socket" && "offsetMm" in d)
+    .sort((a, b) => compareIds(a.id, b.id))[0]!;
+  const box = [...routed.boxes].sort((a, b) => compareIds(a.id, b.id))[0]!;
+  // The middle point of the first attic Segment's path, by id.
+  const attic = [...routed.segments]
+    .filter((x) => x.kind === "attic")
+    .sort((a, b) => compareIds(a.id, b.id))[0]!;
+  const cableId = routed.routes.find((r) => r.id === attic.routeId)!.cableId;
+  const at = attic.path[Math.floor(attic.path.length / 2)]!;
+  return [
+    {
+      name: "move a socket",
+      plan: moveAlong(routed, socket, 300),
+    },
+    {
+      // No edit moves a box yet (drag and pin, #190): the moved box as plain Plan data.
+      name: "move a box",
+      plan: {
+        ...routed,
+        boxes: routed.boxes.map((b) =>
+          b === box ? { ...b, position: { ...b.position, x: b.position.x + 300 } } : b,
+        ),
+      },
+    },
+    {
+      // Likewise a Waypoint, on the cable's own run.
+      name: "add a Waypoint",
+      plan: {
+        ...routed,
+        waypoints: [...routed.waypoints, { id: "waypoint-900", cableId, position: { ...at } }],
+      },
+    },
+  ];
+}
 
 describe("rerouteScope on the four houses", () => {
   for (const house of ["sample", "fp01", "fp02", "fp03"]) {
-    it(`${house}: moving a socket and adding a Keep-out re-route a few cables, within budget`, () => {
+    it(`${house}: everyday edits re-route a few cables within budget, the same with or without a cache`, () => {
       const unrouted = load(house);
       const full = route(buildRoutingInput(unrouted));
       const routed = applyEdit(unrouted, { type: "setRoutes", routes: full.routes, segments: full.segments });
-      const socket = [...routed.devices]
-        .filter(
-          (d): d is Extract<Plan["devices"][number], { offsetMm: number }> =>
-            d.mount === "wall" && d.type === "socket",
-        )
-        .sort((a, b) => (a.id < b.id ? -1 : 1))[0]!;
-      const level = routed.atticAreas[0]!.levelId;
-      const area = routed.atticAreas.find((a) => a.kind === "keep-out")!.polygon;
-      const shift = (n: number) => area.map((p) => ({ x: p.x + n, y: p.y }));
-      const edits: Edit[] = [
-        { type: "updateDevice", deviceId: socket.id, changes: { offsetMm: socket.offsetMm + 300 } },
-        { type: "addAtticArea", levelId: level, kind: "keep-out", polygon: shift(1500) },
-      ];
       const before = buildRoutingInput(routed);
-      for (const edit of edits) {
-        const plan = applyEdit(routed, edit);
+      for (const { name, plan } of everydayEdits(routed)) {
         const input = buildRoutingInput(plan);
-        const run = () => {
-          const scope = rerouteScope(before, input, routed);
-          if (scope.kind !== "incremental") throw new Error(`${edit.type}: a full route (${scope.reason})`);
-          return { scope, result: route(input, plan, scope.affected) };
-        };
-        const { scope, result } = run();
+        const scope = rerouteScope(before, input, routed);
+        if (scope.kind !== "incremental") throw new Error(`${name}: a full route (${scope.reason})`);
         expect(scope.affected.length).toBeGreaterThan(0);
+        const result = route(input, plan, scope.affected);
         expect(result.summary.noRouteCount).toBe(0);
         // The same previous Routes and the same edit give the same result.
-        expect(run().result).toEqual(result);
-        // Timed warm, as in the Worker after its first run: the fastest of three.
+        expect(route(input, plan, scope.affected)).toEqual(result);
+
+        // The Worker's case: a cache warmed by the run before (the full route of the Plan edited).
+        const warm = () => {
+          const cache = createRoutingCache();
+          route(before, routed, [], cache);
+          return cache;
+        };
+        expect(route(input, plan, scope.affected, warm())).toEqual(result);
         const times = [0, 1, 2].map(() => {
+          const cache = warm();
           const started = performance.now();
-          run();
+          rerouteScope(before, input, routed);
+          route(input, plan, scope.affected, cache);
           return performance.now() - started;
         });
-        const ms = Math.min(...times);
-        expect(ms).toBeLessThan(BUDGET_MS[house]!);
+        expect(Math.min(...times), name).toBeLessThan(BUDGET_MS[house]!);
       }
-    }, 20_000);
+    }, 60_000);
   }
+
+  it("gives the same results with one cache across a run of edits as with none", () => {
+    const unrouted = load("fp02");
+    const cache = createRoutingCache();
+    let plan = unrouted;
+    let input = buildRoutingInput(plan);
+    let previous: RoutingResult | undefined;
+    const steps: Plan[] = [];
+    const first = route(input);
+    plan = applyEdit(plan, { type: "setRoutes", routes: first.routes, segments: first.segments });
+    for (const { plan: edited } of everydayEdits(plan)) steps.push(edited, plan);
+    for (const step of steps) {
+      const next = buildRoutingInput(step);
+      const scope = rerouteScope(input, next, plan);
+      const affected = scope.kind === "incremental" ? scope.affected : undefined;
+      previous = route(next, affected === undefined ? undefined : step, affected, cache);
+      expect(previous).toEqual(route(next, affected === undefined ? undefined : step, affected));
+      input = next;
+      plan = applyEdit(step, { type: "setRoutes", routes: previous.routes, segments: previous.segments });
+    }
+  }, 60_000);
 });

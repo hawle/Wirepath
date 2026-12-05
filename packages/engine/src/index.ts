@@ -125,6 +125,8 @@ export {
 } from "./routing/input.ts";
 export {
   route,
+  createRoutingCache,
+  type RoutingCache,
   type Crossing,
   type DrillPoint,
   type PreviousRoutes,

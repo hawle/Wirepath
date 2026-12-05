@@ -85,9 +85,11 @@ export interface Session {
    * Apply an engine edit to `from` without a new undo step: the result takes `from`'s place
    * wherever it still is (the top of the stack, or the Plan an open gesture began from), so it
    * belongs to the step that made `from`. For results computed later (the routing Worker's Routes).
-   * Returns the new Plan, or null when `from` is no longer there or the engine refused.
+   * Returns the new Plan, or null when `from` is no longer there or the engine refused. With
+   * `keepsSaved`, a `from` that is the saved Plan stays counted as saved (Routes worked out again
+   * for a project just opened are not unsaved work).
    */
-  foldIntoStep(from: Plan, edit: Edit): Plan | null;
+  foldIntoStep(from: Plan, edit: Edit, options?: { readonly keepsSaved?: boolean }): Plan | null;
   /** Add a Level on top of the top Level and go to it. One undo step. */
   addLevelAbove(): void;
   /** A gesture (a drag, a drawn shape) is one undo step: begin, preview as often as needed, end. */
@@ -465,7 +467,7 @@ export function createSessionStore() {
           throw e;
         }
       },
-      foldIntoStep(from, edit) {
+      foldIntoStep(from, edit, options = {}) {
         const history = get().history;
         if (history === null || (history.present !== from && history.gestureBase !== from)) return null;
         let next: Plan;
@@ -476,13 +478,15 @@ export function createSessionStore() {
           throw e;
         }
         if (next === from) return from;
-        set(
-          settle({
+        const { savedPlan } = get();
+        set({
+          ...settle({
             ...history,
             present: history.present === from ? next : history.present,
             gestureBase: history.gestureBase === from ? next : history.gestureBase,
           }),
-        );
+          ...(options.keepsSaved === true && savedPlan === from ? { savedPlan: next } : {}),
+        });
         return next;
       },
       addLevelAbove() {

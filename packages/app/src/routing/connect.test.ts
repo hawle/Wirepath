@@ -1,4 +1,5 @@
 import {
+  applyEdit,
   buildRoutingInput,
   createMemoryFolder,
   createProjectFromSample,
@@ -6,7 +7,7 @@ import {
   type Project,
 } from "@wirepath/engine";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createSessionStore } from "../session/store.ts";
+import { createSessionStore, isDirty } from "../session/store.ts";
 import { createRoutingClient } from "./client.ts";
 import { connectRouting } from "./connect.ts";
 import type { RoutingWorker, WorkerReply, WorkerRequest } from "./protocol.ts";
@@ -68,6 +69,8 @@ describe("routing in the Worker", () => {
     const plan = session.getState().plan!;
     expect(plan.routes.length).toBeGreaterThan(30);
     expect(session.getState().canUndo).toBe(false);
+    // Routes worked out for the Plan as opened are not unsaved work.
+    expect(isDirty(session.getState())).toBe(false);
     expect(routing.getState().result?.warnings.map((w) => w.ruleId)).toEqual(["no-route-found"]);
   }, 20_000);
 
@@ -156,5 +159,29 @@ describe("routing in the Worker", () => {
     expect(session.getState().plan).toBe(opened);
     expect(routing.getState().running).toBe(false);
     expect(routing.getState().resultPlan).toBe(opened);
+    // Redo brings back the edit, whose full route never arrived: it runs again.
+    session.getState().redo();
+    expect(worker().sent.at(-1)!.job.previous).toBeUndefined();
   }, 20_000);
+
+  it("keeps a project's saved Routes exactly as saved when it opens", async () => {
+    const full = route(buildRoutingInput(sample.plan));
+    const saved = applyEdit(sample.plan, {
+      type: "setRoutes",
+      routes: full.routes,
+      segments: full.segments,
+    });
+    session.getState().openProject({ ...sample, plan: saved } as Project);
+    worker().answer();
+    await settled();
+    expect(session.getState().plan).toBe(saved);
+    expect(routing.getState().resultPlan).toBe(saved);
+  }, 20_000);
+
+  it("ends the run when the Worker fails", async () => {
+    session.getState().openProject(sample);
+    worker().onerror?.({ message: "boom" } as ErrorEvent);
+    await settled();
+    expect(routing.getState().running).toBe(false);
+  });
 });

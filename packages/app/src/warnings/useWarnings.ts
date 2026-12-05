@@ -22,7 +22,10 @@ const cache = new WeakMap<Plan, { routing: readonly Warning[]; entries: WarningE
 export function entriesOf(plan: Plan, routing: readonly Warning[] = noWarnings): WarningEntry[] {
   const cached = cache.get(plan);
   if (cached !== undefined && cached.routing === routing) return cached.entries;
-  const entries = warningEntries(plan, [...derive(plan).warnings, ...routing]);
+  // A routing Warning kept from the run before (see useWarningEntries) goes once its cable or box has.
+  const ids = new Set([...plan.cables.map((c) => c.id), ...plan.boxes.map((b) => b.id)]);
+  const current = routing.filter((w) => w.objectIds.every((id) => ids.has(id)));
+  const entries = warningEntries(plan, [...derive(plan).warnings, ...current]);
   cache.set(plan, { routing, entries });
   return entries;
 }

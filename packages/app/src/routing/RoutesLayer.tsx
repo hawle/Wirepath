@@ -111,7 +111,7 @@ function Routes({
       {lines.map((line) => {
         const dx = line.b.x - line.a.x;
         const dy = line.b.y - line.a.y;
-        const length = Math.hypot(dx, dy);
+        const length = Math.hypot(dx, dy) || 1;
         const off = px((line.slot - (line.count - 1) / 2) * LANE_PX);
         const nx = (-dy / length) * off;
         const ny = (dx / length) * off;

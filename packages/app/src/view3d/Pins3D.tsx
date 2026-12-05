@@ -4,6 +4,7 @@ import { levelsByElevation, type Plan } from "@wirepath/engine";
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { cn } from "@/lib/utils";
+import { matchBinding } from "../keymap/registry.ts";
 import { routesPickable } from "../routing/pickRoute.ts";
 import {
   cancelDrag,
@@ -99,7 +100,7 @@ export function Pins3D({ build }: { build: SceneBuild }) {
       };
       const up = () => finish(true);
       const key = (k: KeyboardEvent) => {
-        if (k.key !== "Escape") return;
+        if (matchBinding(k, sessionStore.getState().mode)?.id !== "drawing.cancel") return;
         k.stopPropagation();
         finish(false);
       };

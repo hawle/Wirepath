@@ -1,6 +1,7 @@
 import type { Plan } from "@wirepath/engine";
 import { createElement } from "react";
 import { pickRoute } from "../routing/pickRoute.ts";
+import { sameSpot } from "../routing/pins.ts";
 import type { WarningEntry } from "./types.ts";
 import { areaOutsideMarker } from "../attic/areaOutsideMarker.tsx";
 import { deviceOptions } from "../tools/device/state.ts";
@@ -85,8 +86,6 @@ function pickWaypoints(entry: WarningEntry, session: { readonly plan: Plan | nul
   const waypoints = session.plan?.waypoints ?? [];
   const p = waypoints.find((w) => entry.warning.objectIds.includes(w.id))?.position;
   if (p === undefined) return;
-  const ids = waypoints
-    .filter((w) => w.position.x === p.x && w.position.y === p.y && w.position.z === p.z)
-    .map((w) => w.id);
+  const ids = waypoints.filter((w) => sameSpot(w.position, p)).map((w) => w.id);
   pickRoute({ kind: "waypoint", id: ids[0]!, ids });
 }

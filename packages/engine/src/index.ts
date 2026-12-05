@@ -139,6 +139,8 @@ export {
   cablePath,
   cableWaypoints,
   keepOutAt,
+  onAtticPlane,
+  placeWaypoint,
   snapWaypoint,
   WAYPOINT_LATTICE_MM,
   waypointSlot,

@@ -3,6 +3,7 @@ import {
   buildRoutingInput,
   keepOutAt,
   route,
+  placeWaypoint,
   snapWaypoint,
   type Edit,
   type Plan,
@@ -11,7 +12,7 @@ import { createStore, useStore } from "zustand";
 import { t } from "../messages/t.ts";
 import { sessionStore } from "../session/store.ts";
 import { pickRoute } from "./pickRoute.ts";
-import { dragBands, distanceToPath, planeOf, type Band, type P3, type WaypointSpot } from "./pins.ts";
+import { dragBands, distanceToPath, type Band, type P3, type WaypointSpot } from "./pins.ts";
 import { routingStore } from "./routingStore.ts";
 
 /*
@@ -140,31 +141,13 @@ function unpinnedPaths(p: Plan, d: PinDrag): P3[][] {
   return paths;
 }
 
-/** On a wall zone the drag slides along the nearest room face of the Level (the router needs it there). */
-function ontoFace(p: Plan, point: Pt, z: number): Pt {
-  const level = p.levels.find((l) => z >= l.elevationMm && z <= l.elevationMm + l.ceilingHeightMm + 50);
-  let best: { at: Pt; d: number } | null = null;
-  for (const f of p.wallFaces) {
-    if (f.levelId !== level?.id) continue;
-    const dx = f.b.x - f.a.x;
-    const dy = f.b.y - f.a.y;
-    const length2 = dx * dx + dy * dy || 1;
-    const t = Math.max(0, Math.min(1, ((point.x - f.a.x) * dx + (point.y - f.a.y) * dy) / length2));
-    const at = { x: f.a.x + t * dx, y: f.a.y + t * dy };
-    const d = Math.hypot(point.x - at.x, point.y - at.y);
-    if (best === null || d < best.d) best = { at, d };
-  }
-  return best?.at ?? point;
-}
-
 /** The pointer moved to plan point `point` on the drag's plane. */
 export function moveDrag(point: Pt): void {
   const s = pinDragStore.getState();
   const d = s.drag;
   const p = plan();
   if (d === null || p === null) return;
-  const onPlane = planeOf(p, d.z) === "wall-zone" ? ontoFace(p, point, d.z) : point;
-  const at = snapWaypoint({ ...onPlane, z: d.z });
+  const at = placeWaypoint(p, { ...point, z: d.z });
   if (at.x === d.at.x && at.y === d.at.y) return;
   const willRemove =
     d.kind === "waypoint" &&

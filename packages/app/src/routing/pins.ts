@@ -2,7 +2,8 @@ import {
   cablePath,
   cableWaypoints,
   keepOutAt,
-  levelsByElevation,
+  onAtticPlane,
+  snapWaypoint,
   waypointSlot,
   type Plan,
 } from "@wirepath/engine";
@@ -19,7 +20,7 @@ import type { RoutePick } from "./routePick.ts";
 export type P3 = { readonly x: number; readonly y: number; readonly z: number };
 type Pt = { readonly x: number; readonly y: number };
 
-/** A ◆ in the colour of a ceiling-height or Keep-out Waypoint: red. */
+/** A ◆ in a Keep-out area is red. */
 export const KEEP_OUT_RED = "#e5484d";
 /** A Waypoint whose cable is gone has no Circuit colour. */
 export const NO_CABLE_GREY = "#94a3b8";
@@ -85,8 +86,7 @@ export interface RunHandle {
   readonly cableIds: readonly string[];
 }
 
-const snap = (v: number) => Math.round(v / 100) * 100;
-const middle = (a: P3, b: P3): P3 => ({ x: snap((a.x + b.x) / 2), y: snap((a.y + b.y) / 2), z: a.z });
+const middle = (a: P3, b: P3): P3 => snapWaypoint({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: a.z });
 const planLength = (a: Pt, b: Pt) => Math.hypot(b.x - a.x, b.y - a.y);
 
 /**
@@ -190,18 +190,9 @@ export function dragBands(
 
 /** The Level whose attic cable plane the point is on, else whether it is in a wall zone: for labels. */
 export function planeOf(plan: Plan, z: number): "attic" | "wall-zone" | "ceiling" {
-  const top = levelsByElevation(plan).at(-1);
-  if (top !== undefined && Math.abs(z - (top.elevationMm + top.atticCablePlaneMm)) <= 50) return "attic";
+  if (onAtticPlane(plan, z)) return "attic";
   const ceiling = plan.levels.some((l) => Math.abs(z - (l.elevationMm + l.ceilingHeightMm)) <= 50);
   return ceiling ? "ceiling" : "wall-zone";
-}
-
-function distanceToSegment(p: Pt, a: Pt, b: Pt): number {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const length2 = dx * dx + dy * dy;
-  const t = length2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length2));
-  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
 /** The point of a→b nearest p (plan). */
@@ -221,7 +212,13 @@ export function distanceToPath(p: Pt, path: readonly P3[], z: number): number {
     ([a, b]) => Math.abs(a.z - z) <= ON_PLANE_MM && Math.abs(b.z - z) <= ON_PLANE_MM,
   );
   const use = level.length > 0 ? level : pieces;
-  return Math.min(Infinity, ...use.map(([a, b]) => distanceToSegment(p, a, b)));
+  return Math.min(
+    Infinity,
+    ...use.map(([a, b]) => {
+      const q = nearestOnSegment(p, a, b);
+      return Math.hypot(p.x - q.x, p.y - q.y);
+    }),
+  );
 }
 
 /** How near (screen pixels) a press must be to take a ◆ or a handle: about the size they are drawn. */

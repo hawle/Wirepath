@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { Tip } from "../ui/Tip.tsx";
-import { currentPlatform, formatChord } from "../keymap/registry.ts";
+import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { useWarningEntries } from "../warnings/useWarnings.ts";
 import { removeWaypoints } from "./pinDrag.ts";
 import { cableRows, cablesHere, pickHeading, type CableRow, type RoutePick } from "./routePick.ts";
@@ -176,7 +176,12 @@ function WaypointSection({ pick }: { pick: Extract<RoutePick, { kind: "waypoint"
         </Alert>
       ))}
       <Muted className="text-xs">
-        {t("pins.waypointHelp", { key: formatChord("Delete", currentPlatform()) })}
+        {t("pins.waypointHelp", {
+          key: displayKeys(
+            BINDINGS.find((b) => b.id === "edit.delete")!,
+            currentPlatform(),
+          ),
+        })}
       </Muted>
       <div>
         <Button variant="outline" size="xs" onClick={() => removeWaypoints(pick.ids)}>

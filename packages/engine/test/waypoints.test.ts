@@ -116,6 +116,15 @@ describe("addWaypoints: pinning a run", () => {
     expect(waypointSlot(one, cooktop, { x: 10000, y: 2500, z: PLANE })).toBe(1);
   });
 
+  it("puts a wall-zone Waypoint on the nearest Wall face of the Level, then on the lattice", () => {
+    const plan = applyEdit(hall, {
+      type: "addWaypoints",
+      cableIds: [cooktop],
+      position: { x: 9870, y: 1040, z: 2400 },
+    });
+    expect(plan.waypoints[0]!.position).toEqual({ x: 10000, y: 1000, z: 2400 });
+  });
+
   it("refuses a cable the Plan does not have", () => {
     expect(() =>
       applyEdit(hall, {

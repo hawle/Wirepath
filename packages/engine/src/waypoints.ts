@@ -91,14 +91,43 @@ export function waypointSlot(plan: Plan, cableId: string, at: P3): number {
   return waypoints.filter((w) => along(path, w.position) < s).length;
 }
 
+/** A height (absolute mm) on the attic cable plane of the top Level, where the attic is. */
+export function onAtticPlane(plan: Plan, z: number): boolean {
+  const top = levelsByElevation(plan).at(-1);
+  return top !== undefined && Math.abs(z - (top.elevationMm + top.atticCablePlaneMm)) <= ON_PLANE_MM;
+}
+
+/**
+ * Where a Waypoint dropped at `p` goes: on the attic plane, the nearest 100 mm lattice point; on a
+ * wall zone, first onto the nearest Wall face of the Level at that height (the router finds a
+ * Waypoint only on a room face there), then onto the lattice.
+ */
+export function placeWaypoint(plan: Plan, p: P3): { x: number; y: number; z: number } {
+  if (onAtticPlane(plan, p.z)) return snapWaypoint(p);
+  const level = levelsByElevation(plan)
+    .filter((l) => p.z >= l.elevationMm && p.z <= l.elevationMm + l.ceilingHeightMm + ON_PLANE_MM)
+    .at(-1);
+  let best: { x: number; y: number; d: number } | null = null;
+  for (const f of plan.wallFaces) {
+    if (f.levelId !== level?.id) continue;
+    const dx = f.b.x - f.a.x;
+    const dy = f.b.y - f.a.y;
+    const length2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((p.x - f.a.x) * dx + (p.y - f.a.y) * dy) / length2));
+    const at = { x: f.a.x + t * dx, y: f.a.y + t * dy };
+    const d = Math.hypot(p.x - at.x, p.y - at.y);
+    if (best === null || d < best.d) best = { ...at, d };
+  }
+  return snapWaypoint(best === null ? p : { x: best.x, y: best.y, z: p.z });
+}
+
 /**
  * The Keep-out area a point lies in, or null: only on the attic cable plane of the top Level (the
  * attic is there, and so are its areas).
  */
 export function keepOutAt(plan: Plan, p: P3): string | null {
   const top = levelsByElevation(plan).at(-1);
-  if (top === undefined) return null;
-  if (Math.abs(p.z - (top.elevationMm + top.atticCablePlaneMm)) > ON_PLANE_MM) return null;
+  if (top === undefined || !onAtticPlane(plan, p.z)) return null;
   const area = plan.atticAreas.find(
     (a) => a.levelId === top.id && a.kind === "keep-out" && pointInRing(p, a.polygon),
   );

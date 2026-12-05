@@ -1,6 +1,6 @@
 import { nextId } from "../ids.ts";
 import type { Plan } from "../schema.ts";
-import { cableWaypoints, snapWaypoint, waypointSlot } from "../waypoints.ts";
+import { cableWaypoints, placeWaypoint, waypointSlot } from "../waypoints.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
 type P3 = { x: number; y: number; z: number };
@@ -12,8 +12,9 @@ function requireWaypoints(plan: Plan, waypointIds: readonly string[]): void {
 
 /**
  * Waypoint edits (PRD #172 "App: drag and pin"). Each is one undo step, and the cables whose
- * Waypoints change re-route (their record changed, `rerouteScope`). Positions snap to the 100 mm
- * plan lattice and keep their height (the drag's plane).
+ * Waypoints change re-route (their record changed, `rerouteScope`). Positions keep their height
+ * (the drag's plane) and go where `placeWaypoint` puts them (the 100 mm lattice; on a wall zone,
+ * the nearest Wall face first).
  */
 export const waypointEdits = {
   /**
@@ -27,7 +28,7 @@ export const waypointEdits = {
   ): Plan {
     const cables = new Set(plan.cables.map((c) => c.id));
     for (const id of cableIds) if (!cables.has(id)) throw new EditError(`cable ${id} does not exist`);
-    const at = snapWaypoint(position);
+    const at = placeWaypoint(plan, position);
     const counters = { ...plan.counters };
     const added: Plan["waypoints"] = [];
     const orders = new Map<string, string[]>();
@@ -53,7 +54,7 @@ export const waypointEdits = {
   /** Move Waypoints (every cable pinned at one spot, or one of them) to a point. */
   moveWaypoints(plan: Plan, { waypointIds, position }: { waypointIds: string[]; position: P3 }): Plan {
     requireWaypoints(plan, waypointIds);
-    const at = snapWaypoint(position);
+    const at = placeWaypoint(plan, position);
     const moving = new Set(waypointIds);
     return {
       ...plan,

@@ -853,7 +853,6 @@ export const en = {
   "pins.removedMany": "Removed {count} Waypoints",
   "pins.undo": "Undo",
   "pins.dismiss": "Dismiss",
-  "pins.handle": "Drag to pin {cables} here",
   "pins.waypointHelp": "Drag it to move it. Drag it back onto the route, or press {key}, to remove it.",
   "pins.removeWaypoint": "Remove Waypoint",
   "pins.deleteWaypoint": "Delete Waypoint",

@@ -37,14 +37,9 @@ export function PinToast() {
       >
         {t("pins.undo")} <Kbd>{displayKeys(undo, currentPlatform())}</Kbd>
       </Button>
-      <button
-        type="button"
-        aria-label={t("pins.dismiss")}
-        className="grid size-6 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-        onClick={dismissPinToast}
-      >
-        <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-3.5" />
-      </button>
+      <Button variant="ghost" size="icon-sm" aria-label={t("pins.dismiss")} onClick={dismissPinToast}>
+        <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
+      </Button>
     </div>,
     document.body,
   );

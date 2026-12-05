@@ -131,3 +131,4 @@ export {
   type RoutingResult,
   type RoutingSummary,
 } from "./routing/route.ts";
+export { rerouteScope, type FullRouteReason, type RerouteScope } from "./routing/scope.ts";

@@ -3,7 +3,9 @@ import {
   buildRoutingInput,
   createMemoryFolder,
   createProjectFromSample,
+  compareIds,
   route,
+  type Plan,
   type Project,
 } from "@wirepath/engine";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -60,6 +62,33 @@ beforeEach(() => {
 
 const rename = (name: string) => session.getState().applyEdit({ type: "setProjectName", name });
 
+/** Open the sample and let its first routing run finish; the Plan as routed. */
+async function openRouted() {
+  session.getState().openProject(sample);
+  worker().answer();
+  await settled();
+  return session.getState().plan!;
+}
+type WallDevice = Extract<Plan["devices"][number], { offsetMm: number }>;
+/** The first socket on a Wall, by id. */
+const socketOf = (plan: Plan) =>
+  plan.devices
+    .filter((d): d is WallDevice => d.type === "socket" && "offsetMm" in d)
+    .sort((a, b) => compareIds(a.id, b.id))[0]!;
+/** Move that socket 30 cm along its Wall. */
+const moveSocket = () => {
+  const socket = socketOf(session.getState().plan!);
+  session.getState().applyEdit({
+    type: "updateDevice",
+    deviceId: socket.id,
+    changes: { offsetMm: socket.offsetMm + 300 },
+  });
+};
+const socketCable = (plan: Plan) => {
+  const id = socketOf(plan).id;
+  return plan.cables.find((c) => c.to === id || c.from === id)!.id;
+};
+
 describe("routing in the Worker", () => {
   it("routes the cables with no saved Route when a project opens, without an undo step", async () => {
     session.getState().openProject(sample);
@@ -74,24 +103,88 @@ describe("routing in the Worker", () => {
     expect(routing.getState().result?.warnings.map((w) => w.ruleId)).toEqual(["no-route-found"]);
   }, 20_000);
 
-  it("runs a full route after a committed edit and folds the Routes into that edit's undo step", async () => {
-    session.getState().openProject(sample);
-    worker().answer();
-    await settled();
-    const opened = session.getState().plan!;
-    rename("Routed");
+  it("re-routes only the cables an edit affected, against the kept Routes", async () => {
+    const opened = await openRouted();
+    moveSocket();
     const job = worker().sent.at(-1)!.job;
-    expect(job.previous).toBeUndefined();
+    expect(job.previous).toEqual({ routes: opened.routes, segments: opened.segments });
+    // The socket's own cable, and some near it, but far from all.
+    expect(job.affected).toContain(socketCable(opened));
+    expect(job.affected!.length).toBeLessThan(opened.cables.length / 2);
     worker().answer();
     await settled();
     const routed = session.getState().plan!;
-    expect(routed.name).toBe("Routed");
+    // Every cable away from the edit keeps its Route exactly.
+    const untouched = opened.routes.filter((r) => !job.affected!.includes(r.cableId));
+    expect(untouched.length).toBeGreaterThan(20);
+    for (const r of untouched) expect(routed.routes).toContainEqual(r);
+  }, 20_000);
+
+  it("re-routes nothing for an edit the router does not read", async () => {
+    const opened = await openRouted();
+    rename("Renamed");
+    // Only the sample's detached Garage Feeder, which has no Route to keep (No route found).
+    const routeless = opened.cables.filter((c) => !opened.routes.some((r) => r.cableId === c.id));
+    expect(routeless.length).toBe(1);
+    expect(worker().sent.at(-1)!.job.affected).toEqual([routeless[0]!.id]);
+    worker().answer();
+    await settled();
+    expect(session.getState().plan!.routes).toEqual(opened.routes);
+  }, 20_000);
+
+  it("runs a full route when the edit changes the Wall-zone default, and applies it directly", async () => {
+    await openRouted();
+    session.getState().applyEdit({ type: "setPreferences", preferences: { wallZoneDefault: "vertical" } });
+    const job = worker().sent.at(-1)!.job;
+    expect(job.previous).toBeUndefined();
+    expect(job.affected).toBeUndefined();
+    worker().answer();
+    await settled();
+    const routed = session.getState().plan!;
     expect(routed.routes).toEqual(route(buildRoutingInput(routed)).routes);
+  }, 20_000);
+
+  it("folds the result into the edit's undo step: one Undo restores the old plan and the old routes", async () => {
+    const opened = await openRouted();
+    moveSocket();
+    worker().answer();
+    await settled();
+    const routed = session.getState().plan!;
+    expect(routed.routes).not.toEqual(opened.routes);
     session.getState().undo();
     expect(session.getState().plan).toBe(opened);
     expect(session.getState().canUndo).toBe(false);
     session.getState().redo();
     expect(session.getState().plan!.routes).toEqual(routed.routes);
+  }, 20_000);
+
+  it("dims the affected cables while the run is under way", async () => {
+    const opened = await openRouted();
+    moveSocket();
+    expect(routing.getState().running).toBe(true);
+    expect(routing.getState().affected).toEqual(worker().sent.at(-1)!.job.affected);
+    expect(routing.getState().affected).toContain(socketCable(opened));
+    worker().answer();
+    await settled();
+    expect(routing.getState().running).toBe(false);
+    expect(routing.getState().affected).toEqual([]);
+  }, 20_000);
+
+  it("lets a new edit supersede a running one, and re-routes what both touched", async () => {
+    const opened = await openRouted();
+    moveSocket();
+    const first = worker();
+    const firstAffected = first.sent.at(-1)!.job.affected!;
+    rename("Second");
+    expect(first.terminated).toBe(true);
+    // The kept Routes are still the opened ones, so the socket's cables are still affected.
+    const job = worker().sent.at(-1)!.job;
+    expect(job.previous).toEqual({ routes: opened.routes, segments: opened.segments });
+    expect(job.affected).toEqual(firstAffected);
+    worker().answer();
+    await settled();
+    expect(session.getState().plan!.name).toBe("Second");
+    expect(routing.getState().running).toBe(false);
   }, 20_000);
 
   it("never routes during a gesture, only once it is released", async () => {

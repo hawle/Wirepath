@@ -3,6 +3,7 @@ import { useSession } from "../session/store.ts";
 import { ToolStatusText } from "../tools/ToolStatusText.tsx";
 import { useToolHint } from "../tools/useToolHint.ts";
 import { SaveStatus } from "./SaveStatus.tsx";
+import { RoutingStatus } from "../routing/RoutingStatus.tsx";
 import { WarningsStatus } from "../warnings/WarningsStatus.tsx";
 import { useView3d } from "../view3d/view3dStore.ts";
 
@@ -20,6 +21,7 @@ export function StatusBar() {
         {t(only3d ? "hint.camera" : panning ? "hint.pan" : hint)}
       </span>
       <ToolStatusText />
+      <RoutingStatus />
       <SaveStatus />
       {!only3d && (
         <span className="tabular-nums">{t("status.scale", { pixels: Math.round(scale * 1000) })}</span>

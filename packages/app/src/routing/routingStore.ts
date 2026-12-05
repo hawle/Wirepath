@@ -21,6 +21,11 @@ export interface RoutingState {
   readonly hiddenCircuits: readonly string[];
   /** The Circuit under the pointer in the legend: its cables light up (the others dim) in 2D and 3D. */
   readonly hoverCircuit: string | null;
+  /**
+   * The cables the run under way re-routes (all of them for a full route): their old routes stay
+   * drawn, dimmed, until the result arrives (#188). Empty when no run is under way.
+   */
+  readonly affected: readonly string[];
   setRoutesOn(on: boolean): void;
   /** Hides the Circuit, or shows it again. */
   toggleCircuit(circuitId: string): void;
@@ -45,6 +50,7 @@ export function createRoutingStore() {
     running: false,
     hiddenCircuits: [],
     hoverCircuit: null,
+    affected: [],
     setRoutesOn: (routesOn) => set({ routesOn }),
     toggleCircuit: (id) =>
       set((s) => ({

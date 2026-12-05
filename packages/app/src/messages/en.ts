@@ -796,4 +796,7 @@ export const en = {
   "routes.crossing": "Crossing · {count}",
   "warning.no-route-found": "No route found",
   "warning.box-in-attic": "Box in the attic",
+
+  // Incremental re-route (#188)
+  "status.routing": "Routing…",
 } as const;

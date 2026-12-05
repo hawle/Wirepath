@@ -137,6 +137,8 @@ export interface RoutingCable {
 
 export interface RoutingInput {
   weights: RoutingWeights;
+  /** The project's Wall-zone mode (each stretch carries the mode in force); changing it routes everything again (#188). */
+  wallZoneDefault: WallZoneMode;
   levels: RoutingLevel[];
   attic: RoutingAttic | null;
   stretches: RoutingStretch[];
@@ -398,6 +400,7 @@ export function buildRoutingInput(plan: Plan): RoutingInput {
 
   return {
     weights: structuredClone(plan.preferences.routingWeights),
+    wallZoneDefault: plan.preferences.wallZoneDefault,
     levels,
     attic,
     stretches,

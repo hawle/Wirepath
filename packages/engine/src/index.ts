@@ -24,6 +24,31 @@ export { PlanVersionError } from "./migrate.ts";
 export { PlanInvalidError, serializePlan } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, RuleSet, SCHEMA_VERSION } from "./schema.ts";
 export type { AtticArea } from "./schema.ts";
+export { DEFAULT_ROUTING_WEIGHTS, Preferences, RoutingWeights, WallZoneMode, Waypoint } from "./schema.ts";
+export { placeholderCableType } from "./cable-type.ts";
+export {
+  boardOrder,
+  circuitSummary,
+  suggestedCircuits,
+  feedsOfDevice,
+  devicesNotOnACircuit,
+  proposeTopology,
+  withTopology,
+  type CircuitFeeds,
+  type CircuitSummary,
+  type Topology,
+} from "./topology.ts";
+export {
+  ADD_SWITCH_HEIGHT_MM,
+  addSwitchSpot,
+  switchGangs,
+  switchLinks,
+  type AddSwitchSpot,
+} from "./switch-links.ts";
+export { supplyPath } from "./supply-path.ts";
+export { BOX_BELOW_CEILING_MM, circuitWiring, type CircuitWiring } from "./wiring.ts";
+export { defaultCircuitGroups } from "./defaults.ts";
+export type { CircuitGroup, RoomType } from "./schema.ts";
 export { sameContent, type SnapshotInfo } from "./snapshot.ts";
 export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, Segment } from "./schema.ts";
 export { Conductor, Joint, Warning, RouteSummary, Bom, type Derived } from "./derived.ts";
@@ -41,6 +66,8 @@ export {
   type RoomLoop,
 } from "./rooms.ts";
 export { roomNameCounter } from "./edits/spaces.ts";
+export { isPlacedBox } from "./edits/wiring-order.ts";
+export { roomBoundary, type RoomBoundary } from "./room-boundary.ts";
 export { FACES_ON_FACES } from "./edits/wall-faces.ts";
 export { isDividerEnd } from "./edits/room-dividers.ts";
 export {
@@ -89,3 +116,35 @@ export {
 export { compareIds } from "./ids.ts";
 export { sampleProjectFiles, type SampleFile } from "./sample.ts";
 export { cornerOf, partnerEnds, trimToLast, type FaceEnds } from "./wall-pair.ts";
+export {
+  buildRoutingInput,
+  type RoutingCable,
+  type RoutingInput,
+  type RoutingLevel,
+  type RoutingStretch,
+  type RoutingTerminal,
+  type RoutingWaypoint,
+} from "./routing/input.ts";
+export {
+  route,
+  createRoutingCache,
+  type RoutingCache,
+  type Crossing,
+  type DrillPoint,
+  type PreviousRoutes,
+  type RoutingResult,
+  type RoutingSummary,
+} from "./routing/route.ts";
+export {
+  cablePath,
+  cableWaypoints,
+  dropEnds,
+  keepOutAt,
+  onAtticPlane,
+  placeWaypoint,
+  snapWaypoint,
+  WAYPOINT_LATTICE_MM,
+  waypointSlot,
+  type DropEnd,
+} from "./waypoints.ts";
+export { rerouteScope, type FullRouteReason, type RerouteScope } from "./routing/scope.ts";

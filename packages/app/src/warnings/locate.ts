@@ -97,6 +97,21 @@ export function createLocator(plan: Plan): (id: string) => Located | null {
       check === undefined ? null : imageToPlan(placementOf(underlay), mean([check.pointA, check.pointB]));
     byId.set(underlayId(underlay.levelId), { levelId: underlay.levelId, at: middle });
   }
+  // Boxes are not selectable yet; a routing Warning on one ("Box in the attic") pans to it.
+  for (const box of plan.boxes) {
+    byId.set(box.id, { levelId: spaces.get(box.spaceId)?.levelId ?? null, at: box.position });
+  }
+  // A cable ("No route found") is found by its far end: the device it feeds, else its box.
+  for (const cable of plan.cables) {
+    const end = byId.get(cable.to) ?? byId.get(cable.from);
+    if (end !== undefined) byId.set(cable.id, end);
+  }
+  // A Waypoint (#190) is picked on the Routes layer, not selected: it has a Level and a place only.
+  const levels = [...plan.levels].sort((a, b) => b.elevationMm - a.elevationMm);
+  for (const w of plan.waypoints) {
+    const level = levels.find((l) => w.position.z >= l.elevationMm) ?? levels.at(-1);
+    byId.set(w.id, { levelId: level?.id ?? null, at: w.position });
+  }
 
   return (id) => byId.get(id) ?? null;
 }

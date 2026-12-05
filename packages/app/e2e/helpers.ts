@@ -1,8 +1,16 @@
 import { expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { zipSync } from "fflate";
+import { derive, type Plan } from "@wirepath/engine";
 
 /** Steps shared by the specs. Add the ones a second spec needs here. */
+
+/**
+ * A Plan's Warnings about the building, leaving out "light no switch controls": the traced houses
+ * keep the lights they have no switch for (Add switch fixes those, #178).
+ */
+export const buildingWarnings = (plan: Plan) =>
+  derive(plan).warnings.filter((w) => w.ruleId !== "light-not-switched");
 
 /**
  * A Room divider across a room opens the split dialog (which part keeps the room's name and
@@ -26,6 +34,14 @@ export function zipFile(name: string, files: Record<string, string>) {
   return { name, mimeType: "application/zip", buffer: Buffer.from(zipSync(entries)) };
 }
 
+/**
+ * Wait for the routing Worker to finish: every committed edit routes the Plan, and the result
+ * changes the Plan's Routes a moment later. Read a Plan to compare only once this resolves.
+ */
+export async function routed(page: Page) {
+  await expect.poll(() => page.evaluate(() => window.__wirepath!.routing().running)).toBe(false);
+}
+
 /** The start screen, with the test hook ready. */
 export async function openStartScreen(page: Page) {
   await page.goto("/");
@@ -40,9 +56,43 @@ export async function openStartScreen(page: Page) {
  * switch it off; the 3D specs pass `with3d: true`.
  */
 export async function hide3d(page: Page) {
-  if (await page.getByTestId("panel-3d").isVisible()) await page.keyboard.press("Alt+Digit3");
+  if (await page.getByTestId("panel-3d").isVisible()) await showLayout(page, "Plan");
   await expect(page.getByTestId("panel-3d")).toBeHidden();
 }
+
+/**
+ * The Inspector drawer starts closed. Specs measured on the plan with the Inspector's column in
+ * place (pixel distances, the idle Level / Underlay / Roof sections) open it right after the
+ * project opens, through the top bar's Inspector button.
+ */
+export async function openInspector(page: Page) {
+  const inspector = page.getByRole("complementary", { name: "Inspector" });
+  if (await inspector.isVisible()) return;
+  await page.getByRole("button", { name: "Inspector", exact: true }).click();
+  await expect(inspector).toBeVisible();
+  // The drawer slides in; the plan is measured once it is in place.
+  let x = -1;
+  await expect
+    .poll(async () => {
+      const prev = x;
+      x = (await inspector.boundingBox())?.x ?? -2;
+      return x === prev;
+    })
+    .toBe(true);
+  // The plan was fitted to the full stage when the project opened: fit it to what is left.
+  await page.keyboard.press("0");
+}
+
+/** Plan | Both | 3D in the top bar. */
+export async function showLayout(page: Page, layout: "Plan" | "Both" | "3D") {
+  await page
+    .getByRole("group", { name: "Plan or 3D" })
+    .getByRole("button", { name: layout, exact: true })
+    .click();
+}
+
+/** The bottom drawer's peek: Roof, Isolate, Show Levels up to … */
+export const viewControls = (page: Page) => page.getByRole("toolbar", { name: "View controls" });
 
 /** A new project from the sample house, open in the Workbench (3D panel off unless `with3d`). */
 export async function newSampleProject(page: Page, { with3d = false }: { with3d?: boolean } = {}) {
@@ -50,6 +100,7 @@ export async function newSampleProject(page: Page, { with3d = false }: { with3d?
   await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("menuitem", { name: "From the sample house" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await openInspector(page);
   if (!with3d) await hide3d(page);
 }
 
@@ -58,6 +109,7 @@ export async function newSampleProject(page: Page, { with3d = false }: { with3d?
  * assume the 2D plan has the stage to itself (the Workbench opens split, 2D beside 3D).
  */
 export async function only2d(page: Page) {
+  await openInspector(page);
   await hide3d(page);
   await page.keyboard.press("0");
 }
@@ -83,6 +135,7 @@ export async function openHouse(page: Page, house: House) {
     });
     await openZip(page, { name: `${house}.zip`, mimeType: "application/zip", buffer: Buffer.from(zip) });
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
   }
   await page.waitForFunction(() => window.__wirepath?.view3d() != null);
 }
@@ -198,6 +251,7 @@ export async function newFolderProject(page: Page, folder: string) {
   await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("menuitem", { name: /Sample house in a folder/ }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await openInspector(page);
   await hide3d(page);
   await expect(statusBar(page)).toContainText("Saved");
 }

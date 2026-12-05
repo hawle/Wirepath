@@ -79,6 +79,17 @@ export interface Session {
    * the edit (the Plan and the history are then untouched). Every UI plan change goes through here.
    */
   applyEdit(edit: Edit): string | null;
+  /** Counts the undo steps edits have made (not Undo or Redo): routing runs when it changes. */
+  readonly editCount: number;
+  /**
+   * Apply an engine edit to `from` without a new undo step: the result takes `from`'s place
+   * wherever it still is (the top of the stack, or the Plan an open gesture began from), so it
+   * belongs to the step that made `from`. For results computed later (the routing Worker's Routes).
+   * Returns the new Plan, or null when `from` is no longer there or the engine refused. With
+   * `keepsSaved`, a `from` that is the saved Plan stays counted as saved (Routes worked out again
+   * for a project just opened are not unsaved work).
+   */
+  foldIntoStep(from: Plan, edit: Edit, options?: { readonly keepsSaved?: boolean }): Plan | null;
   /** Add a Level on top of the top Level and go to it. One undo step. */
   addLevelAbove(): void;
   /** A gesture (a drag, a drawn shape) is one undo step: begin, preview as often as needed, end. */
@@ -140,6 +151,12 @@ export interface Session {
   keepMine(): Promise<void>;
   /** Download the project as a .zip: zip mode saves it, folder mode zips the folder with the current Plan. */
   downloadZip(): Promise<void>;
+  /**
+   * What a download or a Snapshot waits for first: the routing run under way (`connectRouting`
+   * sets it), so it holds the last edit's Routes, and the result is not lost when a Snapshot
+   * replaces the Plan it was routed for.
+   */
+  setUntilRouted(wait: () => Promise<void>): void;
   dismissNotice(): void;
 
   // Snapshots
@@ -207,6 +224,7 @@ const emptySession = {
   plan: null,
   canUndo: false,
   canRedo: false,
+  editCount: 0,
   storage: null,
   savedPlan: null,
   saveError: null,
@@ -258,6 +276,7 @@ export function createSessionStore() {
         tool: mode === state.mode ? state.tool : "select",
       };
     };
+    let untilRouted = (): Promise<void> => Promise.resolve();
     /** Saves and Snapshot writes run one at a time: a second one waits for the first. */
     let queue: Promise<unknown> = Promise.resolve();
     const serialized = <T>(job: () => Promise<T>): Promise<T> => {
@@ -295,7 +314,15 @@ export function createSessionStore() {
         base === null || base === history.present ? undefined : roomMerges(history.present, base)[0];
       // The selection stays as it was: a cancel brings back what the edit removed.
       if (merge !== undefined) set({ ...fromHistory(history), pendingMerge: merge });
-      else set({ ...settle(endGesture(history)), pendingMerge: null });
+      else {
+        const ended = endGesture(history);
+        const stepped = ended.past !== history.past;
+        set({
+          ...settle(ended),
+          pendingMerge: null,
+          ...(stepped ? { editCount: get().editCount + 1 } : {}),
+        });
+      }
     };
     const withHistory = (change: (h: History) => History) => () => {
       const history = get().history;
@@ -359,7 +386,14 @@ export function createSessionStore() {
       closeProject() {
         set(emptySession);
       },
-      saveProject: () => serialized(writeProject),
+      async saveProject() {
+        // Zip mode downloads: with the last edit's Routes. (Folder autosave runs again when they arrive.)
+        if (get().storage?.kind === "zip") await untilRouted();
+        return serialized(writeProject);
+      },
+      setUntilRouted(wait) {
+        untilRouted = wait;
+      },
       async retrySave() {
         const { project, storage } = get();
         if (project === null) return;
@@ -402,6 +436,7 @@ export function createSessionStore() {
         await get().saveProject();
       },
       async downloadZip() {
+        await untilRouted();
         const { project, history, storage } = get();
         if (project === null || history === null) return;
         if (storage?.kind !== "folder") return get().saveProject();
@@ -429,6 +464,7 @@ export function createSessionStore() {
       async takeSnapshot(name) {
         const trimmed = name.trim();
         if (trimmed === "") return t("snapshots.nameRequired");
+        await untilRouted();
         return changeSnapshots((project) => project.createSnapshot(trimmed), false);
       },
       restoreSnapshot: (id) => changeSnapshots((project) => project.restoreSnapshot(id), true),
@@ -446,6 +482,28 @@ export function createSessionStore() {
           if (e instanceof EditError) return e.message;
           throw e;
         }
+      },
+      foldIntoStep(from, edit, options = {}) {
+        const history = get().history;
+        if (history === null || (history.present !== from && history.gestureBase !== from)) return null;
+        let next: Plan;
+        try {
+          next = engineApplyEdit(from, edit);
+        } catch (e) {
+          if (e instanceof EditError) return null;
+          throw e;
+        }
+        if (next === from) return from;
+        const { savedPlan } = get();
+        set({
+          ...settle({
+            ...history,
+            present: history.present === from ? next : history.present,
+            gestureBase: history.gestureBase === from ? next : history.gestureBase,
+          }),
+          ...(options.keepsSaved === true && savedPlan === from ? { savedPlan: next } : {}),
+        });
+        return next;
       },
       addLevelAbove() {
         const { plan } = get();

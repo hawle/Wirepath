@@ -32,7 +32,7 @@ describe("the app", () => {
     await userEvent.click(screen.getByRole("button", { name: "New project" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: "From the sample house" }));
     expect(await screen.findByRole("navigation", { name: "Tools" })).toBeInTheDocument();
-    expect(screen.getByRole("complementary", { name: "Inspector" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Inspector" })).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Ground floor plan" })).toBeInTheDocument();
     expect(container.querySelectorAll("[data-face]")).toHaveLength(34);
     expect(screen.getByText("Living")).toBeInTheDocument();
@@ -61,7 +61,9 @@ describe("the app", () => {
     ).toHaveTextContent("W");
     await userEvent.keyboard("{Escape}");
     // The dialog unmounts once its exit animation has ended, a frame later.
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Keyboard shortcuts" })).not.toBeInTheDocument(),
+    );
   });
 
   it("arms a tool from its key, and shows the tool in the inspector and the status bar", async () => {

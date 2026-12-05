@@ -2,6 +2,10 @@ import { distanceAlongFace, openingPlacement, type Edit, type Plan } from "@wire
 import { cornerAt, dividerCornerAt, faceAt, hitAt, openingAt } from "../canvas/hitTest.ts";
 import { snapJamb, type SnapResult } from "../canvas/snapping.ts";
 import type { KeyEventLike } from "../keymap/registry.ts";
+import { pickRoute, routesPickable } from "../routing/pickRoute.ts";
+import { routePickAt, type RoutePart } from "../routing/routeHit.ts";
+import { cancelPinDrag, endPinDrag, movePinDrag, startPinDragAt } from "../routing/pinTool.ts";
+import { routingStore } from "../routing/routingStore.ts";
 import { sessionStore } from "../session/store.ts";
 import { atticAreaSelect } from "./atticAreas/areaSelect.ts";
 import { cancelDeviceDrag, endDeviceDrag, moveDeviceDrag, startDeviceDrag } from "./device/deviceDrag.ts";
@@ -160,6 +164,21 @@ function move(pointer: ToolPointer) {
   toolStatus.getState().setRefusal(previewEdit(session(), edit));
 }
 
+const routing = () => routingStore.getState();
+
+/**
+ * Picks what is under the pointer on the Routes layer (while it is shown), clearing the
+ * selection: a pick and a selection never stand together. False when nothing is there.
+ */
+function pickRouteAt(plan: Plan, levelId: string, { point, scale }: ToolPointer, part?: RoutePart): boolean {
+  if (!routesPickable()) return false;
+  const { result, hiddenCircuits } = routing();
+  const pick = routePickAt(plan, result, levelId, point, scale, hiddenCircuits, part);
+  if (pick === null) return false;
+  pickRoute(pick);
+  return true;
+}
+
 /**
  * A click selects what is under it, in the order of HIT_TESTS (canvas/hitTest.ts), or clears the
  * selection. (Attic mode goes to atticAreaSelect before this.)
@@ -172,7 +191,10 @@ function selectAt(plan: Plan, levelId: string, { point, scale }: ToolPointer) {
 
 /**
  * Select: a click selects the object under it in the order of HIT_TESTS (an Opening, a Room
- * divider, a Wall face, a Wall band, a room), else clears the selection. Shift-click adds an
+ * divider, a Wall face, a Wall band, a room), else clears the selection. While Routes is on, a
+ * click picks on the Routes layer: a box or Drill point over everything but devices, a Crossing
+ * or run over Wall faces and rooms (Openings and corners win over those; Esc ends the
+ * pick). Shift-click adds an
  * Opening of the same type. Dragging an Opening slides it along its face, or onto another face;
  * dragging a jamb handle of the selected Opening resizes it. Dragging a corner (a face end or a
  * Room divider corner, drawn as a small square) moves that point with everything at it, sticking
@@ -186,24 +208,40 @@ export const selectTool: CanvasTool = {
     const { plan, activeLevelId } = session();
     if (plan === null || activeLevelId === null) return;
     toolStatus.getState().clear();
+    // Drag and pin (#190): a run's handle, a Waypoint, or Alt on a run sit over everything.
+    if (startPinDragAt(plan, activeLevelId, pointer)) return;
     // Attic mode: the Attic areas are what Select works on (Wall faces are dimmed references there).
     // Areas drag whole, by a corner or by an edge, so they keep their own handler (areaSelect.ts)
     // rather than an entry in HIT_TESTS.
-    if (session().mode === "attic") return atticAreaSelect.pointerDown(pointer);
+    if (session().mode === "attic") {
+      if (pickRouteAt(plan, activeLevelId, pointer)) return;
+      routing().clearPick();
+      return atticAreaSelect.pointerDown(pointer);
+    }
     // The selected face's midpoint handle comes first: it moves the face straight across.
     if (startFaceDrag(plan, activeLevelId, pointer)) return;
     // A device sits over everything else and drags by its own rules (along its face, or free on the ceiling).
-    if (startDeviceDrag(plan, activeLevelId, pointer)) return;
-    if (startDrag(plan, activeLevelId, pointer)) return;
+    if (startDeviceDrag(plan, activeLevelId, pointer)) return routing().clearPick();
+    // Room junction boxes and Drill points next (#186): a box sits on the face above a door.
+    if (pickRouteAt(plan, activeLevelId, pointer, "marks")) return;
+    // Openings and corners come next, so a run along a face never makes a door unselectable.
+    if (startDrag(plan, activeLevelId, pointer)) return routing().clearPick();
     if (pointer.shift === true) return;
     const reach = CORNER_RADIUS_PX / pointer.scale;
     const corner =
       cornerAt(plan.wallFaces, activeLevelId, pointer.point, reach) ??
       dividerCornerAt(plan, activeLevelId, pointer.point, reach);
-    if (corner !== null) return startCornerDrag(plan, activeLevelId, corner, pointer.point);
+    if (corner !== null) {
+      routing().clearPick();
+      return startCornerDrag(plan, activeLevelId, corner, pointer.point);
+    }
+    // Then the rest of the Routes layer: a Crossing or a run, over Wall faces and rooms.
+    if (pickRouteAt(plan, activeLevelId, pointer, "lines")) return;
+    routing().clearPick();
     selectAt(plan, activeLevelId, pointer);
   },
   pointerMove(pointer) {
+    if (movePinDrag(pointer)) return;
     if (session().mode === "attic") return atticAreaSelect.pointerMove(pointer);
     if (moveDeviceDrag(pointer) || moveFaceDrag(pointer)) return;
     if (!moveCornerDrag(pointer)) move(pointer);
@@ -212,6 +250,7 @@ export const selectTool: CanvasTool = {
     if (session().mode === "attic") atticAreaSelect.doubleClick(pointer);
   },
   pointerUp(pointer) {
+    if (endPinDrag()) return;
     if (session().mode === "attic") return atticAreaSelect.pointerUp();
     if (endDeviceDrag(pointer)) return;
     if (endFaceDrag() !== null) return;
@@ -232,16 +271,22 @@ export const selectTool: CanvasTool = {
   },
   key(event: KeyEventLike) {
     if (event.key !== "Escape") return false;
+    if (cancelPinDrag()) return true;
     if (cancelDeviceDrag() || cancelFaceDrag() || cancelCornerDrag()) {
       toolStatus.getState().clear();
       return true;
     }
-    if (drag === null || !drag.moved) return false;
+    if (drag === null || !drag.moved) {
+      if (routing().picked === null) return false;
+      routing().clearPick();
+      return true;
+    }
     endDrag();
     toolStatus.getState().clear();
     return true;
   },
   reset() {
+    cancelPinDrag();
     cancelDeviceDrag();
     cancelFaceDrag();
     cancelCornerDrag();

@@ -1,4 +1,8 @@
+import type { Plan } from "@wirepath/engine";
 import { createElement } from "react";
+import { pickRoute } from "../routing/pickRoute.ts";
+import { sameSpot } from "../routing/pins.ts";
+import type { WarningEntry } from "./types.ts";
 import { areaOutsideMarker } from "../attic/areaOutsideMarker.tsx";
 import { deviceOptions } from "../tools/device/state.ts";
 import { view3dStore } from "../view3d/view3dStore.ts";
@@ -18,6 +22,8 @@ import { unpairedMarker } from "./unpairedMarker.tsx";
  *   device ring, amber Opening outline), drawn for the active Level and mode only.
  * - `action`: what the row does instead of select-and-pan (arm a tool, open Calibrate).
  * - `mode`: the view the Warning shows in, when its objects do not say (roof has no eaves: Attic).
+ * - `fix`, `board`: how the Circuits tab shows it with its fix (see `WarningUi`).
+ * - `marked: false`: no marker on the plan or in 3D (the switch-link Warnings live on the Circuits tab).
  *
  * The text goes in `messages/en.ts` as `warning.<ruleId>`, filled from the Warning's `params`.
  */
@@ -29,7 +35,11 @@ export const WARNING_UI: WarningUiRegistry = {
       if (board !== undefined) deviceOptions.getState().setType(board.id);
       session.setTool("device");
     },
+    fix: "warningFix.no-main-board",
+    board: true,
   },
+  // The row selects the boards (and pans to them).
+  "more-than-one-board": { fix: "warningFix.more-than-one-board", board: true },
   "check-measurement-off": {
     marker: (_entry, { plan, levelId, scale }) =>
       createElement(CheckMeasurementMarker, { plan, levelId, scale }),
@@ -60,4 +70,22 @@ export const WARNING_UI: WarningUiRegistry = {
   // A ring round the device; the row selects the device (and pans to it).
   "device-outside-room": { marker: deviceMarker },
   "device-in-opening": { marker: deviceMarker },
+  // Switch links (#178): no marker on the plan or in 3D (as in the prototype), and a row selects
+  // the device. A Circuits card counts them in one note with Link switches and Add switch
+  // (circuits/SwitchNote.tsx), and the diagram tags the light "no switch".
+  "light-not-switched": { marked: false },
+  "switch-gang-unlinked": { marked: false },
+  // Drag and pin (#190): the ◆ is the marker (red in a Keep-out area); the row picks the Waypoint,
+  // whose Inspector shows the Warning with its fix, Delete Waypoint.
+  "route-through-keep-out": { marked: false, action: pickWaypoints },
+  "waypoint-has-no-cable": { marked: false, action: pickWaypoints },
 };
+
+/** Picks the Waypoints a Warning names, at the spot of the first. */
+function pickWaypoints(entry: WarningEntry, session: { readonly plan: Plan | null }): void {
+  const waypoints = session.plan?.waypoints ?? [];
+  const p = waypoints.find((w) => entry.warning.objectIds.includes(w.id))?.position;
+  if (p === undefined) return;
+  const ids = waypoints.filter((w) => sameSpot(w.position, p)).map((w) => w.id);
+  pickRoute({ kind: "waypoint", id: ids[0]!, ids });
+}

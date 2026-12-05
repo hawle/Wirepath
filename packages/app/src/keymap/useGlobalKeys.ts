@@ -1,9 +1,10 @@
 import { useEffect } from "react";
 import { clearCorner } from "../attic/cornerSelection.ts";
+import { removeWaypoints } from "../routing/pinDrag.ts";
+import { routingStore } from "../routing/routingStore.ts";
 import { deleteEditFor } from "../session/deleteSelection.ts";
 import { sessionStore, type Session } from "../session/store.ts";
 import { CANVAS_TOOLS } from "../tools/registry.ts";
-import { view3dStore } from "../view3d/view3dStore.ts";
 import { ZOOM_STEP } from "../view/matrix.ts";
 import { matchBinding, type Binding } from "./registry.ts";
 
@@ -22,9 +23,10 @@ const HANDLERS: Record<string, (s: Session) => void> = {
   "project.download": (s) => void s.saveProject(),
   "help.shortcuts": (s) => s.setShortcutsOpen(!s.shortcutsOpen),
   "drawing.cancel": (s) => s.cancel(),
-  "panel.toggle2d": () => view3dStore.getState().toggle("2d"),
-  "panel.toggle3d": () => view3dStore.getState().toggle("3d"),
   "edit.delete": (s) => {
+    // A picked Waypoint (#190): Delete removes it (every cable pinned at that spot).
+    const picked = routingStore.getState().picked;
+    if (picked?.kind === "waypoint") return removeWaypoints(picked.ids);
     const edit = deleteEditFor(s.selection, s.plan);
     if (edit === null) return;
     // A removed corner is gone: the next one must not look picked.
@@ -83,12 +85,7 @@ export function useGlobalKeys() {
         session.setSpaceHeld(true);
         return;
       }
-      // The panel keys come before the tool: on some keyboards Alt+2 still types "2".
       const binding = matchBinding(e, session.mode);
-      if (binding?.id.startsWith("panel.") === true && run(binding, session)) {
-        e.preventDefault();
-        return;
-      }
       // The armed tool sees every key first: Enter, Backspace, Esc and typed values while drawing.
       if (CANVAS_TOOLS[session.tool]?.key?.(e) === true) {
         e.preventDefault();

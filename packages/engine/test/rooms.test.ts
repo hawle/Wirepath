@@ -303,3 +303,23 @@ describe("room names: numbers are counters", () => {
     expect(lower.counters["room-name:bedroom"]).toBe(2);
   });
 });
+
+describe("a room's Wall-zone override", () => {
+  const withRoom = () => addRoom(add(base, ...rect(0, 0, 4000, 3000)), p(1000, 1000), "Kitchen");
+
+  it("is set and cleared with setRoomWallZoneMode", () => {
+    const plan = withRoom();
+    const id = lastRoom(plan).id;
+    const set = applyEdit(plan, { type: "setRoomWallZoneMode", spaceId: id, mode: "vertical" });
+    expect(set.spaces.find((s) => s.id === id)).toMatchObject({ wallZoneMode: "vertical" });
+    const cleared = applyEdit(set, { type: "setRoomWallZoneMode", spaceId: id, mode: null });
+    expect(cleared.spaces.find((s) => s.id === id)).not.toHaveProperty("wallZoneMode");
+  });
+
+  it("refuses the Outdoor area and unknown spaces", () => {
+    const edit = (spaceId: string) =>
+      applyEdit(base, { type: "setRoomWallZoneMode", spaceId, mode: "vertical" });
+    expect(() => edit("space-1")).toThrow(EditError);
+    expect(() => edit("space-99")).toThrow(EditError);
+  });
+});

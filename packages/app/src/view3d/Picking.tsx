@@ -7,6 +7,9 @@ import type { SceneBuild } from "./scene/buildScene.ts";
 import { buildHighlight, disposeHighlight } from "./scene/highlight.ts";
 import type { Materials } from "./scene/materials.ts";
 import { pickList, rayAt, selectionItemOf } from "./scene/picking.ts";
+import { clickPick } from "./scene/routePicking.ts";
+import { pickRoute, routesPickable } from "../routing/pickRoute.ts";
+import { routingStore } from "../routing/routingStore.ts";
 import { selectionMaterialsFor } from "./scene/selectionMaterials.ts";
 import { view3dStore } from "./view3dStore.ts";
 
@@ -15,7 +18,8 @@ const CLICK_SLOP = 5;
 
 /**
  * Picking in the 3D view, inside the canvas: left click selects the best thing under the pointer
- * (nothing clears the selection), double-click frames it, a right-click that doesn't move opens
+ * (nothing clears the selection), or with the Select tool picks a run, Drill point, Crossing or
+ * box of the Routes layer (devices still win, `clickPick`); double-click frames it, a right-click that doesn't move opens
  * the menu of everything under it (right-drag still pans). Also draws the selection and hover
  * highlights.
  */
@@ -39,8 +43,11 @@ export function Picking({ build, materials }: { build: SceneBuild; materials: Ma
       down = null;
       if (!clicked) return;
       if (e.button === 0) {
-        const best = under(e.clientX, e.clientY)[0];
-        if (best !== undefined) selectFrom3d([selectionItemOf(best)]);
+        const ray = rayAt(camera, el.getBoundingClientRect(), e.clientX, e.clientY);
+        const hit = clickPick(build, ray, { routes: routesPickable() });
+        if (hit !== null && "route" in hit) return pickRoute(hit.route);
+        routingStore.getState().clearPick();
+        if (hit !== null) selectFrom3d([hit.select]);
         else sessionStore.getState().clearSelection();
       } else if (e.button === 2) {
         const picks = under(e.clientX, e.clientY);

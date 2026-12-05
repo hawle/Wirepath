@@ -100,7 +100,6 @@ async function folderWith(break_: (plan: any) => void): Promise<Folder> {
         position: { x: 0, y: 0, z: 0 },
       },
     ],
-    dismissedCrossings: [{ id: "crossing-1", atticAreaId: "attic-area-1" }],
   });
   break_(plan);
   await folder.write("plan.json", enc.encode(JSON.stringify(plan)));
@@ -133,8 +132,7 @@ describe("validation on open", () => {
       p.openings[0].type = "trapdoor";
       p.devices[0].type = "teleporter";
       p.devices[0].wallFaceId = "wall-face-9";
-      p.dismissedCrossings[0].atticAreaId = "attic-area-9";
-      p.waypoints[0].cableId = "cable:nowhere";
+      p.cables[0].type = "nym-j-9x9";
     });
     expect(await refusal(folder)).toEqual([
       "levels[0].roof.eaveWallFaceIds[1]: wall-face-9 does not exist",
@@ -146,16 +144,15 @@ describe("validation on open", () => {
       "atticAreas[0].levelId: level-9 does not exist",
       "devices[0].type: teleporter does not exist",
       "devices[0].wallFaceId: wall-face-9 does not exist",
-      "dismissedCrossings[0].atticAreaId: attic-area-9 does not exist",
-      "waypoints[0].cableId: cable:nowhere does not exist",
+      "cables[0].type: nym-j-9x9 does not exist",
     ]);
   });
 
-  it("refuses a Waypoint whose Cable does not exist", async () => {
+  it("opens a Waypoint whose Cable does not exist (Waypoint has no cable)", async () => {
     const folder = await folderWith((p) => {
       p.waypoints[0].cableId = "cable:nowhere";
     });
-    expect(await refusal(folder)).toEqual(["waypoints[0].cableId: cable:nowhere does not exist"]);
+    expect((await openProject(folder)).plan.waypoints[0]!.cableId).toBe("cable:nowhere");
   });
 
   it("reports every shape error, not just the first, and skips reference checks", async () => {

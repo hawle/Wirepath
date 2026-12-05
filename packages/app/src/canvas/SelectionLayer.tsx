@@ -1,6 +1,7 @@
 import type { Plan } from "@wirepath/engine";
 import type { SelectionItem } from "../session/selection.ts";
 import { useSession } from "../session/store.ts";
+import { usePlanApartFromRoutes } from "../routing/sameUnlessRoutes.ts";
 import type { Point } from "../view/matrix.ts";
 import { regionPath, wallBandPolygon } from "./geometry.ts";
 import styles from "./SelectionLayer.module.css";
@@ -28,7 +29,7 @@ function WallMark({ plan, wall, levelId }: { plan: Plan; wall: Plan["walls"][num
 
 /** The selection drawn over the plan in the accent colour: Wall faces, Walls, dividers and rooms. */
 export function SelectionLayer({ levelId }: { levelId: string }) {
-  const plan = useSession((s) => s.plan);
+  const plan = usePlanApartFromRoutes();
   const selection = useSession((s) => s.selection);
   if (plan === null || selection.length === 0) return null;
   const ids = (kind: SelectionItem["kind"]) =>

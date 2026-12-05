@@ -50,6 +50,50 @@ export const Defaults = z.object({
   wallThicknessMm: mm.positive(),
 });
 
+/** How a room's walls carry cables: vertical zones only, or with the upper or the lower horizontal zone. */
+export const WallZoneMode = z.enum(["vertical", "vertical+upper", "vertical+lower"]);
+
+/**
+ * Weights shared by both router stages. Costs are integer mm-equivalents added per item; factors
+ * are integer percent of the length cost (40 is ×0.4), so the router stays in integers.
+ */
+const stageWeights = {
+  /** An edge already carrying another cable. */
+  sharedEdgePercent: z.int().positive(),
+  /** Added per Drill point. */
+  drillPoint: z.int().nonnegative(),
+  bend45: z.int().nonnegative(),
+  bend90: z.int().nonnegative(),
+};
+
+/** The router's cost table (PRD #172 "Cost model"); length itself always costs 1 per mm. */
+export const RoutingWeights = z.object({
+  attic: z.object({
+    ...stageWeights,
+    trunkAreaPercent: z.int().positive(),
+    avoidAreaPercent: z.int().positive(),
+    /** Headroom under 0.5 m. */
+    headroomBelow500Percent: z.int().positive(),
+    /** Headroom from 0.5 m to under 1.2 m. */
+    headroomBelow1200Percent: z.int().positive(),
+  }),
+  room: z.object(stageWeights),
+});
+
+export const DEFAULT_ROUTING_WEIGHTS: z.infer<typeof RoutingWeights> = {
+  attic: {
+    sharedEdgePercent: 40,
+    drillPoint: 3000,
+    bend45: 150,
+    bend90: 300,
+    trunkAreaPercent: 50,
+    avoidAreaPercent: 1000,
+    headroomBelow500Percent: 150,
+    headroomBelow1200Percent: 120,
+  },
+  room: { sharedEdgePercent: 90, drillPoint: 1500, bend45: 150, bend90: 300 },
+};
+
 export const Preferences = z.object({
   /** Keep 1.5 mm² and 2.5 mm² circuits in separate Room junction boxes. */
   noMixingCrossSections: z.boolean(),
@@ -57,6 +101,10 @@ export const Preferences = z.object({
   neutralAtSwitch: z.boolean(),
   /** How lengths are shown, and how a bare typed number is read. Lengths are always stored in mm. */
   lengthUnit: z.enum(["mm", "cm", "m"]),
+  /** Edited in the Routing section of project settings; a change re-routes everything. */
+  routingWeights: RoutingWeights.default(() => structuredClone(DEFAULT_ROUTING_WEIGHTS)),
+  /** The project's Wall-zone mode; a room's `wallZoneMode` overrides it. */
+  wallZoneDefault: WallZoneMode.default("vertical+upper"),
 });
 
 /** Last issued number per object type (never decreases; deleted numbers are not reused). */
@@ -119,7 +167,7 @@ export const Space = z.discriminatedUnion("kind", [
     name: z.string(),
     polygon: Region,
     /** Per-room override of the project default. */
-    wallZoneMode: z.enum(["vertical", "vertical+upper", "vertical+lower"]).optional(),
+    wallZoneMode: WallZoneMode.optional(),
   }),
   /** The Level's Outdoor area: exactly one per Level, never drawn, so it has no polygon. */
   z.object({
@@ -232,11 +280,17 @@ export const CircuitGroup = z.object({
   crossSectionMm2: z.number().positive(),
 });
 
-/** A pinned point a single cable's route must pass through. */
-export const Waypoint = z.object({ id: idOf("waypoint"), cableId: z.string(), position: Point3 });
-
-/** A dismissed Crossing. Its ID is derived (not counter-based); its Avoid area then acts as a Keep-out area. */
-export const DismissedCrossing = z.object({ id: z.string().min(1), atticAreaId: z.string() });
+/**
+ * A pinned point a single cable's route must pass through. It is kept when its cable is gone
+ * (Warning "Waypoint has no cable"), so `cableId` may name no Cable.
+ */
+export const Waypoint = z.object({
+  id: idOf("waypoint"),
+  cableId: z.string(),
+  position: Point3,
+  /** For a Waypoint at ceiling height that moves a Drop: the end of the cable whose Drop it moves. */
+  end: z.enum(["from", "to"]).optional(),
+});
 
 export const DeviceType = z.object({
   id: z.string().min(1),
@@ -338,21 +392,30 @@ export const Wall = z
     message: "needs one span per face",
   });
 
-/** A Room junction box is pinned once proposed; the user may unpin it so the tool proposes again. */
+/**
+ * A Room junction box is pinned once proposed; the user may unpin it so the tool proposes again.
+ * A proposed box has a derived ID (derived-ids.ts); a box the user placed has a counter ID `box-<n>`.
+ */
 export const Box = z.object({
-  id: derivedId("box"),
+  id: z.union([derivedId("box"), idOf("box")]),
   type: z.enum(["device", "deep", "room-junction"]),
   position: Point3,
   spaceId: z.string(),
   /** The cross-section a Room junction box serves; absent for other boxes and when mixing is allowed. */
   crossSectionMm2: z.number().positive().optional(),
   pinned: z.boolean().default(true),
+  /** A proposed box the user dragged here (pinned, with a pin dot); Unpin clears it. */
+  moved: z.literal(true).optional(),
 });
 
 export const Circuit = z.object({
   id: idOf("circuit"),
   /** What the user reads on the board, e.g. "L3". */
   label: z.string(),
+  /** The name the user gave it; absent, the Circuit group's (or the dedicated device's) name shows. */
+  name: z.string().optional(),
+  /** Added by the user: kept while it has no devices, and the only kind that can be deleted. */
+  user: z.boolean().optional(),
   groupId: z.string().optional(),
   breaker: Breaker,
   rcdGroup: z.string().optional(),
@@ -361,19 +424,36 @@ export const Circuit = z.object({
   /** Devices the user assigned to this Circuit by hand; recalculation keeps them here. */
   pinnedDeviceIds: z.array(z.string()),
   starWiring: z.boolean(),
+  /**
+   * The wiring order the user set; absent until pinned, and the topology never overrides it.
+   * `boxIds` is the Feeder / Hub link order from the board. Each chain runs from its box through
+   * `deviceIds` in order; a chain split at a socket is two chains from the same box.
+   */
+  pinnedOrder: z
+    .object({
+      boxIds: z.array(z.string()),
+      chains: z.array(z.object({ boxId: z.string(), deviceIds: z.array(z.string()) })),
+    })
+    .optional(),
 });
 
 export const SwitchedOutput = z.object({
   id: idOf("switched-output"),
   circuitId: z.string(),
   lightIds: z.array(z.string()),
-  switchIds: z.array(z.string()),
+  /** The switch gangs that control these lights; a gang is on at most one Switched output. */
+  switches: z.array(z.object({ deviceId: z.string(), gang: z.int().min(1).max(4) })),
   mode: z.enum(["travelers", "impulse-relay"]),
+  /** Set by the user's switch links; the topology keeps a pinned output as it is, even with no lights. */
+  pinned: z.boolean().default(false),
 });
 
 export const CableKind = z.enum(["feeder", "hub-link", "chain-hop", "switch-cable", "direct"]);
 
-/** A Proposal unless pinned. Core count is derived from the type, never saved. */
+/**
+ * A Proposal unless pinned. Core count is derived from the type, never saved. Until core counts
+ * are worked out the type is a placeholder (see placeholderCableType); routing ignores it.
+ */
 export const Cable = z.object({
   id: derivedId("cable"),
   /** Catalog cable type ID. */
@@ -387,26 +467,26 @@ export const Cable = z.object({
   pinned: z.boolean().default(false),
 });
 
-/** Owned by one Cable; its ID follows the Cable's. Segments are listed in route order. */
+/**
+ * Owned by one Cable; its ID follows the Cable's. Segments are listed in route order. Waypoints and
+ * pinned boxes are the only routing pins, so a Route itself is never pinned.
+ */
 export const Route = z.object({
   id: derivedId("route"),
   cableId: z.string(),
   segmentIds: z.array(z.string()),
   waypointIds: z.array(z.string()),
-  /** Trunk areas (Attic area IDs) the route is held to. */
-  pinnedTrunkIds: z.array(z.string()),
-  pinned: z.boolean().default(false),
 });
 
+/**
+ * One stretch of a Route, as an integer-mm 3D polyline. A Ceiling run is a `wall-zone` segment.
+ * Drill points and Crossings are derived from the paths, never saved; there are no Trunk objects.
+ */
 export const Segment = z.object({
   id: derivedId("segment"),
   routeId: z.string(),
-  kind: z.enum(["trunk", "crossing", "drop", "wall-zone", "device-stub"]),
+  kind: z.enum(["attic", "drop", "wall-zone", "device-stub"]),
   path: z.array(Point3).min(2),
-  /** Attic area ID of the trunk (kind trunk). */
-  trunkId: z.string().optional(),
-  drillPoints: z.array(Point3),
-  pinned: z.boolean().default(false),
 });
 
 /** The Working state: the content of plan.json. Key order here is the serialized key order. */
@@ -427,7 +507,6 @@ export const Plan = z.object({
   devices: z.array(Device),
   circuitGroups: z.array(CircuitGroup),
   waypoints: z.array(Waypoint),
-  dismissedCrossings: z.array(DismissedCrossing),
   catalog: Catalog,
   ruleSet: RuleSet,
   walls: z.array(Wall),
@@ -450,3 +529,9 @@ export type OpeningType = z.infer<typeof OpeningType>;
 export type RuleSet = z.infer<typeof RuleSet>;
 export type Plan = z.infer<typeof Plan>;
 export type CableKind = z.infer<typeof CableKind>;
+export type Preferences = z.infer<typeof Preferences>;
+export type RoutingWeights = z.infer<typeof RoutingWeights>;
+export type WallZoneMode = z.infer<typeof WallZoneMode>;
+export type RoomType = z.infer<typeof RoomType>;
+export type CircuitGroup = z.infer<typeof CircuitGroup>;
+export type Circuit = z.infer<typeof Circuit>;

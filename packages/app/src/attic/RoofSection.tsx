@@ -9,6 +9,7 @@ import { useState } from "react";
 import { t } from "../messages/t.ts";
 import { isTopLevel } from "../session/levels.ts";
 import { useSession } from "../session/store.ts";
+import { usePlanApartFromRoutes } from "../routing/sameUnlessRoutes.ts";
 import { LengthInput } from "../ui/LengthInput.tsx";
 import { TextInput } from "../ui/TextInput.tsx";
 import { useAtticView, atticView } from "./atticStore.ts";
@@ -25,7 +26,7 @@ export function parseDegrees(text: string): number | null {
  * legend. Open in Attic mode, collapsed on the floor. Other Levels have no roof, so no group.
  */
 export function RoofSection() {
-  const plan = useSession((s) => s.plan);
+  const plan = usePlanApartFromRoutes();
   const levelId = useSession((s) => s.activeLevelId);
   const mode = useSession((s) => s.mode);
   const applyEdit = useSession((s) => s.applyEdit);

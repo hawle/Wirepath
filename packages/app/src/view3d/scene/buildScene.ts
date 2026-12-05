@@ -1,8 +1,9 @@
-import { buildingModel, type BuildingModel, type Plan } from "@wirepath/engine";
+import { buildingModel, type BuildingModel, type Plan, type RoutingResult } from "@wirepath/engine";
 import * as THREE from "three";
 import { deviceLayer } from "./layers/devices.ts";
 import { groundLayer } from "./layers/ground.ts";
 import { roofLayer } from "./layers/roof.ts";
+import { boxLayer, crossingLayer, drillLayer, routeLayer } from "./layers/routes.ts";
 import { slabLayer } from "./layers/slabs.ts";
 import { wallLayer } from "./layers/walls.ts";
 import type { Materials } from "./materials.ts";
@@ -35,10 +36,15 @@ export interface Part {
 /** What a part's builder fills in. */
 export type PartContents = Omit<Part, "id" | "key">;
 
+/** What the 3D Routes layer reads from the last routing result (derived, never saved). */
+export type RouteMarks = Pick<RoutingResult, "drillPoints" | "crossings">;
+
 export interface LayerContext {
   readonly plan: Plan;
   readonly model: BuildingModel;
   readonly materials: Materials;
+  /** The last routing result's Drill points and Crossings, or null before the first result. */
+  readonly routing: RouteMarks | null;
   /** The group of a Level (hidden as a whole by Show Levels up to …). */
   level(levelId: string): THREE.Group;
   /**
@@ -62,6 +68,10 @@ export const SCENE_LAYERS: readonly SceneLayer[] = [
   slabLayer,
   wallLayer,
   deviceLayer,
+  routeLayer,
+  drillLayer,
+  crossingLayer,
+  boxLayer,
   roofLayer,
   groundLayer,
 ];
@@ -91,10 +101,12 @@ export interface BuildOptions {
   readonly previous?: SceneBuild | null;
   /** Part IDs to take over from `previous` even though their key changed (the roof during a drag). */
   readonly hold?: ReadonlySet<string>;
+  /** The last routing result: its Drill points are drawn as rings, its Crossings as bands. */
+  readonly routing?: RouteMarks | null;
 }
 
 export function buildScene(plan: Plan, materials: Materials, options: BuildOptions = {}): SceneBuild {
-  const { layers = SCENE_LAYERS, previous = null, hold } = options;
+  const { layers = SCENE_LAYERS, previous = null, hold, routing = null } = options;
   const model = buildingModel(plan);
   const root = new THREE.Group();
   root.name = "building";
@@ -114,6 +126,7 @@ export function buildScene(plan: Plan, materials: Materials, options: BuildOptio
     plan,
     model,
     materials,
+    routing,
     root,
     boxes,
     level(levelId) {

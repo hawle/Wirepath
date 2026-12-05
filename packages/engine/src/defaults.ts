@@ -1,4 +1,13 @@
-import { SCHEMA_VERSION, type Catalog, type OpeningType, type Plan, type RuleSet } from "./schema.ts";
+import {
+  DEFAULT_ROUTING_WEIGHTS,
+  SCHEMA_VERSION,
+  type Catalog,
+  type CircuitGroup,
+  type RoomType,
+  type OpeningType,
+  type Plan,
+  type RuleSet,
+} from "./schema.ts";
 
 /** A hinged door type: 2100 mm high, no sill, hinged left, swinging toward the face it is placed on. */
 const door = (id: string, name: string, widthMm: number): OpeningType => ({
@@ -163,7 +172,7 @@ const CATALOG: Catalog = {
       continuous: false,
       ipRating: 20,
       dedicated: true,
-      direct: true,
+      direct: false,
       ending: "socket",
       phases: 1,
       mounts: ["wall"],
@@ -328,6 +337,38 @@ const RULE_SET: RuleSet = {
   ],
 };
 
+/** Default protection (spec: "Circuits and board"): lights B10 + 1.5 mm², sockets B16 + 2.5 mm². */
+const LIGHTS = { breaker: { curve: "B", ratingA: 10, poles: 1 }, crossSectionMm2: 1.5 } as const;
+export const SOCKETS = { breaker: { curve: "B", ratingA: 16, poles: 1 }, crossSectionMm2: 2.5 } as const;
+
+/**
+ * The pre-filled Circuit group table (spec: "Circuit proposal"), in board order. Every room type
+ * is in one lights group and one sockets group, so no device is left off a Circuit by default.
+ */
+const CIRCUIT_GROUPS: [string, "lights" | "sockets", RoomType[]][] = [
+  ["Lighting – Kitchen/Dining", "lights", ["kitchen", "dining", "pantry", "utility", "laundry", "closet"]],
+  ["Lighting – Living/Bath", "lights", ["living", "bathroom", "wc", "hallway", "stairs"]],
+  ["Lighting – Bedrooms", "lights", ["bedroom", "office"]],
+  ["Lighting – Outdoor", "lights", ["outdoor"]],
+  ["Lighting – Other", "lights", ["garage", "shed", "workshop", "other"]],
+  ["Sockets – Kitchen counter", "sockets", ["kitchen"]],
+  ["Sockets – Living/Dining", "sockets", ["living", "dining", "hallway", "stairs", "closet"]],
+  ["Sockets – Bedrooms", "sockets", ["bedroom", "office"]],
+  ["Sockets – Bathroom", "sockets", ["bathroom", "wc"]],
+  ["Sockets – Utility", "sockets", ["utility", "laundry", "pantry"]],
+  ["Sockets – Other", "sockets", ["garage", "shed", "workshop", "outdoor", "other"]],
+];
+
+/** The Circuit groups a new project starts with, `circuit-group-1` onwards. */
+export const defaultCircuitGroups = (): CircuitGroup[] =>
+  CIRCUIT_GROUPS.map(([name, kind, roomTypes], i) => ({
+    id: `circuit-group-${i + 1}`,
+    name,
+    kind,
+    roomTypes: [...roomTypes],
+    ...structuredClone(kind === "lights" ? LIGHTS : SOCKETS),
+  }));
+
 export const defaultCatalog = (): Catalog => structuredClone(CATALOG);
 export const defaultRuleSet = (): RuleSet => structuredClone(RULE_SET);
 
@@ -337,8 +378,14 @@ export const newPlan = (name: string): Plan => ({
   name,
   supply: { phases: 3, voltageV: 230, mainFuseA: 25 },
   defaults: { ceilingHeightMm: 2700, wallThicknessMm: 100 },
-  preferences: { noMixingCrossSections: true, neutralAtSwitch: true, lengthUnit: "mm" },
-  counters: {},
+  preferences: {
+    noMixingCrossSections: true,
+    neutralAtSwitch: true,
+    lengthUnit: "mm",
+    routingWeights: structuredClone(DEFAULT_ROUTING_WEIGHTS),
+    wallZoneDefault: "vertical+upper",
+  },
+  counters: { "circuit-group": CIRCUIT_GROUPS.length },
   underlays: [],
   levels: [],
   spaces: [],
@@ -347,9 +394,8 @@ export const newPlan = (name: string): Plan => ({
   openings: [],
   atticAreas: [],
   devices: [],
-  circuitGroups: [],
+  circuitGroups: defaultCircuitGroups(),
   waypoints: [],
-  dismissedCrossings: [],
   catalog: defaultCatalog(),
   ruleSet: defaultRuleSet(),
   walls: [],

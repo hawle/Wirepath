@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { applyEdit, derive, type Edit, type Plan } from "@wirepath/engine";
-import { openStartScreen } from "./helpers.ts";
+import { openStartScreen, openInspector } from "./helpers.ts";
 
 /*
  * The drawing target (PRD #46): about 1,000 faces over a 10k px image at 60 fps while dragging.
@@ -226,6 +226,7 @@ test("drag a corner and a face over 1,000 faces and a 10k px image", async ({ pa
   await page.getByRole("button", { name: "New project", exact: true }).click();
   await page.getByRole("menuitem", { name: "Empty" }).click();
   await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await openInspector(page);
 
   // The image, calibrated in the UI: its whole width (drawn 10 m wide until calibrated) is 60 m.
   // PERF_IMAGE=0 leaves it out, to tell the image's share of the cost from the plan's.

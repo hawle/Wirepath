@@ -1,6 +1,7 @@
 import type { Plan } from "./schema.ts";
 import { EditError, type EditHandler, type EditHandlers } from "./edits/common.ts";
 import { atticAreaEdits } from "./edits/attic-areas.ts";
+import { circuitEdits } from "./edits/circuits.ts";
 import { catalogEdits } from "./edits/catalog.ts";
 import { deviceEdits } from "./edits/devices.ts";
 import { faceSizeEdits } from "./edits/face-sizes.ts";
@@ -11,10 +12,15 @@ import { pointEdits } from "./edits/points.ts";
 import { projectSettingsEdits } from "./edits/project-settings.ts";
 import { roofEdits } from "./edits/roof.ts";
 import { roomDividerEdits } from "./edits/room-dividers.ts";
+import { routeEdits } from "./edits/routes.ts";
 import { spaceEdits } from "./edits/spaces.ts";
+import { switchLinkEdits } from "./edits/switch-links.ts";
+import { wiringOrderEdits } from "./edits/wiring-order.ts";
 import { underlayEdits } from "./edits/underlays.ts";
 import { wallFaceEdits } from "./edits/wall-faces.ts";
+import { waypointEdits } from "./edits/waypoints.ts";
 import { mergeCounters } from "./snapshot.ts";
+import { withTopology } from "./topology.ts";
 
 /*
  * Every change to a Plan is an edit: plain data with a `type`, applied by `applyEdit`.
@@ -24,13 +30,17 @@ import { mergeCounters } from "./snapshot.ts";
  * name is the edit's `type`, its second parameter is the edit's data, and the `Edit` union
  * picks both up. Handlers must not mutate the Plan, should share every part they leave
  * unchanged, and throw EditError to refuse. Each enforces its own rules; the full
- * validatePlan runs on load and save only.
+ * validatePlan runs on load and save only. After every handler, `applyEdit` proposes the cable
+ * topology again (topology.ts) when the edit changed what it reads, so no handler does that itself.
  */
 const EDITS = {
   ...levelEdits,
   ...floorThicknessEdits,
   ...underlayEdits,
   ...catalogEdits,
+  ...circuitEdits,
+  ...switchLinkEdits,
+  ...wiringOrderEdits,
   ...projectSettingsEdits,
   ...spaceEdits,
   ...wallFaceEdits,
@@ -41,6 +51,8 @@ const EDITS = {
   ...deviceEdits,
   ...roomDividerEdits,
   ...faceSizeEdits,
+  ...routeEdits,
+  ...waypointEdits,
 } satisfies EditHandlers;
 
 type Handlers = typeof EDITS;
@@ -60,14 +72,32 @@ export type Edit = SingleEdit | BatchEdit;
 
 /**
  * Apply an edit and return the new Plan. The input Plan is never changed and the result shares
- * every part the edit leaves alone. Throws EditError when the edit is refused.
+ * every part the edit leaves alone. Throws EditError when the edit is refused. After the handler,
+ * the cable topology (topology.ts) is proposed again when anything it reads changed.
  */
 export function applyEdit(plan: Plan, edit: Edit): Plan {
   if (edit.type === "batch") return edit.edits.reduce(applyEdit, plan);
   const handler = (EDITS as EditHandlers)[edit.type];
   if (handler === undefined) throw new EditError(`unknown edit type: ${edit.type}`);
-  return handler(plan, edit);
+  const next = handler(plan, edit);
+  return topologyInputChanged(plan, next) ? withTopology(next) : next;
 }
+
+/** The parts of a Plan the topology reads. */
+const topologyInputChanged = (before: Plan, after: Plan) =>
+  before.devices !== after.devices ||
+  before.spaces !== after.spaces ||
+  before.circuitGroups !== after.circuitGroups ||
+  before.circuits !== after.circuits ||
+  before.catalog !== after.catalog ||
+  // Boxes, order and Cables (wiring.ts) also read where things are.
+  before.boxes !== after.boxes ||
+  before.openings !== after.openings ||
+  before.wallFaces !== after.wallFaces ||
+  before.walls !== after.walls ||
+  before.levels !== after.levels ||
+  before.switchedOutputs !== after.switchedOutputs ||
+  before.preferences !== after.preferences;
 
 /**
  * The undo path: the Plan to put in place of `current` when undoing (or redoing) to `target`.

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { derive, serializePlan, type Plan } from "@wirepath/engine";
+import { serializePlan, type Plan } from "@wirepath/engine";
 import {
   ATTIC_AREAS,
   CALIBRATION,
@@ -21,12 +21,15 @@ import {
 } from "./exampleHouse.ts";
 import {
   acceptSplit,
+  buildingWarnings,
   folderFile,
   installFolderStub,
   openStartScreen,
   openZip,
   pickFolder,
   statusBar,
+  openInspector,
+  routed,
 } from "./helpers.ts";
 
 /*
@@ -306,7 +309,7 @@ const counts = (values: readonly string[]) =>
 function expectHouse(plan: Plan) {
   // No Warnings at all: every face paired, every room enclosed, every device in a room or on an
   // outer face, nothing in an Opening, the roof has eaves, the attic areas are inside the building.
-  expect(derive(plan).warnings).toEqual([]);
+  expect(buildingWarnings(plan)).toEqual([]);
 
   expect(plan.underlays).toMatchObject([
     {
@@ -404,8 +407,10 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     await page.getByRole("button", { name: "New project", exact: true }).click();
     await page.getByRole("menuitem", { name: "Empty" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
 
     await buildHouse(page);
+    await routed(page);
     const built = await planOf(page);
     expectHouse(built);
     await page.screenshot({ path: testInfo.outputPath("house.png") });
@@ -421,6 +426,8 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
 
     await openZip(page, file);
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
+    await routed(page);
     expect(text(await planOf(page))).toBe(text(built));
     // The image came back with it.
     await expect(page.locator("image[data-underlay]")).toBeVisible();
@@ -437,8 +444,10 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     await page.getByRole("button", { name: "New project", exact: true }).click();
     await page.getByRole("menuitem", { name: "New project in a folder…" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
 
     await buildHouse(page);
+    await routed(page);
     const built = await planOf(page);
     expectHouse(built);
     await expect(statusBar(page)).toContainText("Saved", { timeout: 10_000 });
@@ -451,6 +460,7 @@ test.describe("Milestone 2 acceptance: trace the example floor plan from an empt
     await page.getByRole("menuitem", { name: "Close project" }).click();
     await page.getByRole("button", { name: "Reopen Untitled project" }).click();
     await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+    await openInspector(page);
     expect(text(await planOf(page))).toBe(text(built));
     await expect(page.locator("image[data-underlay]")).toBeVisible();
 

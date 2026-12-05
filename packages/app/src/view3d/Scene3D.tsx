@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { t } from "../messages/t.ts";
 import { sessionStore, useSession } from "../session/store.ts";
 import { cameraMemory, MAX_POLAR_ANGLE, prefersReducedMotion, presetPose } from "./camera.ts";
+import { ProposalRoutes } from "./ProposalRoutes.tsx";
 import { PickMenu } from "./PickMenu.tsx";
 import { Picking } from "./Picking.tsx";
 import { WarningMarkers3D } from "./WarningMarkers3D.tsx";
@@ -15,6 +16,15 @@ import { readPalette } from "./scene/palette.ts";
 import { tagOf } from "./scene/tags.ts";
 import { boxOfObject, roofBox } from "./scene/warningMarkers.ts";
 import { applyVisibility } from "./scene/visibility.ts";
+import { createIsolateFade } from "./scene/isolate.ts";
+import { createRouteLegendView } from "./scene/routeLegend.ts";
+import { createRoutePickView } from "./scene/routePickView.ts";
+import { cablesAtBox, litCables } from "../routing/routePick.ts";
+import { CrossingLabels3D } from "./CrossingLabels3D.tsx";
+import { useSupplyPath } from "../routing/useSupplyPath.ts";
+import { Pins3D } from "./Pins3D.tsx";
+import { useLayout, type IsolateTarget } from "../workbench/layoutStore.ts";
+import { routingStore, useRouting } from "../routing/routingStore.ts";
 import { recordSceneBuild, sceneBuilds, setView3dTestApi, type View3dObject } from "./testHandle.ts";
 import { useView3d, view3dStore, type Preset } from "./view3dStore.ts";
 import styles from "./view3d.module.css";
@@ -57,11 +67,13 @@ function Live({ materials }: { materials: Materials }) {
   const { invalidate } = useThree();
   const plan = useSession((s) => s.plan);
   const gestureOpen = useSession((s) => s.history?.gestureBase != null);
+  const routing = useRouting((s) => s.result);
   const [build, setBuild] = useState<SceneBuild | null>(null);
   const onBuild = useRef<(build: SceneBuild, ms: number) => void>(() => {});
   onBuild.current = (b, ms) => {
     // Before the frame: a rebuilt roof or Level must not show for a frame when it is hidden.
-    applyVisibility(b, view3dStore.getState());
+    const { upTo, roof } = view3dStore.getState();
+    applyVisibility(b, { upTo, roof, routes: routingStore.getState().routesOn });
     const built = b.rebuilt.length;
     recordSceneBuild({ ms, built, reused: b.parts.size - built, roof: b.rebuilt.includes("roof") });
     setBuild(b);
@@ -79,8 +91,8 @@ function Live({ materials }: { materials: Materials }) {
     [updater],
   );
   useLayoutEffect(() => {
-    if (plan !== null) updater.update(plan, gestureOpen);
-  }, [updater, plan, gestureOpen]);
+    if (plan !== null) updater.update(plan, gestureOpen, routing);
+  }, [updater, plan, gestureOpen, routing]);
   return (
     <>
       <primitive object={updater.stage} />
@@ -93,14 +105,89 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
   const { camera, gl, scene, invalidate } = useThree();
   const upTo = useView3d((s) => s.upTo);
   const roof = useView3d((s) => s.roof);
-  // Show Levels up to … and the Roof switch: set before paint, so a rebuilt scene never flashes.
+  const routes = useRouting((s) => s.routesOn);
+  // Show Levels up to …, the Roof switch and the Routes toggle: set before paint, so a rebuilt
+  // scene never flashes.
   useLayoutEffect(() => {
-    applyVisibility(build, { upTo, roof });
+    applyVisibility(build, { upTo, roof, routes });
     invalidate();
-  }, [build, upTo, roof, invalidate]);
+  }, [build, upTo, roof, routes, invalidate]);
   const controls = useRef<CameraControls>(null);
   const current = useRef(build);
   current.current = build;
+
+  // The Circuit legend (hidden Circuits, the hovered one lit) and Isolate (the rest fades), again
+  // on every build; a newly isolated room is framed. Both swap materials in place, so Isolate's
+  // fade comes off first and goes on last, over the legend's dimmed cables.
+  const plan = useSession((s) => s.plan);
+  const isolate = useLayout((s) => s.isolate);
+  const hiddenCircuits = useRouting((s) => s.hiddenCircuits);
+  const hoverCircuit = useRouting((s) => s.hoverCircuit);
+  const underProposal = useRouting((s) => s.proposal !== null);
+  const fade = useMemo(createIsolateFade, []);
+  const legend = useMemo(createRouteLegendView, []);
+  const pickView = useMemo(createRoutePickView, []);
+  const picked = useRouting((s) => (s.routesOn ? s.picked : null));
+  const isolatedCable = useRouting((s) => s.isolatedCable);
+  const hoverCable = useRouting((s) => s.hoverCable);
+  const result = useRouting((s) => s.result);
+  const supply = useSupplyPath();
+  const framed = useRef<IsolateTarget | null>(null);
+  useLayoutEffect(() => {
+    let box: THREE.Box3 | null = null;
+    fade.clear();
+    pickView.clear();
+    legend.apply(build, { hiddenCircuits, hoverCircuit, underProposal });
+    if (plan !== null) {
+      const lit = litCables(plan, result, {
+        picked,
+        isolatedCable,
+        hoverCable,
+        supply: supply?.cableIds ?? null,
+      });
+      pickView.apply(build, { picked, lit, boxCables: (boxId) => cablesAtBox(plan, boxId) });
+    }
+    if (plan !== null) {
+      if (supply !== null) box = fade.applySupply(build, plan, supply.cableIds);
+      else if (isolate?.kind === "room") box = fade.apply(build, plan, isolate.spaceId);
+    }
+    // A newly isolated room or Supply path is framed (not again for the same one).
+    const target = supply !== null ? isolate : isolate?.kind === "room" ? isolate : null;
+    if (target !== framed.current) {
+      framed.current = target;
+      // A sphere keeps the camera's direction (a box would turn it to the nearest axis).
+      if (box !== null)
+        void controls.current?.fitToSphere(
+          box.getBoundingSphere(new THREE.Sphere()),
+          !prefersReducedMotion(),
+        );
+    }
+    invalidate();
+  }, [
+    build,
+    plan,
+    isolate,
+    supply,
+    hiddenCircuits,
+    hoverCircuit,
+    underProposal,
+    picked,
+    isolatedCable,
+    hoverCable,
+    result,
+    fade,
+    legend,
+    pickView,
+    invalidate,
+  ]);
+  useEffect(
+    () => () => {
+      fade.clear();
+      legend.clear();
+      pickView.clear();
+    },
+    [fade, legend, pickView],
+  );
 
   // Keep the target over the ground (with the polar limit, the camera stays above it too).
   useEffect(() => {
@@ -109,7 +196,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
     controls.current?.setBoundary(boundary);
   }, [build]);
 
-  // The session's camera, or Oblique the first time; requests from the header and the rail.
+  // The session's camera, or the ISO view the first time; requests from the header and the rail.
   useEffect(() => {
     const c = controls.current;
     if (c === null) return;
@@ -134,7 +221,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
       void c.fitToBox(box.expandByScalar(FRAME_MARGIN), !prefersReducedMotion());
     };
     if (cameraMemory.json !== null) c.fromJSON(cameraMemory.json, false);
-    else goTo("oblique", false);
+    else goTo(view3dStore.getState().iso, false);
     const unsubscribe = view3dStore.subscribe((s, prev) => {
       if (s.presetRequest !== prev.presetRequest && s.presetRequest !== null)
         goTo(s.presetRequest.preset, true);
@@ -180,8 +267,11 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
       />
       <ambientLight intensity={1.6} />
       <directionalLight position={[8, 14, 6]} intensity={1.4} />
+      <ProposalRoutes materials={materials} />
       <Picking build={build} materials={materials} />
       <WarningMarkers3D build={build} materials={materials} />
+      <CrossingLabels3D build={build} />
+      <Pins3D build={build} />
     </>
   );
 }

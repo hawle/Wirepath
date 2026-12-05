@@ -6,16 +6,37 @@ import { openingStraddlesWalls, openingsOverlap, openingTallerThanRoom } from ".
 import { roofNoEaves } from "./rules/roof-no-eaves.ts";
 import { roofTooSteep } from "./rules/roof-too-steep.ts";
 import { roomNotEnclosed } from "./rules/room-not-enclosed.ts";
+import { waypointHasNoCable } from "./rules/waypoint-has-no-cable.ts";
 import type { Plan } from "./schema.ts";
+import { lightNotSwitched, switchGangUnlinked } from "./switch-links.ts";
 
 /** One Warning rule: every Warning it raises for the Plan, each listing its objects in `objectIds`. */
 type WarningRule = (plan: Plan) => Warning[];
 
+/** The devices of a board type. */
+const boardsOf = (plan: Plan) => {
+  const boardTypes = new Set(plan.catalog.deviceTypes.filter((d) => d.kind === "board").map((d) => d.id));
+  return plan.devices.filter((d) => boardTypes.has(d.type));
+};
+
 /** Milestone 2 has exactly one main board, so a Plan without a device of a board type lacks it. */
 const noMainBoard: WarningRule = (plan) => {
-  const boardTypes = new Set(plan.catalog.deviceTypes.filter((d) => d.kind === "board").map((d) => d.id));
-  if (plan.devices.some((d) => boardTypes.has(d.type))) return [];
+  if (boardsOf(plan).length > 0) return [];
   return [{ ruleId: "no-main-board", severity: "info", objectIds: [], message: "No main board" }];
+};
+
+/** A project has one main board; a plan file can still hold more (placing a second is refused). */
+const moreThanOneBoard: WarningRule = (plan) => {
+  const boards = boardsOf(plan);
+  if (boards.length < 2) return [];
+  return [
+    {
+      ruleId: "more-than-one-board",
+      severity: "warning",
+      objectIds: boards.map((b) => b.id),
+      message: "More than one main board",
+    },
+  ];
 };
 
 /**
@@ -43,6 +64,9 @@ const unpairedWallFace: WarningRule = (plan) =>
  */
 const WARNING_RULES: readonly WarningRule[] = [
   noMainBoard,
+  moreThanOneBoard,
+  lightNotSwitched,
+  switchGangUnlinked,
   checkMeasurementOff,
   unpairedWallFace,
   roofNoEaves,
@@ -54,6 +78,7 @@ const WARNING_RULES: readonly WarningRule[] = [
   deviceOutsideRoom,
   deviceInOpening,
   roofTooSteep,
+  waypointHasNoCable,
 ];
 
 const cache = new WeakMap<Plan, Derived>();

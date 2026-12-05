@@ -1,6 +1,7 @@
 import type { Plan, Warning } from "@wirepath/engine";
 import type { ReactNode } from "react";
 import type { Mode } from "../keymap/registry.ts";
+import type { MessageKey } from "../messages/t.ts";
 import type { SelectionItem } from "../session/selection.ts";
 import type { Session } from "../session/store.ts";
 import type { Point } from "../view/matrix.ts";
@@ -22,6 +23,8 @@ export interface WarningEntry {
   readonly at: Point | null;
   /** The rule's own row action, if any (see `WarningUi.action`). */
   readonly action: WarningUi["action"];
+  /** The rule's UI entry, if it has one. */
+  readonly ui: WarningUi | undefined;
 }
 
 export interface MarkerContext {
@@ -45,6 +48,12 @@ export interface WarningUi {
    * the Warning's Level and mode, then calls this with the session.
    */
   readonly action?: (entry: WarningEntry, session: Session) => void;
+  /** Where a Warning shows with its fix (the Circuits tab): the fix's label. Default "Show on plan". */
+  readonly fix?: MessageKey;
+  /** A Warning about the board, on no Circuit: the Circuits tab shows it above its columns. */
+  readonly board?: true;
+  /** False: no marker on the plan or in 3D (a wiring Warning, shown on the Circuits tab instead). */
+  readonly marked?: false;
 }
 
 export type WarningUiRegistry = Readonly<Record<string, WarningUi>>;

@@ -188,6 +188,39 @@ describe("picking routes in 2D with the Select tool", () => {
     expect(state().selection).toEqual([]);
   });
 
+  it("picks a box over the door it sits above, and over a Wall corner", () => {
+    // A box on the face right above a door, as a proposed box often sits: the first box moved
+    // there (only its plan position matters).
+    const door = routed.openings.find((o) => o.kind === "door" && openingShape(routed, o) !== null)!;
+    const [g0, g1] = openingShape(routed, door)!.gap;
+    const above = { x: (g0.x + g1.x) / 2, y: (g0.y + g1.y) / 2 };
+    const onLevel = routed.boxes.filter((b) => levelOf(b.spaceId) === "level-1");
+    // And a second box moved onto a Wall corner (a face's end).
+    const face = routed.wallFaces.find((f) => f.levelId === "level-1")!;
+    const corner = { x: face.a.x, y: face.a.y };
+    const [first, second] = onLevel;
+    const to = new Map([
+      [first!.id, above],
+      [second!.id, corner],
+    ]);
+    const plan = {
+      ...routed,
+      boxes: routed.boxes.map((b) =>
+        to.has(b.id) ? { ...b, position: { ...b.position, ...to.get(b.id)! } } : b,
+      ),
+    };
+    act(() => state().commitPlan(plan));
+    render(<Editor />);
+    expect(openingAt(plan, "level-1", above, 6 / VIEW.scale)).toBe(door.id);
+    expect(cornerAt(plan.wallFaces, "level-1", corner, 7 / VIEW.scale)).not.toBeNull();
+    for (const box of plan.boxes.filter((b) => to.has(b.id))) {
+      act(() => routing().clearPick());
+      act(() => click(box.position));
+      expect(routing().picked).toEqual({ kind: "box", id: box.id });
+      expect(state().selection).toEqual([]);
+    }
+  });
+
   it("does not pick routes with another tool, or while Routes is off", () => {
     render(<Editor />);
     const { mid } = longAtticStretch();

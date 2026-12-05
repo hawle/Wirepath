@@ -14,6 +14,7 @@ import { V } from "./geometry.ts";
 import type { DrawnRun } from "./layers/routes.ts";
 import { materialsFor } from "./materials.ts";
 import type { Palette } from "./palette.ts";
+import { pickList } from "./picking.ts";
 import { clickPick, routePickAt3d } from "./routePicking.ts";
 import { createRouteLegendView } from "./routeLegend.ts";
 import { createRoutePickView, PICKED_COLOR } from "./routePickView.ts";
@@ -139,6 +140,20 @@ describe("picking routes in 3D", () => {
     expect(found).toBeDefined();
     expect(clickPick(build, found!.ray, { routes: true })).toEqual({
       select: { kind: "opening", id: tagOf(found!.mesh)!.id },
+    });
+  });
+
+  it("picks a box over the Opening under it", () => {
+    // A ray straight up from just above the floor, through a door or window and on through the
+    // Room junction box on the face above it (the box is nearer than the Drill point above it).
+    const up = (at: THREE.Vector3) =>
+      new THREE.Raycaster(new THREE.Vector3(at.x, 0.05, at.z), new THREE.Vector3(0, 1, 0));
+    const found = meshes("box")
+      .map((mesh) => ({ mesh, ray: up(mesh.getWorldPosition(new THREE.Vector3())) }))
+      .find(({ ray }) => pickList(build.pickables, ray)[0]?.kind === "opening");
+    expect(found).toBeDefined();
+    expect(clickPick(build, found!.ray, { routes: true })).toEqual({
+      route: { kind: "box", id: tagOf(found!.mesh)!.id },
     });
   });
 

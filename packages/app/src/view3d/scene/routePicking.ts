@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { RoutePart } from "../../routing/routeHit.ts";
 import type { RoutePick } from "../../routing/routePick.ts";
 import type { SelectionItem } from "../../session/selection.ts";
 import type { SceneBuild } from "./buildScene.ts";
@@ -45,7 +46,13 @@ const sameEnds = (u: Ends, v: Ends) =>
   u.b.z === v.b.z;
 
 /** The best run, Drill point, Crossing or box under the ray, or null. */
-export function routePickAt3d(build: Pick<SceneBuild, "root">, raycaster: THREE.Raycaster): RoutePick | null {
+export function routePickAt3d(
+  build: Pick<SceneBuild, "root">,
+  raycaster: THREE.Raycaster,
+  part?: RoutePart,
+): RoutePick | null {
+  const marks = part !== "lines";
+  const lines = part !== "marks";
   build.root.updateMatrixWorld();
   const ray = raycaster.ray;
   const hits: Hit[] = [];
@@ -58,12 +65,14 @@ export function routePickAt3d(build: Pick<SceneBuild, "root">, raycaster: THREE.
       case "box":
       case "crossing": {
         const kind = tag.kind as "box" | "crossing";
+        if (kind === "box" ? !marks : !lines) return;
         const hit = raycaster.intersectObject(object, false)[0];
         if (hit !== undefined)
           hits.push({ pick: { kind, id: tag.id }, rank: RANK[kind], distance: hit.distance });
         return;
       }
       case "drill": {
+        if (!marks) return;
         const at = object.getWorldPosition(new THREE.Vector3());
         if (ray.distanceSqToPoint(at) > M(DRILL_REACH_MM) ** 2) return;
         hits.push({
@@ -75,6 +84,7 @@ export function routePickAt3d(build: Pick<SceneBuild, "root">, raycaster: THREE.
       }
       case "cable": {
         cables.push(object as THREE.Mesh);
+        if (!lines) return;
         for (const run of object.userData.runs as readonly DrawnRun[]) {
           const [a, b] = runEnds(object, run);
           if (ray.distanceSqToSegment(a, b, onRay) > M(RUN_REACH_MM) ** 2) continue;
@@ -103,9 +113,9 @@ export function routePickAt3d(build: Pick<SceneBuild, "root">, raycaster: THREE.
 export type ClickPick = { readonly select: SelectionItem } | { readonly route: RoutePick } | null;
 
 /**
- * A left click: a device or an Opening wins when it is the best pickable hit; then, with the
- * Select tool and Routes on, a run, Drill point, Crossing or box; then the other pickables
- * (dividers, Walls, rooms …).
+ * A left click, as in 2D: a device wins when it is the best pickable hit; then, with the Select
+ * tool and Routes on, a box or Drill point; then an Opening when it is the best pickable hit; then
+ * a Crossing or run; then the other pickables (dividers, Walls, rooms …).
  */
 export function clickPick(
   build: Pick<SceneBuild, "root" | "pickables">,
@@ -113,8 +123,11 @@ export function clickPick(
   { routes }: { readonly routes: boolean },
 ): ClickPick {
   const best = pickList(build.pickables, raycaster)[0];
-  if (best?.kind === "device" || best?.kind === "opening") return { select: selectionItemOf(best) };
-  const route = routes ? routePickAt3d(build, raycaster) : null;
-  if (route !== null) return { route };
+  if (best?.kind === "device") return { select: selectionItemOf(best) };
+  const mark = routes ? routePickAt3d(build, raycaster, "marks") : null;
+  if (mark !== null) return { route: mark };
+  if (best?.kind === "opening") return { select: selectionItemOf(best) };
+  const line = routes ? routePickAt3d(build, raycaster, "lines") : null;
+  if (line !== null) return { route: line };
   return best === undefined ? null : { select: selectionItemOf(best) };
 }

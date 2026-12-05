@@ -44,10 +44,17 @@ function distanceToSegment(p: Pt, a: Pt, b: Pt): number {
 }
 
 /**
+ * Which part of the Routes layer a click may pick: its **marks** (Room junction boxes and Drill
+ * points, which win over Openings and corners) or its **lines** (Crossings and runs, which Openings
+ * and corners win over); both when left out.
+ */
+export type RoutePart = "marks" | "lines";
+
+/**
  * What a Select click at `point` (plan mm) picks on the Level's Routes layer, or null: a Room
  * junction box, then a Drill point, then a Crossing, then the nearest run (with every shown cable
- * side by side on it). `scale` is screen pixels per mm. Devices win over all of these; the Select
- * tool asks them first.
+ * side by side on it). `scale` is screen pixels per mm. The Select tool asks devices first, then
+ * the marks, then Openings and corners, then the lines.
  */
 export function routePickAt(
   plan: Plan,
@@ -56,6 +63,7 @@ export function routePickAt(
   point: Pt,
   scale: number,
   hiddenCircuits: readonly string[],
+  part?: RoutePart,
 ): RoutePick | null {
   const reach = (px: number) => px / scale;
   const { drills, crossings, boxes } = levelMarks(plan, result, levelId, hiddenCircuits);
@@ -67,18 +75,21 @@ export function routePickAt(
     }
     return best?.item ?? null;
   };
-  const box = nearest(
-    boxes,
-    (b) => Math.hypot(point.x - b.position.x, point.y - b.position.y),
-    reach(ROUTE_REACH_PX.box),
-  );
-  if (box !== null) return { kind: "box", id: box.id };
-  const drill = nearest(
-    drills,
-    (d) => Math.hypot(point.x - d.position.x, point.y - d.position.y),
-    reach(ROUTE_REACH_PX.drill),
-  );
-  if (drill !== null) return { kind: "drill", id: drill.id };
+  if (part !== "lines") {
+    const box = nearest(
+      boxes,
+      (b) => Math.hypot(point.x - b.position.x, point.y - b.position.y),
+      reach(ROUTE_REACH_PX.box),
+    );
+    if (box !== null) return { kind: "box", id: box.id };
+    const drill = nearest(
+      drills,
+      (d) => Math.hypot(point.x - d.position.x, point.y - d.position.y),
+      reach(ROUTE_REACH_PX.drill),
+    );
+    if (drill !== null) return { kind: "drill", id: drill.id };
+  }
+  if (part === "marks") return null;
   const crossing = nearest(
     crossings,
     (c) => Math.min(...c.pieces.map(([a, b]) => distanceToSegment(point, a, b))),

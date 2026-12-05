@@ -3,7 +3,7 @@ import { cornerAt, dividerCornerAt, faceAt, hitAt, openingAt } from "../canvas/h
 import { snapJamb, type SnapResult } from "../canvas/snapping.ts";
 import type { KeyEventLike } from "../keymap/registry.ts";
 import { pickRoute, routesPickable } from "../routing/pickRoute.ts";
-import { routePickAt } from "../routing/routeHit.ts";
+import { routePickAt, type RoutePart } from "../routing/routeHit.ts";
 import { routingStore } from "../routing/routingStore.ts";
 import { sessionStore } from "../session/store.ts";
 import { atticAreaSelect } from "./atticAreas/areaSelect.ts";
@@ -169,10 +169,10 @@ const routing = () => routingStore.getState();
  * Picks what is under the pointer on the Routes layer (while it is shown), clearing the
  * selection: a pick and a selection never stand together. False when nothing is there.
  */
-function pickRouteAt(plan: Plan, levelId: string, { point, scale }: ToolPointer): boolean {
+function pickRouteAt(plan: Plan, levelId: string, { point, scale }: ToolPointer, part?: RoutePart): boolean {
   if (!routesPickable()) return false;
   const { result, hiddenCircuits } = routing();
-  const pick = routePickAt(plan, result, levelId, point, scale, hiddenCircuits);
+  const pick = routePickAt(plan, result, levelId, point, scale, hiddenCircuits, part);
   if (pick === null) return false;
   pickRoute(pick);
   return true;
@@ -191,8 +191,8 @@ function selectAt(plan: Plan, levelId: string, { point, scale }: ToolPointer) {
 /**
  * Select: a click selects the object under it in the order of HIT_TESTS (an Opening, a Room
  * divider, a Wall face, a Wall band, a room), else clears the selection. While Routes is on, a
- * click on a run, Drill point, Crossing or box picks it instead of a Wall face or room (devices,
- * Openings and corners still win; Esc ends the
+ * click picks on the Routes layer: a box or Drill point over everything but devices, a Crossing
+ * or run over Wall faces and rooms (Openings and corners win over those; Esc ends the
  * pick). Shift-click adds an
  * Opening of the same type. Dragging an Opening slides it along its face, or onto another face;
  * dragging a jamb handle of the selected Opening resizes it. Dragging a corner (a face end or a
@@ -219,6 +219,8 @@ export const selectTool: CanvasTool = {
     if (startFaceDrag(plan, activeLevelId, pointer)) return;
     // A device sits over everything else and drags by its own rules (along its face, or free on the ceiling).
     if (startDeviceDrag(plan, activeLevelId, pointer)) return routing().clearPick();
+    // Room junction boxes and Drill points next (#186): a box sits on the face above a door.
+    if (pickRouteAt(plan, activeLevelId, pointer, "marks")) return;
     // Openings and corners come next, so a run along a face never makes a door unselectable.
     if (startDrag(plan, activeLevelId, pointer)) return routing().clearPick();
     if (pointer.shift === true) return;
@@ -230,8 +232,8 @@ export const selectTool: CanvasTool = {
       routing().clearPick();
       return startCornerDrag(plan, activeLevelId, corner, pointer.point);
     }
-    // Then the Routes layer (#186): a run, Drill point, Crossing or box, over Wall faces and rooms.
-    if (pickRouteAt(plan, activeLevelId, pointer)) return;
+    // Then the rest of the Routes layer: a Crossing or a run, over Wall faces and rooms.
+    if (pickRouteAt(plan, activeLevelId, pointer, "lines")) return;
     routing().clearPick();
     selectAt(plan, activeLevelId, pointer);
   },

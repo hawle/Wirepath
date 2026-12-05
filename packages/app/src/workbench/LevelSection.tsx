@@ -4,12 +4,13 @@ import { floorThicknesses, type Level } from "@wirepath/engine";
 import { useState } from "react";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
+import { usePlanApartFromRoutes } from "../routing/sameUnlessRoutes.ts";
 import { LengthInput } from "../ui/LengthInput.tsx";
 import { TextInput } from "../ui/TextInput.tsx";
 
 /** The active Level: name, elevation and ceiling height, and removing it. */
 export function LevelSection() {
-  const plan = useSession((s) => s.plan);
+  const plan = usePlanApartFromRoutes();
   const levelId = useSession((s) => s.activeLevelId);
   const applyEdit = useSession((s) => s.applyEdit);
   const [confirmingFor, setConfirmingFor] = useState<string | null>(null);

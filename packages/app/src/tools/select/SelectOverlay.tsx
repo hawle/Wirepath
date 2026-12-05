@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { SnapGuides } from "../../canvas/SnapGuides.tsx";
 import { useSession } from "../../session/store.ts";
+import { usePlanApartFromRoutes } from "../../routing/sameUnlessRoutes.ts";
 import { DragSnapOverlay } from "../opening/DragSnapOverlay.tsx";
 import { useCornerDrag } from "./cornerDrag.ts";
 import { FaceHandle } from "./FaceHandle.tsx";
@@ -18,7 +19,7 @@ const LINE_REACH_PX = 60;
  * Opening being dragged (DragSnapOverlay).
  */
 export function SelectOverlay({ scale }: { scale: number }) {
-  const plan = useSession((s) => s.plan);
+  const plan = usePlanApartFromRoutes();
   const levelId = useSession((s) => s.activeLevelId);
   const floor = useSession((s) => s.mode === "floor");
   const drag = useCornerDrag();

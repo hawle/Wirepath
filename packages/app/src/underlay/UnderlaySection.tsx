@@ -14,13 +14,14 @@ import { InspectorFacts, InspectorPanel, InspectorRow, Muted } from "@/component
 import { cn } from "@/lib/utils";
 import { t } from "../messages/t.ts";
 import { sessionStore, useSession } from "../session/store.ts";
+import { usePlanApartFromRoutes } from "../routing/sameUnlessRoutes.ts";
 import { alignBlocker, alignToGround, discardPending, removeImage, setAlignmentPoint } from "./actions.ts";
 import { ImagePicker } from "./ImagePicker.tsx";
 import { useUnderlay, underlayStore } from "./underlayStore.ts";
 
 /** The Level's Underlay in the inspector: its scale and check, opacity, Move image, Calibrate, Replace and Remove. */
 export function UnderlaySection() {
-  const plan = useSession((s) => s.plan);
+  const plan = usePlanApartFromRoutes();
   const levelId = useSession((s) => s.activeLevelId);
   const setTool = useSession((s) => s.setTool);
   const pending = useUnderlay((s) => (s.pending?.levelId === levelId ? s.pending : null));

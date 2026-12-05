@@ -13,6 +13,24 @@ export const committedPlan = (s: Pick<Session, "history">): Plan | null =>
   s.history === null ? null : (s.history.gestureBase ?? s.history.present);
 
 const noWarnings: readonly Warning[] = [];
+const derived = new WeakMap<Plan, readonly Warning[]>();
+
+/** `derive`'s Warnings of a Plan, once per Plan value. */
+function derivedWarnings(plan: Plan): readonly Warning[] {
+  let warnings = derived.get(plan);
+  if (warnings === undefined) derived.set(plan, (warnings = derive(plan).warnings));
+  return warnings;
+}
+
+/**
+ * `next` differs from `from` only in its Routes and Segments, which `derive` does not read (the
+ * routing Warnings come with the routing result): it gets `from`'s Warnings without deriving again.
+ * The routing Worker's result is folded in this way, and this keeps that render short.
+ */
+export function shareDerivedWarnings(next: Plan, from: Plan): void {
+  const warnings = derived.get(from);
+  if (warnings !== undefined && !derived.has(next)) derived.set(next, warnings);
+}
 const cache = new WeakMap<Plan, { routing: readonly Warning[]; entries: WarningEntry[] }>();
 
 /**
@@ -25,7 +43,7 @@ export function entriesOf(plan: Plan, routing: readonly Warning[] = noWarnings):
   // A routing Warning kept from the run before (see useWarningEntries) goes once its cable or box has.
   const ids = new Set([...plan.cables.map((c) => c.id), ...plan.boxes.map((b) => b.id)]);
   const current = routing.filter((w) => w.objectIds.every((id) => ids.has(id)));
-  const entries = warningEntries(plan, [...derive(plan).warnings, ...current]);
+  const entries = warningEntries(plan, [...derivedWarnings(plan), ...current]);
   cache.set(plan, { routing, entries });
   return entries;
 }

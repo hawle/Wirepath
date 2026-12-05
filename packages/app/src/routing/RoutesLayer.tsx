@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { Label } from "../canvas/marks.tsx";
 import { circuitColors } from "../circuits/colors.ts";
 import { t } from "../messages/t.ts";
-import { levelHeights, routeLines } from "./routeLines.ts";
+import { levelHeights, routeLines, type RouteLine } from "./routeLines.ts";
 import { useRouting } from "./routingStore.ts";
 
 /** Screen pixels between two cables side by side. */
@@ -51,6 +51,33 @@ export function RoutesLayer({
   return <Routes plan={plan} levelId={levelId} mode={mode} scale={scale} result={result} />;
 }
 
+/**
+ * One SVG path per cable and kind (attic or wall), each stretch moved sideways to its lane: a few
+ * dozen elements for a house instead of one per stretch, so a new result renders quickly.
+ */
+function pathsOf(lines: readonly RouteLine[], scale: number) {
+  const paths = new Map<
+    string,
+    { key: string; cableId: string; circuitId: string; kind: RouteLine["kind"]; d: string[] }
+  >();
+  for (const line of lines) {
+    const dx = line.b.x - line.a.x;
+    const dy = line.b.y - line.a.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const off = ((line.slot - (line.count - 1) / 2) * LANE_PX) / scale;
+    const nx = (-dy / length) * off;
+    const ny = (dx / length) * off;
+    const key = `${line.kind}:${line.cableId}`;
+    let path = paths.get(key);
+    if (path === undefined) {
+      path = { key, cableId: line.cableId, circuitId: line.circuitId, kind: line.kind, d: [] };
+      paths.set(key, path);
+    }
+    path.d.push(`M${line.a.x + nx} ${line.a.y + ny}L${line.b.x + nx} ${line.b.y + ny}`);
+  }
+  return [...paths.values()].map((p) => ({ ...p, d: p.d.join("") }));
+}
+
 function Routes({
   plan,
   levelId,
@@ -66,6 +93,7 @@ function Routes({
 }) {
   const px = (n: number) => n / scale;
   const lines = routeLines(plan, levelId);
+  const cablePaths = useMemo(() => pathsOf(lines, scale), [lines, scale]);
   const colors = circuitColors(plan);
   const heights = levelHeights(plan, levelId);
   const onLevel = (z: number) => heights !== null && z >= heights.low && z < heights.high;
@@ -108,29 +136,19 @@ function Routes({
           />
         )),
       )}
-      {lines.map((line) => {
-        const dx = line.b.x - line.a.x;
-        const dy = line.b.y - line.a.y;
-        const length = Math.hypot(dx, dy) || 1;
-        const off = px((line.slot - (line.count - 1) / 2) * LANE_PX);
-        const nx = (-dy / length) * off;
-        const ny = (dx / length) * off;
-        return (
-          <line
-            key={line.key}
-            data-cable={line.cableId}
-            data-kind={line.kind}
-            x1={line.a.x + nx}
-            y1={line.a.y + ny}
-            x2={line.b.x + nx}
-            y2={line.b.y + ny}
-            stroke={colors.get(line.circuitId) ?? "currentColor"}
-            strokeWidth={px(line.kind === "attic" ? ATTIC_WIDTH_PX : WALL_WIDTH_PX)}
-            strokeDasharray={line.kind === "wall" ? `${px(DASH_PX[0])} ${px(DASH_PX[1])}` : undefined}
-            strokeLinecap={line.kind === "attic" ? "round" : "butt"}
-          />
-        );
-      })}
+      {cablePaths.map((c) => (
+        <path
+          key={c.key}
+          data-cable={c.cableId}
+          data-kind={c.kind}
+          d={c.d}
+          fill="none"
+          stroke={colors.get(c.circuitId) ?? "currentColor"}
+          strokeWidth={px(c.kind === "attic" ? ATTIC_WIDTH_PX : WALL_WIDTH_PX)}
+          strokeDasharray={c.kind === "wall" ? `${px(DASH_PX[0])} ${px(DASH_PX[1])}` : undefined}
+          strokeLinecap={c.kind === "attic" ? "round" : "butt"}
+        />
+      ))}
       {boxes.map((b) => (
         <rect
           key={b.id}

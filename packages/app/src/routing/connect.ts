@@ -2,6 +2,7 @@ import { buildRoutingInput, compareIds, type Plan, type RoutingResult } from "@w
 import type { createSessionStore } from "../session/store.ts";
 import type { RoutingClient } from "./client.ts";
 import type { RoutingJob } from "./protocol.ts";
+import { shareDerivedWarnings } from "../warnings/useWarnings.ts";
 import type { RoutingStore } from "./routingStore.ts";
 
 type SessionStore = ReturnType<typeof createSessionStore>;
@@ -98,6 +99,7 @@ export function connectRouting(
       routing.setState({ running: false });
       return;
     }
+    shareDerivedWarnings(saved, plan);
     unrouted.delete(plan);
     results.set(saved, result);
     routing.setState({ running: false, result, resultPlan: saved });

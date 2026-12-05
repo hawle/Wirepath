@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { memo, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useAtticView } from "../attic/atticStore.ts";
 import { AtticAreaLayer } from "../attic/AtticAreaLayer.tsx";
 import { HeadroomLayer } from "../attic/HeadroomLayer.tsx";
@@ -25,6 +25,18 @@ import { SelectionLayer } from "./SelectionLayer.tsx";
 import { IsolateVeil } from "./IsolateVeil.tsx";
 import { PlanCircuitLines } from "../circuits/PlanCircuitLines.tsx";
 import { RoutesLayer } from "../routing/RoutesLayer.tsx";
+import { useSameForRoutes, useSameUnlessRoutes } from "../routing/sameUnlessRoutes.ts";
+
+// The layers that do not draw Routes skip a render when only the Routes changed (`useSameUnlessRoutes`).
+const MemoUnderlayLayer = memo(UnderlayLayer);
+const MemoHeadroomLayer = memo(HeadroomLayer);
+const MemoPlanDrawing = memo(PlanDrawing);
+const MemoOpeningsLayer = memo(OpeningsLayer);
+const MemoAtticAreaLayer = memo(AtticAreaLayer);
+const MemoDevicesLayer = memo(DevicesLayer);
+const MemoIsolateVeil = memo(IsolateVeil);
+const MemoAlignmentLayer = memo(AlignmentLayer);
+const MemoRoutesLayer = memo(RoutesLayer);
 
 /** How much one wheel notch zooms: a pixel of wheel travel is this many e-folds. */
 const WHEEL_ZOOM_SPEED = 0.002;
@@ -49,6 +61,9 @@ export function PlanCanvas() {
   // Markers belong to the committed Plan: they wait for a gesture to end.
   const warningPlan = useSession(committedPlan);
   const warnings = useWarningEntries();
+  // The Plan for the layers that never draw Routes: kept while only the Routes change.
+  const drawn = useSameUnlessRoutes(plan);
+  const forRoutes = useSameForRoutes(plan);
 
   const stage = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -87,7 +102,7 @@ export function PlanCanvas() {
   }, [zoomAt]);
 
   const level = plan?.levels.find((l) => l.id === levelId);
-  if (plan === null || levelId === null || level === undefined) return null;
+  if (plan === null || drawn === null || levelId === null || level === undefined) return null;
 
   /** The pointer as the armed tool sees it, in plan mm. */
   const toolPointer = (e: MouseEvent<SVGSVGElement>): ToolPointer => {
@@ -144,14 +159,14 @@ export function PlanCanvas() {
         }}
       >
         <g transform={`matrix(${view.scale} 0 0 ${view.scale} ${view.x} ${view.y})`}>
-          {mode === "floor" && <UnderlayLayer plan={plan} levelId={levelId} />}
-          {mode === "attic" && headroomShown && <HeadroomLayer plan={plan} levelId={levelId} />}
-          <PlanDrawing plan={plan} levelId={levelId} mode={mode} scale={view.scale} />
-          {mode === "floor" && <OpeningsLayer plan={plan} levelId={levelId} scale={view.scale} />}
-          {mode === "attic" && <AtticAreaLayer plan={plan} levelId={levelId} scale={view.scale} />}
-          <RoutesLayer plan={plan} levelId={levelId} mode={mode} scale={view.scale} />
+          {mode === "floor" && <MemoUnderlayLayer plan={drawn} levelId={levelId} />}
+          {mode === "attic" && headroomShown && <MemoHeadroomLayer plan={drawn} levelId={levelId} />}
+          <MemoPlanDrawing plan={drawn} levelId={levelId} mode={mode} scale={view.scale} />
+          {mode === "floor" && <MemoOpeningsLayer plan={drawn} levelId={levelId} scale={view.scale} />}
+          {mode === "attic" && <MemoAtticAreaLayer plan={drawn} levelId={levelId} scale={view.scale} />}
+          <MemoRoutesLayer plan={forRoutes!} levelId={levelId} mode={mode} scale={view.scale} />
           {mode === "floor" && <PlanCircuitLines plan={plan} levelId={levelId} scale={view.scale} />}
-          {mode === "floor" && <DevicesLayer plan={plan} levelId={levelId} scale={view.scale} />}
+          {mode === "floor" && <MemoDevicesLayer plan={drawn} levelId={levelId} scale={view.scale} />}
           {warningPlan !== null && (
             <WarningMarkers
               plan={warningPlan}
@@ -161,9 +176,9 @@ export function PlanCanvas() {
               scale={view.scale}
             />
           )}
-          <IsolateVeil plan={plan} levelId={levelId} />
+          <MemoIsolateVeil plan={drawn} levelId={levelId} />
           {calibrating && <CalibrateLayer plan={plan} levelId={levelId} />}
-          {mode === "floor" && !calibrating && <AlignmentLayer plan={plan} levelId={levelId} />}
+          {mode === "floor" && !calibrating && <MemoAlignmentLayer plan={drawn} levelId={levelId} />}
           <SelectionLayer levelId={levelId} />
           <ToolOverlay scale={view.scale} />
         </g>

@@ -33,3 +33,22 @@ export type RoutingStore = ReturnType<typeof createRoutingStore>;
 export const routingStore = createRoutingStore();
 
 export const useRouting = <T>(select: (s: RoutingState) => T): T => useStore(routingStore, select);
+
+/**
+ * Resolves once no routing run is under way (or after `timeoutMs`), so a save that must hold the
+ * latest edit's Routes (closing a folder project) waits for them instead of racing them.
+ */
+export function whenRouted(store: RoutingStore = routingStore, timeoutMs = 5000): Promise<void> {
+  if (!store.getState().running) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve();
+    };
+    const timer = setTimeout(done, timeoutMs);
+    const unsubscribe = store.subscribe((s) => {
+      if (!s.running) done();
+    });
+  });
+}

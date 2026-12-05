@@ -1,13 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatCableLength, formatLength, parseLength } from "./length.ts";
-
-describe("formatCableLength", () => {
-  it("shows cable lengths in metres to one decimal, whatever the project unit", () => {
-    expect(formatCableLength(1940)).toBe("1.9 m");
-    expect(formatCableLength(12_960)).toBe("13.0 m");
-    expect(formatCableLength(40)).toBe("0.0 m");
-  });
-});
+import { formatLength, parseLength } from "./length.ts";
 
 describe("formatLength", () => {
   it("shows millimetres as whole numbers", () => {

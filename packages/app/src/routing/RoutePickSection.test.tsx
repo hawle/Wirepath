@@ -61,7 +61,7 @@ describe("the Inspector for a picked run, Drill point, Crossing or box", () => {
     expect(rows()).toHaveLength(1);
     expect(row).toHaveTextContent(label(c.circuitId));
     expect(row).toHaveTextContent(/Feeder|Hub link|Chain|Switch cable|Direct connection/);
-    expect(row).toHaveTextContent(/\d\.\d m/);
+    expect(row).toHaveTextContent(/\d m/);
   });
 
   it("names a wall-zone run by its Segment's kind", () => {

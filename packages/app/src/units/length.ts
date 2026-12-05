@@ -21,7 +21,10 @@ export function formatLength(mm: number, unit: LengthUnit): string {
   }
 }
 
-/** Cable length for the Route summary: metres with one decimal, a whole number without ".0". */
+/**
+ * A cable length (the Route summary, the Inspector's cable rows and runs): metres with one decimal,
+ * a whole number without ".0", whatever the project unit.
+ */
 export function formatCableMetres(mm: number): string {
   return `${(Math.round(mm / 100) / 10).toFixed(1).replace(/\.0$/, "")} m`;
 }
@@ -31,14 +34,6 @@ export function formatCableDelta(mm: number): string {
   const tenths = Math.round(mm / 100);
   if (tenths === 0) return "";
   return `${tenths < 0 ? "−" : "+"}${formatCableMetres(Math.abs(mm))}`;
-}
-
-/**
- * A cable or run length, always in metres to one decimal ("1.9 m"): cable is bought and laid by
- * the metre, and routed lengths are approximate, whatever the project unit.
- */
-export function formatCableLength(mm: number): string {
-  return `${(Math.round(mm / 100) / 10).toFixed(1)} m`;
 }
 
 const NUMBER = String.raw`(?:\d+(?:[.,]\d*)?|[.,]\d+)`;

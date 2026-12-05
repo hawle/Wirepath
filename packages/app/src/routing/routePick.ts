@@ -1,7 +1,7 @@
 import { isPlacedBox, type CableKind, type Plan, type RoutingResult } from "@wirepath/engine";
 import { circuitColors } from "../circuits/colors.ts";
 import { t, type MessageKey } from "../messages/t.ts";
-import { formatCableLength } from "../units/length.ts";
+import { formatCableMetres } from "../units/length.ts";
 
 type P3 = { readonly x: number; readonly y: number; readonly z: number };
 type Segment = Plan["segments"][number];
@@ -100,7 +100,7 @@ export function pickHeading(plan: Plan, result: Marks | null, pick: RoutePick): 
     case "run": {
       const kind = plan.segments.find((s) => s.id === pick.segmentId)?.kind ?? "attic";
       const length = Math.hypot(pick.b.x - pick.a.x, pick.b.y - pick.a.y, pick.b.z - pick.a.z);
-      return { title: t(RUN_TITLE[kind]), detail: formatCableLength(length), cableIds };
+      return { title: t(RUN_TITLE[kind]), detail: formatCableMetres(length), cableIds };
     }
     case "drill": {
       const drill = result!.drillPoints.find((d) => d.id === pick.id)!;
@@ -114,7 +114,7 @@ export function pickHeading(plan: Plan, result: Marks | null, pick: RoutePick): 
       const crossing = result!.crossings.find((c) => c.id === pick.id)!;
       return {
         title: t("routePick.crossing"),
-        detail: t("routePick.throughAvoid", { length: formatCableLength(crossing.lengthMm) }),
+        detail: t("routePick.throughAvoid", { length: formatCableMetres(crossing.lengthMm) }),
         cableIds,
       };
     }
@@ -185,7 +185,7 @@ export function cableRows(
         kind: t(KIND_LABEL[cable.kind]),
         from: endName(plan, cable.from),
         to: endName(plan, cable.to),
-        length: length[id] === undefined ? "" : formatCableLength(length[id]),
+        length: length[id] === undefined ? "" : formatCableMetres(length[id]),
       },
     ];
   });

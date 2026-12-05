@@ -34,5 +34,14 @@ test("the sample house shows its routes and Room junction boxes in 3D", async ({
   expect(await shown(page, "box")).toBe(plan.boxes.length);
 
   await viewControls(page).getByRole("button", { name: "Routes" }).click();
-  await expect.poll(() => shown(page, "cable")).toBeGreaterThan(30);
+  const all = await shown(page, "cable");
+  expect(all).toBeGreaterThan(30);
+
+  // Hiding a Circuit in the legend hides its cables in 3D too; Show all brings them back.
+  await page.getByRole("button", { name: "Circuits", exact: true }).click();
+  const legend = page.getByRole("region", { name: "Circuit legend" });
+  await legend.locator("[data-column=lights]").getByRole("button").first().click();
+  await expect.poll(() => shown(page, "cable")).toBeLessThan(all);
+  await legend.getByRole("button", { name: "Show all" }).click();
+  await expect.poll(() => shown(page, "cable")).toBe(all);
 });

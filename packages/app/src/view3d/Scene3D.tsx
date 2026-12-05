@@ -16,6 +16,7 @@ import { tagOf } from "./scene/tags.ts";
 import { boxOfObject, roofBox } from "./scene/warningMarkers.ts";
 import { applyVisibility } from "./scene/visibility.ts";
 import { createIsolateFade } from "./scene/isolate.ts";
+import { createRouteLegendView } from "./scene/routeLegend.ts";
 import { useLayout, type IsolateTarget } from "../workbench/layoutStore.ts";
 import { routingStore, useRouting } from "../routing/routingStore.ts";
 import { recordSceneBuild, sceneBuilds, setView3dTestApi, type View3dObject } from "./testHandle.ts";
@@ -109,15 +110,21 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
   const current = useRef(build);
   current.current = build;
 
-  // Isolate: the rest fades (again on every build); a newly isolated room is framed.
+  // The Circuit legend (hidden Circuits, the hovered one lit) and Isolate (the rest fades), again
+  // on every build; a newly isolated room is framed. Both swap materials in place, so Isolate's
+  // fade comes off first and goes on last, over the legend's dimmed cables.
   const plan = useSession((s) => s.plan);
   const isolate = useLayout((s) => s.isolate);
+  const hiddenCircuits = useRouting((s) => s.hiddenCircuits);
+  const hoverCircuit = useRouting((s) => s.hoverCircuit);
   const fade = useMemo(createIsolateFade, []);
+  const legend = useMemo(createRouteLegendView, []);
   const framed = useRef<IsolateTarget | null>(null);
   useLayoutEffect(() => {
     let box: THREE.Box3 | null = null;
-    if (isolate === null || plan === null) fade.clear();
-    else box = fade.apply(build, plan, isolate.spaceId);
+    fade.clear();
+    legend.apply(build, { hiddenCircuits, hoverCircuit });
+    if (isolate !== null && plan !== null) box = fade.apply(build, plan, isolate.spaceId);
     if (isolate !== framed.current) {
       framed.current = isolate;
       // A sphere keeps the camera's direction (a box would turn it to the nearest axis).
@@ -128,8 +135,14 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
         );
     }
     invalidate();
-  }, [build, plan, isolate, fade, invalidate]);
-  useEffect(() => () => fade.clear(), [fade]);
+  }, [build, plan, isolate, hiddenCircuits, hoverCircuit, fade, legend, invalidate]);
+  useEffect(
+    () => () => {
+      fade.clear();
+      legend.clear();
+    },
+    [fade, legend],
+  );
 
   // Keep the target over the ground (with the polar limit, the camera stays above it too).
   useEffect(() => {

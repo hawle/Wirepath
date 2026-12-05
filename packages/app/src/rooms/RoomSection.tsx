@@ -2,7 +2,9 @@ import { useEffect, useRef } from "react";
 import { InspectorFacts, InspectorPanel, InspectorRow, Muted } from "@/components/inspector";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { regionAreaM2 } from "../canvas/geometry.ts";
+import type { WallZoneMode } from "@wirepath/engine";
 import { t } from "../messages/t.ts";
+import { WALL_ZONE_MODES, wallZoneLabel } from "../routing/RoutingSettingsDialog.tsx";
 import { useSession } from "../session/store.ts";
 import { TextInput } from "../ui/TextInput.tsx";
 import { ROOM_TYPES, roomTypeEdit, roomTypeLabel } from "./naming.ts";
@@ -61,6 +63,29 @@ export function RoomSection({ spaceId }: { spaceId: string }) {
             applyEdit({ type: "setRoomTypeAndName", spaceId: room.id, roomType: room.roomType, name })
           }
         />
+      </InspectorRow>
+      <InspectorRow label={t("inspector.wallZones")} htmlFor="room-wall-zones">
+        <NativeSelect
+          id="room-wall-zones"
+          className="w-full"
+          value={room.wallZoneMode ?? ""}
+          onChange={(e) =>
+            applyEdit({
+              type: "setRoomWallZoneMode",
+              spaceId: room.id,
+              mode: e.target.value === "" ? null : (e.target.value as WallZoneMode),
+            })
+          }
+        >
+          <NativeSelectOption value="">
+            {t("wallZone.projectDefault", { mode: wallZoneLabel(plan.preferences.wallZoneDefault) })}
+          </NativeSelectOption>
+          {WALL_ZONE_MODES.map((mode) => (
+            <NativeSelectOption key={mode} value={mode}>
+              {wallZoneLabel(mode)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
       </InspectorRow>
       <InspectorFacts>
         <dt>{t("inspector.area")}</dt>

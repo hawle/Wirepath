@@ -144,6 +144,27 @@ describe("routing in the Worker", () => {
     expect(routed.routes).toEqual(route(buildRoutingInput(routed)).routes);
   }, 20_000);
 
+  it("runs a full route when a weight changes, and one Undo restores the old settings and routes", async () => {
+    const opened = await openRouted();
+    const weights = opened.preferences.routingWeights;
+    session.getState().applyEdit({
+      type: "setPreferences",
+      preferences: { routingWeights: { ...weights, room: { ...weights.room, drillPoint: 20_000 } } },
+    });
+    const job = worker().sent.at(-1)!.job;
+    expect(job.previous).toBeUndefined();
+    expect(job.affected).toBeUndefined();
+    expect(job.input.weights.room.drillPoint).toBe(20_000);
+    worker().answer();
+    await settled();
+    const routed = session.getState().plan!;
+    expect(routed.routes).toEqual(route(buildRoutingInput(routed)).routes);
+    session.getState().undo();
+    expect(session.getState().plan).toBe(opened);
+    expect(session.getState().plan!.preferences.routingWeights).toEqual(weights);
+    expect(session.getState().canUndo).toBe(false);
+  }, 30_000);
+
   it("folds the result into the edit's undo step: one Undo restores the old plan and the old routes", async () => {
     const opened = await openRouted();
     moveSocket();

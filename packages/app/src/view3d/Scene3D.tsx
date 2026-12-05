@@ -16,7 +16,9 @@ import { tagOf } from "./scene/tags.ts";
 import { boxOfObject, roofBox } from "./scene/warningMarkers.ts";
 import { applyVisibility } from "./scene/visibility.ts";
 import { createIsolateFade } from "./scene/isolate.ts";
+import { createRouteLegendView } from "./scene/routeLegend.ts";
 import { useLayout, type IsolateTarget } from "../workbench/layoutStore.ts";
+import { routingStore, useRouting } from "../routing/routingStore.ts";
 import { recordSceneBuild, sceneBuilds, setView3dTestApi, type View3dObject } from "./testHandle.ts";
 import { useView3d, view3dStore, type Preset } from "./view3dStore.ts";
 import styles from "./view3d.module.css";
@@ -59,11 +61,13 @@ function Live({ materials }: { materials: Materials }) {
   const { invalidate } = useThree();
   const plan = useSession((s) => s.plan);
   const gestureOpen = useSession((s) => s.history?.gestureBase != null);
+  const routing = useRouting((s) => s.result);
   const [build, setBuild] = useState<SceneBuild | null>(null);
   const onBuild = useRef<(build: SceneBuild, ms: number) => void>(() => {});
   onBuild.current = (b, ms) => {
     // Before the frame: a rebuilt roof or Level must not show for a frame when it is hidden.
-    applyVisibility(b, view3dStore.getState());
+    const { upTo, roof } = view3dStore.getState();
+    applyVisibility(b, { upTo, roof, routes: routingStore.getState().routesOn });
     const built = b.rebuilt.length;
     recordSceneBuild({ ms, built, reused: b.parts.size - built, roof: b.rebuilt.includes("roof") });
     setBuild(b);
@@ -81,8 +85,8 @@ function Live({ materials }: { materials: Materials }) {
     [updater],
   );
   useLayoutEffect(() => {
-    if (plan !== null) updater.update(plan, gestureOpen);
-  }, [updater, plan, gestureOpen]);
+    if (plan !== null) updater.update(plan, gestureOpen, routing);
+  }, [updater, plan, gestureOpen, routing]);
   return (
     <>
       <primitive object={updater.stage} />
@@ -95,24 +99,32 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
   const { camera, gl, scene, invalidate } = useThree();
   const upTo = useView3d((s) => s.upTo);
   const roof = useView3d((s) => s.roof);
-  // Show Levels up to … and the Roof switch: set before paint, so a rebuilt scene never flashes.
+  const routes = useRouting((s) => s.routesOn);
+  // Show Levels up to …, the Roof switch and the Routes toggle: set before paint, so a rebuilt
+  // scene never flashes.
   useLayoutEffect(() => {
-    applyVisibility(build, { upTo, roof });
+    applyVisibility(build, { upTo, roof, routes });
     invalidate();
-  }, [build, upTo, roof, invalidate]);
+  }, [build, upTo, roof, routes, invalidate]);
   const controls = useRef<CameraControls>(null);
   const current = useRef(build);
   current.current = build;
 
-  // Isolate: the rest fades (again on every build); a newly isolated room is framed.
+  // The Circuit legend (hidden Circuits, the hovered one lit) and Isolate (the rest fades), again
+  // on every build; a newly isolated room is framed. Both swap materials in place, so Isolate's
+  // fade comes off first and goes on last, over the legend's dimmed cables.
   const plan = useSession((s) => s.plan);
   const isolate = useLayout((s) => s.isolate);
+  const hiddenCircuits = useRouting((s) => s.hiddenCircuits);
+  const hoverCircuit = useRouting((s) => s.hoverCircuit);
   const fade = useMemo(createIsolateFade, []);
+  const legend = useMemo(createRouteLegendView, []);
   const framed = useRef<IsolateTarget | null>(null);
   useLayoutEffect(() => {
     let box: THREE.Box3 | null = null;
-    if (isolate === null || plan === null) fade.clear();
-    else box = fade.apply(build, plan, isolate.spaceId);
+    fade.clear();
+    legend.apply(build, { hiddenCircuits, hoverCircuit });
+    if (isolate !== null && plan !== null) box = fade.apply(build, plan, isolate.spaceId);
     if (isolate !== framed.current) {
       framed.current = isolate;
       // A sphere keeps the camera's direction (a box would turn it to the nearest axis).
@@ -123,8 +135,14 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
         );
     }
     invalidate();
-  }, [build, plan, isolate, fade, invalidate]);
-  useEffect(() => () => fade.clear(), [fade]);
+  }, [build, plan, isolate, hiddenCircuits, hoverCircuit, fade, legend, invalidate]);
+  useEffect(
+    () => () => {
+      fade.clear();
+      legend.clear();
+    },
+    [fade, legend],
+  );
 
   // Keep the target over the ground (with the polar limit, the camera stays above it too).
   useEffect(() => {

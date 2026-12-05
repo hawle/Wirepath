@@ -7,7 +7,8 @@ import { tagOf, type Tag } from "./tags.ts";
  * Isolate a room in 3D: everything outside the room fades, per object. What stays: the room's
  * floor, its devices, the Walls and Room dividers that bound it (the engine's `roomBoundary`; a
  * Wall keeps its Openings), the slab of the room's Level and the ground. Everything else, the roof
- * and the other Levels included, fades.
+ * and the other Levels included, fades. Cables stay when an end is in the room (a device or a box
+ * there), with their Drill points; the room's boxes stay.
  */
 
 /** Faded materials are see-through copies at this share of the original's opacity, at most `MAX`. */
@@ -20,6 +21,13 @@ function keeper(plan: Plan, spaceId: string): ((tag: Tag) => boolean) | null {
   if (room === undefined || room.kind === "outdoor") return null;
   const { wallIds, dividerIds } = roomBoundary(plan, spaceId);
   const devices = new Set(plan.devices.filter((d) => d.spaceId === spaceId).map((d) => d.id));
+  const boxes = new Set(plan.boxes.filter((b) => b.spaceId === spaceId).map((b) => b.id));
+  // A cable stays when one of its ends is in the room (a device or a box there).
+  const cables = new Set(
+    plan.cables
+      .filter((c) => devices.has(c.from) || devices.has(c.to) || boxes.has(c.from) || boxes.has(c.to))
+      .map((c) => c.id),
+  );
   return (tag) => {
     switch (tag.kind) {
       case "ground":
@@ -34,6 +42,13 @@ function keeper(plan: Plan, spaceId: string): ((tag: Tag) => boolean) | null {
         return wallIds.has(tag.id);
       case "divider":
         return dividerIds.has(tag.id);
+      case "box":
+        return boxes.has(tag.id);
+      case "cable":
+        return cables.has(tag.id);
+      case "drill":
+      case "crossing":
+        return (tag.cableIds ?? []).some((id) => cables.has(id));
       default:
         return false;
     }

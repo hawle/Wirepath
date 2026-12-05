@@ -15,9 +15,7 @@ export function SnapshotsPopover() {
   useEscapeShield(open, () => setOpen(false));
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button variant="ghost" title={t("bar.snapshots")} />}>
-        {t("bar.snapshots")}
-      </PopoverTrigger>
+      <PopoverTrigger render={<Button variant="ghost" />}>{t("bar.snapshots")}</PopoverTrigger>
       <PopoverContent
         align="end"
         className="w-[340px] max-w-[calc(100vw-1.5rem)]"

@@ -9,6 +9,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tip } from "../ui/Tip.tsx";
 import { t } from "../messages/t.ts";
 import { setTheme, useTheme, type ThemeChoice } from "./theme.ts";
 
@@ -19,16 +20,16 @@ export function ThemeToggle() {
   const theme = useTheme();
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" aria-label={t("theme.label")} title={t("theme.label")} />}
-      >
-        <HugeiconsIcon
-          key={theme}
-          icon={ICONS[theme]}
-          strokeWidth={2}
-          className="animate-in duration-200 fade-in-0 zoom-in-75"
-        />
-      </DropdownMenuTrigger>
+      <Tip text={t("theme.label")}>
+        <DropdownMenuTrigger render={<Button variant="ghost" size="icon" aria-label={t("theme.label")} />}>
+          <HugeiconsIcon
+            key={theme}
+            icon={ICONS[theme]}
+            strokeWidth={2}
+            className="animate-in duration-200 fade-in-0 zoom-in-75"
+          />
+        </DropdownMenuTrigger>
+      </Tip>
       <DropdownMenuContent align="end" className="w-36">
         <DropdownMenuGroup>
           <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as ThemeChoice)}>

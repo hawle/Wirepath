@@ -5,6 +5,7 @@ import { DeviceGlyph } from "../../devices/DeviceGlyph.tsx";
 import { t, type MessageKey } from "../../messages/t.ts";
 import { useSession } from "../../session/store.ts";
 import { formatLength } from "../../units/length.ts";
+import { Tip } from "../../ui/Tip.tsx";
 import { hasMainBoard } from "./placement.ts";
 import { armedDeviceType, deviceOptions } from "./state.ts";
 
@@ -47,23 +48,32 @@ export function DeviceTypesSection() {
               // Re-picking the armed type re-arms it, as a plain button did.
               onPick={(id) => setType(id)}
             >
-              {group.types.map((type) => (
-                <InspectorPickerItem
-                  key={type.id}
-                  value={type.id}
-                  glyph={<DeviceGlyph type={type} />}
-                  meta={
-                    type.mounts[0] === "ceiling" || type.wallHeightMm === undefined
-                      ? t("device.ceilingMount")
-                      : t("device.atHeight", { height: formatLength(type.wallHeightMm, unit) })
-                  }
-                  // A project has exactly one main board: its entry greys out once it is placed.
-                  disabled={type.kind === "board" && boardPlaced}
-                  title={type.kind === "board" && boardPlaced ? t("device.boardPlaced") : undefined}
-                >
-                  {type.name}
-                </InspectorPickerItem>
-              ))}
+              {group.types.map((type) => {
+                const item = (
+                  <InspectorPickerItem
+                    key={type.id}
+                    value={type.id}
+                    glyph={<DeviceGlyph type={type} />}
+                    meta={
+                      type.mounts[0] === "ceiling" || type.wallHeightMm === undefined
+                        ? t("device.ceilingMount")
+                        : t("device.atHeight", { height: formatLength(type.wallHeightMm, unit) })
+                    }
+                    // A project has exactly one main board: its entry greys out once it is placed.
+                    disabled={type.kind === "board" && boardPlaced}
+                  >
+                    {type.name}
+                  </InspectorPickerItem>
+                );
+                // A disabled button gets no pointer events, so the Tooltip hangs on a wrapper.
+                return type.kind === "board" && boardPlaced ? (
+                  <Tip key={type.id} text={t("device.boardPlaced")}>
+                    <span className="block">{item}</span>
+                  </Tip>
+                ) : (
+                  item
+                );
+              })}
             </InspectorPicker>
           </div>
         ))

@@ -76,7 +76,7 @@ const directTo = (plan: Plan, device: string) => {
   return cable.id;
 };
 const scopeOf = (before: Plan, after: Plan) =>
-  rerouteScope(buildRoutingInput(before), buildRoutingInput(after), after);
+  rerouteScope(buildRoutingInput(before), buildRoutingInput(after), before);
 const after = (plan: Plan, ...edits: Edit[]) => edits.reduce(applyEdit, plan);
 const keepOut = (polygon: { x: number; y: number }[]): Edit => ({
   type: "addAtticArea",
@@ -125,6 +125,13 @@ describe("rerouteScope: the affected cables", () => {
       kind: "incremental",
       affected: [directTo(hall, "device-3")],
     });
+  });
+
+  it("keeps the others' Routes when a cable is removed: only its end's place is dirty", () => {
+    // Every cable here leaves the board by the same Drop, so a removed cable's path is no part of
+    // the dirty region (it would affect them all); its kept neighbours' paths still fit.
+    const plan = after(hall, { type: "deleteDevices", deviceIds: ["device-4"] });
+    expect(scopeOf(hall, plan)).toEqual({ kind: "incremental", affected: [] });
   });
 
   it("affects a cable whose end moved, and a new cable", () => {
@@ -239,7 +246,7 @@ describe("rerouteScope on the four houses", () => {
         const plan = applyEdit(routed, edit);
         const input = buildRoutingInput(plan);
         const run = () => {
-          const scope = rerouteScope(before, input, plan);
+          const scope = rerouteScope(before, input, routed);
           if (scope.kind !== "incremental") throw new Error(`${edit.type}: a full route (${scope.reason})`);
           return { scope, result: route(input, plan, scope.affected) };
         };

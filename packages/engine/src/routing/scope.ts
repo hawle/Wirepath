@@ -40,9 +40,11 @@ interface Box {
  * - **Dirty region:** the old and new footprint of everything the router reads that the edit
  *   changed: Wall faces, room faces (with their Openings, Walls and Wall-zone mode), cable ends,
  *   attic areas, the building outline, Headroom. A Level whose floor or ceiling moved is dirty as a
- *   whole (all its Wall faces).
+ *   whole (all its Wall faces). A removed cable's old path is not part of it: every cable leaves
+ *   the board by the same Drop, so it would affect them all, and the kept paths still fit.
  *
- * Pure: the same inputs and previous Routes give the same scope.
+ * `previous` is the Routes `before` was routed into. Pure: the same inputs and previous Routes
+ * give the same scope.
  */
 export function rerouteScope(
   before: RoutingInput,
@@ -159,17 +161,15 @@ export function rerouteScope(
   const oldCables = new Map(before.cables.map((c) => [c.id, c]));
   const routeOf = new Map(previous.routes.map((r) => [r.cableId, r]));
   const segments = new Map(previous.segments.map((s) => [s.id, s]));
+  const pieces = function* (cableId: string) {
+    for (const id of routeOf.get(cableId)?.segmentIds ?? []) {
+      const path = segments.get(id)?.path ?? [];
+      for (let i = 0; i < path.length; i++) yield [path[i]!, path[i + 1] ?? path[i]!] as const;
+    }
+  };
   const touches = (box: Box) => dirty.some((d) => overlaps(box, d));
   const pathTouches = (cableId: string) => {
-    const r = routeOf.get(cableId)!;
-    for (const id of r.segmentIds) {
-      const path = segments.get(id)?.path ?? [];
-      for (let i = 0; i < path.length; i++) {
-        const a = path[i]!;
-        const b = path[i + 1] ?? a;
-        if (dirty.some((d) => segmentInBox(a, b, d))) return true;
-      }
-    }
+    for (const [a, b] of pieces(cableId)) if (dirty.some((d) => segmentInBox(a, b, d))) return true;
     return false;
   };
   const affected: string[] = [];

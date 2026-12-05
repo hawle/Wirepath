@@ -3,6 +3,7 @@ import {
   compareIds,
   rerouteScope,
   type Plan,
+  type PreviousRoutes,
   type RoutingInput,
   type RoutingResult,
 } from "@wirepath/engine";
@@ -16,9 +17,15 @@ type SessionStore = ReturnType<typeof createSessionStore>;
 
 /**
  * What a run routes: after an edit, the cables it affected (or every cable when the engine says a
- * full route); every cable; or only the cables with no saved Route.
+ * full route); or only the cables with no saved Route.
  */
-type RunKind = "edit" | "full" | "missing";
+type RunKind = "edit" | "missing";
+
+/** What a Plan's Routes were worked out from: the routing input, and the Routes it gave. */
+interface Basis {
+  readonly input: RoutingInput;
+  readonly previous: PreviousRoutes;
+}
 
 /**
  * The Routes to save after a "missing" run: every saved Route as it is, plus the new ones for the
@@ -44,15 +51,15 @@ function keepSaved(plan: Plan, result: RoutingResult): Pick<RoutingResult, "rout
  *
  * - **After a committed edit** (on release, never during a gesture) only the cables the edit
  *   affected re-route, against the others' kept Routes. The engine's `rerouteScope` compares the
- *   routing input the Plan's Routes were worked out from with the edited one, and may ask for a
- *   full route instead, which applies directly. Either way the Routes are saved by a `setRoutes`
- *   edit folded into that edit's undo step (`foldIntoStep`).
+ *   routing input the Plan's Routes were worked out from (its Basis) with the edited one, and may
+ *   ask for a full route instead, which applies directly. Either way the Routes are saved by a
+ *   `setRoutes` edit folded into that edit's undo step (`foldIntoStep`).
  * - While a run is under way, `routing.affected` names the cables it re-routes (drawn dimmed).
  * - **When a project opens, or the Plan is replaced otherwise** (Undo, Redo, a Snapshot restored)
  *   saved Routes stay; only the cables with no saved Route are routed. A Plan whose result is
  *   already known (an Undo back to it) needs no run at all.
  * - A newer run supersedes the one under way, and an Undo before the result arrives cancels it.
- *   A Plan whose edit run never arrived gets a full route when it is shown again (Undo, Redo).
+ *   A Plan whose edit run never arrived runs that edit's run again when it is shown again (Redo).
  *
  * Returns the function that disconnects it.
  */
@@ -62,14 +69,13 @@ export function connectRouting(
   routing: RoutingStore,
 ): () => void {
   const results = new WeakMap<Plan, RoutingResult>();
-  /** Plans an edit made whose run never arrived (superseded, or undone first): they get a full route when shown again. */
+  /** Plans an edit made whose run never arrived (superseded, or undone first): they run again when shown again. */
   const unrouted = new WeakSet<Plan>();
   /**
-   * The routing input a Plan's Routes were worked out from, by the Routes array. Edits keep that
-   * array as it is, so an edited Plan finds the input its Routes belong to, however many edits
-   * (superseded runs included) came since.
+   * Each Plan's Basis. A Plan an edit made carries the Basis of the Plan it was made from, until
+   * its own result arrives; so a superseded edit's changes count for the next edit too.
    */
-  const routedFrom = new WeakMap<Plan["routes"], RoutingInput>();
+  const bases = new WeakMap<Plan, Basis>();
   /** Each Plan's routing input, built once. */
   const inputs = new WeakMap<Plan, RoutingInput>();
   const inputOf = (plan: Plan) => {
@@ -77,6 +83,10 @@ export function connectRouting(
     if (input === undefined) inputs.set(plan, (input = buildRoutingInput(plan)));
     return input;
   };
+  const savedBasis = (plan: Plan): Basis => ({
+    input: inputOf(plan),
+    previous: { routes: plan.routes, segments: plan.segments },
+  });
   /** The run under way, and the Plan it routes. */
   let pending: { readonly plan: Plan } | null = null;
   /** A result is being folded in: that Plan change is ours. */
@@ -86,28 +96,31 @@ export function connectRouting(
     const input = inputOf(plan);
     const previous = { routes: plan.routes, segments: plan.segments };
     if (kind === "missing") return { input, previous };
-    const before = kind === "edit" ? routedFrom.get(plan.routes) : undefined;
-    if (before === undefined) return { input };
-    const scope = rerouteScope(before, input, plan);
+    const basis = bases.get(plan);
+    if (basis === undefined) return { input };
+    const scope = rerouteScope(basis.input, input, basis.previous);
     return scope.kind === "full" ? { input } : { input, previous, affected: scope.affected };
   };
 
+  const idle = () => routing.setState({ running: false, affected: [] });
   const cancel = () => {
     client.cancel();
     pending = null;
-    routing.setState({ running: false, affected: [] });
+    idle();
   };
 
   const start = async (plan: Plan, kind: RunKind) => {
     const run = { plan };
     pending = run;
-    if (kind !== "missing") unrouted.add(plan);
+    if (kind === "edit") unrouted.add(plan);
+    // Saved Routes belong to the Plan they were saved with, so an edit before this run's result is incremental too.
+    else if (!bases.has(plan)) bases.set(plan, savedBasis(plan));
     const job = jobFor(plan, kind);
+    const routed = new Set(plan.routes.map((r) => r.cableId));
     const affected =
       job.previous === undefined
         ? plan.cables.map((c) => c.id)
-        : (job.affected ??
-          plan.cables.filter((c) => !plan.routes.some((r) => r.cableId === c.id)).map((c) => c.id));
+        : (job.affected ?? plan.cables.filter((c) => !routed.has(c.id)).map((c) => c.id));
     routing.setState({ running: true, affected });
     const result = await client.run(job);
     // Superseded or cancelled: a newer run (or none) owns the state now.
@@ -115,7 +128,7 @@ export function connectRouting(
     pending = null;
     if (result === null) {
       // The Worker failed.
-      routing.setState({ running: false, affected: [] });
+      idle();
       return;
     }
     folding = true;
@@ -131,13 +144,13 @@ export function connectRouting(
       folding = false;
     }
     if (saved === null) {
-      routing.setState({ running: false, affected: [] });
+      idle();
       return;
     }
     shareDerivedWarnings(saved, plan);
     unrouted.delete(plan);
     results.set(saved, result);
-    routedFrom.set(saved.routes, job.input);
+    bases.set(saved, { input: job.input, previous: { routes: saved.routes, segments: saved.segments } });
     routing.setState({ running: false, affected: [], result, resultPlan: saved });
   };
 
@@ -152,13 +165,17 @@ export function connectRouting(
     const plan = s.plan;
     if (plan === null || s.history === null || s.history.gestureBase !== null) return;
     if (s.editCount !== prev.editCount) {
+      // The Plan the edit was made from is the newest undo step.
+      const from = s.history.past.at(-1);
+      const basis = from === undefined ? undefined : bases.get(from);
+      if (basis !== undefined) bases.set(plan, basis);
       void start(plan, "edit");
       return;
     }
     if (plan === prev.plan || plan === pending?.plan) return;
     const known = results.get(plan);
     if (known === undefined) {
-      void start(plan, unrouted.has(plan) ? "full" : "missing");
+      void start(plan, unrouted.has(plan) ? "edit" : "missing");
       return;
     }
     cancel();

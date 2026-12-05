@@ -245,16 +245,38 @@ describe("routing in the Worker", () => {
     worker().answer();
     await settled();
     const opened = session.getState().plan!;
-    rename("Undone");
+    moveSocket();
     const running = worker();
+    const affected = running.sent.at(-1)!.job.affected;
     session.getState().undo();
     expect(running.terminated).toBe(true);
     expect(session.getState().plan).toBe(opened);
     expect(routing.getState().running).toBe(false);
     expect(routing.getState().resultPlan).toBe(opened);
-    // Redo brings back the edit, whose full route never arrived: it runs again.
+    // Redo brings back the edit, whose run never arrived: the same incremental run again.
     session.getState().redo();
-    expect(worker().sent.at(-1)!.job.previous).toBeUndefined();
+    const again = worker().sent.at(-1)!.job;
+    expect(again.previous).toEqual({ routes: opened.routes, segments: opened.segments });
+    expect(again.affected).toEqual(affected);
+  }, 20_000);
+
+  it("re-routes incrementally after an edit that removes cables, and Routes with them", async () => {
+    const opened = await openRouted();
+    const socket = socketOf(opened);
+    session.getState().applyEdit({ type: "deleteDevices", deviceIds: [socket.id] });
+    const job = worker().sent.at(-1)!.job;
+    expect(job.previous).toBeDefined();
+    expect(job.affected!.length).toBeLessThan(opened.cables.length / 2);
+  }, 20_000);
+
+  it("re-routes incrementally after an edit made before the routes of the opened project arrive", async () => {
+    const full = route(buildRoutingInput(sample.plan));
+    const saved = applyEdit(sample.plan, { type: "setRoutes", routes: full.routes, segments: full.segments });
+    session.getState().openProject({ ...sample, plan: saved } as Project);
+    moveSocket();
+    const job = worker().sent.at(-1)!.job;
+    expect(job.previous).toEqual({ routes: saved.routes, segments: saved.segments });
+    expect(job.affected).toContain(socketCable(saved));
   }, 20_000);
 
   it("keeps a project's saved Routes exactly as saved when it opens", async () => {

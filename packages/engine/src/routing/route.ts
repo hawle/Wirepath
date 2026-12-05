@@ -6,12 +6,16 @@ import {
   buildGraph,
   KIND_ATTIC,
   KIND_CONNECTOR,
-  KEEP_OUT_PERCENT,
+  AREA_AVOID,
+  AREA_TRUNK,
+  headOf,
+  pointOf,
+  tailOf,
   SEGMENT_KINDS,
   type Graph,
 } from "./graph.ts";
 import type { P3, RoutingCable, RoutingInput } from "./input.ts";
-import { Searcher, trunkProposal, UNIT, type Bounds, type Stage, type Usage } from "./search.ts";
+import { Searcher, trunkProposal, type Bounds, type Stage, type Usage } from "./search.ts";
 
 /*
  * The router (spec "Routing model", PRD #172 "Engine: router"): a pure function of the routing
@@ -79,6 +83,13 @@ const ATTIC_STAGE: ReadonlySet<CableKind> = new Set(["feeder", "hub-link", "dire
 /** How far past its ends' box a search looks first (plan mm). */
 const SEARCH_MARGIN_MM = 3000;
 const RIP_UP_PASSES = 3;
+
+/** A previous Route kept as it is, with its path walked back onto the graph. */
+interface Kept {
+  routed: Routed;
+  route: Route;
+  segments: Segment[];
+}
 
 interface Routed {
   /** Half-edges in order, connectors included. */
@@ -178,7 +189,7 @@ export function route(
   };
 
   // Kept cables (incremental runs).
-  const kept = new Map<string, { routed: Routed; route: Route; segments: Segment[] }>();
+  const kept = new Map<string, Kept>();
   const toRoute = new Set<string>();
   if (previous === undefined) {
     for (const c of cables) toRoute.add(c.id);
@@ -305,11 +316,7 @@ function walkRoute(
       if (last === undefined || last.x !== p.x || last.y !== p.y || last.z !== p.z) points.push(p);
     }
   }
-  const pos = (n: number): P3 => ({
-    x: Math.round(graph.x[n]!) + 0,
-    y: Math.round(graph.y[n]!) + 0,
-    z: Math.round(graph.z[n]!) + 0,
-  });
+  const pos = (n: number) => pointOf(graph, n);
   const same = (a: P3, b: P3) => a.x === b.x && a.y === b.y && a.z === b.z;
   const d2 = (a: P3, b: P3) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
   const onPiece = (p: P3, a: P3, b: P3) => {
@@ -324,7 +331,7 @@ function walkRoute(
     const t = ab.x * ap.x + ab.y * ap.y + ab.z * ap.z;
     return t >= 0 && t <= l2;
   };
-  const head = (h: number) => (h & 1 ? graph.ea[h >> 1]! : graph.eb[h >> 1]!);
+  const head = (h: number) => headOf(graph, h);
   const halves: number[] = [];
   const visited = new Set<number>([start]);
   let node = start;
@@ -378,7 +385,7 @@ function output(
   input: RoutingInput,
   graph: Graph,
   cables: RoutingCable[],
-  kept: Map<string, { routed: Routed; route: Route; segments: Segment[] }>,
+  kept: Map<string, Kept>,
   paths: Map<string, Routed | null>,
   cost: number,
   expanded: number,
@@ -388,13 +395,9 @@ function output(
   const warnings: Warning[] = [];
   const drillCables = new Map<number, Set<string>>();
   const avoidCables = new Map<number, Set<string>>();
-  const pos = (n: number): P3 => ({
-    x: Math.round(graph.x[n]!) + 0,
-    y: Math.round(graph.y[n]!) + 0,
-    z: Math.round(graph.z[n]!) + 0,
-  });
-  const tail = (h: number) => (h & 1 ? graph.eb[h >> 1]! : graph.ea[h >> 1]!);
-  const head = (h: number) => (h & 1 ? graph.ea[h >> 1]! : graph.eb[h >> 1]!);
+  const pos = (n: number) => pointOf(graph, n);
+  const tail = (h: number) => tailOf(graph, h);
+  const head = (h: number) => headOf(graph, h);
   let totalLengthMm = 0;
   let atticLengthMm = 0;
   let trunkLengthMm = 0;
@@ -422,8 +425,8 @@ function output(
       lengthByCircuitMm[cable.circuitId] = (lengthByCircuitMm[cable.circuitId] ?? 0) + len;
       if (graph.kind[e] === KIND_ATTIC) {
         atticLengthMm += len;
-        if (graph.areaKind[e] === 1) trunkLengthMm += len;
-        if (graph.areaKind[e] === 2) addTo(avoidCables, e, cable.id);
+        if (graph.areaKind[e] === AREA_TRUNK) trunkLengthMm += len;
+        if (graph.areaKind[e] === AREA_AVOID) addTo(avoidCables, e, cable.id);
       }
       if (graph.drill[e]! >= 0) addTo(drillCables, graph.drill[e]!, cable.id);
     }
@@ -448,7 +451,7 @@ function output(
       if (last !== undefined && last.kind === kind) last.path.push(pos(head(h)));
       else pieces.push({ kind, path: [pos(tail(h)), pos(head(h))] });
     }
-    const counts = [0, 0, 0, 0];
+    const counts = SEGMENT_KINDS.map(() => 0);
     const segmentIds: string[] = [];
     for (const piece of pieces) {
       const path = straighten(piece.path, pinned);

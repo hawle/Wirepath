@@ -250,6 +250,8 @@ describe("route: attic areas", () => {
     ]);
     expect(blocked.routes).toEqual([]);
     expect(blocked.summary.noRouteCount).toBe(2);
+    // Opening the way again clears it.
+    expect(routed(hall).warnings).toEqual([]);
   });
 
   it("crosses an Avoid area only when the way round is too long, bundled, short and straight", () => {
@@ -396,9 +398,6 @@ describe("route: the sample house", () => {
     const started = performance.now();
     const result = routed(plan);
     const ms = performance.now() - started;
-    console.log(
-      `sample house: ${plan.cables.length} cables in ${ms.toFixed(0)} ms, ${result.expanded} states`,
-    );
     // The Garage stands apart from the house: no attic or Wall joins them, and there are no outdoor runs.
     const garageFeeder = cableOf(plan, "feeder", "device-1", "box:space-9:room-junction:1.5");
     expect(result.warnings.map((w) => [w.ruleId, w.objectIds])).toEqual([["no-route-found", [garageFeeder]]]);

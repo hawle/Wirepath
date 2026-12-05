@@ -1,4 +1,5 @@
 import { buildingFootprint } from "../building.ts";
+import { deriveId } from "../derived-ids.ts";
 import { CRAWL_BELOW_MM, NO_ACCESS_BELOW_MM } from "../headroom.ts";
 import { compareIds } from "../ids.ts";
 import { levelsByElevation } from "../levels.ts";
@@ -45,7 +46,7 @@ export interface RoutingWall {
  * a corner of the room (vertical zones sit 20 cm beside corners and Opening jambs).
  */
 export interface RoutingStretch {
-  /** `<space id>:<n>`, unique per input. */
+  /** `stretch:<space id>:<n>`, the nth room face along the room outline. */
   id: string;
   roomId: string;
   levelId: string;
@@ -149,10 +150,10 @@ const ON_LINE_MM = 10;
 /** A box this close (in plan) to a room face sits on it. */
 const BOX_ON_FACE_MM = 50;
 
-const length2 = (a: P2, b: P2) => Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2);
+const planLength = (a: P2, b: P2) => Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2);
 /** Signed distance of p from the line a→b (left positive), and how far along it from a. */
 function lineCoords(p: P2, a: P2, b: P2) {
-  const l = length2(a, b);
+  const l = planLength(a, b);
   const ux = (b.x - a.x) / l;
   const uy = (b.y - a.y) / l;
   return { along: (p.x - a.x) * ux + (p.y - a.y) * uy, off: -(p.x - a.x) * uy + (p.y - a.y) * ux, length: l };
@@ -165,7 +166,7 @@ function roomStretches(plan: Plan, room: Room, mode: WallZoneMode): RoutingStret
   const out: RoutingStretch[] = [];
   ring.forEach((p, i) => {
     const q = ring[(i + 1) % ring.length]!;
-    const l = length2(p, q);
+    const l = planLength(p, q);
     if (l === 0) return;
     for (const face of faces) {
       const ca = lineCoords(face.a, p, q);
@@ -178,7 +179,7 @@ function roomStretches(plan: Plan, room: Room, mode: WallZoneMode): RoutingStret
       const a = at(lo);
       const b = at(hi);
       const stretch: RoutingStretch = {
-        id: `${room.id}:${out.length + 1}`,
+        id: deriveId("stretch", room.id, out.length + 1),
         roomId: room.id,
         levelId: room.levelId,
         faceId: face.id,
@@ -200,7 +201,7 @@ function roomStretches(plan: Plan, room: Room, mode: WallZoneMode): RoutingStret
 
 /** The interval a stretch covers of two plan points dropped onto it, clamped to the stretch. */
 function onStretch(stretch: { a: P2; b: P2 }, p: P2, q: P2): [number, number] {
-  const l = length2(stretch.a, stretch.b);
+  const l = planLength(stretch.a, stretch.b);
   const s = lineCoords(p, stretch.a, stretch.b).along;
   const t = lineCoords(q, stretch.a, stretch.b).along;
   return [Math.max(0, Math.min(s, t)), Math.min(l, Math.max(s, t))];
@@ -430,12 +431,12 @@ function deviceTerminal(
     if (device.offsetMm < span.fromMm || device.offsetMm > span.toMm) continue;
     const partner = plan.wallFaces.find((f) => f.id === wall.faceIds[1 - i]);
     if (partner === undefined) continue;
-    const inside2 = round(
+    const behind = round(
       pointAlongFace(partner, Math.max(0, Math.min(faceLength(partner), distanceAlongFace(partner, at)))),
     );
     const hit = nearestStretch(
       stretches.filter((s) => s.faceId === partner.id),
-      inside2,
+      behind,
       ON_LINE_MM,
     );
     if (hit === null) continue;
@@ -444,7 +445,7 @@ function deviceTerminal(
       mount: "wall",
       stretchId: hit.stretch.id,
       alongMm: hit.alongMm,
-      through: { wallId: wall.id, inside: { ...inside2, z: at.z } },
+      through: { wallId: wall.id, inside: { ...behind, z: at.z } },
     };
   }
   return { ...base, mount: "free" };

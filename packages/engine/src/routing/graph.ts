@@ -34,6 +34,12 @@ export const KIND_STUB = 3;
 export const KIND_CONNECTOR = 4;
 export const SEGMENT_KINDS = ["attic", "drop", "wall-zone", "device-stub"] as const;
 
+/** The strongest attic area an edge is in (`Graph.areaKind`). */
+export const AREA_NONE = 0;
+export const AREA_TRUNK = 1;
+export const AREA_AVOID = 2;
+export const AREA_KEEP_OUT = 3;
+
 export const LATTICE_MM = 100;
 const DIAGONAL_COST = 141;
 /** Upper and lower horizontal zone centre lines, from the ceiling / floor. */
@@ -101,7 +107,7 @@ export interface Graph {
   waypoints: Map<string, WaypointPlace[] | null>;
 }
 
-const AREA_RANK = { trunk: 1, avoid: 2, "keep-out": 3 } as const;
+const AREA_RANK = { trunk: AREA_TRUNK, avoid: AREA_AVOID, "keep-out": AREA_KEEP_OUT } as const;
 
 const cross = (o: P2, a: P2, b: P2) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
 function segmentsMeet(a: P2, b: P2, c: P2, d: P2): boolean {
@@ -352,11 +358,11 @@ export function buildGraph(input: RoutingInput): Graph {
     const p = { x: b.x[a]!, y: b.y[a]! };
     const q = { x: b.x[c]!, y: b.y[c]! };
     const i = areaOf(p, q);
-    const kind = i < 0 ? 0 : AREA_RANK[areas[i]!.kind];
+    const kind = i < 0 ? AREA_NONE : AREA_RANK[areas[i]!.kind];
     b.edge(a, c, KIND_ATTIC, costLen, {
       areaPercent: i < 0 ? 100 : areaPercentOf[areas[i]!.kind],
       headPercent: headPercentAt({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }),
-      keepOut: kind === 3,
+      keepOut: kind === AREA_KEEP_OUT,
       area: i,
       areaKind: kind,
     });
@@ -427,7 +433,10 @@ export function buildGraph(input: RoutingInput): Graph {
     const B = -p.x * uy + p.y * ux;
     const ia = A / LATTICE_MM;
     const jb = B / LATTICE_MM;
-    if (Number.isInteger(ia) && Number.isInteger(jb) && latticeAt(ia, jb) >= 0) return latticeAt(ia, jb);
+    // A point within 1 mm of a lattice point is that point (a Waypoint is saved in whole mm, a
+    // rotated lattice's points are not).
+    const near = latticeAt(Math.round(ia), Math.round(jb));
+    if (near >= 0 && Math.abs(b.x[near]! - p.x) <= 1 && Math.abs(b.y[near]! - p.y) <= 1) return near;
     const key = `${p.x},${p.y},${planeZ}`;
     const known = b.nodeAt.get(key);
     if (known !== undefined) return known;
@@ -690,11 +699,17 @@ export function buildGraph(input: RoutingInput): Graph {
       const p = pointOf(g, s);
       const onFace = b.nodeKeyed({ ...p, z: t.at.z });
       if (t.through !== undefined) {
+        // Like a partition hole, the hole is named and placed by the middle of the Wall.
+        const mid = {
+          x: Math.round((p.x + t.at.x) / 2) + 0,
+          y: Math.round((p.y + t.at.y) / 2) + 0,
+          z: t.at.z,
+        };
         const drill = b.drillOf({
-          id: deriveId("drill", t.through.wallId, p.x, p.y, t.at.z),
+          id: deriveId("drill", t.through.wallId, mid.x, mid.y, mid.z),
           kind: "wall",
           surfaceId: t.through.wallId,
-          at: { ...p, z: t.at.z },
+          at: mid,
         });
         b.edge(n, onFace, KIND_STUB, roundedLength(p.x - t.at.x, p.y - t.at.y, 0), { drill });
       } else if (p.x === t.at.x && p.y === t.at.y) {
@@ -801,3 +816,14 @@ function finish(
     ...rest,
   };
 }
+
+/** The node a half-edge runs to (half-edge 2e runs a→b, 2e+1 b→a). */
+export const headOf = (graph: Graph, h: number): number => (h & 1 ? graph.ea[h >> 1]! : graph.eb[h >> 1]!);
+/** The node a half-edge runs from. */
+export const tailOf = (graph: Graph, h: number): number => (h & 1 ? graph.eb[h >> 1]! : graph.ea[h >> 1]!);
+/** A node's position in whole mm (`+ 0` turns a rounded -0 into 0). */
+export const pointOf = (graph: Graph, n: number): P3 => ({
+  x: Math.round(graph.x[n]!) + 0,
+  y: Math.round(graph.y[n]!) + 0,
+  z: Math.round(graph.z[n]!) + 0,
+});

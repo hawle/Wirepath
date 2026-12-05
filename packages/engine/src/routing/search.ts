@@ -1,4 +1,4 @@
-import { KIND_ATTIC, type Graph } from "./graph.ts";
+import { headOf, KIND_ATTIC, tailOf, type Graph } from "./graph.ts";
 
 /*
  * Integer-cost A* on (point, direction) states: a state is the half-edge a node was reached by, so
@@ -11,6 +11,8 @@ import { KIND_ATTIC, type Graph } from "./graph.ts";
  */
 
 export const UNIT = 1_000_000;
+/** The most the octile distance (diagonal 1.41) exceeds the straight distance by. */
+const OCTILE_OVER_STRAIGHT = 1.0825;
 
 /** What one cable's search costs. */
 export interface Stage {
@@ -80,7 +82,7 @@ class Heap {
       i = p;
     }
   }
-  /** Removes the smallest entry; read it from `topF` / `topS` first. */
+  /** Removes the smallest entry; read its state from `s[0]` first. */
   pop() {
     this.size--;
     if (this.size === 0) return;
@@ -153,7 +155,7 @@ export class Searcher {
 
   /**
    * The cheapest path from `start` to `goal` as half-edges, or null. `bounds` limits the plan area
-   * searched; `minFactor` scales the octile heuristic (the cheapest cost per mm of length).
+   * searched. The octile heuristic is scaled by the cheapest cost per mm any edge can have.
    */
   path(start: number, goal: number, stage: Stage, usage: Usage, bounds: Bounds | null): number[] | null {
     if (start === goal) return [];
@@ -172,14 +174,16 @@ export class Searcher {
       const dy = y[n]! - gy;
       const a = Math.abs(dx * ux + dy * uy);
       const b = Math.abs(-dx * uy + dy * ux);
-      const octile = Math.max(a, b) + 0.41 * Math.min(a, b);
+      // Octile distance in the lattice frame, shrunk by its largest ratio to the straight distance
+      // (1.0824 at 22.5°), so it never overestimates an off-lattice edge's straight length.
+      const octile = (Math.max(a, b) + 0.41 * Math.min(a, b)) / OCTILE_OVER_STRAIGHT;
       return Math.floor((octile + Math.abs(z[n]! - gz)) * minFactor);
     };
     const inBounds = (n: number) =>
       bounds === null ||
       (x[n]! >= bounds.x0 && x[n]! <= bounds.x1 && y[n]! >= bounds.y0 && y[n]! <= bounds.y1);
     const { offsets, out } = G;
-    const head = (h: number) => (h & 1 ? G.ea[h >> 1]! : G.eb[h >> 1]!);
+    const head = (h: number) => headOf(G, h);
     const relax = (from: number, h: number, base: number) => {
       const e = h >> 1;
       if (G.keepOut[e] === 1 && !stage.allowKeepOut) return;
@@ -252,7 +256,6 @@ export function trunkProposal(graph: Graph, terminals: number[]): Uint8Array {
   const dist = new Float64Array(graph.nodeCount);
   const via = new Int32Array(graph.nodeCount);
   const done = new Uint8Array(graph.nodeCount);
-  const head = (h: number) => (h & 1 ? graph.ea[h >> 1]! : graph.eb[h >> 1]!);
   while (remaining.size > 0) {
     dist.fill(Infinity);
     done.fill(0);
@@ -278,7 +281,7 @@ export function trunkProposal(graph: Graph, terminals: number[]): Uint8Array {
         const h = graph.out[k]!;
         const e = h >> 1;
         if (graph.kind[e] !== KIND_ATTIC || graph.keepOut[e] === 1) continue;
-        const m = head(h);
+        const m = headOf(graph, h);
         const d = dist[n]! + graph.lenAH[e]!;
         if (d < dist[m]!) {
           dist[m] = d;
@@ -293,7 +296,7 @@ export function trunkProposal(graph: Graph, terminals: number[]): Uint8Array {
       inTree[n] = 1;
       const h = via[n]!;
       tree[h >> 1] = 1;
-      n = h & 1 ? graph.eb[h >> 1]! : graph.ea[h >> 1]!;
+      n = tailOf(graph, h);
     }
   }
   return tree;

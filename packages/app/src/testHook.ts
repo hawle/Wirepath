@@ -4,6 +4,17 @@ import { routingStore } from "./routing/routingStore.ts";
 import { sessionStore } from "./session/store.ts";
 import { view3dTestApi, type View3dTestApi } from "./view3d/testHandle.ts";
 
+/** What `routing()` reads back: plain data from the routing store. */
+export interface RoutingTestState {
+  readonly running: boolean;
+  /** The last result on screen (its Warnings and summary). */
+  readonly result: RoutingResult | null;
+  /** Re-optimize under way, its proposal, or "No better routes found.". */
+  readonly optimizing: boolean;
+  readonly proposal: RoutingResult | null;
+  readonly noBetter: boolean;
+}
+
 /**
  * What end-to-end tests can reach on `window.__wirepath`. Installed by the dev server only, never
  * in a shipped build (only a build made with VITE_TEST_HOOK=1 has it, for measuring a production
@@ -30,13 +41,7 @@ export interface WirepathTestHook {
    * The routing Worker: a run is under way; the last result on screen (its Warnings and summary);
    * Re-optimize under way, its proposal, or "No better routes found.".
    */
-  routing(): {
-    readonly running: boolean;
-    readonly result: RoutingResult | null;
-    readonly optimizing: boolean;
-    readonly proposal: RoutingResult | null;
-    readonly noBetter: boolean;
-  };
+  routing(): RoutingTestState;
 }
 
 declare global {

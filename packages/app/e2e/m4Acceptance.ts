@@ -2,6 +2,7 @@ import { expect, type Page, type TestInfo } from "@playwright/test";
 import { buildRoutingInput, rerouteScope, route, type Plan } from "@wirepath/engine";
 import { planOf, tool, warningsOf } from "./m4Trace.ts";
 import { openInspector, routed } from "./helpers.ts";
+import type { RoutingTestState } from "../src/testHook.ts";
 
 /*
  * The Milestone 4 acceptance test (#194, PRD #172 "Acceptance test"), run on top of each house's
@@ -20,6 +21,8 @@ import { openInspector, routed } from "./helpers.ts";
 declare global {
   interface Window {
     __longTasks?: { start: number; ms: number }[];
+    /** Each routing run seen on a frame: from the first frame it was running to the first it was not. */
+    __routingRuns?: { from: number; to?: number }[];
   }
 }
 
@@ -35,30 +38,51 @@ export interface M4HandEdits {
   readonly moveLightIn?: string;
 }
 
-/** Records every main-thread long task from the page's start; call before the page opens. */
+/**
+ * Records every main-thread long task, and every routing run (Re-optimize too) as frames see it, from the page's
+ * start; call before the page opens. A run is noticed on the first frame after the edit's own task
+ * (the edit and its render, which routing does not add to), so that task is left out, and it ends
+ * on the first frame after the result is folded in, so the fold-in task counts.
+ */
 export async function watchLongTasks(page: Page) {
   await page.addInitScript(() => {
     window.__longTasks = [];
+    window.__routingRuns = [];
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries())
         window.__longTasks!.push({ start: entry.startTime, ms: entry.duration });
     }).observe({ type: "longtask", buffered: true });
+    const frame = () => {
+      const r = window.__wirepath?.routing();
+      // A Re-optimize run is routing too.
+      const running = r !== undefined && (r.running || r.optimizing);
+      const runs = window.__routingRuns!;
+      const open = runs.at(-1)?.to === undefined ? runs.at(-1) : undefined;
+      if (running && open === undefined) runs.push({ from: performance.now() });
+      if (!running && open !== undefined) open.to = performance.now();
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
   });
 }
 
 const now = (page: Page) => page.evaluate(() => performance.now());
 
 /**
- * Wait for the run an action started and give the longest main-thread task while it routed: every
- * task that starts once the action is done (the action's own task, the edit and its render, which
- * routing does not add to, is left out) until the Routes are in.
+ * Wait until routing settles and give the longest main-thread task while routing, over every run
+ * that started after `since` (taken before the action, so every run the action starts counts).
  */
 async function routedAfter(page: Page, since: number) {
   await routed(page);
-  return page.evaluate(
-    (since) => Math.max(0, ...window.__longTasks!.filter((t) => t.start > since).map((t) => t.ms)),
-    since,
+  // The frame that closes the last run.
+  await page.waitForFunction(
+    () => window.__routingRuns!.at(-1)?.to !== undefined || window.__routingRuns!.length === 0,
   );
+  return page.evaluate((since) => {
+    const runs = window.__routingRuns!.filter((r) => r.from > since);
+    const during = (t: { start: number }) => runs.some((r) => t.start >= r.from && t.start <= r.to!);
+    return Math.max(0, ...window.__longTasks!.filter(during).map((t) => t.ms));
+  }, since);
 }
 
 const roomId = (plan: Plan, name: string) => {
@@ -156,13 +180,13 @@ async function changeSwitchLink(page: Page, edit: M4HandEdits["switchLink"]) {
 }
 
 const inside = (polygon: readonly { x: number; y: number }[], p: { x: number; y: number }) => {
-  let inn = false;
+  let isIn = false;
   for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
     const a = polygon[i]!;
     const b = polygon[j]!;
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inn = !inn;
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) isIn = !isIn;
   }
-  return inn;
+  return isIn;
 };
 
 /** The Box tool (B): a click in the middle of the room, or outdoors 20 cm out beside the outdoor light. */
@@ -257,8 +281,8 @@ async function dragWaypoint(page: Page) {
 
 /* ---------- The pass criteria ---------- */
 
-type Routing = ReturnType<NonNullable<Window["__wirepath"]>["routing"]>;
-const routingState = (page: Page): Promise<Routing> => page.evaluate(() => window.__wirepath!.routing());
+const routingState = (page: Page): Promise<RoutingTestState> =>
+  page.evaluate(() => window.__wirepath!.routing());
 
 /** Each cable's route as its paths, so two Plans' routes compare whatever their Segment ids. */
 const pathsByCable = (plan: Plan) => {
@@ -299,7 +323,7 @@ async function reoptimize(page: Page) {
 }
 
 /** Every Warning on screen: the plan's (`warningsOf`) and the routing result's, sorted. */
-const allWarnings = (plan: Plan, state: Routing) =>
+const allWarnings = (plan: Plan, state: RoutingTestState) =>
   [...warningsOf(plan), ...state.result!.warnings.map((w) => `${w.ruleId}: ${w.message}`)].sort();
 
 /**
@@ -315,8 +339,9 @@ export async function acceptance(
   const longest: Record<string, number> = {};
   const measure = async (name: string, action: () => Promise<void>) => {
     await routed(page);
+    const since = await now(page);
     await action();
-    longest[name] = await routedAfter(page, await now(page));
+    longest[name] = await routedAfter(page, since);
   };
   await tool(page, "Select");
 
@@ -343,8 +368,8 @@ export async function acceptance(
     const affected = new Set(scope.kind === "incremental" ? scope.affected : []);
     expect(affected.size).toBeGreaterThan(0);
     expect(affected.size).toBeLessThan(after.cables.length);
-    const [old, now_] = [pathsByCable(before), pathsByCable(after)];
-    const changed = after.cables.map((c) => c.id).filter((id) => old.get(id) !== now_.get(id));
+    const [oldPaths, newPaths] = [pathsByCable(before), pathsByCable(after)];
+    const changed = after.cables.map((c) => c.id).filter((id) => oldPaths.get(id) !== newPaths.get(id));
     expect(changed.length).toBeGreaterThan(0);
     expect(changed.filter((id) => !affected.has(id))).toEqual([]);
     testInfo.annotations.push({

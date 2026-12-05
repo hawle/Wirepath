@@ -1,0 +1,300 @@
+import { KIND_ATTIC, type Graph } from "./graph.ts";
+
+/*
+ * Integer-cost A* on (point, direction) states: a state is the half-edge a node was reached by, so
+ * bend costs are exact. Costs are whole numbers in millionths of a mm-equivalent: an edge is its
+ * cost length × area % × Headroom % (× 10 000 for ×1), plus its Drill point cost, all times the
+ * sharing % (100, or the stage's shared-edge % when the edge already carries a cable or is on the
+ * Trunk proposal); a bend adds its weight × 1 000 000. Every value stays an exact integer in a
+ * double. The heap breaks ties on (f, h, state index), and neighbours come in graph order, so the
+ * result never depends on anything but the input.
+ */
+
+export const UNIT = 1_000_000;
+
+/** What one cable's search costs. */
+export interface Stage {
+  sharedPercent: number;
+  drillPoint: number;
+  bend45: number;
+  bend90: number;
+  /** A Waypoint in a Keep-out area lets the cable cross Keep-out edges (at ×1000). */
+  allowKeepOut: boolean;
+}
+
+/** Live usage: how many routed cables use each edge, and the Trunk proposal. */
+export interface Usage {
+  count: Int32Array;
+  proposal: Uint8Array;
+}
+
+export interface Bounds {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+class Heap {
+  f = new Float64Array(1024);
+  h = new Float64Array(1024);
+  s = new Int32Array(1024);
+  size = 0;
+  private less(i: number, j: number) {
+    const f = this.f;
+    if (f[i] !== f[j]) return f[i]! < f[j]!;
+    const h = this.h;
+    if (h[i] !== h[j]) return h[i]! < h[j]!;
+    return this.s[i]! < this.s[j]!;
+  }
+  private swap(i: number, j: number) {
+    const f = this.f[i]!;
+    this.f[i] = this.f[j]!;
+    this.f[j] = f;
+    const h = this.h[i]!;
+    this.h[i] = this.h[j]!;
+    this.h[j] = h;
+    const s = this.s[i]!;
+    this.s[i] = this.s[j]!;
+    this.s[j] = s;
+  }
+  push(f: number, h: number, s: number) {
+    if (this.size === this.f.length) {
+      const grow = <T extends Float64Array | Int32Array>(a: T, make: (n: number) => T) => {
+        const b = make(a.length * 2);
+        b.set(a);
+        return b;
+      };
+      this.f = grow(this.f, (n) => new Float64Array(n));
+      this.h = grow(this.h, (n) => new Float64Array(n));
+      this.s = grow(this.s, (n) => new Int32Array(n));
+    }
+    let i = this.size++;
+    this.f[i] = f;
+    this.h[i] = h;
+    this.s[i] = s;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (!this.less(i, p)) break;
+      this.swap(i, p);
+      i = p;
+    }
+  }
+  /** Removes the smallest entry; read it from `topF` / `topS` first. */
+  pop() {
+    this.size--;
+    if (this.size === 0) return;
+    this.f[0] = this.f[this.size]!;
+    this.h[0] = this.h[this.size]!;
+    this.s[0] = this.s[this.size]!;
+    let i = 0;
+    for (;;) {
+      const l = 2 * i + 1;
+      const r = l + 1;
+      let m = i;
+      if (l < this.size && this.less(l, m)) m = l;
+      if (r < this.size && this.less(r, m)) m = r;
+      if (m === i) break;
+      this.swap(i, m);
+      i = m;
+    }
+  }
+}
+
+/** Reusable per-graph search arrays, reset by a generation stamp. */
+export class Searcher {
+  private g: Float64Array;
+  private parent: Int32Array;
+  private stamp: Int32Array;
+  private closed: Int32Array;
+  private gen = 0;
+  /** States expanded by all searches so far (for benchmarks). */
+  expanded = 0;
+  /** Connected components without and with Keep-out edges, to give up at once on an unreachable goal. */
+  private parts: Int32Array;
+  private partsWithKeepOut: Int32Array;
+  constructor(private graph: Graph) {
+    this.parts = components(graph, false);
+    this.partsWithKeepOut = components(graph, true);
+    const states = 2 * graph.edgeCount;
+    this.g = new Float64Array(states);
+    this.parent = new Int32Array(states);
+    this.stamp = new Int32Array(states);
+    this.closed = new Int32Array(states);
+  }
+
+  /** The cost of a half-edge's edge for a cable, given live usage. */
+  edgeCost(e: number, stage: Stage, usage: Usage): number {
+    const G = this.graph;
+    const drill = G.drill[e]! >= 0 ? stage.drillPoint * 10_000 : 0;
+    const share = usage.count[e]! > 0 || usage.proposal[e] === 1 ? stage.sharedPercent : 100;
+    return (G.lenAH[e]! + drill) * share;
+  }
+
+  /** The bend cost from arriving by half-edge `hin` to leaving by `hout`. */
+  bendCost(hin: number, hout: number, stage: Stage): number {
+    if (hin < 0) return 0;
+    const d = this.graph.dir;
+    const i = 3 * hin;
+    const o = 3 * hout;
+    const ax = d[i]!;
+    const ay = d[i + 1]!;
+    const az = d[i + 2]!;
+    const bx = d[o]!;
+    const by = d[o + 1]!;
+    const bz = d[o + 2]!;
+    if ((ax === 0 && ay === 0 && az === 0) || (bx === 0 && by === 0 && bz === 0)) return 0;
+    const c = ax * bx + ay * by + az * bz;
+    if (c > 0.92) return 0;
+    if (c > 0.38) return stage.bend45 * UNIT;
+    if (c > -0.38) return stage.bend90 * UNIT;
+    return (stage.bend90 + stage.bend45) * UNIT;
+  }
+
+  /**
+   * The cheapest path from `start` to `goal` as half-edges, or null. `bounds` limits the plan area
+   * searched; `minFactor` scales the octile heuristic (the cheapest cost per mm of length).
+   */
+  path(start: number, goal: number, stage: Stage, usage: Usage, bounds: Bounds | null): number[] | null {
+    if (start === goal) return [];
+    const parts = stage.allowKeepOut ? this.partsWithKeepOut : this.parts;
+    if (parts[start] !== parts[goal]) return null;
+    const G = this.graph;
+    const gen = ++this.gen;
+    const heap = new Heap();
+    const { x, y, z, ux, uy } = G;
+    const gx = x[goal]!;
+    const gy = y[goal]!;
+    const gz = z[goal]!;
+    const minFactor = G.minAH * Math.min(100, stage.sharedPercent);
+    const heuristic = (n: number) => {
+      const dx = x[n]! - gx;
+      const dy = y[n]! - gy;
+      const a = Math.abs(dx * ux + dy * uy);
+      const b = Math.abs(-dx * uy + dy * ux);
+      const octile = Math.max(a, b) + 0.41 * Math.min(a, b);
+      return Math.floor((octile + Math.abs(z[n]! - gz)) * minFactor);
+    };
+    const inBounds = (n: number) =>
+      bounds === null ||
+      (x[n]! >= bounds.x0 && x[n]! <= bounds.x1 && y[n]! >= bounds.y0 && y[n]! <= bounds.y1);
+    const { offsets, out } = G;
+    const head = (h: number) => (h & 1 ? G.ea[h >> 1]! : G.eb[h >> 1]!);
+    const relax = (from: number, h: number, base: number) => {
+      const e = h >> 1;
+      if (G.keepOut[e] === 1 && !stage.allowKeepOut) return;
+      const n = head(h);
+      if (!inBounds(n)) return;
+      const cost = base + this.edgeCost(e, stage, usage) + (from < 0 ? 0 : this.bendCost(from, h, stage));
+      if (this.stamp[h] === gen && this.g[h]! <= cost) return;
+      this.stamp[h] = gen;
+      this.g[h] = cost;
+      this.parent[h] = from;
+      const hh = heuristic(n);
+      heap.push(cost + hh, hh, h);
+    };
+    for (let k = offsets[start]!; k < offsets[start + 1]!; k++) relax(-1, out[k]!, 0);
+    while (heap.size > 0) {
+      const h = heap.s[0]!;
+      heap.pop();
+      if (this.closed[h] === gen) continue;
+      this.closed[h] = gen;
+      this.expanded++;
+      const n = head(h);
+      if (n === goal) {
+        const path: number[] = [];
+        for (let c = h; c >= 0; c = this.parent[c]!) path.push(c);
+        return path.reverse();
+      }
+      const base = this.g[h]!;
+      const twin = h ^ 1;
+      for (let k = offsets[n]!; k < offsets[n + 1]!; k++) {
+        const o = out[k]!;
+        if (o === twin) continue;
+        relax(h, o, base);
+      }
+    }
+    return null;
+  }
+}
+
+/** A component label per node (the smallest node index in it), over edges usable by the search. */
+function components(graph: Graph, withKeepOut: boolean): Int32Array {
+  const parent = Int32Array.from({ length: graph.nodeCount }, (_, i) => i);
+  const find = (n: number): number => {
+    while (parent[n] !== n) {
+      parent[n] = parent[parent[n]!]!;
+      n = parent[n]!;
+    }
+    return n;
+  };
+  for (let e = 0; e < graph.edgeCount; e++) {
+    if (!withKeepOut && graph.keepOut[e] === 1) continue;
+    const a = find(graph.ea[e]!);
+    const b = find(graph.eb[e]!);
+    if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
+  }
+  for (let n = 0; n < graph.nodeCount; n++) parent[n] = find(n);
+  return parent;
+}
+
+/**
+ * The Trunk proposal: a Steiner tree over the attic from the first terminal to all the others,
+ * grown by repeatedly joining the nearest unjoined terminal to the tree (Takahashi–Matsuyama). Edge
+ * costs are length × area × Headroom only. Returns the tree's edges.
+ */
+export function trunkProposal(graph: Graph, terminals: number[]): Uint8Array {
+  const tree = new Uint8Array(graph.edgeCount);
+  if (terminals.length < 2) return tree;
+  const inTree = new Uint8Array(graph.nodeCount);
+  inTree[terminals[0]!] = 1;
+  const remaining = new Set(terminals.slice(1));
+  const dist = new Float64Array(graph.nodeCount);
+  const via = new Int32Array(graph.nodeCount);
+  const done = new Uint8Array(graph.nodeCount);
+  const head = (h: number) => (h & 1 ? graph.ea[h >> 1]! : graph.eb[h >> 1]!);
+  while (remaining.size > 0) {
+    dist.fill(Infinity);
+    done.fill(0);
+    via.fill(-1);
+    const heap = new Heap();
+    for (let n = 0; n < graph.nodeCount; n++) {
+      if (inTree[n] === 1) {
+        dist[n] = 0;
+        heap.push(0, 0, n);
+      }
+    }
+    let reached = -1;
+    while (heap.size > 0) {
+      const n = heap.s[0]!;
+      heap.pop();
+      if (done[n] === 1) continue;
+      done[n] = 1;
+      if (remaining.has(n)) {
+        reached = n;
+        break;
+      }
+      for (let k = graph.offsets[n]!; k < graph.offsets[n + 1]!; k++) {
+        const h = graph.out[k]!;
+        const e = h >> 1;
+        if (graph.kind[e] !== KIND_ATTIC || graph.keepOut[e] === 1) continue;
+        const m = head(h);
+        const d = dist[n]! + graph.lenAH[e]!;
+        if (d < dist[m]!) {
+          dist[m] = d;
+          via[m] = h;
+          heap.push(d, 0, m);
+        }
+      }
+    }
+    if (reached < 0) break;
+    remaining.delete(reached);
+    for (let n = reached; inTree[n] === 0;) {
+      inTree[n] = 1;
+      const h = via[n]!;
+      tree[h >> 1] = 1;
+      n = h & 1 ? graph.eb[h >> 1]! : graph.ea[h >> 1]!;
+    }
+  }
+  return tree;
+}

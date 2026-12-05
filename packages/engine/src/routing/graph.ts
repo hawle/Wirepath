@@ -20,6 +20,12 @@ import type { P2, P3, RoutingInput, RoutingLevel, RoutingStretch, RoutingTermina
  *   to the cable plane. Edges through an Opening are left out.
  * - Partition crossings: the upper zones of two rooms joined straight through the Wall between
  *   them, with a Drill point.
+ * - Two Levels: stacked-wall Drops take a vertical zone down through the floor (a ceiling Drill
+ *   point of the Level below) into a room face of the Level below that lines up within 10 cm.
+ *   Ceiling devices on a Level under another one are reached by Ceiling runs: straight out from
+ *   their room's nearest face at the ceiling, and light to light with at most one bend, at twice
+ *   their length and with no Drill point.
+ * - Outdoor devices and boxes: reached from the room face behind them, through their Wall.
  * - Terminals (devices, boxes) are their own nodes, joined to the network by a zero-length edge,
  *   so a cable never passes through another cable's end.
  *
@@ -48,6 +54,12 @@ export const HORIZONTAL_ZONE_MM = 300;
 export const VERTICAL_ZONE_MM = 200;
 /** Area percent for Keep-out edges, for a cable allowed through them. */
 export const KEEP_OUT_PERCENT = 100_000;
+/** A Ceiling run costs this many times its length. */
+const CEILING_RUN_FACTOR = 2;
+/** Room faces of two Levels this close (plan mm) line up, so a Drop continues from one to the other. */
+export const STACK_MM = 100;
+/** Two room faces this close to parallel (cosine) and the same way round face the same side. */
+const STACK_PARALLEL = 0.999;
 /** A Waypoint this close to a room face (plan mm) lies on it; it is on the 100 mm lattice, the face need not be. */
 const WAYPOINT_ON_FACE_MM = 75;
 /** A Waypoint this close to a height (mm) is at it. */
@@ -300,8 +312,25 @@ interface StretchGeometry {
   lowerZ: number;
   upper: boolean;
   lower: boolean;
-  /** s (integer mm along) → extra heights wanted in that column, and whether it is a vertical zone. */
-  columns: Map<number, { zone: boolean; zs: Set<number> }>;
+  /** s (integer mm along) → the column there. */
+  columns: Map<number, Column>;
+  /** Where the lower zone runs on a face without one, to reach devices under Openings (s from, s to). */
+  lowerRanges: [number, number][];
+}
+
+/**
+ * A column of a room face: the extra heights wanted in it, whether it is a vertical zone, and
+ * whether a stacked-wall Drop leaves it downwards (`down`) or lands in it from the Level above
+ * (`landing`), and how far down a Drop to an outdoor box behind it goes (`dropTo`).
+ */
+interface Column {
+  zone: boolean;
+  zs: Set<number>;
+  down?: boolean;
+  landing?: boolean;
+  /** A device here is under an Opening and reached from the lower zone. */
+  lowered?: boolean;
+  dropTo?: number;
 }
 
 export function buildGraph(input: RoutingInput): Graph {
@@ -484,13 +513,14 @@ export function buildGraph(input: RoutingInput): Graph {
       upper: stretch.wallZoneMode === "vertical+upper",
       lower: stretch.wallZoneMode === "vertical+lower",
       columns: new Map(),
+      lowerRanges: [],
     };
     const L = Math.round(length);
     const column = (s: number) => {
       const at = Math.max(0, Math.min(L, Math.round(s)));
       let c = g.columns.get(at);
       if (c === undefined) {
-        c = { zone: false, zs: new Set() };
+        c = { zone: false, zs: new Set() } satisfies Column;
         g.columns.set(at, c);
       }
       return c;
@@ -518,17 +548,88 @@ export function buildGraph(input: RoutingInput): Graph {
     }
     return { at, c };
   };
+  /** How far along a room face a plan point falls, and how far off its line. */
+  const project = (g: StretchGeometry, p: P2) => {
+    const rx = p.x - g.stretch.a.x;
+    const ry = p.y - g.stretch.a.y;
+    return { along: rx * g.tx + ry * g.ty, off: Math.abs(-rx * g.ty + ry * g.tx) };
+  };
   const pointOf = (g: StretchGeometry, s: number): P2 => ({
     x: Math.round(g.stretch.a.x + g.tx * s) + 0,
     y: Math.round(g.stretch.a.y + g.ty * s) + 0,
   });
+
+  // Stacked-wall Drops: each vertical zone of a room face taken down through the floor into the
+  // same side of the Wall below, where a room face of the Level below lines up within 10 cm.
+  const ordered = [...input.levels].sort((p, q) => p.floorMm - q.floorMm || compareIds(p.id, q.id));
+  const below = new Map(ordered.slice(1).map((l, i) => [l.id, ordered[i]!]));
+  const stacks: { gU: StretchGeometry; s: number; gL: StretchGeometry; sL: number }[] = [];
+  for (const gU of geo.values()) {
+    const lower = below.get(gU.level.id);
+    if (lower === undefined) continue;
+    const zones = [...gU.columns].filter(([, c]) => c.zone).map(([s]) => s);
+    for (const s of zones.sort((p, q) => p - q)) {
+      const p = pointOf(gU, s);
+      let best: { gL: StretchGeometry; along: number; off: number } | null = null;
+      for (const gL of geo.values()) {
+        if (gL.level.id !== lower.id || gL.tx * gU.tx + gL.ty * gU.ty < STACK_PARALLEL) continue;
+        const { along, off } = project(gL, p);
+        if (off > STACK_MM || along < 0 || along > gL.length) continue;
+        if (best === null || off < best.off) best = { gL, along, off };
+      }
+      if (best === null) continue;
+      const landing = columnOf(best.gL, best.along);
+      landing.c.landing = true;
+      gU.columns.get(s)!.down = true;
+      stacks.push({ gU, s, gL: best.gL, sL: landing.at });
+    }
+  }
 
   // Terminals on room faces.
   const terminals = [...input.terminals].sort((p, q) => compareIds(p.id, q.id));
   for (const t of terminals) {
     if (t.mount !== "wall" || t.stretchId === undefined) continue;
     const g = geo.get(t.stretchId);
-    if (g !== undefined) columnOf(g, t.alongMm ?? 0).c.zs.add(t.at.z);
+    if (g === undefined) continue;
+    const { at: s, c } = columnOf(g, t.alongMm ?? 0);
+    c.zs.add(t.at.z);
+    // A device under an Opening, whose stub up to the upper zone would cross it: the lower zone is
+    // used on that face for it, from the vertical zone beside the nearer jamb to below the device.
+    const opening = g.lower || t.at.z >= g.upperZ ? undefined : blockingOpening(g, s, s, t.at.z, g.upperZ);
+    if (opening !== undefined) {
+      const zones = [...g.columns].filter(([, col]) => col.zone).map(([at]) => at);
+      const before = zones.filter((at) => at <= opening.fromMm);
+      const after = zones.filter((at) => at >= opening.toMm);
+      const left = before.length === 0 ? undefined : Math.max(...before);
+      const right = after.length === 0 ? undefined : Math.min(...after);
+      const jamb =
+        left !== undefined && (right === undefined || s - opening.fromMm <= opening.toMm - s) ? left : right;
+      if (jamb !== undefined) {
+        c.lowered = true;
+        g.lowerRanges.push([Math.min(jamb, s), Math.max(jamb, s)]);
+      }
+    }
+    // An outdoor box is reached by a Drop on the inside face above it.
+    if (t.kind === "box" && t.through !== undefined) c.dropTo = Math.min(c.dropTo ?? Infinity, t.at.z);
+  }
+
+  // Ceiling runs: a ceiling device on a Level under another one is reached straight out at a right
+  // angle from its room's nearest face (the first by id on a tie), from that face's upper zone.
+  const ceilingFoot = new Map<string, { g: StretchGeometry; s: number; roomId: string }>();
+  for (const t of terminals) {
+    if (t.mount !== "ceiling" || t.roomId === undefined || levels.get(t.levelId)?.top !== false) continue;
+    let best: { g: StretchGeometry; along: number; off: number } | null = null;
+    for (const g of geo.values()) {
+      if (g.stretch.roomId !== t.roomId) continue;
+      const { along, off } = project(g, t.at);
+      if (along < 0 || along > g.length) continue;
+      // A face whose foot is under an Opening reaching the ceiling cannot start a Ceiling run.
+      if (g.stretch.openings.some((o) => along > o.fromMm && along < o.toMm && o.topMm >= g.level.ceilingMm))
+        continue;
+      if (best === null || off < best.off) best = { g, along, off };
+    }
+    if (best !== null)
+      ceilingFoot.set(t.id, { g: best.g, s: columnOf(best.g, best.along).at, roomId: t.roomId });
   }
 
   // Waypoints: on the cable plane, or on a room face at a zone or ceiling height.
@@ -613,14 +714,6 @@ export function buildGraph(input: RoutingInput): Graph {
   }
 
   // --- Wall-zone nodes and edges.
-  const openingBlocks = (g: StretchGeometry, s0: number, s1: number, z0: number, z1: number) =>
-    g.stretch.openings.some((o) => {
-      const alongOverlap =
-        s0 === s1 ? s0 > o.fromMm && s0 < o.toMm : Math.min(s1, o.toMm) > Math.max(s0, o.fromMm);
-      const heightOverlap =
-        z0 === z1 ? z0 >= o.bottomMm && z0 <= o.topMm : Math.min(z1, o.topMm) > Math.max(z0, o.bottomMm);
-      return alongOverlap && heightOverlap;
-    });
   const wallNode = (g: StretchGeometry, s: number, z: number) => b.nodeKeyed({ ...pointOf(g, s), z });
   for (const g of geo.values()) {
     const ss = [...g.columns.keys()].sort((p, q) => p - q);
@@ -628,20 +721,21 @@ export function buildGraph(input: RoutingInput): Graph {
     for (const s of ss) {
       const col = g.columns.get(s)!;
       const zs = new Set<number>([g.upperZ, level.ceilingMm, ...col.zs]);
-      if (g.lower || col.zone) zs.add(g.lowerZ);
+      if (g.lower || col.zone || col.lowered === true) zs.add(g.lowerZ);
+      if (col.down === true) zs.add(level.floorMm);
       const sorted = [...zs].sort((p, q) => p - q);
       const termZs = [...col.zs].filter((z) => z < g.upperZ);
       const bottom = col.zone
         ? sorted[0]!
         : termZs.length === 0
           ? g.upperZ
-          : Math.min(...termZs, g.lower ? g.lowerZ : Infinity);
+          : Math.min(...termZs, g.lower || col.lowered === true ? g.lowerZ : Infinity);
       for (let k = 0; k + 1 < sorted.length; k++) {
         const z0 = sorted[k]!;
         const z1 = sorted[k + 1]!;
         if (z0 < bottom) continue;
         if (openingBlocks(g, s, s, z0, z1)) continue;
-        const kind = z0 >= g.upperZ ? KIND_DROP : col.zone ? KIND_WALL_ZONE : KIND_STUB;
+        const kind = columnKind(g, col, z0);
         b.edge(wallNode(g, s, z0), wallNode(g, s, z1), kind, z1 - z0);
       }
       if (level.top && attic !== null && !openingBlocks(g, s, s, level.ceilingMm, level.ceilingMm)) {
@@ -657,14 +751,35 @@ export function buildGraph(input: RoutingInput): Graph {
         b.edge(c, a, KIND_DROP, attic.planeMm - level.ceilingMm, { drill });
       }
     }
-    const line = (z: number) => {
+    const line = (z: number, within?: [number, number][]) => {
       for (let k = 0; k + 1 < ss.length; k++) {
+        if (within !== undefined && !within.some(([lo, hi]) => lo <= ss[k]! && ss[k + 1]! <= hi)) continue;
         if (openingBlocks(g, ss[k]!, ss[k + 1]!, z, z)) continue;
         b.edge(wallNode(g, ss[k]!, z), wallNode(g, ss[k + 1]!, z), KIND_WALL_ZONE, ss[k + 1]! - ss[k]!);
       }
     };
     if (g.upper) line(g.upperZ);
     if (g.lower) line(g.lowerZ);
+    else if (g.lowerRanges.length > 0) line(g.lowerZ, g.lowerRanges);
+  }
+  for (const { gU, s, gL, sL } of stacks) {
+    const floor = gU.level.floorMm;
+    const ceilingBelow = gL.level.ceilingMm;
+    if (openingBlocks(gU, s, s, floor, floor) || openingBlocks(gL, sL, sL, ceilingBelow, ceilingBelow))
+      continue;
+    const top = wallNode(gU, s, floor);
+    const bottom = wallNode(gL, sL, ceilingBelow);
+    const p = pointOf(gL, sL);
+    // The floor of the Level above is the ceiling of the one below: a ceiling Drill point of that Level.
+    const drill = b.drillOf({
+      id: deriveId("drill", "ceiling", gL.level.id, p.x, p.y),
+      kind: "ceiling",
+      surfaceId: gL.level.id,
+      at: { ...p, z: ceilingBelow },
+    });
+    b.edge(top, bottom, KIND_DROP, roundedLength(b.x[top]! - p.x, b.y[top]! - p.y, floor - ceilingBelow), {
+      drill,
+    });
   }
   for (const c of crossings) {
     if (openingBlocks(c.g1, c.s1, c.s1, c.g1.upperZ, c.g1.upperZ)) continue;
@@ -688,12 +803,44 @@ export function buildGraph(input: RoutingInput): Graph {
   // --- Terminals.
   const terminalNode = new Map<string, number>();
   const dropNode = new Map<string, number>();
+  /** Per room, the ceiling devices reached by Ceiling runs (in terminal id order), with their nearest face. */
+  const ceilingDevices = new Map<string, { node: number; g: StretchGeometry }[]>();
+  /** A straight Ceiling run between two nodes at a ceiling: a wall-zone edge at twice its length. */
+  const ceilingRun = (p: number, q: number) =>
+    b.edge(p, q, KIND_WALL_ZONE, CEILING_RUN_FACTOR * roundedLength(b.x[q]! - b.x[p]!, b.y[q]! - b.y[p]!, 0));
   for (const t of terminals) {
     const level = levels.get(t.levelId);
     if (level === undefined) continue;
     const n = b.node(t.at.x, t.at.y, t.at.z);
     terminalNode.set(t.id, n);
     attachTerminal(t, n, level);
+  }
+  // Light to light in one room, with at most one bend: straight when they line up with the first
+  // light's nearest face (or square to it), else both ways round its corner.
+  for (const lights of ceilingDevices.values()) {
+    for (let i = 0; i < lights.length; i++) {
+      for (let j = i + 1; j < lights.length; j++) {
+        const { node: p, g } = lights[i]!;
+        const q = lights[j]!.node;
+        const dx = b.x[q]! - b.x[p]!;
+        const dy = b.y[q]! - b.y[p]!;
+        const du = dx * g.tx + dy * g.ty;
+        const dv = -dx * g.ty + dy * g.tx;
+        if (Math.abs(du) <= 1 || Math.abs(dv) <= 1) {
+          ceilingRun(p, q);
+          continue;
+        }
+        const z = b.z[p]!;
+        for (const corner of [
+          { x: b.x[p]! + du * g.tx, y: b.y[p]! + du * g.ty },
+          { x: b.x[p]! - dv * g.ty, y: b.y[p]! + dv * g.tx },
+        ]) {
+          const c = b.nodeKeyed({ x: Math.round(corner.x) + 0, y: Math.round(corner.y) + 0, z });
+          ceilingRun(p, c);
+          ceilingRun(c, q);
+        }
+      }
+    }
   }
 
   function attachTerminal(t: RoutingTerminal, n: number, level: RoutingLevel) {
@@ -705,9 +852,10 @@ export function buildGraph(input: RoutingInput): Graph {
       const onFace = b.nodeKeyed({ ...p, z: t.at.z });
       if (t.through !== undefined) {
         // Like a partition hole, the hole is named and placed by the middle of the Wall.
+        const out = t.through.outside;
         const mid = {
-          x: Math.round((p.x + t.at.x) / 2) + 0,
-          y: Math.round((p.y + t.at.y) / 2) + 0,
+          x: Math.round((p.x + out.x) / 2) + 0,
+          y: Math.round((p.y + out.y) / 2) + 0,
           z: t.at.z,
         };
         const drill = b.drillOf({
@@ -725,7 +873,18 @@ export function buildGraph(input: RoutingInput): Graph {
       if (hasAttic) dropNode.set(t.id, atticNode(p));
       return;
     }
-    if (!hasAttic) return; // Seam for #182: Ceiling runs and stacked-wall Drops reach these on lower Levels.
+    const foot = ceilingFoot.get(t.id);
+    if (foot !== undefined) {
+      const c = b.nodeKeyed({ x: t.at.x, y: t.at.y, z: level.ceilingMm });
+      b.connector(n, c);
+      ceilingRun(wallNode(foot.g, foot.s, level.ceilingMm), c);
+      const list = ceilingDevices.get(foot.roomId) ?? [];
+      list.push({ node: c, g: foot.g });
+      ceilingDevices.set(foot.roomId, list);
+      return;
+    }
+    // Anything else on a Level under another one is on no room face and has no attic above it.
+    if (!hasAttic) return;
     const p = { x: t.at.x, y: t.at.y };
     const a = atticNode(p);
     dropNode.set(t.id, a);
@@ -762,6 +921,32 @@ export function buildGraph(input: RoutingInput): Graph {
 
   return finish(b, { ux, uy, areaIds, terminalNode, dropNode, waypoints });
 }
+
+/**
+ * The kind of a column edge starting at height z0. Above the upper zone a column is a Drop from
+ * the attic, from the Level above, or down to an outdoor box behind it; on a Level under another
+ * one it is otherwise the start of a Ceiling run. A stacked-wall Drop runs down its whole
+ * vertical zone, and the column above an outdoor box is a Drop down to it.
+ */
+function columnKind(g: StretchGeometry, col: Column, z0: number): number {
+  const toBox = col.dropTo !== undefined;
+  if (z0 >= g.upperZ) return g.level.top || col.landing === true || toBox ? KIND_DROP : KIND_WALL_ZONE;
+  if (col.down === true || (toBox && z0 >= col.dropTo!)) return KIND_DROP;
+  return col.zone ? KIND_WALL_ZONE : KIND_STUB;
+}
+
+/** The first Opening of a room face that a piece of zone between (s0, z0) and (s1, z1) passes through. */
+function blockingOpening(g: StretchGeometry, s0: number, s1: number, z0: number, z1: number) {
+  return g.stretch.openings.find((o) => {
+    const alongOverlap =
+      s0 === s1 ? s0 > o.fromMm && s0 < o.toMm : Math.min(s1, o.toMm) > Math.max(s0, o.fromMm);
+    const heightOverlap =
+      z0 === z1 ? z0 >= o.bottomMm && z0 <= o.topMm : Math.min(z1, o.topMm) > Math.max(z0, o.bottomMm);
+    return alongOverlap && heightOverlap;
+  });
+}
+const openingBlocks = (g: StretchGeometry, s0: number, s1: number, z0: number, z1: number) =>
+  blockingOpening(g, s0, s1, z0, z1) !== undefined;
 
 function finish(
   b: Builder,

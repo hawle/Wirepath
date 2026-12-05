@@ -156,6 +156,46 @@ describe("route: a room", () => {
     expect(result.drillPoints.filter((d) => d.cableIds.includes(chain))).toEqual([]);
   });
 
+  it("reaches a socket under a window along the lower zone, from the vertical zone beside the nearer jamb", () => {
+    // A 1.2 m window on A's top Wall, 1000..2200 along it, sill 900; a socket under it at (2000, 0).
+    let plan = applyEdit(base, {
+      type: "addOpening",
+      wallFaceId: "wall-face-1",
+      openingType: "window-120",
+      offsetMm: 1000,
+    });
+    plan = onFace(plan, "wall-face-1", 2000);
+    const result = routed(plan);
+    expect(result.warnings).toEqual([]);
+    const chain = cableOf(plan, "chain-hop", boxOf(A, 2.5), "device-2");
+    expect(segmentsOf(result, chain)).toEqual([
+      "wall-zone 3000,1500,2400 → 3000,0,2400 → 2400,0,2400 → 2400,0,300 → 2000,0,300",
+    ]);
+
+    // Higher up, still under the sill, a Device stub goes up from the lower zone; the nearer jamb is now the left one.
+    const higher = applyEdit(
+      applyEdit(base, {
+        type: "addOpening",
+        wallFaceId: "wall-face-1",
+        openingType: "window-120",
+        offsetMm: 1000,
+      }),
+      {
+        type: "addDevice",
+        deviceType: "socket",
+        mount: "wall",
+        wallFaceId: "wall-face-1",
+        offsetMm: 1200,
+        heightMm: 700,
+      },
+    );
+    const hop = cableOf(higher, "chain-hop", boxOf(A, 2.5), "device-2");
+    expect(segmentsOf(routed(higher), hop)).toEqual([
+      "wall-zone 3000,1500,2400 → 3000,0,2400 → 800,0,2400 → 800,0,300 → 1200,0,300",
+      "device-stub 1200,0,300 → 1200,0,700",
+    ]);
+  });
+
   it("reaches a ceiling light by a Drop from the attic, through one ceiling Drill point", () => {
     const plan = ceiling(base, { x: 1500, y: 1500 });
     const result = routed(plan);
@@ -217,6 +257,71 @@ describe("route: a room", () => {
     ]);
     expect(result.drillPoints.filter((d) => d.cableIds.includes(cable.id)).map((d) => d.kind)).toEqual([
       "wall",
+    ]);
+  });
+});
+
+describe("route: outdoor", () => {
+  const outdoorSocket = (plan: Plan, offsetMm: number) =>
+    applyEdit(plan, {
+      type: "addDevice",
+      deviceType: "socket",
+      mount: "exterior-wall",
+      wallFaceId: "wall-face-9", // A's top Wall, outside: (-300,-300) → (7500,-300)
+      offsetMm,
+    });
+  /** The plan points of a cable's route that are not on the room side of the exterior Wall (y < 0). */
+  const outside = (result: RoutingResult, cableId: string) => {
+    const routeOf = result.routes.find((r) => r.cableId === cableId)!;
+    return result.segments
+      .filter((s) => s.routeId === routeOf.id)
+      .flatMap((s) => s.path)
+      .filter((p) => p.y < 0);
+  };
+
+  it("reaches an outdoor device from the room behind it, through a Drill point in the exterior Wall", () => {
+    const plan = outdoorSocket(base, 1300); // (1000, -300), 300 high
+    const result = routed(plan);
+    const chain = cableOf(plan, "chain-hop", boxOf(A, 2.5), "device-2");
+    expect(result.warnings).toEqual([]);
+    expect(segmentsOf(result, chain)).toEqual([
+      "wall-zone 3000,1500,2400 → 3000,0,2400 → 1000,0,2400",
+      "device-stub 1000,0,2400 → 1000,0,300 → 1000,-300,300",
+    ]);
+    const holes = result.drillPoints.filter((d) => d.cableIds.includes(chain));
+    expect(holes.map((d) => [d.kind, d.surfaceId, d.position])).toEqual([
+      ["wall", "wall:wall-face-1:wall-face-9", { x: 1000, y: -150, z: 300 }],
+    ]);
+    // On the outer face only the Device stub's last step through the Wall ends at the device.
+    expect(outside(result, chain)).toEqual([{ x: 1000, y: -300, z: 300 }]);
+  });
+
+  it("reaches a user-placed outdoor box by a Drop on the inside face above it, through the exterior Wall", () => {
+    let plan = outdoorSocket(base, 1300);
+    plan = outdoorSocket(plan, 2300); // (2000, -300)
+    // A box the user put outdoors with the Box tool (16 cm out from the Wall, 2 m up): it takes
+    // the outdoor sockets.
+    const at = { x: 1500, y: -460, z: 2000 };
+    const withBox = deepFreeze(applyEdit(plan, { type: "addBox", spaceId: "space-1", position: at }));
+    const feeder = cableOf(withBox, "feeder", "device-1", "box-1");
+    const first = cableOf(withBox, "chain-hop", "box-1", "device-2");
+    const second = cableOf(withBox, "chain-hop", "device-2", "device-3");
+    const result = routed(withBox);
+    expect(result.warnings).toEqual([]);
+    // The box is reached from straight behind it, (1500, 0) on A's top face.
+    expect(segmentsOf(result, feeder).slice(-2)).toEqual([
+      "drop 1500,0,2400 → 1500,0,2000",
+      "device-stub 1500,0,2000 → 1500,-460,2000",
+    ]);
+    expect(result.drillPoints.filter((d) => d.cableIds.includes(feeder)).map((d) => d.position)).toEqual([
+      { x: 1500, y: -150, z: 2000 },
+    ]);
+    // Every cable stays on the room side but for its last step through the Wall.
+    expect(outside(result, feeder)).toEqual([at]);
+    expect(outside(result, first)).toEqual([at, { x: 1000, y: -300, z: 300 }]);
+    expect(outside(result, second)).toEqual([
+      { x: 1000, y: -300, z: 300 },
+      { x: 2000, y: -300, z: 300 },
     ]);
   });
 });
@@ -390,6 +495,20 @@ describe("route: previous routes", () => {
       expect(atticPoints(result, cable).some((p) => p.y <= 1000 || p.y >= 5000)).toBe(true);
     }
   });
+});
+
+describe("route: the sample house, previous routes", () => {
+  it("keeps every Route it just made when given its own result back", async () => {
+    const { plan } = await createProjectFromSample(createMemoryFolder());
+    const input = buildRoutingInput(plan);
+    const full = route(input);
+    const again = route(input, full);
+    expect([again.routes, again.segments, again.drillPoints]).toEqual([
+      full.routes,
+      full.segments,
+      full.drillPoints,
+    ]);
+  }, 20_000);
 });
 
 describe("route: the sample house", () => {

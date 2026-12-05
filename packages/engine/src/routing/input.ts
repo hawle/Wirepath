@@ -98,7 +98,7 @@ export interface RoutingAttic {
  * A cable end. `stretchId` / `alongMm` place a wall device or a box on a room face. A ceiling
  * device has `mount: "ceiling"`; anything else that is on no room face is `free` (reached
  * straight up through the ceiling, or from where it is when it is in the attic). An outdoor device
- * on an outer face is reached from the room side through its Wall (`through`).
+ * or box on an outer face is reached from the room side through its Wall (`through`).
  */
 export interface RoutingTerminal {
   id: string;
@@ -108,8 +108,14 @@ export interface RoutingTerminal {
   mount: "ceiling" | "wall" | "free";
   stretchId?: string;
   alongMm?: number;
-  /** Seam for outdoor devices (#182): the Wall crossed from the room face to the device. */
-  through?: { wallId: string; inside: P3 };
+  /** The room a ceiling device is in; on a Level under another one its Ceiling runs start from this room's faces. */
+  roomId?: string;
+  /**
+   * An outdoor device or box on an outer face: the Wall crossed, through a Drill point, from the
+   * room face behind it (`stretchId` / `alongMm`) to the device. `inside` and `outside` are where
+   * the cable passes the room face and the outer face.
+   */
+  through?: { wallId: string; inside: P3; outside: P3 };
   board?: boolean;
 }
 
@@ -147,8 +153,10 @@ const round = (p: P2): P2 => ({ x: Math.round(p.x) + 0, y: Math.round(p.y) + 0 }
 const byId = <T extends { id: string }>(a: T, b: T) => compareIds(a.id, b.id);
 /** A face end this close to a room's outline edge line lies on it. */
 const ON_LINE_MM = 10;
-/** A box this close (in plan) to a room face sits on it. */
-const BOX_ON_FACE_MM = 50;
+/** A box this close (in plan) to a room face sits on it (the Box tool puts one 16 cm out from the face). */
+const BOX_ON_FACE_MM = 200;
+/** An outdoor box this close (in plan) to an outer face hangs on it. */
+const OUTDOOR_BOX_FROM_FACE_MM = 300;
 
 const planLength = (a: P2, b: P2) => Math.sqrt((b.x - a.x) ** 2 + (b.y - a.y) ** 2);
 /** Signed distance of p from the line a→b (left positive), and how far along it from a. */
@@ -349,20 +357,19 @@ export function buildRoutingInput(plan: Plan): RoutingInput {
     if (level === undefined) continue;
     const at = { x: box.position.x, y: box.position.y, z: box.position.z };
     const ceilingMm = level.elevationMm + level.ceilingHeightMm;
+    const base = { id: box.id, kind: "box" as const, levelId: level.id, at };
+    if (space?.kind === "outdoor") {
+      // Beside no exterior Wall with a room behind it, an outdoor box cannot be reached (No route found).
+      const place = outdoorBoxPlace(plan, level.id, at, stretches);
+      if (place !== null) terminals.push({ ...base, ...place });
+      continue;
+    }
     const own = stretches.filter((s) => s.roomId === box.spaceId);
     const hit = at.z <= ceilingMm ? nearestStretch(own, at, BOX_ON_FACE_MM) : null;
     terminals.push(
       hit === null
-        ? { id: box.id, kind: "box", levelId: level.id, at, mount: "free" }
-        : {
-            id: box.id,
-            kind: "box",
-            levelId: level.id,
-            at,
-            mount: "wall",
-            stretchId: hit.stretch.id,
-            alongMm: hit.alongMm,
-          },
+        ? { ...base, mount: "free" }
+        : { ...base, mount: "wall", stretchId: hit.stretch.id, alongMm: hit.alongMm },
     );
   }
 
@@ -411,7 +418,8 @@ function deviceTerminal(
     const level = plan.levels.find((l) => l.id === levelId);
     if (level === undefined) return null;
     const at = { ...round(device.position), z: level.elevationMm + level.ceilingHeightMm };
-    return { id: device.id, kind: "device", levelId: level.id, at, mount: "ceiling", ...extra };
+    const room = stretches.some((s) => s.roomId === device.spaceId) ? { roomId: device.spaceId } : {};
+    return { id: device.id, kind: "device", levelId: level.id, at, mount: "ceiling", ...room, ...extra };
   }
   const face = plan.wallFaces.find((f) => f.id === device.wallFaceId);
   const level = plan.levels.find((l) => l.id === face?.levelId);
@@ -424,11 +432,29 @@ function deviceTerminal(
   const own = nearestStretch(onFace, at, ON_LINE_MM);
   if (own !== null) return { ...base, mount: "wall", stretchId: own.stretch.id, alongMm: own.alongMm };
   // An outer face carries no Wall zones: reach the device from the room face behind its Wall.
+  return { ...base, ...(behindWall(plan, face, device.offsetMm, at, stretches) ?? { mount: "free" }) };
+}
+
+/** Where an outdoor device or box is reached: the room face behind it, and the Wall crossed. */
+type ThroughWall = Pick<RoutingTerminal, "mount" | "stretchId" | "alongMm" | "through">;
+
+/**
+ * How an outdoor device or box at `at`, `offsetMm` along an outer face, is reached: from the room
+ * face straight behind it on the other face of its Wall, through that Wall. Null when no room
+ * face is behind it.
+ */
+function behindWall(
+  plan: Plan,
+  face: Face,
+  offsetMm: number,
+  at: P3,
+  stretches: RoutingStretch[],
+): ThroughWall | null {
   for (const wall of [...plan.walls].sort(byId)) {
     const i = wall.faceIds.indexOf(face.id);
     if (i < 0 || wall.faceIds.length !== 2) continue;
     const span = wall.spans[i]!;
-    if (device.offsetMm < span.fromMm || device.offsetMm > span.toMm) continue;
+    if (offsetMm < span.fromMm || offsetMm > span.toMm) continue;
     const partner = plan.wallFaces.find((f) => f.id === wall.faceIds[1 - i]);
     if (partner === undefined) continue;
     const behind = round(
@@ -440,13 +466,36 @@ function deviceTerminal(
       ON_LINE_MM,
     );
     if (hit === null) continue;
+    const outside = round(pointAlongFace(face, offsetMm));
     return {
-      ...base,
       mount: "wall",
       stretchId: hit.stretch.id,
       alongMm: hit.alongMm,
-      through: { wallId: wall.id, inside: { ...behind, z: at.z } },
+      through: {
+        wallId: wall.id,
+        inside: { ...behind, z: at.z },
+        outside: { ...outside, z: at.z },
+      },
     };
   }
-  return { ...base, mount: "free" };
+  return null;
+}
+
+/**
+ * An outdoor box beside an exterior Wall (the Box tool puts it 16 cm out from the outer face):
+ * reached through the Wall from the room face behind it. Null when it is beside no outer face.
+ */
+function outdoorBoxPlace(
+  plan: Plan,
+  levelId: string,
+  at: P3,
+  stretches: RoutingStretch[],
+): ThroughWall | null {
+  let best: { face: Face; offsetMm: number; off: number } | null = null;
+  for (const face of plan.wallFaces.filter((f) => f.levelId === levelId).sort(byId)) {
+    const c = lineCoords(at, face.a, face.b);
+    if (c.along < 0 || c.along > c.length || Math.abs(c.off) > OUTDOOR_BOX_FROM_FACE_MM) continue;
+    if (best === null || Math.abs(c.off) < best.off) best = { face, offsetMm: c.along, off: Math.abs(c.off) };
+  }
+  return best === null ? null : behindWall(plan, best.face, best.offsetMm, at, stretches);
 }

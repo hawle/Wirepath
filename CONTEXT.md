@@ -209,7 +209,7 @@ A vertical line straight above or below a device, used as the device's own **Wal
 _Avoid_: spur, tail, branch
 
 **Ceiling run**:
-A straight run across the ceiling of a Level with another Level above it, from the upper **Wall zone** to a ceiling light or between ceiling lights, used where no attic is above.
+A straight run across the ceiling of a Level with another Level above it, from the upper **Wall zone** to a ceiling device (a light, a smoke detector) or between ceiling devices, used where no attic is above.
 _Avoid_: ceiling zone, slab route
 
 **Drill point**:

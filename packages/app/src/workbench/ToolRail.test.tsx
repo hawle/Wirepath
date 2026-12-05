@@ -33,6 +33,7 @@ describe("tool rail", () => {
       "Room",
       "Opening",
       "Device",
+      "Box",
     ]);
     expect(screen.getByRole("button", { name: "Wall face" })).toHaveAttribute("aria-keyshortcuts", "W");
     expect(screen.getByRole("button", { name: "Select" })).toHaveTextContent("V");

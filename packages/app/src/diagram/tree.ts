@@ -40,6 +40,8 @@ export interface TreeBox {
   /** "Living box". */
   readonly name: string;
   readonly spaceId: string;
+  /** A box the user placed (`box-<n>`): the only kind Remove box applies to. */
+  readonly placed: boolean;
   readonly chains: readonly TreeChain[];
   readonly switches: readonly TreeDevice[];
   /** The muted line under the row: two-way and multi-gang switching, or a split socket chain. */
@@ -141,7 +143,15 @@ export function diagramTree(plan: Plan): DiagramTree {
         })
         .filter((c) => c.devices.length > 0);
       const switches = devs(wiring.switches.filter((s) => s.boxId === boxId).map((s) => s.deviceId));
-      return { boxId, name, spaceId, chains, switches, note: noteOf(plan, spaceId, chains, switches, dev) };
+      return {
+        boxId,
+        name,
+        spaceId,
+        placed: /^box-[1-9]\d*$/.test(boxId),
+        chains,
+        switches,
+        note: noteOf(plan, spaceId, chains, switches, dev),
+      };
     });
     return {
       circuit,

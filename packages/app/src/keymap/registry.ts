@@ -17,6 +17,7 @@ export type ToolId =
   | "room"
   | "opening"
   | "device"
+  | "box"
   | "eave"
   | "trunk"
   | "avoid"
@@ -77,6 +78,7 @@ export const BINDINGS: readonly Binding[] = [
   tool("floor", "room", "m", 2),
   tool("floor", "opening", "o", 3),
   tool("floor", "device", "e", 3),
+  tool("floor", "box", "b", 3),
 
   tool("attic", "select", "v", 0),
   tool("attic", "pan", "h", 0),

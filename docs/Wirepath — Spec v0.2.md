@@ -115,6 +115,8 @@ The house uses the room-hub model ([ADR-0001](adr/0001-room-hub-wiring.md)).
 
 - One per room and cross-section (no-mixing preference on, default), or one per room (off). Proposed 30 cm below the ceiling above the room's door, on the room side; with two doors, over the wider one (a tie goes nearer the board); with no door, above the middle of the longest Wall face (a tie goes nearer the board). A room's second box (its other cross-section) sits 20 cm beside the first along the face. A proposed box stays where it was first proposed (pinned); an unpinned box follows the proposal. The user may also place a box, outdoors on an exterior Wall too; devices in that Space with that cross-section then join it. Without one, outdoor devices hang off the box of the room behind their Wall.
 - One box may hold joints of several circuits of the same cross-section.
+- **Placing a box:** the Box tool (B) puts one where you click, in the room under the click or outdoors beside an exterior Wall (30 cm below the ceiling, or 2 m up outdoors); with cross-sections kept apart it places one box per cross-section the Space's circuits use. Remove box (in the Circuit diagram's inspector) is offered for a placed box only; its devices go back to the proposed box.
+- **Editing the order:** in the Circuit diagram's docked inspector, Move up / down reorders a Circuit's boxes, Move earlier / later reorders a chain's devices, and Start a new chain here splits a chain at a socket. Any of these pins that Circuit's order; "Back to the suggested order" clears it.
 - The tool proposes the position (upper horizontal wall zone, above the door). Dragging the box, in 2D or 3D, pins it.
 
 **Sockets**

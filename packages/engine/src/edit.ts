@@ -14,6 +14,7 @@ import { roofEdits } from "./edits/roof.ts";
 import { roomDividerEdits } from "./edits/room-dividers.ts";
 import { spaceEdits } from "./edits/spaces.ts";
 import { switchLinkEdits } from "./edits/switch-links.ts";
+import { wiringOrderEdits } from "./edits/wiring-order.ts";
 import { underlayEdits } from "./edits/underlays.ts";
 import { wallFaceEdits } from "./edits/wall-faces.ts";
 import { mergeCounters } from "./snapshot.ts";
@@ -37,6 +38,7 @@ const EDITS = {
   ...catalogEdits,
   ...circuitEdits,
   ...switchLinkEdits,
+  ...wiringOrderEdits,
   ...projectSettingsEdits,
   ...spaceEdits,
   ...wallFaceEdits,

@@ -1,6 +1,7 @@
 import type { ToolId } from "../keymap/registry.ts";
 import { sessionStore } from "../session/store.ts";
 import { areaTool } from "./atticAreas/areaTool.ts";
+import { boxTool } from "./box/boxTool.ts";
 import { deviceTool } from "./device/deviceTool.ts";
 import { dividerTool } from "./divider/dividerTool.ts";
 import { eaveTool } from "./eave/eaveTool.ts";
@@ -30,6 +31,7 @@ export const CANVAS_TOOLS: Partial<Record<ToolId, CanvasTool>> = {
   divider: dividerTool,
   rectangle: rectangleTool,
   device: deviceTool,
+  box: boxTool,
 };
 
 /**

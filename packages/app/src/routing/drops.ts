@@ -1,23 +1,26 @@
-import { cablePath, levelsByElevation, onAtticPlane, type DrillPoint, type Plan } from "@wirepath/engine";
+import {
+  cablePath,
+  dropEnds,
+  onAtticPlane,
+  type DrillPoint,
+  type DropEnd,
+  type Plan,
+} from "@wirepath/engine";
 import { circuitColors } from "../circuits/colors.ts";
 import type { Band, P3 } from "./pins.ts";
 import type { RoutePick } from "./routePick.ts";
 
+export type { DropEnd };
+
 /*
- * Drag Drops, Drill points and Room junction boxes (#191), the pure part: which ceiling Drill
- * points can move and which cable end each one belongs to, where their handles are (a ring around
+ * Drag Drops, Drill points and Room junction boxes (#191), the pure part: where the Drill point
+ * handles are (the engine's `dropEnds` says which cable ends each one moves) (a ring around
  * a picked box), what a press takes, and the dashed band while dragging. The engine owns the edits
  * (`moveDrop`, `moveBoxTo`, `unpinBox`) and the routes; this only reads them for the views.
  */
 
 type Pt = { readonly x: number; readonly y: number };
 type Box = Plan["boxes"][number];
-
-/** One cable end whose Drop rises through a Drill point. */
-export interface DropEnd {
-  readonly cableId: string;
-  readonly end: "from" | "to";
-}
 
 /** A Drill point that can move: dragging it moves the Drop of each of `ends`. */
 export interface DropHandle {
@@ -30,52 +33,6 @@ export interface DropHandle {
 }
 
 const samePlan = (a: Pt, b: Pt) => a.x === b.x && a.y === b.y;
-
-/** The ceiling the attic sits on (absolute mm): the top Level's. */
-function atticCeiling(plan: Plan): { levelId: string; z: number } | null {
-  const top = levelsByElevation(plan).at(-1);
-  return top === undefined ? null : { levelId: top.id, z: top.elevationMm + top.ceilingHeightMm };
-}
-
-/**
- * The cable ends whose Drop rises through a ceiling Drill point into the attic: per cable, `from`
- * when the Drop comes before its attic run, `to` when after. A ceiling light's own Drop (it moves
- * with the light) and holes in a lower Level's ceiling have none.
- */
-export function movableEnds(
-  plan: Plan,
-  drill: Pick<DrillPoint, "kind" | "surfaceId" | "position" | "cableIds">,
-): DropEnd[] {
-  const ceiling = atticCeiling(plan);
-  if (drill.kind !== "ceiling" || ceiling === null || drill.surfaceId !== ceiling.levelId) return [];
-  const devices = new Map(plan.devices.map((d) => [d.id, d]));
-  const cables = new Map(plan.cables.map((c) => [c.id, c]));
-  return drill.cableIds.flatMap((cableId): DropEnd[] => {
-    const cable = cables.get(cableId);
-    if (cable === undefined) return [];
-    const path = cablePath(plan, cableId);
-    const attic = path.flatMap((p, i) => (onAtticPlane(plan, p.z) ? [i] : []));
-    if (attic.length === 0) return [];
-    // The vertical piece through the hole.
-    const piece = path.findIndex((p, i) => {
-      const q = path[i + 1];
-      return (
-        q !== undefined &&
-        samePlan(p, drill.position) &&
-        samePlan(q, drill.position) &&
-        Math.min(p.z, q.z) <= drill.position.z &&
-        Math.max(p.z, q.z) >= drill.position.z &&
-        p.z !== q.z
-      );
-    });
-    if (piece < 0) return [];
-    const end = piece < attic[0]! ? "from" : piece >= attic.at(-1)! ? "to" : null;
-    if (end === null) return [];
-    const terminal = devices.get(end === "from" ? cable.from : cable.to);
-    if (terminal?.mount === "ceiling") return [];
-    return [{ cableId, end }];
-  });
-}
 
 /**
  * The Drill point handles (Variant A): the picked Drill point, or the Drill point of the picked
@@ -92,7 +49,7 @@ export function dropHandles(
   if (picked === null) return [];
   const hidden = new Set(plan.cables.filter((c) => hiddenCircuits.includes(c.circuitId)).map((c) => c.id));
   const handle = (d: DrillPoint, only: (e: DropEnd) => boolean, boxId: string | null = null) => {
-    const ends = movableEnds(plan, d).filter((e) => !hidden.has(e.cableId) && only(e));
+    const ends = dropEnds(plan, d).filter((e) => !hidden.has(e.cableId) && only(e));
     return ends.length === 0 ? [] : [{ key: d.id, at: d.position, ends, boxId }];
   };
   if (isolatedCable !== null)
@@ -122,7 +79,7 @@ export function dropHandles(
         return (e.end === "from" ? c?.from : c?.to) === box.id;
       };
       const own = drills
-        .map((d) => ({ d, ends: movableEnds(plan, d).filter(atBox) }))
+        .map((d) => ({ d, ends: dropEnds(plan, d).filter(atBox) }))
         .filter((x) => x.ends.length > 0)
         .sort(
           (p, q) =>
@@ -185,3 +142,18 @@ export function dropBands(plan: Plan, ends: readonly DropEnd[]): Band[] {
 
 /** The boxes the user moved (`moved`): they show a pin dot. */
 export const movedBoxes = (plan: Plan): Box[] => plan.boxes.filter((b) => b.moved === true);
+
+/**
+ * How far (plan mm) `p` is from the holes a path passes at height `z` (its vertical pieces through
+ * it): a moved Drop dragged back onto the hole its cable would take without it is put back.
+ */
+export function distanceToHoles(p: Pt, path: readonly P3[], z: number): number {
+  let best = Infinity;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]!;
+    const b = path[i]!;
+    if (samePlan(a, b) && Math.min(a.z, b.z) <= z && Math.max(a.z, b.z) >= z && a.z !== b.z)
+      best = Math.min(best, Math.hypot(p.x - a.x, p.y - a.y));
+  }
+  return best;
+}

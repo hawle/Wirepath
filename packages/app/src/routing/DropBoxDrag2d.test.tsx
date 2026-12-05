@@ -3,6 +3,7 @@ import {
   buildRoutingInput,
   createMemoryFolder,
   createProjectFromSample,
+  dropEnds,
   route,
   type Plan,
   type Project,
@@ -16,8 +17,10 @@ import { sessionStore } from "../session/store.ts";
 import { planToScreen } from "../view/matrix.ts";
 import { InspectorDrawer } from "../workbench/InspectorDrawer.tsx";
 import { resetLayout } from "../workbench/layoutStore.ts";
-import { dropHandles, movableEnds } from "./drops.ts";
-import { dismissPinToast, pinDragStore } from "./pinDrag.ts";
+import { dropHandles } from "./drops.ts";
+import { dismissPinToast, pinDragStore, setUnpinnedSource } from "./pinDrag.ts";
+import type { UnpinnedJob } from "./protocol.ts";
+import { unpinnedPaths } from "./unpinned.ts";
 import { PinToast } from "./PinToast.tsx";
 import { routingStore } from "./routingStore.ts";
 
@@ -165,6 +168,38 @@ describe("drag a Drop's Drill point in 2D", () => {
     expect(box.id).toBeTruthy();
   });
 
+  it("drags a picked Drill point's handle, and puts the hole back when its ◆ is dragged back onto the old hole", async () => {
+    const { container } = render(<Editor />);
+    const { handle } = boxWithDrop();
+    const drill = result.drillPoints.find((d) => d.id === handle.key)!;
+    act(() => routing().pick({ kind: "drill", id: drill.id }));
+    expect(container.querySelector(`[data-drop-handle="${drill.id}"]`)).not.toBeNull();
+    const target = { x: drill.position.x + 1500, y: drill.position.y };
+    act(() => down(drill.position));
+    act(() => moveTo(target));
+    act(() => up(target));
+    const moved = state().plan!.waypoints;
+    const ends = dropHandles(routed, result.drillPoints, { kind: "drill", id: drill.id }, null, [])[0]!.ends;
+    expect(moved.map((w) => ({ cableId: w.cableId, end: w.end }))).toEqual(
+      ends.map((e) => ({ cableId: e.cableId, end: e.end })),
+    );
+    const spot = moved[0]!.position;
+
+    const asked: { job: UnpinnedJob; answer: (paths: ReturnType<typeof unpinnedPaths>) => void }[] = [];
+    setUnpinnedSource((job) => new Promise((answer) => asked.push({ job, answer })));
+    try {
+      act(() => down(spot));
+      act(() => moveTo(drill.position));
+      expect(screen.getByText(/release to move the Drill point/)).toBeInTheDocument();
+      await act(async () => asked[0]!.answer(unpinnedPaths(asked[0]!.job)));
+      expect(screen.getByText("Release to put the Drill point back")).toBeInTheDocument();
+      act(() => up(drill.position));
+      expect(state().plan!.waypoints).toEqual([]);
+    } finally {
+      setUnpinnedSource(null);
+    }
+  });
+
   it("gives a ceiling light's own Drop no handle (it moves with the light)", () => {
     const lights = new Set(routed.devices.filter((d) => d.mount === "ceiling").map((d) => d.id));
     const lightDrill = result.drillPoints.find((d) =>
@@ -173,7 +208,7 @@ describe("drag a Drop's Drill point in 2D", () => {
         return d.kind === "ceiling" && (lights.has(c.to) || lights.has(c.from)) && d.cableIds.length === 1;
       }),
     )!;
-    expect(movableEnds(routed, lightDrill)).toEqual([]);
+    expect(dropEnds(routed, lightDrill)).toEqual([]);
   });
 });
 

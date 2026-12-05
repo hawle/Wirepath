@@ -138,11 +138,13 @@ export {
 export {
   cablePath,
   cableWaypoints,
+  dropEnds,
   keepOutAt,
   onAtticPlane,
   placeWaypoint,
   snapWaypoint,
   WAYPOINT_LATTICE_MM,
   waypointSlot,
+  type DropEnd,
 } from "./waypoints.ts";
 export { rerouteScope, type FullRouteReason, type RerouteScope } from "./routing/scope.ts";

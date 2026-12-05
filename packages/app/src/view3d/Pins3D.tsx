@@ -93,7 +93,7 @@ export function Pins3D({ build }: { build: SceneBuild }) {
             );
       if (grab !== null && "box" in grab) started = startBoxDrag(grab.box.id);
       else if (grab !== null) started = startDropDrag(grab.drop.ends, grab.drop.at);
-      else if (!started && e.altKey) {
+      else if (hit === null && e.altKey) {
         const run = cableRunAt3d(current.current.build, p, ray);
         if (run !== null) started = startRunDrag([run.cableId], run.grabbed);
       }

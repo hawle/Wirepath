@@ -12,8 +12,8 @@ import { t } from "../messages/t.ts";
 import { sessionStore } from "../session/store.ts";
 import { pickRoute } from "./pickRoute.ts";
 import type { UnpinnedJob } from "./protocol.ts";
-import { dropBands, type DropEnd } from "./drops.ts";
-import { dragBands, distanceToPath, type Band, type P3, type WaypointSpot } from "./pins.ts";
+import { distanceToHoles, dropBands, type DropEnd } from "./drops.ts";
+import { dragBands, distanceToPath, planeOf, type Band, type P3, type WaypointSpot } from "./pins.ts";
 import { routingStore } from "./routingStore.ts";
 
 /*
@@ -217,7 +217,13 @@ function askUnpinned(p: Plan, spot: WaypointSpot, seq: number): void {
 /** A ◆ dropped at `at` lands back on every pinned cable's route without it. */
 function removes(d: PinDrag, at: P3): boolean {
   if (d.kind !== "waypoint" || unpinned === null || d.at === d.origin) return false;
-  return unpinned.every((path) => path.length > 1 && distanceToPath(at, path, d.z) < REMOVE_MM);
+  // A moved Drop's ceiling Waypoints (#191): back onto the hole each cable would take without them.
+  const p = plan();
+  const holes = p !== null && planeOf(p, d.z) === "ceiling";
+  return unpinned.every(
+    (path) =>
+      path.length > 1 && (holes ? distanceToHoles(at, path, d.z) : distanceToPath(at, path, d.z)) < REMOVE_MM,
+  );
 }
 
 /** The pointer moved to plan point `point` on the drag's plane. */
@@ -240,11 +246,13 @@ export const cablesCount = (n: number): string =>
 
 /** The label beside the pointer while dragging. */
 export function dragLabel(d: PinDrag): { readonly text: string; readonly warn: boolean } {
-  if (d.willRemove) return { text: t("pins.releaseToRemove"), warn: false };
+  const p = plan();
+  // A moved Drop's ◆ (its ceiling Waypoints) reads as its Drill point.
+  const hole = d.kind === "drop" || (d.kind === "waypoint" && p !== null && planeOf(p, d.z) === "ceiling");
+  if (d.willRemove) return { text: t(hole ? "pins.releaseToPutBack" : "pins.releaseToRemove"), warn: false };
   if (d.keepOut !== null) return { text: t("pins.inKeepOut"), warn: true };
   if (d.kind === "box") return { text: t("pins.releaseBox"), warn: false };
-  if (d.kind === "drop")
-    return { text: t("pins.releaseDrop", { cables: cablesCount(d.cableIds.length) }), warn: false };
+  if (hole) return { text: t("pins.releaseDrop", { cables: cablesCount(d.cableIds.length) }), warn: false };
   return { text: t("pins.releaseToPin", { cables: cablesCount(d.cableIds.length) }), warn: false };
 }
 

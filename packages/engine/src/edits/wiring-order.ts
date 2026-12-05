@@ -2,6 +2,7 @@ import { nextId } from "../ids.ts";
 import { removeObjects } from "../references.ts";
 import type { Plan } from "../schema.ts";
 import { circuitSummary } from "../topology.ts";
+import { snapWaypoint } from "../waypoints.ts";
 import { circuitWiring } from "../wiring.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
@@ -15,8 +16,6 @@ import { EditError, type EditHandlers } from "./common.ts";
 type Order = { boxIds: string[]; chains: { boxId: string; deviceIds: string[] }[] };
 type Box = Plan["boxes"][number];
 
-/** A dragged box snaps to this plan lattice (mm), like a Waypoint. */
-const BOX_LATTICE_MM = 100;
 /** How far apart the boxes placed together (one per cross-section) go. */
 const SPACING_MM = 200;
 
@@ -164,13 +163,11 @@ export const wiringOrderEdits = {
   moveBoxTo(plan: Plan, { boxId, position }: { boxId: string; position: { x: number; y: number } }): Plan {
     const box = plan.boxes.find((b) => b.id === boxId);
     if (box === undefined) throw new EditError(`box ${boxId} does not exist`);
-    const at = {
-      x: Math.round(position.x / BOX_LATTICE_MM) * BOX_LATTICE_MM,
-      y: Math.round(position.y / BOX_LATTICE_MM) * BOX_LATTICE_MM,
-    };
+    // On the Waypoint lattice (100 mm), at its height.
+    const at = snapWaypoint({ ...position, z: box.position.z });
     const next: Box = {
       ...box,
-      position: { ...box.position, x: at.x + 0, y: at.y + 0 },
+      position: at,
       ...(isPlacedBox(box) ? {} : { pinned: true, moved: true as const }),
     };
     return { ...plan, boxes: plan.boxes.map((b) => (b.id === boxId ? next : b)) };

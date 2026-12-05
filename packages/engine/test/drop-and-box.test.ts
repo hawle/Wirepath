@@ -136,6 +136,24 @@ describe("moveDrop: a ceiling Waypoint tied to a cable end", () => {
     const drills = drillsOf(routed(plan).result, cooktop);
     expect(drills).toContainEqual({ x: 0, y: 4000, z: CEILING });
     expect(drills).toContainEqual({ x: 10000, y: 5000, z: CEILING });
+    // A run Waypoint added after it: moving the Drop again puts its Waypoint last once more.
+    plan = applyEdit(plan, {
+      type: "addWaypoints",
+      cableIds: [cooktop],
+      position: { x: 6000, y: 3000, z: PLANE },
+    });
+    expect(plan.routes.find((x) => x.cableId === cooktop)!.waypointIds.at(-1)).toBe("waypoint-4");
+    plan = applyEdit(plan, {
+      type: "moveDrop",
+      ends: [{ cableId: cooktop, end: "to" }],
+      position: { x: 10000, y: 4500, z: CEILING },
+    });
+    expect(plan.routes.find((x) => x.cableId === cooktop)!.waypointIds).toEqual([
+      "waypoint-3",
+      "waypoint-1",
+      "waypoint-4",
+      "waypoint-2",
+    ]);
   });
 
   it("gives the same routes for the same plan (deterministic)", () => {

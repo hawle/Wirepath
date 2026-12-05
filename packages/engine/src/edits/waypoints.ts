@@ -72,13 +72,18 @@ export const waypointEdits = {
     const orders = new Map<string, string[]>();
     for (const { cableId, end } of ends) {
       const own = plan.waypoints.find((w) => w.cableId === cableId && w.end === end);
+      let id: string;
       if (own !== undefined) {
         moved.add(own.id);
-        continue;
+        id = own.id;
+      } else {
+        id = nextId(counters, "waypoint");
+        added.push({ id, cableId, position: at, end });
       }
-      const id = nextId(counters, "waypoint");
-      added.push({ id, cableId, position: at, end });
-      const order = orders.get(cableId) ?? cableWaypoints(plan, cableId).map((w) => w.id);
+      // The end's Waypoint is first (`from`) or last (`to`) in the cable's order.
+      const order = (orders.get(cableId) ?? cableWaypoints(plan, cableId).map((w) => w.id)).filter(
+        (x) => x !== id,
+      );
       if (end === "from") order.unshift(id);
       else order.push(id);
       orders.set(cableId, order);

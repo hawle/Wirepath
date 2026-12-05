@@ -123,6 +123,25 @@ describe("picking routes in 3D", () => {
     });
   });
 
+  it("selects an Opening over a run passing it", () => {
+    // A ray straight down through an Opening, near a face of its Wall, that first passes a run
+    // (a wall-zone run along that face, above the Opening).
+    const found = meshes("opening")
+      .flatMap((mesh) => {
+        const box = new THREE.Box3().setFromObject(mesh);
+        const at = box.getCenter(new THREE.Vector3());
+        const size = box.getSize(new THREE.Vector3());
+        const across = size.x < size.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+        const half = Math.min(size.x, size.z) / 2 - 0.005;
+        return [-half, half].map((off) => ({ mesh, ray: down(at.clone().addScaledVector(across, off)) }));
+      })
+      .find(({ ray }) => routePickAt3d(build, ray)?.kind === "run");
+    expect(found).toBeDefined();
+    expect(clickPick(build, found!.ray, { routes: true })).toEqual({
+      select: { kind: "opening", id: tagOf(found!.mesh)!.id },
+    });
+  });
+
   it("picks routes only with the Select tool and Routes on; else the click selects as before", () => {
     const { mid } = longAtticRun();
     const picked = clickPick(build, down(mid), { routes: true });

@@ -191,7 +191,8 @@ function selectAt(plan: Plan, levelId: string, { point, scale }: ToolPointer) {
 /**
  * Select: a click selects the object under it in the order of HIT_TESTS (an Opening, a Room
  * divider, a Wall face, a Wall band, a room), else clears the selection. While Routes is on, a
- * click on a run, Drill point, Crossing or box picks it instead (devices still win; Esc ends the
+ * click on a run, Drill point, Crossing or box picks it instead of a Wall face or room (devices,
+ * Openings and corners still win; Esc ends the
  * pick). Shift-click adds an
  * Opening of the same type. Dragging an Opening slides it along its face, or onto another face;
  * dragging a jamb handle of the selected Opening resizes it. Dragging a corner (a face end or a
@@ -218,16 +219,20 @@ export const selectTool: CanvasTool = {
     if (startFaceDrag(plan, activeLevelId, pointer)) return;
     // A device sits over everything else and drags by its own rules (along its face, or free on the ceiling).
     if (startDeviceDrag(plan, activeLevelId, pointer)) return routing().clearPick();
-    // The Routes layer comes next (#186): a run, Drill point, Crossing or box.
-    if (pickRouteAt(plan, activeLevelId, pointer)) return;
-    routing().clearPick();
-    if (startDrag(plan, activeLevelId, pointer)) return;
+    // Openings and corners come next, so a run along a face never makes a door unselectable.
+    if (startDrag(plan, activeLevelId, pointer)) return routing().clearPick();
     if (pointer.shift === true) return;
     const reach = CORNER_RADIUS_PX / pointer.scale;
     const corner =
       cornerAt(plan.wallFaces, activeLevelId, pointer.point, reach) ??
       dividerCornerAt(plan, activeLevelId, pointer.point, reach);
-    if (corner !== null) return startCornerDrag(plan, activeLevelId, corner, pointer.point);
+    if (corner !== null) {
+      routing().clearPick();
+      return startCornerDrag(plan, activeLevelId, corner, pointer.point);
+    }
+    // Then the Routes layer (#186): a run, Drill point, Crossing or box, over Wall faces and rooms.
+    if (pickRouteAt(plan, activeLevelId, pointer)) return;
+    routing().clearPick();
     selectAt(plan, activeLevelId, pointer);
   },
   pointerMove(pointer) {

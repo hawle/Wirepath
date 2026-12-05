@@ -11,6 +11,8 @@ import {
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PlanCanvas } from "../canvas/PlanCanvas.tsx";
+import { cornerAt, faceAt, openingAt } from "../canvas/hitTest.ts";
+import { openingShape } from "../canvas/openingShape.ts";
 import { devicePose } from "../devices/geometry.ts";
 import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
 import { sessionStore } from "../session/store.ts";
@@ -114,7 +116,13 @@ describe("picking routes in 2D with the Select tool", () => {
     )!;
     act(() => click(drill.position));
     expect(routing().picked).toEqual({ kind: "drill", id: drill.id });
-    const box = routed.boxes.find((b) => levelOf(b.spaceId) === "level-1")!;
+    // A box away from Wall corners and Openings (those win over it).
+    const box = routed.boxes.find(
+      (b) =>
+        levelOf(b.spaceId) === "level-1" &&
+        cornerAt(routed.wallFaces, "level-1", b.position, 7 / VIEW.scale) === null &&
+        openingAt(routed, "level-1", b.position, 6 / VIEW.scale) === null,
+    )!;
     act(() => click(box.position));
     expect(routing().picked).toEqual({ kind: "box", id: box.id });
   });
@@ -142,6 +150,42 @@ describe("picking routes in 2D with the Select tool", () => {
     act(() => click(at));
     expect(state().selection).toEqual([{ kind: "device", id: device.id }]);
     expect(routing().picked).toBeNull();
+  });
+
+  it("selects an Opening over a run along its face, and a run over the face itself", () => {
+    render(<Editor />);
+    // A door or window with a run of the Routes layer within reach of its middle.
+    const hit = routed.openings
+      .map((o) => ({ o, shape: openingShape(routed, o) }))
+      .filter(({ shape }) => shape !== null)
+      .map(({ o, shape }) => {
+        const [a, b] = shape!.gap;
+        return { o, at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+      })
+      .find(({ at }) => routePickAt(routed, result, "level-1", at, VIEW.scale, [])?.kind === "run")!;
+    expect(hit).toBeDefined();
+    act(() => click(hit.at));
+    expect(state().selection).toEqual([{ kind: "opening", id: hit.o.id }]);
+    expect(routing().picked).toBeNull();
+
+    // On a wall-zone run away from Openings and corners, the run wins over the Wall face.
+    const line = routeLines(routed, "level-1").find((l) => {
+      if (l.kind !== "wall") return false;
+      const mid = { x: (l.a.x + l.b.x) / 2, y: (l.a.y + l.b.y) / 2 };
+      return (
+        faceAt(routed.wallFaces, "level-1", mid, 6 / VIEW.scale) !== null &&
+        openingAt(routed, "level-1", mid, 6 / VIEW.scale) === null &&
+        cornerAt(routed.wallFaces, "level-1", mid, 7 / VIEW.scale) === null &&
+        routePickAt(routed, result, "level-1", mid, VIEW.scale, [])?.kind === "run" &&
+        routed.devices.every((d) => {
+          const pose = devicePose(routed, d);
+          return pose === null || Math.hypot(pose.at.x - mid.x, pose.at.y - mid.y) > 150;
+        })
+      );
+    })!;
+    act(() => click({ x: (line.a.x + line.b.x) / 2, y: (line.a.y + line.b.y) / 2 }));
+    expect(routing().picked?.kind).toBe("run");
+    expect(state().selection).toEqual([]);
   });
 
   it("does not pick routes with another tool, or while Routes is off", () => {

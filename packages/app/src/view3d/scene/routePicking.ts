@@ -103,8 +103,9 @@ export function routePickAt3d(build: Pick<SceneBuild, "root">, raycaster: THREE.
 export type ClickPick = { readonly select: SelectionItem } | { readonly route: RoutePick } | null;
 
 /**
- * A left click: a device always wins; then, with the Select tool and Routes on, a run, Drill
- * point, Crossing or box; then the other pickables (Openings, Walls, rooms …).
+ * A left click: a device or an Opening wins when it is the best pickable hit; then, with the
+ * Select tool and Routes on, a run, Drill point, Crossing or box; then the other pickables
+ * (dividers, Walls, rooms …).
  */
 export function clickPick(
   build: Pick<SceneBuild, "root" | "pickables">,
@@ -112,7 +113,7 @@ export function clickPick(
   { routes }: { readonly routes: boolean },
 ): ClickPick {
   const best = pickList(build.pickables, raycaster)[0];
-  if (best?.kind === "device") return { select: selectionItemOf(best) };
+  if (best?.kind === "device" || best?.kind === "opening") return { select: selectionItemOf(best) };
   const route = routes ? routePickAt3d(build, raycaster) : null;
   if (route !== null) return { route };
   return best === undefined ? null : { select: selectionItemOf(best) };

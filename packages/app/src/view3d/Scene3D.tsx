@@ -65,7 +65,8 @@ function Live({ materials }: { materials: Materials }) {
   const onBuild = useRef<(build: SceneBuild, ms: number) => void>(() => {});
   onBuild.current = (b, ms) => {
     // Before the frame: a rebuilt roof or Level must not show for a frame when it is hidden.
-    applyVisibility(b, { ...view3dStore.getState(), routes: routingStore.getState().routesOn });
+    const { upTo, roof } = view3dStore.getState();
+    applyVisibility(b, { upTo, roof, routes: routingStore.getState().routesOn });
     const built = b.rebuilt.length;
     recordSceneBuild({ ms, built, reused: b.parts.size - built, roof: b.rebuilt.includes("roof") });
     setBuild(b);

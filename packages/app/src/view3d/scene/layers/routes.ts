@@ -5,7 +5,7 @@ import { circuitColors } from "../../../circuits/colors.ts";
 import type { LayerContext } from "../buildScene.ts";
 import { M, V } from "../geometry.ts";
 import type { Materials } from "../materials.ts";
-import { routeRuns, type RouteRun } from "../routeRuns.ts";
+import { levelAtHeight, routeRuns, type RouteRun } from "../routeRuns.ts";
 import { tag } from "../tags.ts";
 
 /*
@@ -164,12 +164,12 @@ export function routeLayer({ plan, materials, level, part }: LayerContext): void
 
 /** The Level a Drill point is drawn with: the ceiling's Level, or the one its height is in. */
 function drillLevel(plan: Plan, drill: DrillPoint): string | undefined {
-  if (drill.kind === "ceiling") return drill.surfaceId;
-  let id: string | undefined;
-  for (const l of [...plan.levels].sort((p, q) => p.elevationMm - q.elevationMm))
-    if (id === undefined || l.elevationMm <= drill.position.z) id = l.id;
-  return id;
+  return drill.kind === "ceiling" ? drill.surfaceId : levelAtHeight(plan, drill.position.z);
 }
+
+/** Whether the building model has the Level (a part can only go into a Level group it has). */
+const drawnLevel = (model: LayerContext["model"], levelId: string | undefined): levelId is string =>
+  levelId !== undefined && model.levels.some((l) => l.levelId === levelId);
 
 /** The turn about the vertical that puts a wall Drill point's ring flat on its Wall. */
 function wallTurn(plan: Plan, wallId: string): number {
@@ -184,12 +184,15 @@ function wallTurn(plan: Plan, wallId: string): number {
 export function drillLayer({ plan, model, materials, level, part, routing }: LayerContext): void {
   for (const drill of routing?.drillPoints ?? []) {
     const levelId = drillLevel(plan, drill);
-    if (levelId === undefined || !model.levels.some((l) => l.levelId === levelId)) continue;
+    if (!drawnLevel(model, levelId)) continue;
     const turn = drill.kind === "wall" ? wallTurn(plan, drill.surfaceId) : 0;
     part(level(levelId), `part-drill:${drill.id}`, [drill.cableIds.join(","), turn], (p) => {
       const geometry = new THREE.TorusGeometry(M(RING_RADIUS_MM), M(RING_TUBE_MM), 4, 12);
       const ring = tag(
-        new THREE.Mesh(geometry, basic(materials, `#${materials.palette.wall.getHexString()}`)),
+        new THREE.Mesh(
+          geometry,
+          shared(materials, "ring", () => new THREE.MeshBasicMaterial({ color: materials.palette.wall })),
+        ),
         {
           kind: "drill",
           id: drill.id,
@@ -212,14 +215,12 @@ export function drillLayer({ plan, model, materials, level, part, routing }: Lay
  * bands under the cables, one per piece of route inside the area. The "Crossing · N" label stays
  * 2D-only for now.
  */
-export function crossingLayer({ plan, materials, level, part, routing }: LayerContext): void {
-  const levels = [...plan.levels].sort((p, q) => p.elevationMm - q.elevationMm);
+export function crossingLayer({ plan, model, materials, level, part, routing }: LayerContext): void {
   for (const crossing of routing?.crossings ?? []) {
     const first = crossing.pieces[0];
     if (first === undefined) continue;
-    let levelId = levels[0]?.id;
-    for (const l of levels) if (l.elevationMm <= first[0].z) levelId = l.id;
-    if (levelId === undefined) continue;
+    const levelId = levelAtHeight(plan, first[0].z);
+    if (!drawnLevel(model, levelId)) continue;
     part(level(levelId), `part-crossing:${crossing.id}`, [JSON.stringify(crossing)], (p) => {
       crossing.pieces.forEach(([a, b], i) => {
         const from = V(a.x, a.y, a.z - CROSSING_BELOW_MM);
@@ -257,7 +258,7 @@ export function boxLayer({ plan, model, materials, level, part }: LayerContext):
   const spaceLevel = new Map(plan.spaces.map((s) => [s.id, s.levelId]));
   for (const box of plan.boxes) {
     const levelId = spaceLevel.get(box.spaceId);
-    if (levelId === undefined || !model.levels.some((l) => l.levelId === levelId)) continue;
+    if (!drawnLevel(model, levelId)) continue;
     const user = /^box-[1-9]\d*$/.test(box.id);
     const { x, y, z } = box.position;
     part(level(levelId), `part-box:${box.id}`, [x, y, z, user, box.spaceId], (p) => {

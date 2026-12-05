@@ -133,7 +133,7 @@ describe("routes in 3D", () => {
     expect(cubes.every((m) => hex(m) === "#e8a33a")).toBe(true);
     const outline = (m: THREE.Mesh) =>
       `#${((m.children[0] as THREE.LineSegments).material as THREE.LineBasicMaterial).color.getHexString()}`;
-    const user = cubes.filter((m) => !tagOf(m)!.id.startsWith("box:"));
+    const user = cubes.filter((m) => /^box-[1-9]\d*$/.test(tagOf(m)!.id));
     expect(user.length).toBeGreaterThan(0);
     expect(user.every((m) => outline(m) === "#0f172a")).toBe(true);
     expect(cubes.filter((m) => !user.includes(m)).every((m) => outline(m) !== "#0f172a")).toBe(true);

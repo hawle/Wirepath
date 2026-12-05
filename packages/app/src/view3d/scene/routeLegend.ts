@@ -35,7 +35,7 @@ function dimmedOf(material: THREE.Material): THREE.Material {
 export interface RouteLegendView {
   /** Show the build's cables as the legend says, putting back whatever an earlier call changed. */
   apply(build: SceneBuild, legend: RouteLegend): void;
-  /** Every cable and Drill point shown and undimmed again. */
+  /** Every cable, Drill point and Crossing shown and undimmed again. */
   clear(): void;
 }
 

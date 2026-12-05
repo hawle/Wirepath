@@ -75,14 +75,19 @@ export function routeRuns(plan: Plan): readonly CableRuns[] {
   return runs;
 }
 
+/**
+ * The Level a height (absolute mm) is drawn with: the highest whose floor is at or below it, or the
+ * lowest Level for a height below every floor. Undefined when there are no Levels.
+ */
+export function levelAtHeight(plan: Plan, z: number): string | undefined {
+  let id: string | undefined;
+  for (const level of levelsByElevation(plan)) if (id === undefined || level.elevationMm <= z) id = level.id;
+  return id;
+}
+
 function compute(plan: Plan): CableRuns[] {
-  const levels = levelsByElevation(plan);
-  if (levels.length === 0) return [];
-  const levelAt = (z: number) => {
-    let id = levels[0]!.id;
-    for (const level of levels) if (level.elevationMm <= z) id = level.id;
-    return id;
-  };
+  if (plan.levels.length === 0) return [];
+  const levelAt = (z: number) => levelAtHeight(plan, z)!;
   const cables = new Map(plan.cables.map((c) => [c.id, c]));
   const routes = new Map(plan.routes.map((r) => [r.id, r]));
 

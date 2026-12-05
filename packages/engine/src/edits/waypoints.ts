@@ -1,0 +1,78 @@
+import { nextId } from "../ids.ts";
+import type { Plan } from "../schema.ts";
+import { cableWaypoints, snapWaypoint, waypointSlot } from "../waypoints.ts";
+import { EditError, type EditHandlers } from "./common.ts";
+
+type P3 = { x: number; y: number; z: number };
+
+function requireWaypoints(plan: Plan, waypointIds: readonly string[]): void {
+  const ids = new Set(plan.waypoints.map((w) => w.id));
+  for (const id of waypointIds) if (!ids.has(id)) throw new EditError(`waypoint ${id} does not exist`);
+}
+
+/**
+ * Waypoint edits (PRD #172 "App: drag and pin"). Each is one undo step, and the cables whose
+ * Waypoints change re-route (their record changed, `rerouteScope`). Positions snap to the 100 mm
+ * plan lattice and keep their height (the drag's plane).
+ */
+export const waypointEdits = {
+  /**
+   * Pin cables at a point: each cable gets its own Waypoint there. `grabbedAt` is where the run
+   * was grabbed on the cable's saved route: the new Waypoint goes there in the cable's Waypoint
+   * order (`waypointSlot`; last without it). The Route lists the new order.
+   */
+  addWaypoints(
+    plan: Plan,
+    { cableIds, position, grabbedAt }: { cableIds: string[]; position: P3; grabbedAt?: P3 },
+  ): Plan {
+    const cables = new Set(plan.cables.map((c) => c.id));
+    for (const id of cableIds) if (!cables.has(id)) throw new EditError(`cable ${id} does not exist`);
+    const at = snapWaypoint(position);
+    const counters = { ...plan.counters };
+    const added: Plan["waypoints"] = [];
+    const orders = new Map<string, string[]>();
+    for (const cableId of new Set(cableIds)) {
+      const id = nextId(counters, "waypoint");
+      added.push({ id, cableId, position: at });
+      const order = cableWaypoints(plan, cableId).map((w) => w.id);
+      const slot = grabbedAt === undefined ? order.length : waypointSlot(plan, cableId, grabbedAt);
+      order.splice(slot, 0, id);
+      orders.set(cableId, order);
+    }
+    return {
+      ...plan,
+      counters,
+      waypoints: [...plan.waypoints, ...added],
+      routes: plan.routes.map((r) => {
+        const order = orders.get(r.cableId);
+        return order === undefined ? r : { ...r, waypointIds: order };
+      }),
+    };
+  },
+
+  /** Move Waypoints (every cable pinned at one spot, or one of them) to a point. */
+  moveWaypoints(plan: Plan, { waypointIds, position }: { waypointIds: string[]; position: P3 }): Plan {
+    requireWaypoints(plan, waypointIds);
+    const at = snapWaypoint(position);
+    const moving = new Set(waypointIds);
+    return {
+      ...plan,
+      waypoints: plan.waypoints.map((w) => (moving.has(w.id) ? { ...w, position: at } : w)),
+    };
+  },
+
+  /** Remove Waypoints (a pin, every pin of a cable, or a Waypoint whose cable is gone) and take them off their Routes. */
+  removeWaypoints(plan: Plan, { waypointIds }: { waypointIds: string[] }): Plan {
+    requireWaypoints(plan, waypointIds);
+    const gone = new Set(waypointIds);
+    return {
+      ...plan,
+      waypoints: plan.waypoints.filter((w) => !gone.has(w.id)),
+      routes: plan.routes.map((r) =>
+        r.waypointIds.some((id) => gone.has(id))
+          ? { ...r, waypointIds: r.waypointIds.filter((id) => !gone.has(id)) }
+          : r,
+      ),
+    };
+  },
+} satisfies EditHandlers;

@@ -512,6 +512,17 @@ function output(
   let noRouteCount = 0;
 
   for (const cable of cables) {
+    // A Waypoint in a Keep-out area lets its cable through the area (at ×1000); say so.
+    const inKeepOut = (graph.waypoints.get(cable.id) ?? []).filter((w) => w.inKeepOut).map((w) => w.id);
+    if (inKeepOut.length > 0) {
+      warnings.push({
+        ruleId: "route-through-keep-out",
+        severity: "warning",
+        objectIds: [cable.id, ...inKeepOut.sort(compareIds)],
+        message: "Route through keep-out",
+        suggestedFix: "Delete Waypoint",
+      });
+    }
     const keep = kept.get(cable.id);
     const routed = keep?.routed ?? paths.get(cable.id) ?? null;
     if (routed === null) {

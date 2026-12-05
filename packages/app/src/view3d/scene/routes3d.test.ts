@@ -260,4 +260,25 @@ describe("the Circuit legend in 3D", () => {
     view.clear();
     expect(cables.every((m) => opacity(m) === 1)).toBe(true);
   });
+
+  it("works with Isolate: the fade goes over the dimmed cables, and both come off cleanly", () => {
+    const build = buildScene(routed, materials, { routing: result });
+    const cables = tagged(build, "cable");
+    const originals = new Map(cables.map((m) => [m, m.material]));
+    const lit = circuitOf(tagOf(cables[0]!)!.id);
+    const view = createRouteLegendView();
+    const fade = createIsolateFade();
+    // As the 3D view does on every change: Isolate's fade off, the legend, then the fade again.
+    const show = (hoverCircuit: string | null, isolate: boolean) => {
+      fade.clear();
+      view.apply(build, { hiddenCircuits: [], hoverCircuit });
+      if (isolate) fade.apply(build, routed, routed.boxes[0]!.spaceId);
+    };
+    show(lit, true);
+    show(null, true);
+    expect(cables.some((m) => (m.material as THREE.Material).userData.legendDimmed === true)).toBe(false);
+    show(lit, false);
+    show(null, false);
+    for (const m of cables) expect(m.material).toBe(originals.get(m));
+  });
 });

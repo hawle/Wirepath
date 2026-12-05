@@ -16,6 +16,7 @@ import {
 import { AREAS, DEVICES } from "./fp01M4House.ts";
 import {
   addOpenings,
+  addOutdoorSwitch,
   attic,
   calibrate,
   driver,
@@ -76,13 +77,14 @@ test("fp-01, Milestone 4: trace it, place the devices and areas, save the router
   await expect(page.getByRole("button", { name: /^Main board/ })).toBeDisabled();
   await attic(page, d, ROOF, EAVES, AREAS);
 
+  // The outdoor light's switch, with Add switch: inside, beside the entrance door nearest it.
+  expect(await addOutdoorSwitch(page)).toMatch(/^Switch added in Family room, /);
+
   const plan = await planOf(page);
   await page.screenshot({ path: testInfo.outputPath("fp01-m4.png") });
   testInfo.annotations.push({ type: "counts", description: JSON.stringify(summary(plan)) });
-  expect(placed(plan)).toEqual(expected(DEVICES));
-  // The outdoor light has no switch: no switch is outdoors, and the proposal links a switch to the
-  // lights of its own room only.
-  expect(warningsOf(plan)).toEqual(["light-not-switched: Light no switch controls (Outdoor light-wall)"]);
+  expect(placed(plan)).toEqual([...expected(DEVICES), ["switch", "wall", "Family room"]]);
+  expect(warningsOf(plan)).toEqual([]);
   expect(plan.atticAreas.map((a) => a.kind)).toEqual(AREAS.map((a) => a.kind));
   expect(plan.cables.length).toBeGreaterThan(0);
   saveFixture("fp01", plan);

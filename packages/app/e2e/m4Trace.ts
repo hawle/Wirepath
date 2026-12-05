@@ -340,6 +340,22 @@ export async function linkSwitches(page: Page, circuit: RegExp, ticks: readonly 
   await page.getByRole("tab", { name: "Plan" }).click();
 }
 
+/**
+ * The outdoor light's switch, the way a user adds it (PRD #172 story 18): Circuits tab, the
+ * outdoor lights card's "no switch" note, Add switch. It goes inside, beside the entrance door
+ * nearest the light. Returns the status line ("Switch added in Entry, inside the entrance door").
+ */
+export async function addOutdoorSwitch(page: Page): Promise<string> {
+  await page.getByRole("tab", { name: "Circuits" }).click();
+  const card = page.getByRole("article", { name: /Outdoor/ });
+  await card.getByRole("note").getByRole("button", { name: "Add switch" }).click();
+  const status = page.getByRole("status").filter({ hasText: /^Switch added in / });
+  await expect(status).toBeVisible();
+  const said = (await status.textContent()) ?? "";
+  await page.getByRole("tab", { name: "Plan" }).click();
+  return said;
+}
+
 /* ---------- What the house must be ---------- */
 
 const spaceOf = (plan: Plan, id: string) => plan.spaces.find((s) => s.id === id)!;

@@ -38,7 +38,7 @@
     "attic-area": 3,
     "circuit": 11,
     "circuit-group": 11,
-    "device": 42,
+    "device": 43,
     "level": 1,
     "opening": 19,
     "room-divider": 2,
@@ -46,7 +46,7 @@
     "room-name:closet": 4,
     "room-name:living": 3,
     "space": 13,
-    "switched-output": 12,
+    "switched-output": 13,
     "wall-face": 32
   },
   "underlays": [
@@ -1502,6 +1502,15 @@
       "wallFaceId": "wall-face-11",
       "offsetMm": 4600,
       "heightMm": 300
+    },
+    {
+      "id": "device-43",
+      "type": "switch",
+      "spaceId": "space-11",
+      "mount": "wall",
+      "wallFaceId": "wall-face-6",
+      "offsetMm": 8398,
+      "heightMm": 1050
     }
   ],
   "circuitGroups": [
@@ -2833,7 +2842,8 @@
         "poles": 1
       },
       "deviceIds": [
-        "device-41"
+        "device-41",
+        "device-43"
       ],
       "pinnedDeviceIds": [],
       "starWiring": false
@@ -3034,6 +3044,21 @@
       ],
       "mode": "travelers",
       "pinned": false
+    },
+    {
+      "id": "switched-output-13",
+      "circuitId": "circuit-10",
+      "lightIds": [
+        "device-41"
+      ],
+      "switches": [
+        {
+          "deviceId": "device-43",
+          "gang": 1
+        }
+      ],
+      "mode": "travelers",
+      "pinned": true
     }
   ],
   "cables": [
@@ -3566,6 +3591,24 @@
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-13:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-10:hub-link:box%3Aspace-13%3Aroom-junction%3A1.5:box%3Aspace-11%3Aroom-junction%3A1.5:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-10",
+      "kind": "hub-link",
+      "from": "box:space-13:room-junction:1.5",
+      "to": "box:space-11:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-10:switch-cable:box%3Aspace-11%3Aroom-junction%3A1.5:device-43:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-10",
+      "kind": "switch-cable",
+      "from": "box:space-11:room-junction:1.5",
+      "to": "device-43",
       "pinned": false
     },
     {

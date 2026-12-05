@@ -14,6 +14,7 @@ import {
 import { AREAS, FIRST_DEVICES, GROUND_DEVICES, STAIRS_LINKS } from "./fp03M4House.ts";
 import {
   addOpenings,
+  addOutdoorSwitch,
   attic,
   calibrate,
   driver,
@@ -109,16 +110,17 @@ test("fp-03, Milestone 4: trace both floors, place the devices and areas, link t
   // Two-way across the Levels: each stairs switch turns on the other floor's stair light too.
   await linkSwitches(page, /^Edit L\d+\b.*Living\/Bath/, STAIRS_LINKS);
 
+  // The outdoor light's switch, with Add switch: inside, beside the entrance door nearest it.
+  expect(await addOutdoorSwitch(page)).toMatch(/^Switch added in Entry, /);
+
   const plan = await planOf(page);
   await page.screenshot({ path: testInfo.outputPath("fp03-m4.png") });
   testInfo.annotations.push({ type: "counts", description: JSON.stringify(summary(plan)) });
   const groundLevel = levelNamed(plan, LEVELS.ground.name);
   const firstLevel = levelNamed(plan, LEVELS.first.name);
-  expect(placed(plan, groundLevel.id)).toEqual(expected(GROUND_DEVICES));
+  expect(placed(plan, groundLevel.id)).toEqual([...expected(GROUND_DEVICES), ["switch", "wall", "Entry"]]);
   expect(placed(plan, firstLevel.id)).toEqual(expected(FIRST_DEVICES));
-  // The outdoor light has no switch: no switch is outdoors, and the proposal links a switch to the
-  // lights of its own room only.
-  expect(warningsOf(plan)).toEqual(["light-not-switched: Light no switch controls (Outdoor light-wall)"]);
+  expect(warningsOf(plan)).toEqual([]);
 
   // The stair lights: each switched from both Levels.
   const inRoom = (name: string, type: string) => {

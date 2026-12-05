@@ -18,10 +18,10 @@ import { deepFreeze } from "./helpers.ts";
  * `result.summary.totalLengthMm` / `trunkLengthMm`.
  */
 const HOUSES = {
-  sample: { totalMm: 275_609, trunkMm: 31_468 },
-  fp01: { totalMm: 279_889, trunkMm: 21_976 },
-  fp02: { totalMm: 506_350, trunkMm: 117_502 },
-  fp03: { totalMm: 595_494, trunkMm: 60_559 },
+  sample: { totalMm: 280_848, trunkMm: 31_468 },
+  fp01: { totalMm: 289_086, trunkMm: 22_681 },
+  fp02: { totalMm: 515_839, trunkMm: 118_402 },
+  fp03: { totalMm: 600_826, trunkMm: 60_559 },
 } as const;
 
 const fixture = (house: string) => new URL(`./fixtures/m4/${house}-plan.json`, import.meta.url);

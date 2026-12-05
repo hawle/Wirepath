@@ -16,6 +16,7 @@ import {
 } from "./exampleHouse.ts";
 import {
   addOpenings,
+  addOutdoorSwitch,
   attic,
   calibrate,
   driver,
@@ -100,13 +101,14 @@ test("sample house, Milestone 4: trace it, place the devices and areas, save the
   await expect(page.getByRole("button", { name: /^Main board/ })).toBeDisabled();
   await attic(page, d, ROOF, EAVES, AREAS);
 
+  // The outdoor light's switch, with Add switch: inside, beside the entrance door nearest it.
+  expect(await addOutdoorSwitch(page)).toMatch(/^Switch added in Living, /);
+
   const plan = await planOf(page);
   await page.screenshot({ path: testInfo.outputPath("sample-m4.png") });
   testInfo.annotations.push({ type: "counts", description: JSON.stringify(summary(plan)) });
-  expect(placed(plan)).toEqual(expected(DEVICES));
-  // The outdoor light has no switch: no switch is outdoors, and the proposal links a switch to the
-  // lights of its own room only.
-  expect(warningsOf(plan)).toEqual(["light-not-switched: Light no switch controls (Outdoor light-wall)"]);
+  expect(placed(plan)).toEqual([...expected(DEVICES), ["switch", "wall", "Living"]]);
+  expect(warningsOf(plan)).toEqual([]);
   // No device in the detached Garage.
   const garageId = plan.spaces.find((s) => s.name === GARAGE.room.name)!.id;
   expect(plan.devices.filter((x) => x.spaceId === garageId)).toEqual([]);

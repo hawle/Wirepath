@@ -38,14 +38,14 @@
     "attic-area": 3,
     "circuit": 12,
     "circuit-group": 11,
-    "device": 33,
+    "device": 34,
     "level": 1,
     "opening": 16,
     "room-divider": 1,
     "room-name:bedroom": 3,
     "room-name:living": 2,
     "space": 9,
-    "switched-output": 7,
+    "switched-output": 8,
     "wall-face": 41
   },
   "underlays": [
@@ -1344,6 +1344,15 @@
       "wallFaceId": "wall-face-13",
       "offsetMm": 3800,
       "heightMm": 300
+    },
+    {
+      "id": "device-34",
+      "type": "switch",
+      "spaceId": "space-2",
+      "mount": "wall",
+      "wallFaceId": "wall-face-6",
+      "offsetMm": 9722,
+      "heightMm": 1050
     }
   ],
   "circuitGroups": [
@@ -2682,7 +2691,8 @@
         "poles": 1
       },
       "deviceIds": [
-        "device-32"
+        "device-32",
+        "device-34"
       ],
       "pinnedDeviceIds": [],
       "starWiring": false
@@ -2808,6 +2818,21 @@
       ],
       "mode": "travelers",
       "pinned": false
+    },
+    {
+      "id": "switched-output-8",
+      "circuitId": "circuit-11",
+      "lightIds": [
+        "device-32"
+      ],
+      "switches": [
+        {
+          "deviceId": "device-34",
+          "gang": 1
+        }
+      ],
+      "mode": "travelers",
+      "pinned": true
     }
   ],
   "cables": [
@@ -3214,6 +3239,15 @@
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-2:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-11:switch-cable:box%3Aspace-2%3Aroom-junction%3A1.5:device-34:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-11",
+      "kind": "switch-cable",
+      "from": "box:space-2:room-junction:1.5",
+      "to": "device-34",
       "pinned": false
     },
     {

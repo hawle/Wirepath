@@ -38,7 +38,7 @@
     "attic-area": 3,
     "circuit": 13,
     "circuit-group": 11,
-    "device": 63,
+    "device": 64,
     "level": 1,
     "opening": 28,
     "room-divider": 4,
@@ -48,7 +48,7 @@
     "room-name:kitchen": 5,
     "room-name:pantry": 2,
     "space": 21,
-    "switched-output": 20,
+    "switched-output": 21,
     "wall-face": 108
   },
   "underlays": [
@@ -2801,6 +2801,15 @@
       "wallFaceId": "wall-face-62",
       "offsetMm": 3300,
       "heightMm": 300
+    },
+    {
+      "id": "device-64",
+      "type": "switch",
+      "spaceId": "space-21",
+      "mount": "wall",
+      "wallFaceId": "wall-face-54",
+      "offsetMm": 2800,
+      "heightMm": 1050
     }
   ],
   "circuitGroups": [
@@ -4942,7 +4951,8 @@
         "poles": 1
       },
       "deviceIds": [
-        "device-62"
+        "device-62",
+        "device-64"
       ],
       "pinnedDeviceIds": [],
       "starWiring": false
@@ -5267,6 +5277,21 @@
       ],
       "mode": "travelers",
       "pinned": false
+    },
+    {
+      "id": "switched-output-21",
+      "circuitId": "circuit-12",
+      "lightIds": [
+        "device-62"
+      ],
+      "switches": [
+        {
+          "deviceId": "device-64",
+          "gang": 1
+        }
+      ],
+      "mode": "travelers",
+      "pinned": true
     }
   ],
   "cables": [
@@ -6072,12 +6097,30 @@
       "pinned": false
     },
     {
-      "id": "cable:circuit-12:feeder:device-1:box%3Aspace-14%3Aroom-junction%3A1.5:1",
+      "id": "cable:circuit-12:feeder:device-1:box%3Aspace-21%3Aroom-junction%3A1.5:1",
       "type": "nym-j-3x1.5",
       "circuitId": "circuit-12",
       "kind": "feeder",
       "from": "device-1",
+      "to": "box:space-21:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-12:hub-link:box%3Aspace-21%3Aroom-junction%3A1.5:box%3Aspace-14%3Aroom-junction%3A1.5:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-12",
+      "kind": "hub-link",
+      "from": "box:space-21:room-junction:1.5",
       "to": "box:space-14:room-junction:1.5",
+      "pinned": false
+    },
+    {
+      "id": "cable:circuit-12:switch-cable:box%3Aspace-21%3Aroom-junction%3A1.5:device-64:1",
+      "type": "nym-j-3x1.5",
+      "circuitId": "circuit-12",
+      "kind": "switch-cable",
+      "from": "box:space-21:room-junction:1.5",
+      "to": "device-64",
       "pinned": false
     },
     {

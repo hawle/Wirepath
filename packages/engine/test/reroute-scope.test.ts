@@ -217,13 +217,13 @@ describe("rerouteScope with route(): incremental runs", () => {
  * The four Milestone 4 houses (#193): everyday edits re-route only a few cables, the same way every
  * time, and a routing cache (as the Worker keeps one) never changes a result. The PRD's
  * incremental budget is 100 ms (sample house and fp-01): asserted only on a quiet local run
- * (`PERF=1`, not on CI). Otherwise a loose 300 ms guard catches real regressions without timing
+ * (`PERF=1`, not on CI). Otherwise a loose guard (300 ms; 600 ms for fp-02, whose box move takes ~300 ms on CI) catches real regressions without timing
  * flakes. Measured timings are in PR #210.
  */
 const PERF = process.env.PERF === "1" && process.env.CI === undefined;
 const BUDGET_MS: Record<string, number> = PERF
   ? { sample: 100, fp01: 100, fp02: 300, fp03: 300 }
-  : { sample: 300, fp01: 300, fp02: 300, fp03: 300 };
+  : { sample: 300, fp01: 300, fp02: 600, fp03: 300 };
 const HOUSE_TEST = { timeout: 60_000, retry: 2 };
 const fixture = (house: string) => new URL(`./fixtures/m4/${house}-plan.json`, import.meta.url);
 const load = (house: string): Plan =>

@@ -4,6 +4,7 @@ import {
   buildRoutingInput,
   createMemoryFolder,
   createProject,
+  createProjectFromSample,
   EditError,
   route,
   type Plan,
@@ -193,6 +194,23 @@ describe("moveBoxTo and unpinBox", () => {
     expect(box.position).toEqual(hall.boxes.find((b) => b.id === BOX)!.position);
     expect(box.pinned).toBe(false);
     expect(box.moved).toBeUndefined();
+  });
+
+  it("Unpin gives a room's second box its own slot back, beside the box still pinned", async () => {
+    const sample = (await createProjectFromSample(createMemoryFolder())).plan;
+    const byRoom = new Map<string, string[]>();
+    for (const b of sample.boxes) byRoom.set(b.spaceId, [...(byRoom.get(b.spaceId) ?? []), b.id]);
+    const pair = [...byRoom.values()].find((ids) => ids.length === 2)!;
+    for (const id of pair) {
+      const before = sample.boxes.find((b) => b.id === id)!.position;
+      const moved = applyEdit(sample, {
+        type: "moveBoxTo",
+        boxId: id,
+        position: { x: before.x + 1000, y: before.y },
+      });
+      const back = applyEdit(moved, { type: "unpinBox", boxId: id });
+      expect(back.boxes.find((b) => b.id === id)!.position).toEqual(before);
+    }
   });
 
   it("moves a box you placed without marking it moved, and refuses Unpin on it", () => {

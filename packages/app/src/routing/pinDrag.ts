@@ -12,6 +12,7 @@ import { t } from "../messages/t.ts";
 import { sessionStore } from "../session/store.ts";
 import { pickRoute } from "./pickRoute.ts";
 import type { UnpinnedJob } from "./protocol.ts";
+import { dropBands, type DropEnd } from "./drops.ts";
 import { dragBands, distanceToPath, type Band, type P3, type WaypointSpot } from "./pins.ts";
 import { routingStore } from "./routingStore.ts";
 
@@ -30,8 +31,11 @@ type Pt = { readonly x: number; readonly y: number };
 export const REMOVE_MM = 220;
 
 export interface PinDrag {
-  /** A run (new Waypoints) or a ◆ (the Waypoints at that spot move). */
-  readonly kind: "run" | "waypoint";
+  /**
+   * A run (new Waypoints), a ◆ (the Waypoints at that spot move), a Drop's Drill point (#191: a
+   * ceiling Waypoint per cable end, `ends`) or a picked box (`boxId`).
+   */
+  readonly kind: "run" | "waypoint" | "drop" | "box";
   readonly cableIds: readonly string[];
   /** The Waypoints being moved (a ◆ drag). */
   readonly waypointIds: readonly string[];
@@ -46,6 +50,10 @@ export interface PinDrag {
   readonly willRemove: boolean;
   /** The Keep-out area the drop point is in (Route through keep-out), or null. */
   readonly keepOut: string | null;
+  /** A Drop drag: the cable ends whose Drop moves. */
+  readonly ends?: readonly DropEnd[];
+  /** A box drag: the box. */
+  readonly boxId?: string;
 }
 
 export interface PinToast {
@@ -139,6 +147,56 @@ export function startWaypointDrag(spot: WaypointSpot): boolean {
   return true;
 }
 
+/** Start dragging a Drop's Drill point (or the ring around a picked box): the hole moves for `ends`. */
+export function startDropDrag(ends: readonly DropEnd[], drill: P3): boolean {
+  const p = plan();
+  if (p === null || ends.length === 0) return false;
+  dragSeq += 1;
+  unpinned = null;
+  pinDragStore.setState({
+    drag: {
+      kind: "drop",
+      cableIds: [...new Set(ends.map((e) => e.cableId))],
+      waypointIds: [],
+      z: drill.z,
+      origin: drill,
+      grabbedAt: drill,
+      at: drill,
+      bands: dropBands(p, ends),
+      willRemove: false,
+      keepOut: null,
+      ends,
+    },
+  });
+  routingStore.getState().setHoverCable(null);
+  return true;
+}
+
+/** Start dragging a picked box at its height (the Plan changes on release only). */
+export function startBoxDrag(boxId: string): boolean {
+  const p = plan();
+  const box = p?.boxes.find((b) => b.id === boxId);
+  if (p === null || box === undefined) return false;
+  dragSeq += 1;
+  unpinned = null;
+  pinDragStore.setState({
+    drag: {
+      kind: "box",
+      cableIds: [],
+      waypointIds: [],
+      z: box.position.z,
+      origin: box.position,
+      grabbedAt: box.position,
+      at: box.position,
+      bands: [],
+      willRemove: false,
+      keepOut: null,
+      boxId,
+    },
+  });
+  return true;
+}
+
 /**
  * Asks the Worker for each pinned cable's route without the ◆'s Waypoints. Until it answers, a
  * drop never removes (the label says "N cables · release to pin"); when it does, the drag in hand
@@ -168,7 +226,8 @@ export function moveDrag(point: Pt): void {
   const d = s.drag;
   const p = plan();
   if (d === null || p === null) return;
-  const at = placeWaypoint(p, { ...point, z: d.z });
+  // A box goes to the 100 mm lattice at its height; anything else where a Waypoint would go.
+  const at = d.kind === "box" ? snapWaypoint({ ...point, z: d.z }) : placeWaypoint(p, { ...point, z: d.z });
   if (at.x === d.at.x && at.y === d.at.y) return;
   pinDragStore.setState({
     drag: { ...d, at, willRemove: removes({ ...d, at }, at), keepOut: keepOutAt(p, at) },
@@ -183,6 +242,9 @@ export const cablesCount = (n: number): string =>
 export function dragLabel(d: PinDrag): { readonly text: string; readonly warn: boolean } {
   if (d.willRemove) return { text: t("pins.releaseToRemove"), warn: false };
   if (d.keepOut !== null) return { text: t("pins.inKeepOut"), warn: true };
+  if (d.kind === "box") return { text: t("pins.releaseBox"), warn: false };
+  if (d.kind === "drop")
+    return { text: t("pins.releaseDrop", { cables: cablesCount(d.cableIds.length) }), warn: false };
   return { text: t("pins.releaseToPin", { cables: cablesCount(d.cableIds.length) }), warn: false };
 }
 
@@ -208,8 +270,11 @@ export function endDrag(): void {
     return;
   }
   const position = { x: d.at.x, y: d.at.y, z: d.z };
+  if (d.kind === "box") return endBoxDrag(d, position);
   let edit: Edit;
-  if (d.kind === "run") {
+  if (d.kind === "drop") {
+    edit = { type: "moveDrop", ends: [...(d.ends ?? [])], position };
+  } else if (d.kind === "run") {
     edit = { type: "addWaypoints", cableIds: [...d.cableIds], position, grabbedAt: d.grabbedAt };
   } else if (d.willRemove) {
     edit = { type: "removeWaypoints", waypointIds: [...d.waypointIds] };
@@ -222,7 +287,14 @@ export function endDrag(): void {
     showPinToast(t("pins.removed"));
     return;
   }
-  if (d.kind === "run") {
+  if (d.kind === "drop") {
+    // The moved Drop's ceiling Waypoints (new or moved) are picked: "Drill point · moved by you".
+    const after = sessionStore.getState().plan?.waypoints ?? [];
+    picksSpot(
+      after.filter((w) => d.ends?.some((e) => e.cableId === w.cableId && e.end === w.end)).map((w) => w.id),
+    );
+    showPinToast(t("pins.dropMoved", { cables: cablesCount(d.cableIds.length) }));
+  } else if (d.kind === "run") {
     const old = new Set(before.waypoints.map((w) => w.id));
     picksSpot((sessionStore.getState().plan?.waypoints ?? []).filter((w) => !old.has(w.id)).map((w) => w.id));
     showPinToast(t("pins.pinned", { cables: cablesCount(d.cableIds.length) }));
@@ -230,6 +302,23 @@ export function endDrag(): void {
     picksSpot(d.waypointIds);
     showPinToast(t("pins.moved"));
   }
+}
+
+/** A box released somewhere else: one edit (`moveBoxTo`); the box stays picked. */
+function endBoxDrag(d: PinDrag, position: P3): void {
+  const session = sessionStore.getState();
+  const boxId = d.boxId!;
+  if (session.applyEdit({ type: "moveBoxTo", boxId, position: { x: position.x, y: position.y } }) !== null)
+    return;
+  pickRoute({ kind: "box", id: boxId });
+  const pinned = sessionStore.getState().plan?.boxes.find((b) => b.id === boxId)?.moved === true;
+  showPinToast(t(pinned ? "pins.boxPinned" : "pins.boxMoved"));
+}
+
+/** Unpin a box you moved: it goes back to where the tool proposes it. One undo step. */
+export function unpinBox(boxId: string): void {
+  if (sessionStore.getState().applyEdit({ type: "unpinBox", boxId }) !== null) return;
+  showPinToast(t("pins.boxUnpinned"));
 }
 
 /** Esc: drop the drag, nothing changes. False when there was none. */

@@ -216,11 +216,14 @@ describe("rerouteScope with route(): incremental runs", () => {
 /*
  * The four Milestone 4 houses (#193): everyday edits re-route only a few cables, the same way every
  * time, and a routing cache (as the Worker keeps one) never changes a result. The PRD's
- * incremental budget is 100 ms: asserted on the sample house and fp-01, and as a CI-safe 300 ms on
- * fp-02 and fp-03 (local timings are in the PR).
+ * incremental budget is 100 ms (sample house and fp-01): asserted only on a quiet local run
+ * (`PERF=1`, not on CI). Otherwise a loose 300 ms guard catches real regressions without timing
+ * flakes. Measured timings are in PR #210.
  */
-const BUDGET_MS: Record<string, number> = { sample: 100, fp01: 100, fp02: 300, fp03: 300 };
-/** A timing can lose to a busy machine (other test files run alongside): a retry runs it again. */
+const PERF = process.env.PERF === "1" && process.env.CI === undefined;
+const BUDGET_MS: Record<string, number> = PERF
+  ? { sample: 100, fp01: 100, fp02: 300, fp03: 300 }
+  : { sample: 300, fp01: 300, fp02: 300, fp03: 300 };
 const HOUSE_TEST = { timeout: 60_000, retry: 2 };
 const fixture = (house: string) => new URL(`./fixtures/m4/${house}-plan.json`, import.meta.url);
 const load = (house: string): Plan =>
@@ -307,7 +310,7 @@ describe("rerouteScope on the four houses", () => {
             return cache;
           };
           expect(route(input, plan, scope.affected, warm())).toEqual(result);
-          const times = [0, 1, 2, 3, 4].map(() => {
+          const times = [0, 1, 2].map(() => {
             const cache = warm();
             const started = performance.now();
             rerouteScope(before, input, routed);

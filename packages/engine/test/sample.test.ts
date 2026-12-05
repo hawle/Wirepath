@@ -66,16 +66,27 @@ describe("sample project", () => {
     expect(serializePlan(plan)).toBe(serializePlan(buildSampleHouse()));
   });
 
-  it("has no Warnings, and every Wall made of two faces", async () => {
+  it("has no Warnings but its unswitched lights, and every Wall made of two faces", async () => {
     const { plan } = await openProject(await sampleFolder());
-    expect(derive(plan).warnings).toEqual([]);
+    // The Kitchen, Laundry, Bedroom 2, Garage and outdoor lights have no switch: they show Add switch.
+    const room = (id: string) => {
+      const device = plan.devices.find((d) => d.id === id)!;
+      return plan.spaces.find((s) => s.id === device.spaceId)!.name;
+    };
+    expect(derive(plan).warnings.map((w) => `${w.ruleId} ${room(w.objectIds[0]!)}`)).toEqual([
+      "light-not-switched Kitchen",
+      "light-not-switched Laundry",
+      "light-not-switched Bedroom 2",
+      "light-not-switched Garage",
+      "light-not-switched Outdoor",
+    ]);
     // A Wall per face of the chains, and four for the Garage.
     const chainFaces = WALLS.reduce((n, chain) => n + chain.points.length - 1, 0);
     expect(plan.walls).toHaveLength(chainFaces + 4);
     expect(plan.walls.every((w) => w.faceIds.length === 2)).toBe(true);
   });
 
-  it("holds its proposed Circuits, boxes and Cables, and no Switched outputs, Routes or Segments yet", async () => {
+  it("holds its proposed Circuits, boxes and Cables, its switch links, and no Routes or Segments yet", async () => {
     const { plan } = await openProject(await sampleFolder());
     expect(boardOrder(plan).map((c) => `${c.label} ${circuitSummary(plan, c.id)!.name}`)).toEqual([
       "L1 Lighting – Kitchen/Dining",
@@ -128,7 +139,13 @@ describe("sample project", () => {
         ]),
       ),
     ).toEqual({ feeder: 11, "hub-link": 6, "chain-hop": 18, "switch-cable": 4, direct: 3 });
-    expect(plan.switchedOutputs).toEqual([]);
+    // Gang 1 of each switch turns on its room's lights.
+    const deviceRoom = (id: string) => room(plan.devices.find((d) => d.id === id)!.spaceId);
+    expect(
+      plan.switchedOutputs.map(
+        (o) => `${o.switches.map((s) => deviceRoom(s.deviceId)).join("+")}: ${o.lightIds.length}`,
+      ),
+    ).toEqual(["Living: 2", "Bedroom 1: 1", "Bedroom 3: 1", "Bathroom: 1"]);
     expect(plan.routes).toEqual([]);
     expect(plan.segments).toEqual([]);
   });

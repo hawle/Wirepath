@@ -52,6 +52,7 @@ export const SAMPLE_INPUT: SampleInput = {
     "opening": 16,
     "device": 26,
     "circuit": 14,
+    "switched-output": 4,
     "attic-area": 3
   },
   "underlays": [
@@ -2232,7 +2233,69 @@ export const SAMPLE_INPUT: SampleInput = {
       "starWiring": false
     }
   ],
-  "switchedOutputs": [],
+  "switchedOutputs": [
+    {
+      "id": "switched-output-1",
+      "circuitId": "circuit-6",
+      "lightIds": [
+        "device-7",
+        "device-25"
+      ],
+      "switches": [
+        {
+          "deviceId": "device-21",
+          "gang": 1
+        }
+      ],
+      "mode": "travelers",
+      "pinned": false
+    },
+    {
+      "id": "switched-output-2",
+      "circuitId": "circuit-7",
+      "lightIds": [
+        "device-10"
+      ],
+      "switches": [
+        {
+          "deviceId": "device-22",
+          "gang": 1
+        }
+      ],
+      "mode": "travelers",
+      "pinned": false
+    },
+    {
+      "id": "switched-output-3",
+      "circuitId": "circuit-7",
+      "lightIds": [
+        "device-12"
+      ],
+      "switches": [
+        {
+          "deviceId": "device-23",
+          "gang": 1
+        }
+      ],
+      "mode": "travelers",
+      "pinned": false
+    },
+    {
+      "id": "switched-output-4",
+      "circuitId": "circuit-6",
+      "lightIds": [
+        "device-9"
+      ],
+      "switches": [
+        {
+          "deviceId": "device-24",
+          "gang": 1
+        }
+      ],
+      "mode": "travelers",
+      "pinned": false
+    }
+  ],
   "cables": [
     {
       "id": "cable:circuit-1:chain-hop:box%3Aspace-3%3Aroom-junction%3A2.5:device-2:1",

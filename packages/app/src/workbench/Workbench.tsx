@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
+import { AddSwitchToast } from "../circuits/AddSwitch.tsx";
 import { CircuitsPage } from "../circuits/CircuitsPage.tsx";
 import { DiagramPage } from "../diagram/DiagramPage.tsx";
 import { SplitRoomDialog } from "../rooms/SplitRoomDialog.tsx";
@@ -48,6 +49,7 @@ export function Workbench() {
       <DiskChangedDialog />
       <MergeRoomsDialog />
       <SplitRoomDialog />
+      <AddSwitchToast />
     </div>
   );
 }

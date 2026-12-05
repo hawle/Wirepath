@@ -146,6 +146,18 @@ _Avoid_: lighting group, scene
 A conductor that links two-way or intermediate switches controlling the same **Switched output**.
 _Avoid_: strapper, messenger, runner
 
+**Gang**:
+One independent switch in a switch device; a 2-gang switch controls two **Switched outputs**. Each gang is on one **Switched output** at most.
+_Avoid_: rocker, button, channel, pole (a pole is a breaker's)
+
+**Switch link**:
+Which lights a switch **Gang** turns on. The tool proposes gang 1 of every switch to all lights in its room that no pinned link holds; gangs 2 and up start unlinked. A link the user changes is pinned.
+_Avoid_: switch assignment, switch mapping, binding
+
+**Add switch**:
+The one-click fix for a light no switch turns on: it places a switch beside the light's room door at 1050 mm, linked to the light (no door: the wall nearest the entrance; an outdoor light: inside, beside the entrance).
+_Avoid_: auto-switch, quick switch
+
 **Impulse relay**:
 A DIN-rail relay that toggles a **Switched output** each time any of its parallel pushbuttons is pressed.
 _Avoid_: latching relay, step relay, bistable relay

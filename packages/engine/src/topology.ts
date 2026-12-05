@@ -2,13 +2,13 @@ import { SOCKETS } from "./defaults.ts";
 import { compareIds, nextId } from "./ids.ts";
 import { removeObjects } from "./references.ts";
 import type { Circuit, CircuitGroup, Plan } from "./schema.ts";
+import { proposeSwitchedOutputs, withOutputCircuits } from "./switch-links.ts";
 import { proposeWiring } from "./wiring.ts";
 
 /*
  * Cable topology (Milestone 4, spec "Wiring model"): one pure function proposes the accepted-tier
  * wiring from the Plan, and `withTopology` writes the proposal into the Plan inside every edit.
- * It never overrides a pin. This ticket proposes Circuits; switch links, Room junction boxes, the
- * wiring order and Cables join `Topology` (and `withTopology`) in their own tickets.
+ * It never overrides a pin.
  */
 
 /** What a Circuit feeds: its Circuit group's kind, or one dedicated device (direct: one cable from the board). */
@@ -24,6 +24,8 @@ export interface Topology {
   readonly boxes: Plan["boxes"];
   /** Feeders, Hub links, chain hops, switch cables and Direct connections, by kind and endpoints (wiring.ts). */
   readonly cables: Plan["cables"];
+  /** Switch links: the pinned outputs, plus gang 1 of each switch to its room's lights (switch-links.ts). */
+  readonly switchedOutputs: Plan["switchedOutputs"];
 }
 
 type Device = Plan["devices"][number];
@@ -85,14 +87,8 @@ export function proposeTopology(plan: Plan): Topology {
     members.set(circuitId, [...(members.get(circuitId) ?? []), deviceId]);
   const existing = new Set(plan.circuits.map((c) => c.id));
 
-  for (const device of plan.devices) {
-    const type = typeOf(plan, device);
-    if (type === undefined || type.kind === "board") continue;
-    const pinned = pinnedTo.get(device.id);
-    if (pinned !== undefined) {
-      add(pinned, device.id);
-      continue;
-    }
+  /** Put an unpinned device on its own Circuit, or its group's first Circuit. */
+  const place = (device: Device, type: DeviceType) => {
     if (dedicatedFeeds(device, type) !== undefined) {
       const circuit = dedicatedOf.get(device.id) ?? {
         id: nextId(counters, "circuit"),
@@ -104,14 +100,14 @@ export function proposeTopology(plan: Plan): Topology {
       };
       if (!existing.has(circuit.id)) fresh.push(circuit);
       add(circuit.id, device.id);
-      continue;
+      return;
     }
     const group = groupOf(plan, device, type);
     if (group === undefined) {
       // No group covers it: the tool knows no better Circuit, so it stays where it is, if anywhere.
       const current = plan.circuits.find((c) => c.deviceIds.includes(device.id));
       if (current !== undefined) add(current.id, device.id);
-      continue;
+      return;
     }
     let circuit = firstOfGroup.get(group.id);
     if (circuit === undefined) {
@@ -128,10 +124,37 @@ export function proposeTopology(plan: Plan): Topology {
       fresh.push(circuit);
     }
     add(circuit.id, device.id);
+  };
+  // Switches wait for the lights' Circuits: a switch follows the Circuit of the lights it turns on.
+  const switches: { device: Device; type: DeviceType }[] = [];
+  for (const device of plan.devices) {
+    const type = typeOf(plan, device);
+    if (type === undefined || type.kind === "board") continue;
+    const pinned = pinnedTo.get(device.id);
+    if (pinned !== undefined) add(pinned, device.id);
+    else if (type.kind === "switch") switches.push({ device, type });
+    else place(device, type);
   }
+  const circuitOf = new Map<string, string>();
+  const note = () => {
+    for (const [circuitId, ids] of members) for (const id of ids) circuitOf.set(id, circuitId);
+  };
+  note();
+  const outputs = proposeSwitchedOutputs(plan, counters);
+  for (const { device, type } of switches) {
+    const lit = outputs.find(
+      (o) => o.switches.some((s) => s.deviceId === device.id) && o.lightIds.some((id) => circuitOf.has(id)),
+    );
+    const circuitId =
+      lit === undefined ? undefined : circuitOf.get(lit.lightIds.find((id) => circuitOf.has(id))!);
+    if (circuitId !== undefined) add(circuitId, device.id);
+    else place(device, type);
+  }
+  note();
 
+  const planOrder = new Map(plan.devices.map((d, i) => [d.id, i]));
   const kept = [...plan.circuits, ...fresh].flatMap((circuit): Circuit[] => {
-    const deviceIds = members.get(circuit.id) ?? [];
+    const deviceIds = (members.get(circuit.id) ?? []).sort((x, y) => planOrder.get(x)! - planOrder.get(y)!);
     const groupCircuit = circuit.groupId !== undefined && firstOfGroup.get(circuit.groupId) === circuit;
     const userCircuit = circuit.user === true || (circuit.groupId !== undefined && !groupCircuit);
     const pinned = circuit.pinnedDeviceIds.length > 0 || circuit.pinnedOrder !== undefined;
@@ -155,9 +178,15 @@ export function proposeTopology(plan: Plan): Topology {
       return circuit.label === label ? circuit : { ...circuit, label };
     })
     .sort((a, b) => compareIds(a.id, b.id));
-  const proposed = { ...plan, circuits, counters };
+  const switchedOutputs = withOutputCircuits(
+    plan,
+    outputs,
+    (id) => circuitOf.get(id),
+    new Set(circuits.map((c) => c.id)),
+  );
+  const proposed = { ...plan, circuits, counters, switchedOutputs };
   const { boxes, cables } = proposeWiring(proposed, (id) => circuitSummary(proposed, id));
-  return { circuits, counters, boxes, cables };
+  return { circuits, counters, boxes, cables, switchedOutputs };
 }
 
 /**
@@ -218,7 +247,8 @@ export function withTopology(plan: Plan): Plan {
   if (
     sameList(proposal.circuits, plan.circuits) &&
     sameList(proposal.boxes, plan.boxes) &&
-    sameList(proposal.cables, plan.cables)
+    sameList(proposal.cables, plan.cables) &&
+    sameList(proposal.switchedOutputs, plan.switchedOutputs)
   )
     return plan;
   const gone = <T extends { id: string }>(before: readonly T[], after: readonly T[]) => {
@@ -241,6 +271,9 @@ export function withTopology(plan: Plan): Plan {
     ...next,
     boxes: sameList(proposal.boxes, plan.boxes) ? plan.boxes : proposal.boxes,
     cables: sameList(proposal.cables, plan.cables) ? plan.cables : proposal.cables,
+    switchedOutputs: sameList(proposal.switchedOutputs, plan.switchedOutputs)
+      ? plan.switchedOutputs
+      : proposal.switchedOutputs,
   };
 }
 

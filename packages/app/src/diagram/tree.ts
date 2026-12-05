@@ -1,4 +1,11 @@
-import { boardOrder, circuitWiring, devicesNotOnACircuit, type Circuit, type Plan } from "@wirepath/engine";
+import {
+  boardOrder,
+  circuitWiring,
+  derive,
+  devicesNotOnACircuit,
+  type Circuit,
+  type Plan,
+} from "@wirepath/engine";
 import { circuitHeading, type CircuitHeading } from "../circuits/heading.ts";
 import { t } from "../messages/t.ts";
 
@@ -52,7 +59,7 @@ export interface DiagramTree {
   readonly boardRoom: string | null;
   readonly circuits: readonly TreeCircuit[];
   readonly notOnCircuit: readonly TreeDevice[];
-  /** Lights no switch turns on (on no Switched output with a switch): the amber "no switch" tag. */
+  /** Lights with the "light no switch controls" Warning: the amber "no switch" tag. */
   readonly unswitched: ReadonlySet<string>;
 }
 
@@ -108,13 +115,10 @@ export function diagramTree(plan: Plan): DiagramTree {
   const dev = (id: string) => named.get(id);
   const devs = (ids: readonly string[]) => ids.flatMap((id) => dev(id) ?? []);
 
-  const switchedLights = new Set(
-    plan.switchedOutputs.filter((o) => o.switches.length > 0).flatMap((o) => o.lightIds),
-  );
   const unswitched = new Set(
-    plan.circuits
-      .flatMap((c) => c.deviceIds)
-      .filter((id) => dev(id)?.type.kind === "light" && !switchedLights.has(id)),
+    derive(plan)
+      .warnings.filter((w) => w.ruleId === "light-not-switched")
+      .flatMap((w) => w.objectIds),
   );
 
   const boxName = (boxId: string) => {

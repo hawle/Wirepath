@@ -25,6 +25,7 @@ import { layoutStore } from "../workbench/layoutStore.ts";
 import { circuitCards, type CardDevice, type CircuitCard, type RoomRow } from "./cards.ts";
 import { CircuitEditDialog, type CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { circuitColors } from "./colors.ts";
+import { SWITCH_RULES, SwitchNote } from "./SwitchNote.tsx";
 
 /*
  * The Circuits tab (PRD #172 stories 9–11, 14): the engine's Circuits as cards in three columns,
@@ -332,7 +333,9 @@ function CircuitCardView({
   entries: readonly WarningEntry[];
   onEdit: (target: CircuitDialogTarget) => void;
 }) {
-  const warnings = warningsOn(card, entries);
+  const all = warningsOn(card, entries);
+  const warnings = all.filter((e) => !SWITCH_RULES.has(e.warning.ruleId));
+  const switchWarnings = all.filter((e) => SWITCH_RULES.has(e.warning.ruleId));
   const [over, setOver] = useState(false);
   /** A device of this card's kind, from another card, can be dropped here (a drag shows its type, its data only on drop). */
   const deviceOf = (e: React.DragEvent) => {
@@ -399,6 +402,14 @@ function CircuitCardView({
         )}
       </div>
       {warnings.length > 0 && <WarningNote entries={warnings} className="-mx-3 mt-2" />}
+      {switchWarnings.length > 0 && (
+        <SwitchNote
+          entries={switchWarnings}
+          devices={card.devices}
+          onLinks={() => onEdit({ circuitId: card.circuit.id, tab: "links" })}
+          className="-mx-3 mt-2"
+        />
+      )}
     </Card>
   );
 }

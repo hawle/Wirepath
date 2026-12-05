@@ -19,6 +19,7 @@ import { unpairedMarker } from "./unpairedMarker.tsx";
  * - `action`: what the row does instead of select-and-pan (arm a tool, open Calibrate).
  * - `mode`: the view the Warning shows in, when its objects do not say (roof has no eaves: Attic).
  * - `fix`, `board`: how the Circuits tab shows it with its fix (see `WarningUi`).
+ * - `marked: false`: no marker on the plan or in 3D (the switch-link Warnings live on the Circuits tab).
  *
  * The text goes in `messages/en.ts` as `warning.<ruleId>`, filled from the Warning's `params`.
  */
@@ -65,4 +66,9 @@ export const WARNING_UI: WarningUiRegistry = {
   // A ring round the device; the row selects the device (and pans to it).
   "device-outside-room": { marker: deviceMarker },
   "device-in-opening": { marker: deviceMarker },
+  // Switch links (#178): no marker on the plan or in 3D (as in the prototype), and a row selects
+  // the device. A Circuits card counts them in one note with Link switches and Add switch
+  // (circuits/SwitchNote.tsx), and the diagram tags the light "no switch".
+  "light-not-switched": { marked: false },
+  "switch-gang-unlinked": { marked: false },
 };

@@ -3,7 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "n
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { unzipSync, zipSync } from "fflate";
-import { derive, serializePlan, type Plan } from "@wirepath/engine";
+import { serializePlan, type Plan } from "@wirepath/engine";
 import {
   ATTIC_AREAS,
   CALIBRATION,
@@ -24,7 +24,7 @@ import {
   type RoomSpec,
   type WallChain,
 } from "./fp02House.ts";
-import { acceptSplit, only2d, openStartScreen, openZip, openInspector } from "./helpers.ts";
+import { acceptSplit, buildingWarnings, only2d, openStartScreen, openZip, openInspector } from "./helpers.ts";
 
 /*
  * A second floor plan, traced the way the acceptance test traces the example house: from an empty
@@ -248,13 +248,13 @@ const summary = (plan: Plan) => ({
   openings: plan.openings.length,
   devices: plan.devices.length,
   atticAreas: plan.atticAreas.length,
-  warnings: derive(plan).warnings.length,
+  warnings: buildingWarnings(plan).length,
 });
 
 function expectHouse(plan: Plan) {
   // No Warnings: every face paired, every room enclosed, every device in a room or on an outer
   // face, nothing in an Opening, the roof has eaves, the attic areas inside the building.
-  expect(derive(plan).warnings).toEqual([]);
+  expect(buildingWarnings(plan)).toEqual([]);
 
   expect(plan.underlays).toMatchObject([{ calibration: CALIBRATION, checkMeasurement: CHECK_MEASUREMENT }]);
   // Every Wall has its two faces.

@@ -38,6 +38,13 @@ export {
   type CircuitSummary,
   type Topology,
 } from "./topology.ts";
+export {
+  ADD_SWITCH_HEIGHT_MM,
+  addSwitchSpot,
+  switchGangs,
+  switchLinks,
+  type AddSwitchSpot,
+} from "./switch-links.ts";
 export { BOX_BELOW_CEILING_MM, circuitWiring, type CircuitWiring } from "./wiring.ts";
 export { defaultCircuitGroups } from "./defaults.ts";
 export type { CircuitGroup, RoomType } from "./schema.ts";

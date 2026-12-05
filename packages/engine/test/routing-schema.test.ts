@@ -342,9 +342,9 @@ describe("routing schema: Switched output switch links", () => {
     expect(twice).toEqual(["switchedOutputs[1].switches[0]: device-4 gang 2 is on switched-output-1 too"]);
   });
 
-  it("loses a deleted switch and keeps the output", async () => {
+  it("drops the output with its last switch", async () => {
     const plan = applyEdit(await opened(), { type: "deleteDevices", deviceIds: ["device-4"] });
-    expect(plan.switchedOutputs.map((o) => [o.id, o.switches])).toEqual([["switched-output-1", []]]);
+    expect(plan.switchedOutputs).toEqual([]);
   });
 });
 

@@ -54,6 +54,14 @@ describe("3D Warning markers", () => {
     expect(buildWarningMarkers(plan, build.boxes, [], look).children).toHaveLength(0);
   });
 
+  it("leaves the switch-link Warnings unmarked: they show on the Circuits tab", () => {
+    const light = plan.devices.find((d) => d.type === "light-ceiling")!;
+    const unswitched = warningEntries(plan, [
+      { ruleId: "light-not-switched", severity: "warning", objectIds: [light.id], message: "m" },
+    ]);
+    expect(buildWarningMarkers(plan, build.boxes, unswitched, look).children).toHaveLength(0);
+  });
+
   it("marks a Wall face on its Wall, and a Level on its roof or attic floor", () => {
     const face = plan.walls[0]!.faceIds[0]!;
     const g = buildWarningMarkers(plan, build.boxes, entries([face], [plan.levels[0]!.id]), look);

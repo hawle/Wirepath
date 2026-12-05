@@ -1,4 +1,4 @@
-import { applyEdit, circuitSummary, type Edit, type Plan } from "@wirepath/engine";
+import { applyEdit, circuitSummary, switchLinks, type Edit, type Plan } from "@wirepath/engine";
 import { t } from "../messages/t.ts";
 
 /*
@@ -15,17 +15,54 @@ export interface Draft {
   readonly kind: Feeds;
   readonly name: string;
   readonly picked: ReadonlySet<string>;
+  /** Switch links ticked in the Switch links tab, by `switchId:gang`: the lights that gang turns on. */
+  readonly links?: Readonly<Record<string, readonly string[]>>;
 }
 
 type Device = Plan["devices"][number];
 
-/** The devices a Circuit holds now: the draft's starting point. */
+const isSwitch = (plan: Plan, id: string) => {
+  const device = plan.devices.find((d) => d.id === id);
+  return plan.catalog.deviceTypes.find((x) => x.id === device?.type)?.kind === "switch";
+};
+
+/**
+ * The devices a Circuit holds now: the draft's starting point. Switches are not picked: a switch
+ * follows the Circuit of the lights it turns on (its links are the Switch links tab).
+ */
 export function initialPicked(plan: Plan, circuitId: string | null): Set<string> {
-  return new Set(plan.circuits.find((c) => c.id === circuitId)?.deviceIds ?? []);
+  const ids = plan.circuits.find((c) => c.id === circuitId)?.deviceIds ?? [];
+  return new Set(ids.filter((id) => !isSwitch(plan, id)));
+}
+
+const sameLights = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((id) => b.includes(id));
+
+/** The gangs whose ticked lights differ from what they turn on now, as `[switchId:gang, lights]`. */
+export function changedLinks(plan: Plan, draft: Draft): [string, readonly string[]][] {
+  const now = switchLinks(plan);
+  return Object.entries(draft.links ?? {}).filter(([key, lights]) => {
+    const current = now.get(key);
+    return current !== undefined && !sameLights(current.lightIds, lights);
+  });
 }
 
 /** The edits Save makes, as one batch (so one undo step); empty when nothing changed. */
 export function draftEdits(plan: Plan, draft: Draft): Edit[] {
+  const links: Edit[] = changedLinks(plan, draft).map(([key, lights]) => {
+    const at = key.lastIndexOf(":");
+    return {
+      type: "setSwitchLink",
+      deviceId: key.slice(0, at),
+      gang: Number(key.slice(at + 1)),
+      lightIds: [...lights],
+    };
+  });
+  return [...deviceEdits(plan, draft), ...links];
+}
+
+/** The Circuit's own edits: create or rename it, move devices on, let devices go. */
+function deviceEdits(plan: Plan, draft: Draft): Edit[] {
   const name = draft.name.trim();
   if (draft.circuitId === null) {
     return [{ type: "addCircuit", kind: draft.kind, name, deviceIds: [...draft.picked] }];
@@ -120,6 +157,11 @@ export function saveSentence(plan: Plan, draft: Draft): string | undefined {
             what: what(plan, back, draft.kind),
             to: andList([...home].map((id) => labelIn(preview, id))),
           }),
+    );
+  const links = changedLinks(plan, draft).length;
+  if (links > 0)
+    parts.push(
+      links === 1 ? t("circuits.edit.changesLinkOne") : t("circuits.edit.changesLinks", { count: links }),
     );
   return `${andList(parts)}.`;
 }

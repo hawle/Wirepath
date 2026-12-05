@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { copyFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { derive, serializePlan, type Plan } from "@wirepath/engine";
+import { serializePlan, type Plan } from "@wirepath/engine";
 import {
   ATTIC_AREAS,
   CALIBRATION,
@@ -25,7 +25,15 @@ import {
   type Px,
   type WallChain,
 } from "./fp01House.ts";
-import { acceptSplit, openStartScreen, only2d, openZip, statusBar, openInspector } from "./helpers.ts";
+import {
+  acceptSplit,
+  buildingWarnings,
+  openStartScreen,
+  only2d,
+  openZip,
+  statusBar,
+  openInspector,
+} from "./helpers.ts";
 
 /*
  * A second floor plan through the shipped editor: docs/fp-01.png, a 40' x 30' three-bedroom house
@@ -293,13 +301,13 @@ const summary = (plan: Plan) => ({
   openings: plan.openings.length,
   devices: plan.devices.length,
   atticAreas: plan.atticAreas.length,
-  warnings: derive(plan).warnings.length,
+  warnings: buildingWarnings(plan).length,
 });
 
 function expectHouse(plan: Plan) {
   // No Warnings: every face paired, every room enclosed, every device in a room or outside on an
   // outer face, nothing in an Opening, the roof has eaves, the attic areas inside the building.
-  expect(derive(plan).warnings.map((w) => `${w.ruleId}: ${w.message}`)).toEqual([]);
+  expect(buildingWarnings(plan).map((w) => `${w.ruleId}: ${w.message}`)).toEqual([]);
 
   expect(plan.underlays).toMatchObject([{ calibration: CALIBRATION, checkMeasurement: CHECK_MEASUREMENT }]);
 

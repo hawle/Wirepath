@@ -325,7 +325,7 @@ describe("check measurement Warning in the UI", () => {
 
   it("opens Calibrate on the check measurement when its row is clicked", () => {
     act(() => state().commitPlan(off()));
-    const entry = entriesOf(plan())[0]!;
+    const entry = entriesOf(plan()).find((e) => e.warning.ruleId === "check-measurement-off")!;
 
     act(() => activateWarning(entry, sessionStore));
 

@@ -1,8 +1,9 @@
 import { createMemoryFolder, createProjectFromSample, type Plan } from "@wirepath/engine";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
+import { AddSwitchToast } from "../circuits/AddSwitch.tsx";
 import { DiagramPage } from "./DiagramPage.tsx";
 
 let sample: Awaited<ReturnType<typeof createProjectFromSample>>;
@@ -110,15 +111,28 @@ describe("Circuit diagram tab", () => {
 
   it("tags every light no switch turns on, and no switching note without two-way or multi-gang switching", () => {
     render(<DiagramPage />);
-    const lights = plan()
-      .circuits.flatMap((c) => c.deviceIds)
-      .filter((id) =>
-        plan()
-          .devices.find((d) => d.id === id)!
-          .type.startsWith("light"),
-      );
-    expect(screen.getAllByText("no switch")).toHaveLength(lights.length);
+    // The sample's Kitchen, Laundry, Bedroom 2, Garage and outdoor lights have no switch.
+    expect(screen.getAllByText("no switch")).toHaveLength(5);
     expect(screen.queryByText(/switched by/)).toBeNull();
+  });
+
+  it("adds a switch from the no switch tag, and the tag goes", async () => {
+    render(
+      <>
+        <DiagramPage />
+        <AddSwitchToast />
+      </>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add a switch for Light, Garage" }));
+    expect(devicesIn("Garage", "switch")).toHaveLength(1);
+    expect(screen.getAllByText("no switch")).toHaveLength(4);
+    // The detached Garage has no door: its wall nearest the entrance.
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Switch added in Garage, on the wall nearest the entrance·Show on plan",
+    );
+    // One undo step takes it away again.
+    act(() => state().undo());
+    expect(devicesIn("Garage", "switch")).toHaveLength(0);
   });
 
   it("notes two-way switching, and drops the tag from the lights it turns on", () => {

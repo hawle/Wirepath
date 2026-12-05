@@ -40,6 +40,7 @@ export function Workbench() {
   useEffect(() => {
     resetLayout();
     routingStore.getState().resetLegend();
+    routingStore.getState().clearPick();
   }, []);
   const tab = useLayout((s) => s.tab);
   return (

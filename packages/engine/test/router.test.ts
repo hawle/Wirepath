@@ -326,6 +326,28 @@ describe("route: outdoor", () => {
   });
 });
 
+describe("route: the summary", () => {
+  it("gives each routed cable's length, the length along its saved path", () => {
+    const result = routed(hall);
+    const along = (cableId: string) => {
+      const routeId = result.routes.find((r) => r.cableId === cableId)!.id;
+      let mm = 0;
+      for (const s of result.segments.filter((s) => s.routeId === routeId))
+        for (let i = 1; i < s.path.length; i++)
+          mm += Math.hypot(
+            s.path[i]!.x - s.path[i - 1]!.x,
+            s.path[i]!.y - s.path[i - 1]!.y,
+            s.path[i]!.z - s.path[i - 1]!.z,
+          );
+      return mm;
+    };
+    expect(result.routes.length).toBeGreaterThan(0);
+    // Within a few mm: the router counts whole mm per graph edge.
+    for (const r of result.routes)
+      expect(Math.abs(result.summary.lengthByCableMm[r.cableId]! - along(r.cableId))).toBeLessThan(10);
+  });
+});
+
 describe("route: attic areas", () => {
   it("pulls two cables into a Trunk area and runs them together there", () => {
     const plan = withArea(hall, "trunk", rectangle(1000, 4500, 9000, 4900));

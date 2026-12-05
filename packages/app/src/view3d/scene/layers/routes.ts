@@ -1,4 +1,4 @@
-import type { DrillPoint, Plan } from "@wirepath/engine";
+import { isPlacedBox, type DrillPoint, type Plan } from "@wirepath/engine";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { circuitColors } from "../../../circuits/colors.ts";
@@ -259,7 +259,7 @@ export function boxLayer({ plan, model, materials, level, part }: LayerContext):
   for (const box of plan.boxes) {
     const levelId = spaceLevel.get(box.spaceId);
     if (!drawnLevel(model, levelId)) continue;
-    const user = /^box-[1-9]\d*$/.test(box.id);
+    const user = isPlacedBox(box);
     const { x, y, z } = box.position;
     part(level(levelId), `part-box:${box.id}`, [x, y, z, user, box.spaceId], (p) => {
       const size = M(BOX_MM);

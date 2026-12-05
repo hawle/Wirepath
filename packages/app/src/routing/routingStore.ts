@@ -1,5 +1,6 @@
 import type { Plan, RoutingResult, RoutingSummary } from "@wirepath/engine";
 import { createStore, useStore } from "zustand";
+import type { RoutePick } from "./routePick.ts";
 
 /**
  * Routing in the app, session only: the Routes toggle and the last routing result. The Routes
@@ -38,7 +39,25 @@ export interface RoutingState {
   reoptimize(): void;
   acceptProposal(): void;
   discardProposal(): void;
+  /**
+   * What the Select tool picked on the Routes layer in 2D or 3D (#186): a run, a Drill point, a
+   * Crossing or a Room junction box. The Inspector lists its cables, and the cables not picked
+   * fade. A pick and a selection never stand together: picking clears the selection, and a
+   * selection (or arming another tool, or Routes off) ends the pick.
+   */
+  readonly picked: RoutePick | null;
+  /** The cable isolated from the picked one's rows (a row click): only it stays lit. */
+  readonly isolatedCable: string | null;
+  /** The cable whose Inspector row is under the pointer: it lights up. */
+  readonly hoverCable: string | null;
   setRoutesOn(on: boolean): void;
+  /** Picks a run, Drill point, Crossing or box (a new pick isolates no cable). */
+  pick(pick: RoutePick): void;
+  /** Ends the pick (and its isolated and hovered cable). */
+  clearPick(): void;
+  /** Isolates the cable, or shows all the pick's cables again when it is the isolated one. */
+  toggleIsolatedCable(cableId: string): void;
+  setHoverCable(cableId: string | null): void;
   /** Hides the Circuit, or shows it again. */
   toggleCircuit(circuitId: string): void;
   /** Shows only this Circuit; `allIds` is every Circuit id. */
@@ -76,7 +95,15 @@ export function createRoutingStore() {
     reoptimize: () => {},
     acceptProposal: () => {},
     discardProposal: () => set({ proposal: null }),
-    setRoutesOn: (routesOn) => set({ routesOn }),
+    picked: null,
+    isolatedCable: null,
+    hoverCable: null,
+    setRoutesOn: (routesOn) =>
+      set(routesOn ? { routesOn } : { routesOn, picked: null, isolatedCable: null, hoverCable: null }),
+    pick: (picked) => set({ picked, isolatedCable: null, hoverCable: null }),
+    clearPick: () => set({ picked: null, isolatedCable: null, hoverCable: null }),
+    toggleIsolatedCable: (id) => set((s) => ({ isolatedCable: s.isolatedCable === id ? null : id })),
+    setHoverCable: (hoverCable) => set({ hoverCable }),
     toggleCircuit: (id) =>
       set((s) => ({
         hiddenCircuits: s.hiddenCircuits.includes(id)

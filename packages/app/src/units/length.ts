@@ -21,7 +21,10 @@ export function formatLength(mm: number, unit: LengthUnit): string {
   }
 }
 
-/** Cable length for the Route summary: metres with one decimal, a whole number without ".0". */
+/**
+ * A cable length (the Route summary, the Inspector's cable rows and runs): metres with one decimal,
+ * a whole number without ".0", whatever the project unit.
+ */
 export function formatCableMetres(mm: number): string {
   return `${(Math.round(mm / 100) / 10).toFixed(1).replace(/\.0$/, "")} m`;
 }

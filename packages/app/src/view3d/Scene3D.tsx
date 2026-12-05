@@ -18,6 +18,9 @@ import { boxOfObject, roofBox } from "./scene/warningMarkers.ts";
 import { applyVisibility } from "./scene/visibility.ts";
 import { createIsolateFade } from "./scene/isolate.ts";
 import { createRouteLegendView } from "./scene/routeLegend.ts";
+import { createRoutePickView } from "./scene/routePickView.ts";
+import { cablesAtBox, litCables } from "../routing/routePick.ts";
+import { CrossingLabels3D } from "./CrossingLabels3D.tsx";
 import { useLayout, type IsolateTarget } from "../workbench/layoutStore.ts";
 import { routingStore, useRouting } from "../routing/routingStore.ts";
 import { recordSceneBuild, sceneBuilds, setView3dTestApi, type View3dObject } from "./testHandle.ts";
@@ -121,11 +124,21 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
   const underProposal = useRouting((s) => s.proposal !== null);
   const fade = useMemo(createIsolateFade, []);
   const legend = useMemo(createRouteLegendView, []);
+  const pickView = useMemo(createRoutePickView, []);
+  const picked = useRouting((s) => (s.routesOn ? s.picked : null));
+  const isolatedCable = useRouting((s) => s.isolatedCable);
+  const hoverCable = useRouting((s) => s.hoverCable);
+  const result = useRouting((s) => s.result);
   const framed = useRef<IsolateTarget | null>(null);
   useLayoutEffect(() => {
     let box: THREE.Box3 | null = null;
     fade.clear();
+    pickView.clear();
     legend.apply(build, { hiddenCircuits, hoverCircuit, underProposal });
+    if (plan !== null) {
+      const lit = litCables(plan, result, { picked, isolatedCable, hoverCable });
+      pickView.apply(build, { picked, lit, boxCables: (boxId) => cablesAtBox(plan, boxId) });
+    }
     if (isolate !== null && plan !== null) box = fade.apply(build, plan, isolate.spaceId);
     if (isolate !== framed.current) {
       framed.current = isolate;
@@ -137,13 +150,29 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
         );
     }
     invalidate();
-  }, [build, plan, isolate, hiddenCircuits, hoverCircuit, underProposal, fade, legend, invalidate]);
+  }, [
+    build,
+    plan,
+    isolate,
+    hiddenCircuits,
+    hoverCircuit,
+    underProposal,
+    picked,
+    isolatedCable,
+    hoverCable,
+    result,
+    fade,
+    legend,
+    pickView,
+    invalidate,
+  ]);
   useEffect(
     () => () => {
       fade.clear();
       legend.clear();
+      pickView.clear();
     },
-    [fade, legend],
+    [fade, legend, pickView],
   );
 
   // Keep the target over the ground (with the polar limit, the camera stays above it too).
@@ -227,6 +256,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
       <ProposalRoutes materials={materials} />
       <Picking build={build} materials={materials} />
       <WarningMarkers3D build={build} materials={materials} />
+      <CrossingLabels3D build={build} />
     </>
   );
 }

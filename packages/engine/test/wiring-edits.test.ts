@@ -1,5 +1,12 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { applyEdit, circuitWiring, createMemoryFolder, createProject, type Plan } from "../src/index.ts";
+import {
+  applyEdit,
+  circuitWiring,
+  createMemoryFolder,
+  createProject,
+  isPlacedBox,
+  type Plan,
+} from "../src/index.ts";
 import { deepFreeze } from "./helpers.ts";
 
 /*
@@ -143,6 +150,15 @@ describe("editing the wiring order", () => {
     const c = plan.circuits[0]!.id;
     const moved = applyEdit(plan, { type: "moveBox", circuitId: c, boxId: B_BOX, index: 0 });
     expect(applyEdit(moved, { type: "unpinOrder", circuitId: c })).toEqual(plan);
+  });
+});
+
+describe("isPlacedBox", () => {
+  it("tells a box the user placed from one the topology proposed", () => {
+    expect(isPlacedBox({ id: "box-1" })).toBe(true);
+    expect(isPlacedBox({ id: "box-12" })).toBe(true);
+    expect(isPlacedBox({ id: "box:space-2:room-junction:1.5" })).toBe(false);
+    expect(isPlacedBox({ id: "box-0" })).toBe(false);
   });
 });
 

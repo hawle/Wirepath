@@ -4,7 +4,9 @@ import { cn } from "@/lib/utils";
 import { Label } from "../canvas/marks.tsx";
 import { circuitColors } from "../circuits/colors.ts";
 import { t } from "../messages/t.ts";
-import { levelHeights, routeLines, type RouteLine } from "./routeLines.ts";
+import { levelMarks } from "./routeHit.ts";
+import { routeLines, type RouteLine } from "./routeLines.ts";
+import { cablesAtBox, litCables, PICK_FADE, type RoutePick } from "./routePick.ts";
 import { useRouting } from "./routingStore.ts";
 
 /** Screen pixels between two cables side by side. */
@@ -17,11 +19,9 @@ const CROSSING_WIDTH_PX = 12;
 const BOX_PX = 8;
 /** A cable being re-routed: its old route stays drawn this faint (the prototype's 0.4). */
 const REROUTING_OPACITY = 0.4;
-/** A cable of another Circuit than the one lit in the legend. */
-const UNLIT_OPACITY = 0.2;
-/** Both dims multiply; undefined when the cable is drawn at full strength. */
-const opacityOf = (unlit: boolean, rerouting: boolean) =>
-  unlit || rerouting ? (unlit ? UNLIT_OPACITY : 1) * (rerouting ? REROUTING_OPACITY : 1) : undefined;
+const LEGEND_DIM = 0.2;
+/** The yellow band under a picked run (screen px). */
+const PICKED_RUN_PX = 12;
 
 const AREA_TINT = {
   trunk: "fill-emerald-500/10 stroke-emerald-600/60",
@@ -39,7 +39,8 @@ const AREA_TINT = {
  *   mode; the attic mode draws its own), Room junction boxes as small squares.
  *
  * Widths are screen pixels (`scale` is pixels per mm). It sits under the devices and does not take
- * the pointer yet (picking a run is #184).
+ * the pointer: the Select tool picks on it (`routePickAt`), and a pick lights its cables and fades
+ * the rest (#186).
  */
 export function RoutesLayer({
   plan,
@@ -145,25 +146,24 @@ function Routes({
   const hover = useRouting((s) => s.hoverCircuit);
   const lines = routeLines(plan, levelId);
   const cablePaths = useMemo(() => pathsOf(lines, scale), [lines, scale]);
-  const hiddenCables = useMemo(
-    () => new Set(plan.cables.filter((c) => hiddenIds.includes(c.circuitId)).map((c) => c.id)),
-    [plan.cables, hiddenIds],
-  );
-  const stillShown = (cableIds: readonly string[]) => cableIds.some((id) => !hiddenCables.has(id));
   const colors = circuitColors(plan);
-  const heights = levelHeights(plan, levelId);
-  const onLevel = (z: number) => heights !== null && z >= heights.low && z < heights.high;
-  const drills = (result?.drillPoints ?? [])
-    .filter((d) => stillShown(d.cableIds))
-    .filter((d) => (d.kind === "ceiling" ? d.surfaceId === levelId : onLevel(d.position.z)));
-  const crossings = (result?.crossings ?? [])
-    .filter((c) => stillShown(c.cableIds))
-    .map((c) => ({ ...c, pieces: c.pieces.filter(([a]) => onLevel(a.z)) }))
-    .filter((c) => c.pieces.length > 0);
-  const boxes = useMemo(() => {
-    const levelOf = new Map(plan.spaces.map((s) => [s.id, s.levelId]));
-    return plan.boxes.filter((b) => levelOf.get(b.spaceId) === levelId);
-  }, [plan, levelId]);
+  const { drills, crossings, boxes } = useMemo(
+    () => levelMarks(plan, result, levelId, hiddenIds),
+    [plan, result, levelId, hiddenIds],
+  );
+  // A pick (#186) lights its cables (or the isolated or hovered one); the rest fade.
+  const picked = useRouting((s) => s.picked);
+  const isolatedCable = useRouting((s) => s.isolatedCable);
+  const hoverCable = useRouting((s) => s.hoverCable);
+  const lit = useMemo(
+    () => litCables(plan, result, { picked, isolatedCable, hoverCable }),
+    [plan, result, picked, isolatedCable, hoverCable],
+  );
+  const faded = (cableIds: readonly string[]) => lit !== null && !cableIds.some((id) => lit.has(id));
+  const isPicked = (kind: RoutePick["kind"], id: string) =>
+    picked !== null && picked.kind === kind && picked.kind !== "run" && picked.id === id;
+  const pickedRun =
+    picked?.kind === "run" && lines.some((l) => l.segmentId === picked.segmentId) ? picked : null;
 
   return (
     <g
@@ -193,10 +193,24 @@ function Routes({
             y1={a.y}
             x2={b.x}
             y2={b.y}
-            className="stroke-amber-400/45"
+            data-picked={isPicked("crossing", c.id) ? "" : undefined}
+            className={isPicked("crossing", c.id) ? "stroke-amber-400/80" : "stroke-amber-400/45"}
+            opacity={faded(c.cableIds) ? PICK_FADE : undefined}
             strokeWidth={px(CROSSING_WIDTH_PX)}
           />
         )),
+      )}
+      {pickedRun !== null && (
+        <line
+          data-picked-run=""
+          x1={pickedRun.a.x}
+          y1={pickedRun.a.y}
+          x2={pickedRun.b.x}
+          y2={pickedRun.b.y}
+          className="stroke-yellow-400/50"
+          strokeWidth={px(PICKED_RUN_PX)}
+          strokeLinecap="round"
+        />
       )}
       {cablePaths
         .filter((c) => !hiddenIds.includes(c.circuitId))
@@ -212,8 +226,8 @@ function Routes({
             strokeWidth={px(c.kind === "attic" ? ATTIC_WIDTH_PX : WALL_WIDTH_PX)}
             strokeDasharray={c.kind === "wall" ? `${px(DASH_PX[0])} ${px(DASH_PX[1])}` : undefined}
             strokeLinecap={c.kind === "attic" ? "round" : "butt"}
-            data-lit={hover === null ? undefined : hover === c.circuitId ? "on" : "off"}
-            opacity={opacityOf(hover !== null && hover !== c.circuitId, rerouting.has(c.cableId))}
+            data-lit={litOf(c, lit, hover)}
+            opacity={opacityOf(litOf(c, lit, hover), lit !== null, rerouting.has(c.cableId))}
           />
         ))}
       {(preview ? [] : boxes).map((b) => (
@@ -225,7 +239,12 @@ function Routes({
           width={px(BOX_PX)}
           height={px(BOX_PX)}
           rx={px(1.5)}
-          className="fill-amber-400 stroke-amber-700 [stroke-width:1] [vector-effect:non-scaling-stroke]"
+          data-picked={isPicked("box", b.id) ? "" : undefined}
+          opacity={faded(cablesAtBox(plan, b.id)) ? PICK_FADE : undefined}
+          className={cn(
+            "fill-amber-400 stroke-amber-700 [stroke-width:1] [vector-effect:non-scaling-stroke]",
+            isPicked("box", b.id) && "fill-yellow-300 stroke-yellow-700",
+          )}
         />
       ))}
       {drills.map((d) => (
@@ -235,7 +254,12 @@ function Routes({
           cx={d.position.x}
           cy={d.position.y}
           r={px(DRILL_RADIUS_PX)}
-          className="fill-background stroke-foreground/70 [stroke-width:1.2] [vector-effect:non-scaling-stroke]"
+          data-picked={isPicked("drill", d.id) ? "" : undefined}
+          opacity={faded(d.cableIds) ? PICK_FADE : undefined}
+          className={cn(
+            "fill-background stroke-foreground/70 [stroke-width:1.2] [vector-effect:non-scaling-stroke]",
+            isPicked("drill", d.id) && "fill-yellow-300",
+          )}
         />
       ))}
       {crossings.map((c) => {
@@ -247,4 +271,26 @@ function Routes({
       })}
     </g>
   );
+}
+
+/** "on" / "off" for a cable a pick (or else a legend hover) lights or dims; undefined for neither. */
+function litOf(
+  path: { cableId: string; circuitId: string },
+  lit: ReadonlySet<string> | null,
+  hover: string | null,
+): "on" | "off" | undefined {
+  if (lit !== null) return lit.has(path.cableId) ? "on" : "off";
+  if (hover !== null) return hover === path.circuitId ? "on" : "off";
+  return undefined;
+}
+
+/** A pick's fade or a legend hover's dim, times the re-routing dim; undefined at full strength. */
+function opacityOf(
+  state: "on" | "off" | undefined,
+  picking: boolean,
+  rerouting: boolean,
+): number | undefined {
+  const dim = state === "off" ? (picking ? PICK_FADE : LEGEND_DIM) : 1;
+  const opacity = dim * (rerouting ? REROUTING_OPACITY : 1);
+  return opacity === 1 ? undefined : opacity;
 }

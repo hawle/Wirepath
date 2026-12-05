@@ -6,6 +6,11 @@ type P3 = Pt & { readonly z: number };
 /** One cable's stretch of run on the plan, between two points where cables join or part. */
 export interface RouteLine {
   readonly key: string;
+  /** The stretch it is on: the same for every cable side by side there. */
+  readonly stretch: string;
+  /** The Segment it comes from (its kind names the run), and its height (plan mm, the lower end). */
+  readonly segmentId: string;
+  readonly z: number;
   readonly cableId: string;
   readonly circuitId: string;
   /** Attic runs are drawn solid, wall-zone runs (and any other run with length on the plan) dashed. */
@@ -31,6 +36,8 @@ export function levelHeights(
 interface Piece {
   cableId: string;
   circuitId: string;
+  segmentId: string;
+  z: number;
   kind: "attic" | "wall";
   a: Pt;
   b: Pt;
@@ -83,7 +90,15 @@ function computeLines(plan: Plan, levelId: string): RouteLine[] {
       if (p === undefined || (p.x === q.x && p.y === q.y)) return;
       const z = Math.min(p.z, q.z);
       if (z < heights.low || z >= heights.high) return;
-      pieces.push({ cableId: cable.id, circuitId: cable.circuitId, kind, a: p, b: q });
+      pieces.push({
+        cableId: cable.id,
+        circuitId: cable.circuitId,
+        segmentId: segment.id,
+        z,
+        kind,
+        a: p,
+        b: q,
+      });
     });
   }
 
@@ -118,6 +133,9 @@ function computeLines(plan: Plan, levelId: string): RouteLine[] {
     sorted.forEach((piece, slot) =>
       lines.push({
         key: `${key}:${piece.cableId}`,
+        stretch: key,
+        segmentId: piece.segmentId,
+        z: piece.z,
         cableId: piece.cableId,
         circuitId: piece.circuitId,
         kind: piece.kind,

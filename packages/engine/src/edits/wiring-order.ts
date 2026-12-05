@@ -18,7 +18,11 @@ type Box = Plan["boxes"][number];
 /** How far apart the boxes placed together (one per cross-section) go. */
 const SPACING_MM = 200;
 
-const isPlaced = (box: Box) => /^box-[1-9]\d*$/.test(box.id);
+/**
+ * Whether the user placed the box (Place box, `box-<n>`), rather than the topology proposing it
+ * (a derived `box:` id). Only a placed box can be removed.
+ */
+export const isPlacedBox = (box: Pick<Box, "id">): boolean => /^box-[1-9]\d*$/.test(box.id);
 
 /** The order the Circuit's Cables have now, as a copy to change. */
 function orderOf(plan: Plan, circuitId: string): Order {
@@ -155,7 +159,7 @@ export const wiringOrderEdits = {
   removeBox(plan: Plan, { boxId }: { boxId: string }): Plan {
     const box = plan.boxes.find((b) => b.id === boxId);
     if (box === undefined) throw new EditError(`box ${boxId} does not exist`);
-    if (!isPlaced(box)) throw new EditError("only a box you placed can be removed");
+    if (!isPlacedBox(box)) throw new EditError("only a box you placed can be removed");
     return removeObjects(plan, "boxes", [boxId]);
   },
 } satisfies EditHandlers;

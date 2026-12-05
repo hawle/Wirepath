@@ -1,4 +1,4 @@
-import type { CableKind, Plan, RoutingResult } from "@wirepath/engine";
+import { isPlacedBox, type CableKind, type Plan, type RoutingResult } from "@wirepath/engine";
 import { circuitColors } from "../circuits/colors.ts";
 import { t, type MessageKey } from "../messages/t.ts";
 import { formatCableLength } from "../units/length.ts";
@@ -123,7 +123,7 @@ export function pickHeading(plan: Plan, result: Marks | null, pick: RoutePick): 
       const room = plan.spaces.find((s) => s.id === box.spaceId)?.name ?? "";
       return {
         title: t("routePick.box"),
-        detail: /^box-[1-9]\d*$/.test(box.id) ? t("routePick.boxPlaced", { room }) : room,
+        detail: isPlacedBox(box) ? t("routePick.boxPlaced", { room }) : room,
         cableIds,
       };
     }

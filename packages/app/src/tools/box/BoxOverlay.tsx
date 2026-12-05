@@ -1,3 +1,4 @@
+import { isPlacedBox } from "@wirepath/engine";
 import { useStore } from "zustand";
 import { useSession } from "../../session/store.ts";
 import { committedPlan } from "../../warnings/useWarnings.ts";
@@ -29,7 +30,7 @@ export function BoxOverlay({ scale }: { scale: number }) {
       {plan.boxes
         .filter((b) => b.type === "room-junction" && spaces.has(b.spaceId))
         .map((b) =>
-          /^box-/.test(b.id)
+          isPlacedBox(b)
             ? square(b.position.x, b.position.y, b.id, "fill-(--color-paper-3) stroke-(--color-ink)", true)
             : square(b.position.x, b.position.y, b.id, "fill-(--color-paper-3) stroke-(--color-ink-2)"),
         )}

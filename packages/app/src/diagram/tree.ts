@@ -3,6 +3,7 @@ import {
   circuitWiring,
   derive,
   devicesNotOnACircuit,
+  isPlacedBox,
   type Circuit,
   type Plan,
 } from "@wirepath/engine";
@@ -147,7 +148,7 @@ export function diagramTree(plan: Plan): DiagramTree {
         boxId,
         name,
         spaceId,
-        placed: /^box-[1-9]\d*$/.test(boxId),
+        placed: isPlacedBox({ id: boxId }),
         chains,
         switches,
         note: noteOf(plan, spaceId, chains, switches, dev),

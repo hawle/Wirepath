@@ -219,7 +219,7 @@ export function route(
     const to = graph.terminalNode.get(cable.to);
     const places = graph.waypoints.get(cable.id);
     if (from === undefined || to === undefined || places === null) return null;
-    const stops = [from, ...(places ?? []).map((p) => p.node), to];
+    const stops = [from, ...(places ?? []).flatMap((p) => p.stops), to];
     const stage = stageOf(cable);
     const halves: number[] = [];
     let box: Bounds | null = null;

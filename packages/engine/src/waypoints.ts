@@ -1,6 +1,7 @@
 import { levelsByElevation } from "./levels.ts";
 import { pointInRing } from "./geometry.ts";
 import { compareIds } from "./ids.ts";
+import type { DrillPoint } from "./routing/route.ts";
 import type { Plan } from "./schema.ts";
 
 /*
@@ -132,4 +133,58 @@ export function keepOutAt(plan: Plan, p: P3): string | null {
     (a) => a.levelId === top.id && a.kind === "keep-out" && pointInRing(p, a.polygon),
   );
   return area?.id ?? null;
+}
+
+/** One cable end whose Drop rises through a Drill point (a moved Drop's ceiling Waypoint records it). */
+export interface DropEnd {
+  readonly cableId: string;
+  readonly end: "from" | "to";
+}
+
+const samePlan = (a: { x: number; y: number }, b: { x: number; y: number }) => a.x === b.x && a.y === b.y;
+
+/** The ceiling the attic sits on (absolute mm): the top Level's. */
+function atticCeiling(plan: Plan): { levelId: string; z: number } | null {
+  const top = levelsByElevation(plan).at(-1);
+  return top === undefined ? null : { levelId: top.id, z: top.elevationMm + top.ceilingHeightMm };
+}
+
+/**
+ * The cable ends whose Drop rises through a ceiling Drill point into the attic: per cable, `from`
+ * when the Drop comes before its attic run, `to` when after. A ceiling light's own Drop (it moves
+ * with the light) and holes in a lower Level's ceiling have none.
+ */
+export function dropEnds(
+  plan: Plan,
+  drill: Pick<DrillPoint, "kind" | "surfaceId" | "position" | "cableIds">,
+): DropEnd[] {
+  const ceiling = atticCeiling(plan);
+  if (drill.kind !== "ceiling" || ceiling === null || drill.surfaceId !== ceiling.levelId) return [];
+  const devices = new Map(plan.devices.map((d) => [d.id, d]));
+  const cables = new Map(plan.cables.map((c) => [c.id, c]));
+  return drill.cableIds.flatMap((cableId): DropEnd[] => {
+    const cable = cables.get(cableId);
+    if (cable === undefined) return [];
+    const path = cablePath(plan, cableId);
+    const attic = path.flatMap((p, i) => (onAtticPlane(plan, p.z) ? [i] : []));
+    if (attic.length === 0) return [];
+    // The vertical piece through the hole.
+    const piece = path.findIndex((p, i) => {
+      const q = path[i + 1];
+      return (
+        q !== undefined &&
+        samePlan(p, drill.position) &&
+        samePlan(q, drill.position) &&
+        Math.min(p.z, q.z) <= drill.position.z &&
+        Math.max(p.z, q.z) >= drill.position.z &&
+        p.z !== q.z
+      );
+    });
+    if (piece < 0) return [];
+    const end = piece < attic[0]! ? "from" : piece >= attic.at(-1)! ? "to" : null;
+    if (end === null) return [];
+    const terminal = devices.get(end === "from" ? cable.from : cable.to);
+    if (terminal?.mount === "ceiling") return [];
+    return [{ cableId, end }];
+  });
 }

@@ -51,6 +51,54 @@ export const waypointEdits = {
     };
   },
 
+  /**
+   * Move a Drop (or its Drill point): each cable end gets a ceiling Waypoint at the new hole that
+   * records the end (`from` / `to`), or its end's Waypoint moves there. A `from` Waypoint goes first
+   * in the cable's Waypoint order, a `to` one last. That end then runs along the wall zone to the
+   * hole and rises through it (the router). `position` is at ceiling height; it goes onto the
+   * nearest Wall face (`placeWaypoint`).
+   */
+  moveDrop(
+    plan: Plan,
+    { ends, position }: { ends: { cableId: string; end: "from" | "to" }[]; position: P3 },
+  ): Plan {
+    const cables = new Set(plan.cables.map((c) => c.id));
+    for (const { cableId } of ends)
+      if (!cables.has(cableId)) throw new EditError(`cable ${cableId} does not exist`);
+    const at = placeWaypoint(plan, position);
+    const counters = { ...plan.counters };
+    const moved = new Set<string>();
+    const added: Plan["waypoints"] = [];
+    const orders = new Map<string, string[]>();
+    for (const { cableId, end } of ends) {
+      const own = plan.waypoints.find((w) => w.cableId === cableId && w.end === end);
+      let id: string;
+      if (own !== undefined) {
+        moved.add(own.id);
+        id = own.id;
+      } else {
+        id = nextId(counters, "waypoint");
+        added.push({ id, cableId, position: at, end });
+      }
+      // The end's Waypoint is first (`from`) or last (`to`) in the cable's order.
+      const order = (orders.get(cableId) ?? cableWaypoints(plan, cableId).map((w) => w.id)).filter(
+        (x) => x !== id,
+      );
+      if (end === "from") order.unshift(id);
+      else order.push(id);
+      orders.set(cableId, order);
+    }
+    return {
+      ...plan,
+      counters,
+      waypoints: [...plan.waypoints.map((w) => (moved.has(w.id) ? { ...w, position: at } : w)), ...added],
+      routes: plan.routes.map((r) => {
+        const order = orders.get(r.cableId);
+        return order === undefined ? r : { ...r, waypointIds: order };
+      }),
+    };
+  },
+
   /** Move Waypoints (every cable pinned at one spot, or one of them) to a point. */
   moveWaypoints(plan: Plan, { waypointIds, position }: { waypointIds: string[]; position: P3 }): Plan {
     requireWaypoints(plan, waypointIds);

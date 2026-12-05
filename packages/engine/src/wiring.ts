@@ -316,22 +316,31 @@ export function proposeWiring(
     const room = spaces.get(roomId) as Room;
     const level = plan.levels.find((l) => l.id === room.levelId);
     const spot = level === undefined ? undefined : boxSpot(plan, room, boardAt);
-    // A room's second box (a second cross-section) goes beside the first, along the face.
-    const kept = (id: string) => (plan.boxes.find((b) => b.id === id)?.pinned === true ? 0 : 1);
-    list.sort((a, b) => kept(a.id) - kept(b.id) || (a.cs ?? 0) - (b.cs ?? 0));
-    list.forEach(({ id, cs }, i) => {
+    // A room's second box (a second cross-section) goes beside the first, along the face: in the
+    // first slot no kept (pinned) box of the room holds.
+    const pinnedHere = (id: string) => plan.boxes.find((b) => b.id === id && b.pinned === true);
+    const taken = new Set(
+      list.flatMap(({ id }) => {
+        const b = pinnedHere(id);
+        return b === undefined ? [] : [`${b.position.x},${b.position.y}`];
+      }),
+    );
+    list.sort((a, b) => (a.cs ?? 0) - (b.cs ?? 0));
+    list.forEach(({ id, cs }) => {
       const existing = plan.boxes.find((b) => b.id === id);
       if (existing?.pinned === true) {
         proposed.push(existing);
         return;
       }
       if (spot === undefined || level === undefined) return;
-      const shift = i * BOX_SPACING_MM;
-      const position = {
-        x: Math.round(spot.at.x + spot.dir.x * shift),
-        y: Math.round(spot.at.y + spot.dir.y * shift),
-        z: level.elevationMm + level.ceilingHeightMm - BOX_BELOW_CEILING_MM,
-      };
+      const slot = (i: number) => ({
+        x: Math.round(spot.at.x + spot.dir.x * i * BOX_SPACING_MM),
+        y: Math.round(spot.at.y + spot.dir.y * i * BOX_SPACING_MM),
+      });
+      let i = 0;
+      while (taken.has(`${slot(i).x},${slot(i).y}`)) i++;
+      taken.add(`${slot(i).x},${slot(i).y}`);
+      const position = { ...slot(i), z: level.elevationMm + level.ceilingHeightMm - BOX_BELOW_CEILING_MM };
       const box: Box = {
         id,
         type: "room-junction",

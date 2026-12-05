@@ -2,6 +2,7 @@ import { nextId } from "../ids.ts";
 import { removeObjects } from "../references.ts";
 import type { Plan } from "../schema.ts";
 import { circuitSummary } from "../topology.ts";
+import { snapWaypoint } from "../waypoints.ts";
 import { circuitWiring } from "../wiring.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
@@ -153,6 +154,32 @@ export const wiringOrderEdits = {
       pinned: true,
     }));
     return { ...plan, counters, boxes: [...plan.boxes, ...added] };
+  },
+
+  /**
+   * Drag a box to a plan point (PRD #172 story 46), at its height. A proposed box stays pinned
+   * there and is marked as moved by the user (pin dot, Unpin); a box you placed just moves.
+   */
+  moveBoxTo(plan: Plan, { boxId, position }: { boxId: string; position: { x: number; y: number } }): Plan {
+    const box = plan.boxes.find((b) => b.id === boxId);
+    if (box === undefined) throw new EditError(`box ${boxId} does not exist`);
+    // On the Waypoint lattice (100 mm), at its height.
+    const at = snapWaypoint({ ...position, z: box.position.z });
+    const next: Box = {
+      ...box,
+      position: at,
+      ...(isPlacedBox(box) ? {} : { pinned: true, moved: true as const }),
+    };
+    return { ...plan, boxes: plan.boxes.map((b) => (b.id === boxId ? next : b)) };
+  },
+
+  /** Unpin a proposed box: it follows the proposal again (and loses its pin dot). */
+  unpinBox(plan: Plan, { boxId }: { boxId: string }): Plan {
+    const box = plan.boxes.find((b) => b.id === boxId);
+    if (box === undefined) throw new EditError(`box ${boxId} does not exist`);
+    if (isPlacedBox(box)) throw new EditError("a box you placed stays where you put it");
+    const { moved: _moved, ...rest } = box;
+    return { ...plan, boxes: plan.boxes.map((b) => (b.id === boxId ? { ...rest, pinned: false } : b)) };
   },
 
   /** Remove a box the user placed; its devices go back to the proposed box. */

@@ -140,7 +140,11 @@ export function pickHeading(plan: Plan, result: Marks | null, pick: RoutePick): 
       };
     }
     case "waypoint": {
-      const at = plan.waypoints.find((w) => pick.ids.includes(w.id))!.position;
+      const first = plan.waypoints.find((w) => pick.ids.includes(w.id))!;
+      const at = first.position;
+      // A moved Drop (#191): its ceiling Waypoints are the Drill point the user moved.
+      if (first.end !== undefined)
+        return { title: t("routePick.drill"), detail: t("routePick.movedByYou"), cableIds };
       return {
         title: t("routePick.waypoint"),
         detail: t(`routePick.plane.${planeOf(plan, at.z)}`),

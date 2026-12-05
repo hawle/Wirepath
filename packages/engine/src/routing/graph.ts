@@ -78,6 +78,12 @@ export interface WaypointPlace {
   /** The Waypoint's id. */
   id: string;
   node: number;
+  /**
+   * The nodes the route passes for it, in route order: `[node]`, or for a ceiling Waypoint that
+   * moves a cable end's Drop, the ceiling point and the cable-plane point above it (end `from`:
+   * up; end `to`: down), so that end runs along the wall zone and rises through the new hole.
+   */
+  stops: number[];
   /** In a Keep-out area: its cable may cross Keep-out edges. */
   inKeepOut: boolean;
 }
@@ -682,7 +688,8 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
   // Waypoints: on the cable plane, or on a room face at a zone or ceiling height.
   const cables = [...input.cables].sort((p, q) => compareIds(p.id, q.id));
   type Placed = { id: string } & (
-    { attic: P2; inKeepOut: boolean } | { g: StretchGeometry; s: number; z: number }
+    | { attic: P2; inKeepOut: boolean }
+    | { g: StretchGeometry; s: number; z: number; end: "from" | "to" | undefined }
   );
   const placedWaypoints = new Map<string, Placed[] | null>();
   for (const cable of cables) {
@@ -722,7 +729,7 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
       }
       const { at, c } = columnOf(best.g, best.s);
       if (best.z !== best.g.level.ceilingMm) c.zs.add(best.z);
-      places.push({ id: wp.id, g: best.g, s: at, z: best.z });
+      places.push({ id: wp.id, g: best.g, s: at, z: best.z, end: wp.end });
     }
     placedWaypoints.set(cable.id, ok ? places : null);
   }
@@ -764,6 +771,8 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
 
   // --- Wall-zone nodes and edges.
   const wallNode = (g: StretchGeometry, s: number, z: number) => b.nodeKeyed({ ...pointOf(g, s), z });
+  /** Per ceiling node of a column, the cable-plane node its Drop rises to. */
+  const dropTop = new Map<number, number>();
   for (const g of geo.values()) {
     const ss = [...g.columns.keys()].sort((p, q) => p - q);
     const level = g.level;
@@ -798,6 +807,7 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
           at: { ...p, z: level.ceilingMm },
         });
         b.edge(c, a, KIND_DROP, attic.planeMm - level.ceilingMm, { drill });
+        dropTop.set(c, a);
       }
     }
     const line = (z: number, within?: [number, number][]) => {
@@ -960,11 +970,17 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
       cableId,
       places === null
         ? null
-        : places.map((p) =>
-            "attic" in p
-              ? { id: p.id, node: atticNode(p.attic), inKeepOut: p.inKeepOut }
-              : { id: p.id, node: wallNode(p.g, p.s, p.z), inKeepOut: false },
-          ),
+        : places.map((p) => {
+            if ("attic" in p) {
+              const node = atticNode(p.attic);
+              return { id: p.id, node, stops: [node], inKeepOut: p.inKeepOut };
+            }
+            const node = wallNode(p.g, p.s, p.z);
+            // A moved Drop: the cable end reaches the hole along the wall zone and goes up through it.
+            const top = p.end === undefined ? undefined : dropTop.get(node);
+            const stops = top === undefined ? [node] : p.end === "from" ? [node, top] : [top, node];
+            return { id: p.id, node, stops, inKeepOut: false };
+          }),
     );
   }
 

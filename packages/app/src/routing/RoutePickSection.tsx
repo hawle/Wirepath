@@ -11,7 +11,7 @@ import { useSession } from "../session/store.ts";
 import { Tip } from "../ui/Tip.tsx";
 import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { useWarningEntries } from "../warnings/useWarnings.ts";
-import { removeWaypoints } from "./pinDrag.ts";
+import { removeWaypoints, unpinBox } from "./pinDrag.ts";
 import { cableRows, cablesHere, pickHeading, type CableRow, type RoutePick } from "./routePick.ts";
 import { routingStore, useRouting } from "./routingStore.ts";
 
@@ -135,6 +135,7 @@ export function RoutePickSection() {
         {t("routePick.heading", { detail: heading.detail, cables: cablesHere(rows.length) })}
       </Muted>
       {pick?.kind === "waypoint" && <WaypointSection pick={pick} />}
+      {pick?.kind === "box" && <BoxSection boxId={pick.id} />}
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0" aria-label={t("routePick.cables")}>
         {rows.map((row) => (
           <Row
@@ -156,6 +157,9 @@ const WAYPOINT_RULES = ["route-through-keep-out", "waypoint-has-no-cable"];
  * through keep-out, Waypoint has no cable) with their fix, Delete Waypoint.
  */
 function WaypointSection({ pick }: { pick: Extract<RoutePick, { kind: "waypoint" }> }) {
+  const plan = useSession((s) => s.plan);
+  // A moved Drop (#191): its ceiling Waypoints are put back as one.
+  const drop = plan?.waypoints.some((w) => pick.ids.includes(w.id) && w.end !== undefined) === true;
   const entries = useWarningEntries().filter(
     (e) =>
       WAYPOINT_RULES.includes(e.warning.ruleId) && e.warning.objectIds.some((id) => pick.ids.includes(id)),
@@ -176,18 +180,53 @@ function WaypointSection({ pick }: { pick: Extract<RoutePick, { kind: "waypoint"
         </Alert>
       ))}
       <Muted className="text-xs">
-        {t("pins.waypointHelp", {
-          key: displayKeys(
-            BINDINGS.find((b) => b.id === "edit.delete")!,
-            currentPlatform(),
-          ),
-        })}
+        {drop
+          ? t("pins.drillHelp")
+          : t("pins.waypointHelp", {
+              key: displayKeys(
+                BINDINGS.find((b) => b.id === "edit.delete")!,
+                currentPlatform(),
+              ),
+            })}
       </Muted>
       <div>
-        <Button variant="outline" size="xs" onClick={() => removeWaypoints(pick.ids)}>
-          {t("pins.removeWaypoint")}
-        </Button>
+        {drop ? (
+          <Tip text={t("pins.putBackTitle")}>
+            <Button variant="outline" size="xs" onClick={() => removeWaypoints(pick.ids)}>
+              {t("pins.putBack")}
+            </Button>
+          </Tip>
+        ) : (
+          <Button variant="outline" size="xs" onClick={() => removeWaypoints(pick.ids)}>
+            {t("pins.removeWaypoint")}
+          </Button>
+        )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * A picked Room junction box (#191): how to drag it and its Drill point; once moved, "Moved by
+ * you, so pinned here" with Unpin (a proposed box only: a box you placed stays where you put it).
+ */
+function BoxSection({ boxId }: { boxId: string }) {
+  const box = useSession((s) => s.plan?.boxes.find((b) => b.id === boxId));
+  if (box === undefined) return null;
+  return (
+    <div className="flex flex-col gap-2">
+      {box.moved === true && (
+        <div data-box-moved="" className="flex items-center gap-2 text-xs">
+          <HugeiconsIcon icon={PinIcon} className="size-3.5 shrink-0" />
+          <span className="flex-1">{t("pins.boxMovedByYou")}</span>
+          <Tip text={t("pins.unpinTitle")}>
+            <Button variant="outline" size="xs" onClick={() => unpinBox(boxId)}>
+              {t("pins.unpin")}
+            </Button>
+          </Tip>
+        </div>
+      )}
+      <Muted className="text-xs">{t("pins.boxHelp")}</Muted>
     </div>
   );
 }

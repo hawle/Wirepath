@@ -1847,6 +1847,10 @@
           "pinned": {
             "default": true,
             "type": "boolean"
+          },
+          "moved": {
+            "type": "boolean",
+            "const": true
           }
         },
         "required": [

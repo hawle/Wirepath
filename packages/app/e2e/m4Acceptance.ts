@@ -39,10 +39,9 @@ export interface M4HandEdits {
 }
 
 /**
- * Records every main-thread long task, and every routing run (Re-optimize too) as frames see it, from the page's
- * start; call before the page opens. A run is noticed on the first frame after the edit's own task
- * (the edit and its render, which routing does not add to), so that task is left out, and it ends
- * on the first frame after the result is folded in, so the fold-in task counts.
+ * Records every main-thread long task, and every routing run (Re-optimize too) as frames see it,
+ * from the page's start; call before the page opens. A run is noticed on the first frame after the
+ * edit's task, and ends on the first frame after its result is folded in.
  */
 export async function watchLongTasks(page: Page) {
   await page.addInitScript(() => {
@@ -68,9 +67,15 @@ export async function watchLongTasks(page: Page) {
 
 const now = (page: Page) => page.evaluate(() => performance.now());
 
+/** A task this soon after the frame that first sees a run belongs to the edit that started it. */
+const EDIT_FRAME_MS = 20;
+
 /**
  * Wait until routing settles and give the longest main-thread task while routing, over every run
  * that started after `since` (taken before the action, so every run the action starts counts).
+ * The edit's own work is left out, which routing does not add to: its task, and the paint and
+ * effects of its frame (the first task within `EDIT_FRAME_MS` of the frame that sees the run).
+ * The result's fold-in and its frame count (up to a frame after the run ends).
  */
 async function routedAfter(page: Page, since: number) {
   await routed(page);
@@ -78,11 +83,20 @@ async function routedAfter(page: Page, since: number) {
   await page.waitForFunction(
     () => window.__routingRuns!.at(-1)?.to !== undefined || window.__routingRuns!.length === 0,
   );
-  return page.evaluate((since) => {
-    const runs = window.__routingRuns!.filter((r) => r.from > since);
-    const during = (t: { start: number }) => runs.some((r) => t.start >= r.from && t.start <= r.to!);
-    return Math.max(0, ...window.__longTasks!.filter(during).map((t) => t.ms));
-  }, since);
+  await page.waitForTimeout(100);
+  return page.evaluate(
+    ({ since, editFrameMs }) => {
+      const tasks = window.__longTasks!;
+      let longest = 0;
+      for (const run of window.__routingRuns!.filter((r) => r.from > since)) {
+        const during = tasks.filter((t) => t.start >= run.from - 1 && t.start <= run.to! + 50);
+        const editFrame = during.find((t) => t.start <= run.from + editFrameMs);
+        for (const t of during) if (t !== editFrame) longest = Math.max(longest, t.ms);
+      }
+      return longest;
+    },
+    { since, editFrameMs: EDIT_FRAME_MS },
+  );
 }
 
 const roomId = (plan: Plan, name: string) => {
@@ -119,13 +133,20 @@ async function dragOnScreen(page: Page, from: { x: number; y: number }, by: { x:
 
 /* ---------- The four hand edits ---------- */
 
+/**
+ * Runs the UI step that commits an edit, then waits for the routing it starts and records the
+ * longest main-thread task meanwhile. Only that step is timed: the UI steps around it (opening a
+ * dialog, switching tabs) are not routing.
+ */
+type Commit = (step: () => Promise<unknown>) => Promise<void>;
+
 /** Circuits tab: New circuit (Sockets), then drag the room's sockets onto its card, one by one. */
-async function extraCircuit(page: Page, edit: M4HandEdits["circuit"]) {
+async function extraCircuit(page: Page, edit: M4HandEdits["circuit"], commit: Commit) {
   await page.getByRole("tab", { name: "Circuits" }).click();
   await page.getByRole("button", { name: "New circuit", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Circuit name" }).fill(edit.name);
-  await dialog.getByRole("button", { name: "Create circuit" }).click();
+  await commit(() => dialog.getByRole("button", { name: "Create circuit" }).click());
   await expect(dialog).toBeHidden();
   const card = page.getByRole("article", { name: new RegExp(edit.name) });
   await expect(card).toBeVisible();
@@ -141,7 +162,7 @@ async function extraCircuit(page: Page, edit: M4HandEdits["circuit"]) {
       .getByRole("listitem", { name: edit.socketsFrom, exact: true })
       .getByRole("img", { name: "Socket", exact: true })
       .first();
-    await socket.dragTo(card);
+    await commit(() => socket.dragTo(card));
     await expect
       .poll(async () => {
         const p = await planOf(page);
@@ -158,7 +179,7 @@ async function extraCircuit(page: Page, edit: M4HandEdits["circuit"]) {
  * way would take the other room's light off its own switch: a light a pinned output controls is
  * the user's, so that switch would control no light.)
  */
-async function changeSwitchLink(page: Page, edit: M4HandEdits["switchLink"]) {
+async function changeSwitchLink(page: Page, edit: M4HandEdits["switchLink"], commit: Commit) {
   const plan = await planOf(page);
   const [a, b] = edit.rooms;
   const lights = [deviceIn(plan, a, "light-ceiling").id, deviceIn(plan, b, "light-ceiling").id];
@@ -171,7 +192,7 @@ async function changeSwitchLink(page: Page, edit: M4HandEdits["switchLink"]) {
   await dialog.getByRole("tab", { name: "Switch links" }).click();
   await dialog.getByRole("checkbox", { name: `${a} switch turns on ${b} ceiling light` }).click();
   await dialog.getByRole("checkbox", { name: `${b} switch turns on ${a} ceiling light` }).click();
-  await dialog.getByRole("button", { name: "Save" }).click();
+  await commit(() => dialog.getByRole("button", { name: "Save" }).click());
   await expect(dialog).toBeHidden();
   await page.getByRole("tab", { name: "Plan" }).click();
   const output = (await planOf(page)).switchedOutputs.find((o) => o.lightIds.includes(lights[0]!))!;
@@ -190,7 +211,7 @@ const inside = (polygon: readonly { x: number; y: number }[], p: { x: number; y:
 };
 
 /** The Box tool (B): a click in the middle of the room, or outdoors 20 cm out beside the outdoor light. */
-async function placeBox(page: Page, edit: M4HandEdits["box"]) {
+async function placeBox(page: Page, edit: M4HandEdits["box"], commit: Commit) {
   const plan = await planOf(page);
   let at: { x: number; y: number };
   let spaceId: string;
@@ -225,8 +246,10 @@ async function placeBox(page: Page, edit: M4HandEdits["box"]) {
   );
   const s = await screenOf(page, at);
   await page.mouse.move(s.x, s.y, { steps: 3 });
-  await page.mouse.down();
-  await page.mouse.up();
+  await commit(async () => {
+    await page.mouse.down();
+    await page.mouse.up();
+  });
   // One box per cross-section the Space's Circuits use (cross-sections are kept apart).
   const placed = async () => (await planOf(page)).boxes.filter((b) => /^box-\d+$/.test(b.id));
   await expect.poll(async () => (await placed()).length).toBeGreaterThan(0);
@@ -236,7 +259,7 @@ async function placeBox(page: Page, edit: M4HandEdits["box"]) {
 }
 
 /** Pick the longest attic run on the plan and drag its ⊕ handle: each of its cables gets a Waypoint. */
-async function dragWaypoint(page: Page) {
+async function dragWaypoint(page: Page, commit: Commit) {
   await openInspector(page);
   const plan = await planOf(page);
   const runs: { length: number; a: { x: number; y: number }; b: { x: number; y: number } }[] = [];
@@ -269,11 +292,8 @@ async function dragWaypoint(page: Page) {
   }
   expect(picked).toBe(true);
   const handle = (await page.locator("[data-pin-layer] [data-run-handle]").first().boundingBox())!;
-  await dragOnScreen(
-    page,
-    { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 },
-    { x: 30, y: 30 },
-  );
+  const from = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
+  await commit(() => dragOnScreen(page, from, { x: 30, y: 30 }));
   await expect(page.locator("[data-pin-toast]")).toContainText(/Pinned \d+ cables?/);
   expect((await planOf(page)).waypoints.length).toBeGreaterThan(0);
   await page.keyboard.press("Escape");
@@ -337,18 +357,26 @@ export async function acceptance(
   expectedWarnings: readonly string[],
 ): Promise<Plan> {
   const longest: Record<string, number> = {};
-  const measure = async (name: string, action: () => Promise<void>) => {
-    await routed(page);
-    const since = await now(page);
-    await action();
-    longest[name] = await routedAfter(page, since);
-  };
+  const timed =
+    (name: string): Commit =>
+    async (step) => {
+      await routed(page);
+      const since = await now(page);
+      await step();
+      longest[name] = Math.max(longest[name] ?? 0, await routedAfter(page, since));
+    };
   await tool(page, "Select");
+  // E2E_CPU_THROTTLE=4 slows the main thread down as a slower CI machine would (as routes-2d does).
+  const throttle = Number(process.env.E2E_CPU_THROTTLE ?? 1);
+  if (throttle > 1) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: throttle });
+  }
 
-  await measure("circuit", () => extraCircuit(page, edits.circuit));
-  await measure("switch link", () => changeSwitchLink(page, edits.switchLink));
-  await measure("box", () => placeBox(page, edits.box));
-  await measure("waypoint", () => dragWaypoint(page));
+  await extraCircuit(page, edits.circuit, timed("circuit"));
+  await changeSwitchLink(page, edits.switchLink, timed("switch link"));
+  await placeBox(page, edits.box, timed("box"));
+  await dragWaypoint(page, timed("waypoint"));
   const edited = await planOf(page);
   expect(edited.circuits.find((c) => c.name === edits.circuit.name)!.user).toBe(true);
 

@@ -81,7 +81,7 @@ export interface PreviousRoutes {
 
 const ATTIC_STAGE: ReadonlySet<CableKind> = new Set(["feeder", "hub-link", "direct"]);
 /** How far past its ends' box a search looks first (plan mm). */
-const SEARCH_MARGIN_MM = 3000;
+const SEARCH_MARGIN_MM = 2000;
 const RIP_UP_PASSES = 3;
 
 /** A previous Route kept as it is, with its path walked back onto the graph. */
@@ -94,6 +94,8 @@ interface Kept {
 interface Routed {
   /** Half-edges in order, connectors included. */
   halves: number[];
+  /** The plan area its searches looked at (all its legs'), or null when a leg searched the whole graph. */
+  box: Bounds | null;
 }
 
 /**
@@ -173,15 +175,30 @@ export function route(
     const stops = [from, ...(places ?? []).map((p) => p.node), to];
     const stage = stageOf(cable);
     const halves: number[] = [];
+    let box: Bounds | null = null;
+    let whole = false;
     for (let i = 0; i + 1 < stops.length; i++) {
       const a = stops[i]!;
       const b = stops[i + 1]!;
-      const leg =
-        searcher.path(a, b, stage, usage, boundsOf(graph, a, b)) ?? searcher.path(a, b, stage, usage, null);
+      const bounds = boundsOf(graph, a, b);
+      let leg = searcher.path(a, b, stage, usage, bounds);
+      if (leg === null) {
+        whole = true;
+        leg = searcher.path(a, b, stage, usage, null);
+      }
       if (leg === null) return null;
       halves.push(...leg);
+      box =
+        box === null
+          ? bounds
+          : {
+              x0: Math.min(box.x0, bounds.x0),
+              x1: Math.max(box.x1, bounds.x1),
+              y0: Math.min(box.y0, bounds.y0),
+              y1: Math.max(box.y1, bounds.y1),
+            };
     }
-    return { halves };
+    return { halves, box: whole ? null : box };
   };
   const use = (r: Routed | null, sign: 1 | -1) => {
     if (r === null) return;
@@ -214,12 +231,35 @@ export function route(
     }
   }
 
+  /*
+   * A search sees only the usage inside its box. So a cable whose box holds no edge of another
+   * cable whose path changed since its own last search would get the same path again, and its
+   * search is skipped. `changes` logs those edges in order; `seen` is where each cable last looked.
+   */
+  const changes: { edge: number; by: string }[] = [];
+  const seen = new Map<string, number>();
+  const logChange = (by: string, ...rs: (Routed | null)[]) => {
+    for (const r of rs) for (const h of r?.halves ?? []) changes.push({ edge: h >> 1, by });
+  };
+  const inBox = (box: Bounds, n: number) =>
+    graph.x[n]! >= box.x0 && graph.x[n]! <= box.x1 && graph.y[n]! >= box.y0 && graph.y[n]! <= box.y1;
+  const stale = (c: RoutingCable, r: Routed) => {
+    if (r.box === null) return true;
+    for (let i = seen.get(c.id) ?? 0; i < changes.length; i++) {
+      const { edge, by } = changes[i]!;
+      if (by !== c.id && (inBox(r.box, graph.ea[edge]!) || inBox(r.box, graph.eb[edge]!))) return true;
+    }
+    return false;
+  };
+
   const paths = new Map<string, Routed | null>();
   const routing = order.filter((c) => toRoute.has(c.id));
   for (const c of routing) {
     const r = routeCable(c);
+    seen.set(c.id, changes.length);
     paths.set(c.id, r);
     use(r, 1);
+    logChange(c.id, r);
   }
   const all = () => {
     const m = new Map<string, Routed | null>();
@@ -233,10 +273,14 @@ export function route(
     let changed = false;
     for (const c of routing) {
       const old = paths.get(c.id) ?? null;
-      if (old === null) continue;
+      if (old === null || !stale(c, old)) continue;
       use(old, -1);
+      seen.set(c.id, changes.length);
       const r = routeCable(c) ?? old;
-      if (!sameHalves(old, r)) changed = true;
+      if (!sameHalves(old, r)) {
+        changed = true;
+        logChange(c.id, old, r);
+      }
       paths.set(c.id, r);
       use(r, 1);
     }
@@ -378,7 +422,7 @@ function walkRoute(
     if (k === undefined || graph.kind[k >> 1] !== KIND_CONNECTOR) return null;
     halves.push(k);
   }
-  return { halves };
+  return { halves, box: null };
 }
 
 function output(

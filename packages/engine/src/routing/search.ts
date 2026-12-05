@@ -11,8 +11,6 @@ import { headOf, KIND_ATTIC, tailOf, type Graph } from "./graph.ts";
  */
 
 export const UNIT = 1_000_000;
-/** The most the octile distance (diagonal 1.41) exceeds the straight distance by. */
-const OCTILE_OVER_STRAIGHT = 1.0825;
 
 /** What one cable's search costs. */
 export interface Stage {
@@ -110,6 +108,8 @@ export class Searcher {
   private stamp: Int32Array;
   private closed: Int32Array;
   private gen = 0;
+  private lowerCache = new Map<string, Float64Array>();
+  private heap = new Heap();
   /** States expanded by all searches so far (for benchmarks). */
   expanded = 0;
   /** Connected components without and with Keep-out edges, to give up at once on an unreachable goal. */
@@ -154,8 +154,56 @@ export class Searcher {
   }
 
   /**
+   * The heuristic for a goal: the exact cheapest cost from every node to it with no bends, every
+   * edge at its lowest possible price (shared, so at the shared-edge percent), and the usage left
+   * out. It never overestimates and is consistent, and it does not depend on usage, so it is
+   * worked out once per goal, stage and bounds and reused by every pass. Infinity where the goal
+   * cannot be reached within the bounds.
+   */
+  lowerBounds(goal: number, stage: Stage, bounds: Bounds | null): Float64Array {
+    const key = `${goal}:${stage.sharedPercent}:${stage.drillPoint}:${stage.allowKeepOut}:${
+      bounds === null ? "all" : `${bounds.x0},${bounds.x1},${bounds.y0},${bounds.y1}`
+    }`;
+    const cached = this.lowerCache.get(key);
+    if (cached !== undefined) return cached;
+    const G = this.graph;
+    const { x, y, offsets, out, ea, eb, keepOut, lenAH, drill: drills } = G;
+    const allowKeepOut = stage.allowKeepOut;
+    const dist = new Float64Array(G.nodeCount).fill(Infinity);
+    const share = Math.min(100, stage.sharedPercent);
+    const drill = stage.drillPoint * 10_000;
+    const heap = new Heap();
+    dist[goal] = 0;
+    heap.push(0, 0, goal);
+    while (heap.size > 0) {
+      const d = heap.f[0]!;
+      const n = heap.s[0]!;
+      heap.pop();
+      if (d > dist[n]!) continue;
+      for (let k = offsets[n]!; k < offsets[n + 1]!; k++) {
+        const h = out[k]!;
+        const e = h >> 1;
+        if (keepOut[e] === 1 && !allowKeepOut) continue;
+        const m = h & 1 ? ea[e]! : eb[e]!;
+        if (
+          bounds !== null &&
+          (x[m]! < bounds.x0 || x[m]! > bounds.x1 || y[m]! < bounds.y0 || y[m]! > bounds.y1)
+        )
+          continue;
+        const nd = d + (lenAH[e]! + (drills[e]! >= 0 ? drill : 0)) * share;
+        if (nd < dist[m]!) {
+          dist[m] = nd;
+          heap.push(nd, 0, m);
+        }
+      }
+    }
+    this.lowerCache.set(key, dist);
+    return dist;
+  }
+
+  /**
    * The cheapest path from `start` to `goal` as half-edges, or null. `bounds` limits the plan area
-   * searched. The octile heuristic is scaled by the cheapest cost per mm any edge can have.
+   * searched; the heuristic is `lowerBounds`.
    */
   path(start: number, goal: number, stage: Stage, usage: Usage, bounds: Bounds | null): number[] | null {
     if (start === goal) return [];
@@ -163,59 +211,76 @@ export class Searcher {
     if (parts[start] !== parts[goal]) return null;
     const G = this.graph;
     const gen = ++this.gen;
-    const heap = new Heap();
-    const { x, y, z, ux, uy } = G;
-    const gx = x[goal]!;
-    const gy = y[goal]!;
-    const gz = z[goal]!;
-    const minFactor = G.minAH * Math.min(100, stage.sharedPercent);
-    const heuristic = (n: number) => {
-      const dx = x[n]! - gx;
-      const dy = y[n]! - gy;
-      const a = Math.abs(dx * ux + dy * uy);
-      const b = Math.abs(-dx * uy + dy * ux);
-      // Octile distance in the lattice frame, shrunk by its largest ratio to the straight distance
-      // (1.0824 at 22.5°), so it never overestimates an off-lattice edge's straight length.
-      const octile = (Math.max(a, b) + 0.41 * Math.min(a, b)) / OCTILE_OVER_STRAIGHT;
-      return Math.floor((octile + Math.abs(z[n]! - gz)) * minFactor);
-    };
-    const inBounds = (n: number) =>
-      bounds === null ||
-      (x[n]! >= bounds.x0 && x[n]! <= bounds.x1 && y[n]! >= bounds.y0 && y[n]! <= bounds.y1);
-    const { offsets, out } = G;
-    const head = (h: number) => headOf(G, h);
+    const heap = this.heap;
+    heap.size = 0;
+    const lower = this.lowerBounds(goal, stage, bounds);
+    // The hot loop reads plain typed arrays only (edgeCost and bendCost, inlined).
+    const { x, y, ea, eb, offsets, out, keepOut, lenAH, drill, dir } = G;
+    const { count, proposal } = usage;
+    const gArr = this.g;
+    const parent = this.parent;
+    const stamp = this.stamp;
+    const closed = this.closed;
+    const allowKeepOut = stage.allowKeepOut;
+    const shared = stage.sharedPercent;
+    const drillCost = stage.drillPoint * 10_000;
+    const b45 = stage.bend45 * UNIT;
+    const b90 = stage.bend90 * UNIT;
+    const b135 = b45 + b90;
+    const bx0 = bounds === null ? -Infinity : bounds.x0;
+    const bx1 = bounds === null ? Infinity : bounds.x1;
+    const by0 = bounds === null ? -Infinity : bounds.y0;
+    const by1 = bounds === null ? Infinity : bounds.y1;
     const relax = (from: number, h: number, base: number) => {
       const e = h >> 1;
-      if (G.keepOut[e] === 1 && !stage.allowKeepOut) return;
-      const n = head(h);
-      if (!inBounds(n)) return;
-      const cost = base + this.edgeCost(e, stage, usage) + (from < 0 ? 0 : this.bendCost(from, h, stage));
-      if (this.stamp[h] === gen && this.g[h]! <= cost) return;
-      this.stamp[h] = gen;
-      this.g[h] = cost;
-      this.parent[h] = from;
-      const hh = heuristic(n);
+      if (keepOut[e] === 1 && !allowKeepOut) return;
+      const n = h & 1 ? ea[e]! : eb[e]!;
+      const hh = lower[n]!;
+      if (hh === Infinity) return;
+      const nx = x[n]!;
+      const ny = y[n]!;
+      if (nx < bx0 || nx > bx1 || ny < by0 || ny > by1) return;
+      let cost =
+        base +
+        (lenAH[e]! + (drill[e]! >= 0 ? drillCost : 0)) * (count[e]! > 0 || proposal[e] === 1 ? shared : 100);
+      if (from >= 0) {
+        const i = 3 * from;
+        const o = 3 * h;
+        const ax = dir[i]!;
+        const ay = dir[i + 1]!;
+        const az = dir[i + 2]!;
+        const qx = dir[o]!;
+        const qy = dir[o + 1]!;
+        const qz = dir[o + 2]!;
+        if (!((ax === 0 && ay === 0 && az === 0) || (qx === 0 && qy === 0 && qz === 0))) {
+          const c = ax * qx + ay * qy + az * qz;
+          if (c <= 0.92) cost += c > 0.38 ? b45 : c > -0.38 ? b90 : b135;
+        }
+      }
+      if (stamp[h] === gen && gArr[h]! <= cost) return;
+      stamp[h] = gen;
+      gArr[h] = cost;
+      parent[h] = from;
       heap.push(cost + hh, hh, h);
     };
     for (let k = offsets[start]!; k < offsets[start + 1]!; k++) relax(-1, out[k]!, 0);
     while (heap.size > 0) {
       const h = heap.s[0]!;
       heap.pop();
-      if (this.closed[h] === gen) continue;
-      this.closed[h] = gen;
+      if (closed[h] === gen) continue;
+      closed[h] = gen;
       this.expanded++;
-      const n = head(h);
+      const n = h & 1 ? ea[h >> 1]! : eb[h >> 1]!;
       if (n === goal) {
         const path: number[] = [];
-        for (let c = h; c >= 0; c = this.parent[c]!) path.push(c);
+        for (let c = h; c >= 0; c = parent[c]!) path.push(c);
         return path.reverse();
       }
-      const base = this.g[h]!;
+      const base = gArr[h]!;
       const twin = h ^ 1;
       for (let k = offsets[n]!; k < offsets[n + 1]!; k++) {
         const o = out[k]!;
-        if (o === twin) continue;
-        relax(h, o, base);
+        if (o !== twin) relax(h, o, base);
       }
     }
     return null;
@@ -251,52 +316,45 @@ export function trunkProposal(graph: Graph, terminals: number[]): Uint8Array {
   const tree = new Uint8Array(graph.edgeCount);
   if (terminals.length < 2) return tree;
   const inTree = new Uint8Array(graph.nodeCount);
-  inTree[terminals[0]!] = 1;
   const remaining = new Set(terminals.slice(1));
-  const dist = new Float64Array(graph.nodeCount);
-  const via = new Int32Array(graph.nodeCount);
-  const done = new Uint8Array(graph.nodeCount);
-  while (remaining.size > 0) {
-    dist.fill(Infinity);
-    done.fill(0);
-    via.fill(-1);
-    const heap = new Heap();
-    for (let n = 0; n < graph.nodeCount; n++) {
-      if (inTree[n] === 1) {
-        dist[n] = 0;
-        heap.push(0, 0, n);
+  const dist = new Float64Array(graph.nodeCount).fill(Infinity);
+  const via = new Int32Array(graph.nodeCount).fill(-1);
+  const { offsets, out, ea, eb, kind, keepOut, lenAH } = graph;
+  const heap = new Heap();
+  const join = (n: number) => {
+    inTree[n] = 1;
+    dist[n] = 0;
+    heap.push(0, 0, n);
+  };
+  join(terminals[0]!);
+  // One Dijkstra from the growing tree: each joined path's nodes go back in at distance 0, and
+  // distances only fall, so the search carries on instead of starting again for every terminal.
+  while (heap.size > 0 && remaining.size > 0) {
+    const d = heap.f[0]!;
+    const n = heap.s[0]!;
+    heap.pop();
+    if (d > dist[n]!) continue;
+    if (inTree[n] === 0 && remaining.has(n)) {
+      remaining.delete(n);
+      for (let m = n; inTree[m] === 0;) {
+        const h = via[m]!;
+        join(m);
+        tree[h >> 1] = 1;
+        m = tailOf(graph, h);
       }
+      continue;
     }
-    let reached = -1;
-    while (heap.size > 0) {
-      const n = heap.s[0]!;
-      heap.pop();
-      if (done[n] === 1) continue;
-      done[n] = 1;
-      if (remaining.has(n)) {
-        reached = n;
-        break;
+    for (let k = offsets[n]!; k < offsets[n + 1]!; k++) {
+      const h = out[k]!;
+      const e = h >> 1;
+      if (kind[e] !== KIND_ATTIC || keepOut[e] === 1) continue;
+      const m = h & 1 ? ea[e]! : eb[e]!;
+      const nd = d + lenAH[e]!;
+      if (nd < dist[m]!) {
+        dist[m] = nd;
+        via[m] = h;
+        heap.push(nd, 0, m);
       }
-      for (let k = graph.offsets[n]!; k < graph.offsets[n + 1]!; k++) {
-        const h = graph.out[k]!;
-        const e = h >> 1;
-        if (graph.kind[e] !== KIND_ATTIC || graph.keepOut[e] === 1) continue;
-        const m = headOf(graph, h);
-        const d = dist[n]! + graph.lenAH[e]!;
-        if (d < dist[m]!) {
-          dist[m] = d;
-          via[m] = h;
-          heap.push(d, 0, m);
-        }
-      }
-    }
-    if (reached < 0) break;
-    remaining.delete(reached);
-    for (let n = reached; inTree[n] === 0;) {
-      inTree[n] = 1;
-      const h = via[n]!;
-      tree[h >> 1] = 1;
-      n = tailOf(graph, h);
     }
   }
   return tree;

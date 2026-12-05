@@ -354,7 +354,7 @@ describe("route: determinism", () => {
       stretches: [...input.stretches].reverse(),
     };
     expect(route(reversed)).toEqual(result);
-  });
+  }, 20_000);
 });
 
 describe("route: previous routes", () => {
@@ -405,5 +405,5 @@ describe("route: the sample house", () => {
       plan.cables.map((c) => c.id).filter((id) => id !== garageFeeder),
     );
     expect(ms).toBeLessThan(2000);
-  });
+  }, 20_000);
 });

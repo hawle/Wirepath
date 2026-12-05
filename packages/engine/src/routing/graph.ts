@@ -249,12 +249,16 @@ class Builder {
       drill?: number;
       area?: number;
       areaKind?: number;
+      /** Known to be new (lattice edges), so the duplicate check is skipped. */
+      unique?: boolean;
     } = {},
   ) {
     if (a === b) return;
-    const key = a < b ? `${a},${b}` : `${b},${a}`;
-    if (this.edgeKeys.has(key)) return;
-    this.edgeKeys.add(key);
+    if (opts.unique !== true) {
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      if (this.edgeKeys.has(key)) return;
+      this.edgeKeys.add(key);
+    }
     this.ea.push(a);
     this.eb.push(b);
     this.kind.push(kind);
@@ -354,7 +358,7 @@ export function buildGraph(input: RoutingInput): Graph {
     if (d < headroom.crawlWithinMm) return w.headroomBelow1200Percent;
     return 100;
   };
-  const atticEdge = (a: number, c: number, costLen: number) => {
+  const atticEdge = (a: number, c: number, costLen: number, unique = false) => {
     const p = { x: b.x[a]!, y: b.y[a]! };
     const q = { x: b.x[c]!, y: b.y[c]! };
     const i = areaOf(p, q);
@@ -365,6 +369,7 @@ export function buildGraph(input: RoutingInput): Graph {
       keepOut: kind === AREA_KEEP_OUT,
       area: i,
       areaKind: kind,
+      unique,
     });
   };
 
@@ -419,10 +424,10 @@ export function buildGraph(input: RoutingInput): Graph {
         const northEast = latticeAt(i + 1, j + 1);
         const north = latticeAt(i, j + 1);
         const northWest = latticeAt(i - 1, j + 1);
-        if (east >= 0) atticEdge(n, east, LATTICE_MM);
-        if (northEast >= 0) atticEdge(n, northEast, DIAGONAL_COST);
-        if (north >= 0) atticEdge(n, north, LATTICE_MM);
-        if (northWest >= 0) atticEdge(n, northWest, DIAGONAL_COST);
+        if (east >= 0) atticEdge(n, east, LATTICE_MM, true);
+        if (northEast >= 0) atticEdge(n, northEast, DIAGONAL_COST, true);
+        if (north >= 0) atticEdge(n, north, LATTICE_MM, true);
+        if (northWest >= 0) atticEdge(n, northWest, DIAGONAL_COST, true);
       }
     }
   }

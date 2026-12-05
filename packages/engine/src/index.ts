@@ -114,3 +114,20 @@ export {
 export { compareIds } from "./ids.ts";
 export { sampleProjectFiles, type SampleFile } from "./sample.ts";
 export { cornerOf, partnerEnds, trimToLast, type FaceEnds } from "./wall-pair.ts";
+export {
+  buildRoutingInput,
+  type RoutingCable,
+  type RoutingInput,
+  type RoutingLevel,
+  type RoutingStretch,
+  type RoutingTerminal,
+  type RoutingWaypoint,
+} from "./routing/input.ts";
+export {
+  route,
+  type Crossing,
+  type DrillPoint,
+  type PreviousRoutes,
+  type RoutingResult,
+  type RoutingSummary,
+} from "./routing/route.ts";

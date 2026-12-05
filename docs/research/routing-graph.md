@@ -128,7 +128,7 @@ The sample project's `plan.json` serialises to 40 KB (catalog included; the Unde
 
 Recommended: (1) + (2).
 
-**Budgets to hold (proposed acceptance numbers for the PRD):**
+**Budgets to hold (proposed acceptance numbers for the PRD):** superseded by the budgets in PRD #172 "Worker" and the spec, which win where they differ.
 
 | Operation | Target | Why |
 | --- | --- | --- |

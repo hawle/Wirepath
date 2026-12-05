@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { LevelsUpTo, RoofToggle } from "../../view3d/controls.tsx";
 import { RoutesToggle } from "../../routing/RoutesToggle.tsx";
+import { CircuitLegend, CircuitsPeekLine, useLegendCanOpen } from "../../circuits/CircuitLegend.tsx";
 import { IsolateToggle } from "./IsolateToggle.tsx";
 
 /**
@@ -30,6 +31,10 @@ export const PEEK_ITEMS: readonly DrawerItem[] = [
   { id: "levels", Component: LevelsUpTo },
 ];
 
-export const PEEK_LINE: DrawerItem | null = null;
+export const PEEK_LINE: DrawerItem | null = { id: "circuits", Component: CircuitsPeekLine };
 
-export const DRAWER_BODY: DrawerBody | null = null;
+export const DRAWER_BODY: DrawerBody | null = {
+  id: "legend",
+  Component: CircuitLegend,
+  useCanOpen: useLegendCanOpen,
+};

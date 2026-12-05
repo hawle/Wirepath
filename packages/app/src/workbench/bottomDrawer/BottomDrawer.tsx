@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer-radix";
 import { Separator } from "@/components/ui/separator";
 import { t } from "../../messages/t.ts";
@@ -27,7 +28,10 @@ export function BottomDrawer() {
     <>
       <div
         ref={setHost}
-        className="pointer-events-none absolute inset-0 z-30 overflow-hidden [contain:paint]"
+        className={cn(
+          "pointer-events-none absolute inset-0 z-30 overflow-hidden [contain:paint]",
+          open && "z-[51]",
+        )}
         data-testid="bottom-drawer-host"
       />
       {host !== null && (

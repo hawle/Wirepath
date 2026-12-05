@@ -218,6 +218,27 @@ describe("the bottom drawer's peek", () => {
   });
 });
 
+describe("the Circuit legend in the bottom drawer", () => {
+  it("peeks as a line, opens to the legend, and the legend hides a Circuit", async () => {
+    render(<Workbench />);
+    expect(within(peek()).getByTestId("legend-summary")).toHaveTextContent(/^all \d+ shown$/);
+    expect(layoutStore.getState().drawerOpen).toBe(false);
+    await userEvent.click(within(peek()).getByRole("button", { name: "Circuits" }));
+    expect(layoutStore.getState().drawerOpen).toBe(true);
+    const legend = within(screen.getByRole("region", { name: "Circuit legend" }));
+    await userEvent.click(legend.getAllByRole("button", { pressed: true })[0]!);
+    expect(within(peek()).getByTestId("legend-summary")).toHaveTextContent(/^\d+ of \d+ shown$/);
+  });
+
+  it("does not open while Routes is off", async () => {
+    render(<Workbench />);
+    await userEvent.click(within(peek()).getByRole("button", { name: "Routes" }));
+    expect(screen.queryByRole("button", { name: "Circuits" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Circuit legend" })).not.toBeInTheDocument();
+    await userEvent.click(within(peek()).getByRole("button", { name: "Routes" }));
+  });
+});
+
 const camera = () => screen.getByRole("toolbar", { name: "3D camera" });
 
 describe("the 3D camera row", () => {

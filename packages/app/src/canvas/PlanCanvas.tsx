@@ -178,7 +178,7 @@ export function PlanCanvas() {
               scale={view.scale}
             />
           )}
-          <PinLayer plan={plan!}levelId={levelId} scale={view.scale} />
+          <PinLayer plan={plan!} levelId={levelId} scale={view.scale} />
           <MemoIsolateVeil plan={drawn} levelId={levelId} />
           {calibrating && <CalibrateLayer plan={plan} levelId={levelId} />}
           {mode === "floor" && !calibrating && <MemoAlignmentLayer plan={drawn} levelId={levelId} />}

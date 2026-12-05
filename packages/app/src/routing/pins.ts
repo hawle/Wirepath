@@ -217,7 +217,9 @@ export function nearestOnSegment(p: Pt, a: P3, b: P3): P3 {
 export function distanceToPath(p: Pt, path: readonly P3[], z: number): number {
   const pieces: [P3, P3][] = [];
   for (let i = 1; i < path.length; i++) pieces.push([path[i - 1]!, path[i]!]);
-  const level = pieces.filter(([a, b]) => Math.abs(a.z - z) <= ON_PLANE_MM && Math.abs(b.z - z) <= ON_PLANE_MM);
+  const level = pieces.filter(
+    ([a, b]) => Math.abs(a.z - z) <= ON_PLANE_MM && Math.abs(b.z - z) <= ON_PLANE_MM,
+  );
   const use = level.length > 0 ? level : pieces;
   return Math.min(Infinity, ...use.map(([a, b]) => distanceToSegment(p, a, b)));
 }

@@ -132,7 +132,9 @@ function unpinnedPaths(p: Plan, d: PinDrag): P3[][] {
   const result = route(buildRoutingInput(without), without, d.cableIds);
   const segments = new Map(result.segments.map((s) => [s.id, s]));
   const paths = d.cableIds.map((id) =>
-    (result.routes.find((r) => r.cableId === id)?.segmentIds ?? []).flatMap((s) => segments.get(s)?.path ?? []),
+    (result.routes.find((r) => r.cableId === id)?.segmentIds ?? []).flatMap(
+      (s) => segments.get(s)?.path ?? [],
+    ),
   );
   unpinned = { key: d, paths };
   return paths;
@@ -245,5 +247,7 @@ export function removeWaypoints(waypointIds: readonly string[]): void {
   const picked = routingStore.getState().picked;
   if (picked?.kind === "waypoint" && picked.ids.every((id) => waypointIds.includes(id)))
     routingStore.getState().clearPick();
-  showPinToast(waypointIds.length === 1 ? t("pins.removed") : t("pins.removedMany", { count: waypointIds.length }));
+  showPinToast(
+    waypointIds.length === 1 ? t("pins.removed") : t("pins.removedMany", { count: waypointIds.length }),
+  );
 }

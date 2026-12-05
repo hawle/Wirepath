@@ -25,7 +25,8 @@ export function PinLayer({ plan, levelId, scale }: { plan: Plan; levelId: string
   if (!on) return null;
   const px = (n: number) => n / scale;
   const spots = waypointSpots(plan, hidden, levelId);
-  const handles = drag === null ? handlesOnLevel(plan, runHandles(plan, picked, isolatedCable, hidden), levelId) : [];
+  const handles =
+    drag === null ? handlesOnLevel(plan, runHandles(plan, picked, isolatedCable, hidden), levelId) : [];
   const pickedIds = picked?.kind === "waypoint" ? picked.ids : [];
   return (
     <g data-pin-layer="" className="pointer-events-none">
@@ -104,16 +105,16 @@ function DragBand({ drag, px }: { drag: PinDrag; px: (n: number) => number }) {
       <g transform={`translate(${at.x} ${at.y}) scale(${px(1)})`}>
         <foreignObject x={12} y={10} width={320} height={28} className="overflow-visible">
           <div
-          data-pin-label=""
-          className={cn(
-            "inline-block rounded-md border px-1.5 py-0.5 text-xs whitespace-nowrap shadow-sm",
-            label.warn
-              ? "border-red-500/60 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-200"
-              : "bg-popover text-popover-foreground",
-          )}
-          style={{ fontSize: 12 }}
-        >
-          {label.text}
+            data-pin-label=""
+            className={cn(
+              "inline-block rounded-md border px-1.5 py-0.5 text-xs whitespace-nowrap shadow-sm",
+              label.warn
+                ? "border-red-500/60 bg-red-50 text-red-900 dark:bg-red-950 dark:text-red-200"
+                : "bg-popover text-popover-foreground",
+            )}
+            style={{ fontSize: 12 }}
+          >
+            {label.text}
           </div>
         </foreignObject>
       </g>

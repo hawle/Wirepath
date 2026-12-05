@@ -141,7 +141,11 @@ export function pickHeading(plan: Plan, result: Marks | null, pick: RoutePick): 
     }
     case "waypoint": {
       const at = plan.waypoints.find((w) => pick.ids.includes(w.id))!.position;
-      return { title: t("routePick.waypoint"), detail: t(`routePick.plane.${planeOf(plan, at.z)}`), cableIds };
+      return {
+        title: t("routePick.waypoint"),
+        detail: t(`routePick.plane.${planeOf(plan, at.z)}`),
+        cableIds,
+      };
     }
   }
 }

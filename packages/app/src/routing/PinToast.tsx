@@ -21,7 +21,7 @@ export function PinToast() {
       key={toast.id}
       role="status"
       data-pin-toast=""
-      className="fixed bottom-12 left-4 z-[60] flex items-center gap-2 rounded-xl border bg-popover py-1.5 pr-1.5 pl-3.5 text-[13px] leading-5 text-popover-foreground shadow-lg ring-1 ring-foreground/5 duration-200 animate-in fade-in-0 slide-in-from-bottom-2"
+      className="fixed bottom-[calc(var(--status-h)+60px)] left-4 z-[60] flex items-center gap-2 rounded-xl border bg-popover py-1.5 pr-1.5 pl-3.5 text-[13px] leading-5 text-popover-foreground shadow-lg ring-1 ring-foreground/5 duration-200 animate-in fade-in-0 slide-in-from-bottom-2"
     >
       <span>{toast.text}</span>
       <span className="text-muted-foreground" aria-hidden="true">

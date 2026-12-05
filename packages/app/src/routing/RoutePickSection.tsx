@@ -86,7 +86,12 @@ export function Row({
             {waypointIds.length === 1 ? t("pins.badgeOne") : t("pins.badge", { count: waypointIds.length })}
           </Muted>
           <Tip text={t("pins.removeAllTitle")}>
-            <Button variant="ghost" size="xs" className="h-5 px-1.5" onClick={() => removeWaypoints(waypointIds)}>
+            <Button
+              variant="ghost"
+              size="xs"
+              className="h-5 px-1.5"
+              onClick={() => removeWaypoints(waypointIds)}
+            >
               {t("pins.removeAll")}
             </Button>
           </Tip>
@@ -152,7 +157,8 @@ const WAYPOINT_RULES = ["route-through-keep-out", "waypoint-has-no-cable"];
  */
 function WaypointSection({ pick }: { pick: Extract<RoutePick, { kind: "waypoint" }> }) {
   const entries = useWarningEntries().filter(
-    (e) => WAYPOINT_RULES.includes(e.warning.ruleId) && e.warning.objectIds.some((id) => pick.ids.includes(id)),
+    (e) =>
+      WAYPOINT_RULES.includes(e.warning.ruleId) && e.warning.objectIds.some((id) => pick.ids.includes(id)),
   );
   const seen = new Set<string>();
   const warnings = entries.filter((e) => !seen.has(e.warning.ruleId) && seen.add(e.warning.ruleId));

@@ -102,7 +102,8 @@ function sharedAtticStretch() {
   const line = lines.reduce((best, l) => (length(l) > length(best) ? l : best));
   const mid = { x: (line.a.x + line.b.x) / 2, y: (line.a.y + line.b.y) / 2 };
   const cableIds = lines.filter((l) => l.stretch === line.stretch).map((l) => l.cableId);
-  const across = Math.abs(line.b.x - line.a.x) > Math.abs(line.b.y - line.a.y) ? { x: 0, y: 1 } : { x: 1, y: 0 };
+  const across =
+    Math.abs(line.b.x - line.a.x) > Math.abs(line.b.y - line.a.y) ? { x: 0, y: 1 } : { x: 1, y: 0 };
   return { mid, cableIds, across };
 }
 
@@ -135,7 +136,9 @@ describe("drag and pin in 2D", () => {
     expect(picked?.kind === "waypoint" && picked.ids).toEqual(waypoints().map((w) => w.id));
     expect(screen.getByRole("heading", { name: "Waypoint" })).toBeInTheDocument();
 
-    const toast = screen.getByText(`Pinned ${cableIds.length} cables`).closest("[role=status]") as HTMLElement;
+    const toast = screen
+      .getByText(`Pinned ${cableIds.length} cables`)
+      .closest("[role=status]") as HTMLElement;
     act(() => fireEvent.click(within(toast).getByRole("button", { name: /Undo/ })));
     expect(waypoints()).toEqual([]);
   });
@@ -176,7 +179,11 @@ describe("drag and pin in 2D", () => {
     expect(container.querySelector("[data-waypoint][data-keep-out]")).not.toBeNull();
     // The re-route arrives with the Warning: the picked Waypoint shows it, with its fix.
     const plan = state().plan!;
-    const next = route(buildRoutingInput(plan), plan, plan.waypoints.map((w) => w.cableId));
+    const next = route(
+      buildRoutingInput(plan),
+      plan,
+      plan.waypoints.map((w) => w.cableId),
+    );
     act(() => routingStore.setState({ result: next, resultPlan: plan }));
     const alert = screen.getByRole("alert");
     expect(within(alert).getByText("Route through keep-out")).toBeInTheDocument();

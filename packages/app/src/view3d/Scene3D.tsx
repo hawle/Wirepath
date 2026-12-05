@@ -22,6 +22,7 @@ import { createRoutePickView } from "./scene/routePickView.ts";
 import { cablesAtBox, litCables } from "../routing/routePick.ts";
 import { CrossingLabels3D } from "./CrossingLabels3D.tsx";
 import { useSupplyPath } from "../routing/useSupplyPath.ts";
+import { Pins3D } from "./Pins3D.tsx";
 import { useLayout, type IsolateTarget } from "../workbench/layoutStore.ts";
 import { routingStore, useRouting } from "../routing/routingStore.ts";
 import { recordSceneBuild, sceneBuilds, setView3dTestApi, type View3dObject } from "./testHandle.ts";
@@ -270,6 +271,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
       <Picking build={build} materials={materials} />
       <WarningMarkers3D build={build} materials={materials} />
       <CrossingLabels3D build={build} />
+      <Pins3D build={build} />
     </>
   );
 }

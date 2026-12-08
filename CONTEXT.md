@@ -118,6 +118,18 @@ _Avoid_: slab height, floor height (reads as the elevation)
 The conductor area of a cable in mm² (e.g. 1.5, 2.5).
 _Avoid_: diameter, gauge, size
 
+**Sheathed cable**:
+A cable whose insulated cores share an outer sheath (MBCu, sold as NYM-J): the default for every cable, because it is double insulated.
+_Avoid_: NYM (alone), multicore, cord
+
+**Single cores**:
+Separate insulated wires (MCu, sold as H07V-U), one per role, pulled together in one **Conduit**; used only where the user chooses them for a cable.
+_Avoid_: wires, strands, singles
+
+**Conduit**:
+The rigid PVC pipe every cable runs in, in the attic (medium duty, MÜ I) and in the walls (MÜ II); it follows the routes, so cables that share a run share one conduit, sized by its inner diameter.
+_Avoid_: tube, corrugated pipe, gégecső, duct
+
 **Socket**:
 A socket device in one device box, with 1–4 gangs.
 _Avoid_: receptacle, plug, outlet (an outlet is one gang)
@@ -171,8 +183,24 @@ The cable from a room junction box to a switch.
 _Avoid_: switch drop, switch loop (drop is a route segment kind)
 
 **Joint**:
-A point where conductors are connected, either by a connector in a box or at a device's terminals.
+A point where conductors of one role on one **Circuit** are connected, either by Wago connectors in a box or at a device's terminals.
 _Avoid_: splice, connection, termination
+
+**Device box**:
+The box behind a wall device (socket, switch, wall light), derived from the device and never placed by the user. A **Deep box** when it holds Wagos (mid-chain); a **Connection box** for a hardwired appliance.
+_Avoid_: back box, flush box, pattress
+
+**Deep box**:
+A **Device box** deep enough to hold Wago **Joints**, used for a device in the middle of a chain.
+_Avoid_: junction box (that is the **Room junction box**)
+
+**Connection box**:
+The **Device box** where a hardwired appliance is connected on terminals.
+_Avoid_: outlet box, fused spur
+
+**Spare core**:
+A core of a cable that carries no role, because the chosen cable type has more cores than its conductors need.
+_Avoid_: reserve wire, unused conductor
 
 **Fill ratio**:
 The share of a conduit's inner area taken by the outer area of the cables in it.
@@ -284,7 +312,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - The attic belongs to the top Level; its roof is gable or flat, with one pitch and one **Knee wall height** for the whole house
 - **Headroom** rises from the **Knee wall height** at the nearest **Eave face** at the roof pitch; a flat roof has the **Knee wall height** everywhere
 
-- A **Circuit** has one **Feeder** (two when the cores overflow; none for a **Direct connection**) and zero or more **Hub links**
+- A **Circuit** has one **Feeder** (more when the cores overflow; none for a **Direct connection**) and zero or more **Hub links**
 - A **Circuit** may serve devices in more than one room
 - Every **Direct connection** is a **Dedicated circuit**; a **Dedicated circuit** may still go through a **Room junction box**
 - Each appliance type in the catalog sets default `dedicated` and `direct` flags and a default ending (socket or hardwired connection box); all three can be overridden per device
@@ -299,9 +327,15 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A **Switch cable** always carries L, PE, and one **Switched line** per gang; it also carries N when the project's neutral-at-switch preference is on (default: on)
 - A **Switched output** with several switch points uses **Travelers** joined in the **Room junction box** by default (every switch has its own **Switch cable** to the box); an **Impulse relay** is the per-output alternative
 - An **Impulse relay** sits on the main board's DIN rail and appears in the board layout
-- A **Feeder** carries one extra **Switched line** and one **Pushbutton line** per **Impulse relay** on its circuit; when the cores exceed the largest catalog cable, a second parallel **Feeder** is added
-- The core count of every cable is derived from the conductors it must carry, never entered by the user
-- A **Joint** sits in a **Room junction box**, in a deep device box (mid-**Socket chain**), or at device terminals (along a **Light chain**, last socket of a **Socket chain**)
+- The **Feeder** and the **Hub links** on the way to the box that serves an **Impulse relay**'s lights carry one extra **Switched line** and one **Pushbutton line** for it
+- A **Switched line** or **Travelers** that must reach another box of the same **Circuit** ride the **Feeder** and **Hub links** between the two boxes; two-way **Travelers** meet in the box of the lights they switch
+- The core count of every cable is derived from the conductors it must carry, never entered by the user; the cable type is the catalog cable with the fewest cores that fits, in the **Circuit**'s **Cross-section**, and any extra cores are **Spare cores**
+- Every cable is a **Sheathed cable** unless the user switches it to **Single cores**; the user may also choose a bigger cable type for one cable (either choice is pinned); one with too few cores is kept and raises a **Warning**
+- Every cable runs in a **Conduit**; there is no cabling under plaster
+- When the cores exceed the largest catalog cable, the cable is split into parallel cables of the same kind, each with its own PE
+- A switch whose **Gangs** work lights on two **Circuits** carries an L from each, and raises a **Warning**
+- A **Joint** sits in a **Room junction box**, in a **Deep box** (mid-chain), or at device terminals (along a **Light chain**, last socket of a **Socket chain**, a switch, a **Connection box**); **Joints** of different **Circuits** are never combined, PE included
+- A ceiling light has no **Device box**; a wall device has exactly one, whatever its gang count
 - Room-level routes may use wall zones or the attic; each **Drill point** adds a fixed cost, so the attic is used only when it saves enough length
 - A **Hub link** between adjacent rooms may pass a partition wall through a **Drill point**, costed like a ceiling **Drill point**
 - A wall device is reached either by a **Drop** straight above it continuing as its **Device stub**, or along a horizontal **Wall zone** and then its **Device stub**; **Drill point** cost decides

@@ -14,7 +14,9 @@ Wirepath turns a floorplan and a device layout into a complete house wiring plan
 
 - Floorplan: trace **Wall faces** over a calibrated image, or draw from scratch. Rooms with a **Room type**, **Room dividers**, doors, windows, floor-to-ceiling height, the attic with a simple roof, and one implicit **Outdoor area** per Level. Every floorplan starts as bare walls with no existing cabling.
 - Devices: board, **Sockets**, switches, lights, junction boxes, appliances. Generic catalog.
-- Automatic circuit proposal, RCD groups, 1-phase or 3-phase supply, DIN rail layout proposal.
+- Automatic circuit proposal, protection suggestion (MCB per circuit, RCD groups, RCBOs), 1-phase or 3-phase supply.
+- Light suggestion from the house's orientation and daylight through windows, as a heatmap view.
+- Wi-Fi router placement from signal strength, and Ethernet cables routed alongside the electric cables, with RJ45 sockets next to wall sockets.
 - Conductor-level wiring model with real 3D routes.
 - Attic routes bundled along user-drawn **Trunk areas**, with a conduit size suggestion per segment.
 - Rule checks with **Warnings** and **Suggested fixes**, based on Hungarian practice and DIN 18015-3 installation zones.
@@ -25,6 +27,7 @@ Wirepath turns a floorplan and a device layout into a complete house wiring plan
 
 - AI inside the tool. The tool is deterministic.
 - Automatic wall detection from the image (planned for v1.1).
+- DIN rail board layout (rows, SPD, enclosure size, module list, printable board view).
 - **Supply cable** (meter → board), sub-boards.
 - Floor and slab routes.
 - Derating for bundled cables (decided on site).
@@ -215,7 +218,7 @@ All costs are integer mm-equivalents and multiply. Overlapping areas use the str
 
 ## Circuits and board
 
-The tool proposes circuits, RCD groups and the DIN rail layout. The user can change all of them.
+The tool proposes circuits and their protection (MCB, RCD group or RCBO, phase). The user can change all of them.
 
 **Circuit proposal**
 
@@ -257,16 +260,7 @@ The tool proposes circuits, RCD groups and the DIN rail layout. The user can cha
 
 **RCD grouping:** at most 6 circuits per RCD (parameter). Lighting and sockets of the same room type go on different RCDs, so one trip never leaves a room both dark and without power.
 
-**Board:** only the main board is in the plan, as a device with a position; exactly one per project. Sub-boards (e.g. garage, attic) that group end devices are a later version. The tool outputs a proposed DIN rail layout and a module list. The user rebuilds it in Schneider eDesign by hand; there is no known import format.
-
-| Position | Content |
-| --- | --- |
-| Row 1 | Main switch, SPD type 1+2 (default on; MSZ HD 60364-4-443, `verify`), phase indicator lamps |
-| Next rows | Each RCD followed by its MCBs; a group wraps to the next row, never split across a gap |
-| After | RCBOs, grouped by room type |
-| Last row | Impulse relays, bell transformer, reserve |
-| Spare | 20% free modules (parameter) |
-| Enclosure | Smallest standard size that fits: 12- or 18-module rows, 2–6 rows |
+**Board:** only the main board is in the plan, as a device with a position; exactly one per project. Sub-boards (e.g. garage, attic) that group end devices are a later version. The protection suggestion shows on the Circuit diagram screen and its devices (MCBs, RCDs, RCBOs, Impulse relays) are counted in the BOM. There is no DIN rail layout in v1: the user lays out the board in Schneider eDesign by hand.
 
 ## Rules and validation
 
@@ -346,7 +340,6 @@ All views show the same **Working state**. A change in one view updates all the 
 | 2D plan editor | Build the building and place devices | Draw walls, openings, rooms (with room type); trace over an image; set levels; place devices and boxes; draw trunk, avoid and keep-out areas |
 | 3D view | Check the real routes (Milestones 4–5) | Translucent walls and ceilings, attic visible; colour per Circuit; Room junction boxes as amber cubes; click a run, Drill point, Crossing or box for its cable list; drag runs (Waypoints) and boxes; Isolate, Show Levels up to …, Routes and Roof toggles; Route summary; Re-optimize. **Milestone 3 shipped the view-only subset** (every Level at its elevation, Walls with Openings cut in, floor slabs, devices as boxes with their symbol, room floors, the roof, the attic areas, see-through Walls and upper slabs, click to select). Milestone 4 adds routes, Circuit colours and drag and pin; the layout is below |
 | Circuit list | Check and change circuits | Devices per circuit, breaker, RCD group, phase, assessed load, length, voltage drop; drag devices between circuits |
-| Board layout | Prepare eDesign input | Proposed DIN rail rows and modules; printable |
 | BOM | Order materials | Cable totals, parts count, segment cable lists and conduits; CSV export |
 | Warnings panel | Fix problems | All warnings; click to show objects in 2D and 3D; apply suggested fixes |
 | Snapshots | Experiment safely | Save a named snapshot; list with parents (e.g. "v21 ← v12"); restore into the working state |
@@ -385,8 +378,10 @@ Each milestone ends with something you can use on your own house.
 2. **2D editor:** image calibration, wall face tracing and wall pairing, room dividers, rooms with room types, openings, levels and roof, headroom shading, device placement, attic areas. Save, open and snapshot.
 3. **3D view (view only):** 2D / 3D panels; the building with see-through Walls, Openings, floor slabs, devices at their heights, the roof and the attic areas; derived, editable **Floor thickness**; an **Alignment point** on Underlays to line up Levels; the "Roof too steep to draw" Warning. No routes, circuit colours, dragging or pinning (Milestones 4–5).
 4. **Routing:** the new layout (main tabs, Plan | Both | 3D, bottom drawer with Circuit legend, Inspector drawer, Isolate); cable topology (Circuits, switch links, Room junction boxes, order, cables by kind and endpoints) with the Circuits and Circuit diagram tabs; the two-stage router in a Web Worker, steered by attic areas, Drops, wall zones and Device stubs, with Ceiling runs and stacked-wall Drops for two Levels; incremental re-route, Re-optimize and the Route summary; Routes in 2D and 3D coloured by Circuit; drag and pin (Waypoints, boxes). Schema: Route, Segment, Waypoint, Box ids, pinned Circuit order, no `dismissedCrossings`. Acceptance: four re-traced houses route end to end.
-5. **Wiring and BOM:** conductors, joints, chains, switched outputs, Wago count, slack, cable totals, segment cable lists, conduit suggestion.
-6. **Circuits and rules:** circuit proposal, load model, RCD groups, phases, validator, warnings with suggested fixes.
-7. **Board layout:** DIN rail proposal (incl. SPD and impulse relays) and print view.
+5. **Wiring, BOM and circuits:** cable types and core counts, conductors, joints, switched outputs, Impulse relay feeder cores, Wago count, slack, cable totals, segment cable lists, conduit suggestion, BOM view with CSV and print; circuit splitting, load model, phases, voltage drop, validator, warnings with suggested fixes; protection suggestion (MCB, RCD groups, RCBOs) on the Circuit diagram screen. Map: [Milestone 5: Wiring, BOM and circuits](https://github.com/hawle/Wirepath/issues/226).
+6. **Light suggestion:** where to put lights, from the house's orientation, daylight through window Openings and typical daytime light levels; a heatmap view.
+7. **Wi-Fi and Ethernet:** Wi-Fi router placement from signal strength; Ethernet cables routed alongside the electric cables; RJ45 sockets next to wall sockets; a heatmap view.
+
+After Milestone 7 the user tests v1 on their own house; what that turns up becomes a new milestone.
 
 **v1.1:** automatic wall detection and room suggestion from clean CAD/PDF plan images (deterministic image processing).

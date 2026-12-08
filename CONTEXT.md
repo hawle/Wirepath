@@ -253,7 +253,7 @@ The totals of a routing result (cable length, **Drill points**, share of attic c
 _Avoid_: score, stats, KPIs
 
 **Re-optimize**:
-A full re-route of every cable, keeping **Waypoints** and **Room junction boxes**, whose result is shown beside the current routes with its gain so the user can accept or discard it.
+A fresh split of every **Circuit group** and a full re-route of every cable, keeping **Pinned** devices, **Waypoints** and **Room junction boxes**, whose result is shown beside the current routes with its gain so the user can accept or discard it.
 _Avoid_: re-route all, optimise, refresh
 
 ### Planning
@@ -298,6 +298,8 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - Every room has exactly one **Room type** and a free-text name, suggested from the type and numbered only when the type repeats ("Bedroom 1", "Bedroom 2"); a name the user typed is never renamed, and numbers are never reused
 - Circuit grouping uses the **Room type**, never the room name
 - Each **Circuit group** lists a device kind and the **Room types** it covers; it produces one or more **Circuits** (split when a limit is exceeded, rooms kept together)
+- A split fills **Circuits** room by room in Feeder / **Hub link** order; a room is split only when it alone exceeds a limit
+- A **Circuit** keeps its devices while it stays within its limits; only **Re-optimize** regroups Circuits that are within them
 - A device on an exterior wall face belongs to its Level's **Outdoor area**, fed through the wall from an indoor box
 - Each Level has exactly one **Outdoor area**; it is never drawn, split or deleted
 - A device's mount follows from where it is placed: on an inner **Wall face** it is a wall device, on an outer face an exterior-wall device, elsewhere in a room a ceiling device; each catalog type lists the mounts it allows
@@ -322,6 +324,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A **Circuit** may have several **Socket chains** starting from the same **Room junction box**
 - A circuit's assessed load = sum of **Continuous load** devices + **Diversity factor** × sum of the other devices' **Design load**
 - A **Socket** has 1–4 **Outlets**; circuit limits count **Outlets**, the BOM counts **Sockets** by gang count
+- A **Socket**'s **Design load** counts once, whatever its number of **Outlets**; lights count toward a circuit by load only
 - A **Socket chain** may cross into an adjacent room without passing through that room's **Room junction box**
 - Lights on one switched output form a **Light chain** by default; star wiring (one cable per light) is a per-circuit preference
 - A **Switch cable** always carries L, PE, and one **Switched line** per gang; it also carries N when the project's neutral-at-switch preference is on (default: on)

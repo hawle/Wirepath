@@ -118,6 +118,18 @@ _Avoid_: slab height, floor height (reads as the elevation)
 The conductor area of a cable in mm² (e.g. 1.5, 2.5).
 _Avoid_: diameter, gauge, size
 
+**Sheathed cable**:
+A cable whose insulated cores share an outer sheath (MBCu, sold as NYM-J): the default for every cable, because it is double insulated.
+_Avoid_: NYM (alone), multicore, cord
+
+**Single cores**:
+Separate insulated wires (MCu, sold as H07V-U), one per role, pulled together in one **Conduit**; used only where the user chooses them for a cable.
+_Avoid_: wires, strands, singles
+
+**Conduit**:
+The rigid PVC pipe (MÜ II or MÜ III) every cable runs in, in the attic and in the walls; it follows the routes, so cables that share a run share one conduit.
+_Avoid_: tube, corrugated pipe, gégecső, duct
+
 **Socket**:
 A socket device in one device box, with 1–4 gangs.
 _Avoid_: receptacle, plug, outlet (an outlet is one gang)
@@ -318,7 +330,8 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - The **Feeder** and the **Hub links** on the way to the box that serves an **Impulse relay**'s lights carry one extra **Switched line** and one **Pushbutton line** for it
 - A **Switched line** or **Travelers** that must reach another box of the same **Circuit** ride the **Feeder** and **Hub links** between the two boxes; two-way **Travelers** meet in the box of the lights they switch
 - The core count of every cable is derived from the conductors it must carry, never entered by the user; the cable type is the catalog cable with the fewest cores that fits, in the **Circuit**'s **Cross-section**, and any extra cores are **Spare cores**
-- The user may choose a bigger cable type for one cable (it is then pinned); one with too few cores is kept and raises a **Warning**
+- Every cable is a **Sheathed cable** unless the user switches it to **Single cores**; the user may also choose a bigger cable type for one cable (either choice is pinned); one with too few cores is kept and raises a **Warning**
+- Every cable runs in a **Conduit**; there is no cabling under plaster
 - When the cores exceed the largest catalog cable, the cable is split into parallel cables of the same kind, each with its own PE
 - A switch whose **Gangs** work lights on two **Circuits** carries an L from each, and raises a **Warning**
 - A **Joint** sits in a **Room junction box**, in a **Deep box** (mid-chain), or at device terminals (along a **Light chain**, last socket of a **Socket chain**, a switch, a **Connection box**); **Joints** of different **Circuits** are never combined, PE included

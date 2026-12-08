@@ -248,6 +248,10 @@ _Avoid_: penetration, drill hole, bore
 A pinned point a single cable's route must pass through, created by dragging a run (each cable on it gets its own Waypoint, or only one cable with Alt) in the attic plane or the wall zone. A Waypoint at the ceiling, tied to one end of the cable, moves that end's **Drop** and so its **Drill point**.
 _Avoid_: via point, anchor
 
+**Segment**:
+A stretch of route where the same set of cables lies together (in the attic, a **Crossing**, a **Drop**, a **Wall zone**, a **Device stub** or a **Ceiling run**), ending wherever a cable joins or leaves; each gets a number (S1, S2…), its own cable list and its own conduit suggestion.
+_Avoid_: run (taken by **Ceiling run**), bundle, section, wall segment
+
 **Route summary**:
 The totals of a routing result (cable length, **Drill points**, share of attic cable inside **Trunk areas**) shown with the change since the previous result.
 _Avoid_: score, stats, KPIs

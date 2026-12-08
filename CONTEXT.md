@@ -127,7 +127,7 @@ Separate insulated wires (MCu, sold as H07V-U), one per role, pulled together in
 _Avoid_: wires, strands, singles
 
 **Conduit**:
-The rigid PVC pipe (MÜ II or MÜ III) every cable runs in, in the attic and in the walls; it follows the routes, so cables that share a run share one conduit.
+The rigid PVC pipe every cable runs in, in the attic (medium duty, MÜ I) and in the walls (MÜ II); it follows the routes, so cables that share a run share one conduit, sized by its inner diameter.
 _Avoid_: tube, corrugated pipe, gégecső, duct
 
 **Socket**:

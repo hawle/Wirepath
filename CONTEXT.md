@@ -275,8 +275,20 @@ A rule violation the tool reports without blocking the change.
 _Avoid_: error, violation, issue
 
 **Suggested fix**:
-A single-click change attached to a **Warning** that resolves it; applying it makes the changed value **Pinned**.
+A single-click change attached to a **Warning** that resolves it; applying it makes the changed value **Pinned**. A **Warning** offers at most two.
 _Avoid_: auto-fix, quick fix, correction
+
+**Safety Warning**:
+A **Warning** shown in red because the plan as drawn would be unsafe to build: breaker too big for the cable, missing 30 mA RCD, main fuse exceeded, IP rating too low. All other **Warnings** show in amber.
+_Avoid_: error, critical warning
+
+**Warnings list**:
+Every **Warning** in the project in one place, opened from the top bar on any screen, **Safety Warnings** first; picking one selects its objects on the screen that shows them.
+_Avoid_: problems panel, issues list
+
+**Unverified rule**:
+A rule whose source reference has not yet been checked against the standard; the user confirms it per project, and until then its **Warnings** carry an "Unverified" mark.
+_Avoid_: draft rule, unconfirmed check
 
 **Proposal**:
 A placement or route the tool suggests and the user may change.
@@ -322,6 +334,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - Every **Circuit** sits in an **RCD group** or has its own RCBO; an **RCD group** holds **Circuits** of one **Meter** only
 - Light **Circuits** never share an **RCD group** with the socket **Circuits** of the same rooms, so one trip never leaves a room both dark and without power
 - A **Warning** is derived from the current plan alone: it disappears only when the plan no longer breaks its rule, and the user cannot dismiss it
+- Voltage drop is checked from the assessed load current over the routed length plus box and board slack, never the cut waste; an unrouted cable is not checked
 - Save and open failures are not **Warnings**
 - The plan has a fixed origin; an **Underlay** is placed beneath the plan, and recalibrating or moving it never moves the origin
 - Aligning an **Underlay** by its **Alignment point** is a button the user presses; it moves only the image, never the traced Wall faces, and an **Underlay** without a point is simply not aligned

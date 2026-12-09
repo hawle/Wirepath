@@ -5,13 +5,13 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { t } from "../messages/t.ts";
 import { routingStore, useRouting } from "../routing/routingStore.ts";
-import { useSession } from "../session/store.ts";
+import { usePlanApartFromRoutes } from "../routing/sameUnlessRoutes.ts";
 import { layoutStore, useLayout } from "../workbench/layoutStore.ts";
 import { circuitLegend, type Legend, type LegendEntry } from "./legend.ts";
 
-/** The legend of the open Plan, or null with no project. */
+/** The legend of the open Plan, or null with no project; a routing result does not change it. */
 function useLegend(): Legend | null {
-  const plan = useSession((s) => s.plan);
+  const plan = usePlanApartFromRoutes();
   return useMemo(() => (plan === null ? null : circuitLegend(plan)), [plan]);
 }
 

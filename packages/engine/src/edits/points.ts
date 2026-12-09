@@ -14,8 +14,11 @@ export const same = (p: Pt, q: Pt) => p.x === q.x && p.y === q.y;
 /** `next` when any item changed, else `old` itself, so unchanged collections stay shared. */
 const keep = <T>(next: T[], old: T[]): T[] => (next.every((x, i) => x === old[i]) ? old : next);
 
-/** Where a point of the Level goes, or null when it stays. */
-export type PointMove = (p: Pt) => Pt | null;
+/**
+ * Where a point of the Level goes, or null when it stays. A Wall face end also names its face and
+ * end, so one end can move without the others at the same point (a joint, `joinWalls`).
+ */
+export type PointMove = (p: Pt, faceEnd?: { faceId: string; end: "a" | "b" }) => Pt | null;
 
 /**
  * Move points of one Level: every stored point there that `moveOf` moves (Wall face ends, Room
@@ -35,12 +38,12 @@ export function moveLevelPoints(
   moveOf: PointMove,
   { retrace = true }: { retrace?: boolean } = {},
 ): Plan {
-  const moved = (p: Pt): Pt => {
-    const q = moveOf(p);
+  const moved = (p: Pt, faceEnd?: { faceId: string; end: "a" | "b" }): Pt => {
+    const q = moveOf(p, faceEnd);
     return q === null || same(p, q) ? p : { x: q.x, y: q.y };
   };
   const ring = (points: Pt[]): Pt[] => {
-    const next = points.map(moved);
+    const next = points.map((p) => moved(p));
     return next.every((q, i) => q === points[i]) ? points : next;
   };
 
@@ -50,8 +53,8 @@ export function moveLevelPoints(
   const wallFaces = keep(
     plan.wallFaces.map((f) => {
       if (f.levelId !== levelId) return f;
-      const a = moved(f.a);
-      const b = moved(f.b);
+      const a = moved(f.a, { faceId: f.id, end: "a" });
+      const b = moved(f.b, { faceId: f.id, end: "b" });
       if (a === f.a && b === f.b) return f;
       if (same(a, b)) throw new EditError(`Wall face ${f.id} needs two different ends`);
       changed.push(f.id);

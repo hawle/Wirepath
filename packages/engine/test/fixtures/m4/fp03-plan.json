@@ -1253,7 +1253,7 @@
         "y": 720
       },
       "b": {
-        "x": -2293,
+        "x": -2383,
         "y": 720
       }
     },
@@ -1310,7 +1310,7 @@
       "levelId": "level-1",
       "a": {
         "x": -2293,
-        "y": 720
+        "y": 630
       },
       "b": {
         "x": -2301,
@@ -1505,7 +1505,7 @@
         "y": -440
       },
       "b": {
-        "x": 1050,
+        "x": 960,
         "y": -440
       }
     },
@@ -1590,7 +1590,7 @@
       },
       "b": {
         "x": 1050,
-        "y": -440
+        "y": -350
       }
     },
     {
@@ -1681,7 +1681,7 @@
       "id": "wall-face-99",
       "levelId": "level-2",
       "a": {
-        "x": -95,
+        "x": -5,
         "y": 773
       },
       "b": {
@@ -1730,7 +1730,7 @@
       "levelId": "level-2",
       "a": {
         "x": -5,
-        "y": 683
+        "y": 773
       },
       "b": {
         "x": -5,
@@ -2087,7 +2087,7 @@
       "wallFaceId": "wall-face-84",
       "type": "door-80",
       "kind": "door",
-      "offsetMm": 6450,
+      "offsetMm": 6542,
       "widthMm": 800,
       "heightMm": 2100,
       "sillMm": 0,
@@ -2456,7 +2456,7 @@
       "spaceId": "space-3",
       "mount": "wall",
       "wallFaceId": "wall-face-62",
-      "offsetMm": 1200,
+      "offsetMm": 1300,
       "heightMm": 1050
     },
     {
@@ -2744,7 +2744,7 @@
       "spaceId": "space-21",
       "mount": "wall",
       "wallFaceId": "wall-face-99",
-      "offsetMm": 1350,
+      "offsetMm": 1250,
       "heightMm": 1050
     },
     {
@@ -2753,7 +2753,7 @@
       "spaceId": "space-21",
       "mount": "wall",
       "wallFaceId": "wall-face-103",
-      "offsetMm": 1400,
+      "offsetMm": 1300,
       "heightMm": 300
     },
     {
@@ -2997,19 +2997,19 @@
   "waypoints": [
     {
       "id": "waypoint-1",
-      "cableId": "cable:circuit-8:hub-link:box%3Aspace-20%3Aroom-junction%3A1.5:box%3Aspace-17%3Aroom-junction%3A1.5:1",
+      "cableId": "cable:circuit-1:hub-link:box%3Aspace-5%3Aroom-junction%3A1.5:box%3Aspace-16%3Aroom-junction%3A1.5:1",
       "position": {
-        "x": -1100,
-        "y": -100,
+        "x": 1600,
+        "y": 500,
         "z": 5950
       }
     },
     {
       "id": "waypoint-2",
-      "cableId": "cable:circuit-11:chain-hop:box%3Aspace-4%3Aroom-junction%3A2.5:device-31:1",
+      "cableId": "cable:circuit-10:feeder:device-1:box%3Aspace-3%3Aroom-junction%3A1.5:1",
       "position": {
-        "x": -1100,
-        "y": -100,
+        "x": 1600,
+        "y": 500,
         "z": 5950
       }
     },
@@ -3017,8 +3017,8 @@
       "id": "waypoint-3",
       "cableId": "cable:circuit-12:hub-link:box-2:box%3Aspace-17%3Aroom-junction%3A2.5:1",
       "position": {
-        "x": -1100,
-        "y": -100,
+        "x": 1600,
+        "y": 500,
         "z": 5950
       }
     }
@@ -3912,11 +3912,11 @@
       "spans": [
         {
           "fromMm": 0,
-          "toMm": 4088
+          "toMm": 3998
         },
         {
           "fromMm": 0,
-          "toMm": 4088
+          "toMm": 3998
         }
       ],
       "thicknessMm": 90,
@@ -3974,8 +3974,8 @@
       ],
       "spans": [
         {
-          "fromMm": 0,
-          "toMm": 2252
+          "fromMm": 90,
+          "toMm": 2342
         },
         {
           "fromMm": 0,
@@ -4143,11 +4143,11 @@
       "spans": [
         {
           "fromMm": 0,
-          "toMm": 7432
+          "toMm": 7342
         },
         {
           "fromMm": 0,
-          "toMm": 7432
+          "toMm": 7342
         }
       ],
       "thicknessMm": 90,
@@ -4289,12 +4289,12 @@
       ],
       "spans": [
         {
-          "fromMm": 0,
+          "fromMm": 90,
           "toMm": 2192
         },
         {
           "fromMm": 0,
-          "toMm": 2192
+          "toMm": 2102
         }
       ],
       "thicknessMm": 90,
@@ -4331,12 +4331,12 @@
       ],
       "spans": [
         {
-          "fromMm": 0,
+          "fromMm": 90,
           "toMm": 2850
         },
         {
           "fromMm": 0,
-          "toMm": 2850
+          "toMm": 2760
         }
       ],
       "thicknessMm": 90,

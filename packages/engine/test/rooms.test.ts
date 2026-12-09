@@ -106,6 +106,25 @@ describe("making a room: the smallest closed loop around a point", () => {
     );
   });
 
+  it("closes a wing's room on the part of a Wall's outer face it sits on (#249)", () => {
+    // A 10 × 3 m block of 300 mm Walls and a 4 × 3 m wing on its top-left, whose side Walls end
+    // on the block's top outer face: that face bounds the wing from x 300 to 3700 and faces the
+    // outside further on.
+    const block = [...rect(0, 3000, 10000, 6000), ...rect(300, 3300, 9700, 5700)];
+    const wing = [
+      h(0, 0, 4000),
+      h(300, 300, 3700),
+      v(0, 0, 3000),
+      v(300, 300, 3000),
+      v(4000, 0, 3000),
+      v(3700, 300, 3000),
+    ];
+    const traced = add(base, ...block, ...wing);
+    expect(outlineOf(addRoom(traced, p(2000, 1500)))).toEqual(
+      corners([p(300, 300), p(3700, 300), p(3700, 3000), p(300, 3000)]),
+    );
+  });
+
   it("goes around a stub that ends inside the room", () => {
     const traced = add(base, ...rect(0, 0, 4000, 3000), v(2000, 0, 1000));
     expect(outlineOf(addRoom(traced, p(1000, 2000)))).toEqual(

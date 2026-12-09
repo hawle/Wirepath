@@ -38,6 +38,8 @@ const MemoDevicesLayer = memo(DevicesLayer);
 const MemoIsolateVeil = memo(IsolateVeil);
 const MemoAlignmentLayer = memo(AlignmentLayer);
 const MemoRoutesLayer = memo(RoutesLayer);
+// The tool overlays read the stores they need: a routing result does not re-render them.
+const MemoToolOverlay = memo(ToolOverlay);
 
 /** How much one wheel notch zooms: a pixel of wheel travel is this many e-folds. */
 const WHEEL_ZOOM_SPEED = 0.002;
@@ -183,7 +185,7 @@ export function PlanCanvas() {
           {calibrating && <CalibrateLayer plan={plan} levelId={levelId} />}
           {mode === "floor" && !calibrating && <MemoAlignmentLayer plan={drawn} levelId={levelId} />}
           <SelectionLayer levelId={levelId} />
-          <ToolOverlay scale={view.scale} />
+          <MemoToolOverlay scale={view.scale} />
         </g>
       </svg>
       <ModeToggle />

@@ -1,3 +1,4 @@
+import type { Plan } from "@wirepath/engine";
 import { CameraControls, CameraControlsImpl } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -22,6 +23,7 @@ import { createRoutePickView } from "./scene/routePickView.ts";
 import { cablesAtBox, litCables } from "../routing/routePick.ts";
 import { CrossingLabels3D } from "./CrossingLabels3D.tsx";
 import { useSupplyPath } from "../routing/useSupplyPath.ts";
+import { onlyRoutesChanged } from "../routing/sameUnlessRoutes.ts";
 import { Pins3D } from "./Pins3D.tsx";
 import { useLayout, type IsolateTarget } from "../workbench/layoutStore.ts";
 import { routingStore, useRouting } from "../routing/routingStore.ts";
@@ -90,8 +92,19 @@ function Live({ materials }: { materials: Materials }) {
     },
     [updater],
   );
+  // A routing result folded in changes only the Routes (and the routing marks): its 3D build runs
+  // in a task of its own, after the 2D plan has drawn it, so the two are never one long task
+  // (PRD #172: no main-thread task over 100 ms while routing). Any other change builds before paint.
+  const built = useRef<Plan | null>(null);
   useLayoutEffect(() => {
-    if (plan !== null) updater.update(plan, gestureOpen, routing);
+    if (plan === null) return;
+    const show = () => {
+      built.current = plan;
+      updater.update(plan, gestureOpen, routing);
+    };
+    if (built.current === null || gestureOpen || !onlyRoutesChanged(built.current, plan)) return show();
+    const pending = setTimeout(show, 0);
+    return () => clearTimeout(pending);
   }, [updater, plan, gestureOpen, routing]);
   return (
     <>

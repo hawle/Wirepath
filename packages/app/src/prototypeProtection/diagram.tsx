@@ -51,9 +51,9 @@ interface RenderOpts {
 }
 
 /** What dropping a Circuit on a target does. */
-type Target = { rcd: Rcd } | { meterId: string } | { rcbo: true };
+export type Target = { rcd: Rcd } | { meterId: string } | { rcbo: true };
 
-function dropCircuit(circuitId: string, t: Target) {
+export function dropCircuit(circuitId: string, t: Target) {
   const s = protoStore.getState();
   if ("rcd" in t) {
     s.set("meter", circuitId, t.rcd.meterId);
@@ -64,7 +64,7 @@ function dropCircuit(circuitId: string, t: Target) {
   } else s.set("rcd", circuitId, null);
 }
 
-function useDrop(t: Target) {
+export function useDrop(t: Target) {
   const [over, setOver] = useState(false);
   return {
     over,
@@ -119,7 +119,7 @@ const circuitsIn = (tree: DiagramTree, ids: readonly string[]) =>
   tree.circuits.filter((c) => ids.includes(c.circuit.id));
 
 /** Each Meter's groups: its RCDs, then RCBO and No RCD when used. */
-function groupsOf(p: Protection, meterId: string) {
+export function groupsOf(p: Protection, meterId: string) {
   const on = p.circuits.filter((c) => c.meterId === meterId);
   const groups: { key: string; rcd?: Rcd; title: string; meta: string; ids: string[]; tone?: "red" }[] = [];
   for (const r of p.rcds.filter((r) => r.meterId === meterId)) {
@@ -133,7 +133,7 @@ function groupsOf(p: Protection, meterId: string) {
   return groups;
 }
 
-function MiniRight({ c, p }: { c: CircuitProtection; p: Protection }) {
+export function MiniRight({ c, p }: { c: CircuitProtection; p: Protection }) {
   const ws = warningsFor(p, c.circuitId);
   return (
     <span className="flex items-center gap-1.5 text-xs">
@@ -250,7 +250,7 @@ function TreeVariant({ tree, p, protoSel, onProtoSel, renderCircuit }: VariantPr
 
 /* ---------- B: Board strip on top, tree below ---------- */
 
-function StripChip({ plan, c, p, picked, onPick }: { plan: Plan; c: CircuitProtection; p: Protection; picked: boolean; onPick: () => void }) {
+export function StripChip({ plan, c, p, picked, onPick }: { plan: Plan; c: CircuitProtection; p: Protection; picked: boolean; onPick: () => void }) {
   const ws = warningsFor(p, c.circuitId);
   return (
     <button
@@ -282,7 +282,7 @@ function StripChip({ plan, c, p, picked, onPick }: { plan: Plan; c: CircuitProte
   );
 }
 
-function Bracket({ g, meterId, children }: { g: ReturnType<typeof groupsOf>[number]; meterId: string; children: ReactNode }) {
+export function Bracket({ g, meterId, children }: { g: ReturnType<typeof groupsOf>[number]; meterId: string; children: ReactNode }) {
   const drop = useDrop(g.rcd ? { rcd: g.rcd } : g.key === "rcbo" ? { rcbo: true } : { meterId });
   return (
     <div
@@ -305,7 +305,7 @@ function Bracket({ g, meterId, children }: { g: ReturnType<typeof groupsOf>[numb
   );
 }
 
-function Module({ title, meta }: { title: string; meta: string }) {
+export function Module({ title, meta }: { title: string; meta: string }) {
   return (
     <div className="flex w-[70px] shrink-0 flex-col justify-end rounded-md bg-muted px-1.5 py-1 text-[11px] leading-4">
       <span className="font-semibold">{title}</span>
@@ -394,7 +394,7 @@ function BandsVariant({ plan, tree, p, protoSel, onProtoSel, renderCircuit }: Va
 }
 
 /** A Meter's section of the board strip: dropping a Circuit on it moves the Circuit to that Meter. */
-function DropSection({ meterId, children }: { meterId: string; children: ReactNode }) {
+export function DropSection({ meterId, children }: { meterId: string; children: ReactNode }) {
   const drop = useDrop({ meterId });
   return (
     <section {...drop.props} className={cn("rounded-xl border bg-muted/20 p-3", drop.over && "ring-2 ring-primary")}>

@@ -10,7 +10,7 @@ import { layoutStore, useLayout } from "./layoutStore.ts";
 const TABS: readonly [MainTab, "tabs.plan" | "tabs.circuits" | "tabs.diagram"][] = [
   ["plan", "tabs.plan"],
   ["circuits", "tabs.circuits"],
-  ["diagram", "tabs.diagram"],
+  // PROTOTYPE (#233): the Circuit diagram is merged into the Circuits page.
 ];
 
 /** The id of a main tab's trigger, which names its page (`aria-labelledby`). */

@@ -27,6 +27,7 @@ import { CircuitEditDialog, type CircuitDialogTarget } from "./CircuitEditDialog
 import { circuitColors } from "./colors.ts";
 import { SWITCH_RULES, SwitchNote } from "./SwitchNote.tsx";
 // PROTOTYPE (#233)
+import { PROTO_CIRCUIT_DRAG } from "../prototypeProtection/diagram.tsx";
 import { ProtectionLine, useProtection, WarningRow, warningsFor } from "../prototypeProtection/ui.tsx";
 
 /*
@@ -218,7 +219,7 @@ function warningsOn(card: CircuitCard, entries: readonly WarningEntry[]): Warnin
   return entries.filter((e) => e.warning.objectIds.some((id) => ids.has(id)));
 }
 
-function WarningNote({ entries, className }: { entries: readonly WarningEntry[]; className?: string }) {
+export function WarningNote({ entries, className }: { entries: readonly WarningEntry[]; className?: string }) {
   return (
     <div
       role="note"
@@ -301,7 +302,7 @@ function DeviceIcon({
 }
 
 /** The drag data type that carries a device id from one card to another. */
-const DEVICE_DRAG = "application/x-wirepath-device";
+export const DEVICE_DRAG = "application/x-wirepath-device";
 
 function RoomRows({ rows, draggable = false }: { rows: readonly RoomRow[]; draggable?: boolean }) {
   return (
@@ -324,16 +325,28 @@ function RoomRows({ rows, draggable = false }: { rows: readonly RoomRow[]; dragg
   );
 }
 
-function CircuitCardView({
+export function CircuitCardView({
   plan,
   card,
   entries,
   onEdit,
+  picked = false,
+  onPick,
+  compact = false,
+  footer,
+  className,
 }: {
   plan: Plan;
   card: CircuitCard;
   entries: readonly WarningEntry[];
   onEdit: (target: CircuitDialogTarget) => void;
+  /** PROTOTYPE (#233): the merged Circuits page picks a card (its panel in the Inspector). */
+  picked?: boolean;
+  onPick?: () => void;
+  compact?: boolean;
+  /** PROTOTYPE (#233): what goes under the rooms, e.g. the Circuit's wiring. */
+  footer?: ReactNode;
+  className?: string;
 }) {
   const all = warningsOn(card, entries);
   const warnings = all.filter((e) => !SWITCH_RULES.has(e.warning.ruleId));
@@ -364,7 +377,10 @@ function CircuitCardView({
       aria-label={card.title}
       className={cn(
         "gap-0 overflow-visible rounded-xl p-4 text-[13px] leading-5 shadow-xs",
+        compact && "p-3",
+        picked && "ring-2 ring-foreground/70",
         over && "ring-2 ring-primary",
+        className,
       )}
       onDragOver={(e) => {
         if (!Array.from(e.dataTransfer.types).includes(DEVICE_DRAG)) return;
@@ -382,7 +398,15 @@ function CircuitCardView({
           .applyEdit({ type: "moveDevices", deviceIds: [device.id], circuitId: card.circuit.id });
       }}
     >
-      <div className="flex h-6 min-w-0 items-center gap-2">
+      <div
+        className={cn("flex h-6 min-w-0 items-center gap-2", onPick && "cursor-pointer")}
+        draggable={onPick !== undefined}
+        onDragStart={(e) => {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData(PROTO_CIRCUIT_DRAG, card.circuit.id);
+        }}
+        onClick={onPick}
+      >
         <CodeChip plan={plan} card={card} />
         <span className="flex-1 truncate text-sm leading-5 font-semibold">{card.summary.name}</span>
         <Button
@@ -390,13 +414,16 @@ function CircuitCardView({
           size="icon-sm"
           className="-mr-2 text-muted-foreground"
           aria-label={t("circuits.edit", { circuit: card.title })}
-          onClick={() => onEdit({ circuitId: card.circuit.id })}
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit({ circuitId: card.circuit.id });
+          }}
         >
           <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} />
         </Button>
       </div>
-      <div className="mt-0.5 text-xs leading-4 text-muted-foreground">{meta}</div>
-      <ProtoLine circuitId={card.circuit.id} className="mt-2" />
+      {!compact && <div className="mt-0.5 text-xs leading-4 text-muted-foreground">{meta}</div>}
+      <ProtoLine circuitId={card.circuit.id} className="mt-2" compact={compact} />
       <div className="mt-2.5">
         {card.rooms.length === 0 ? (
           <p className="border-t py-2 text-muted-foreground">{t("circuits.noDevices")}</p>
@@ -414,6 +441,7 @@ function CircuitCardView({
           className="-mx-3 mt-2"
         />
       )}
+      {footer}
     </Card>
   );
 }
@@ -462,7 +490,7 @@ function ApplianceRow({
   );
 }
 
-function NotOnACircuit({ rows, total: n }: { rows: readonly RoomRow[]; total: number }) {
+export function NotOnACircuit({ rows, total: n }: { rows: readonly RoomRow[]; total: number }) {
   const title = n === 0 ? t("circuits.off") : t("circuits.offCount", { count: n });
   return (
     <section aria-label={title} className="rounded-xl bg-muted/40 px-4 py-3.5 ring-1 ring-border">

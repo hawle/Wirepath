@@ -79,7 +79,7 @@ export function VariantPill() {
         <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} className="size-3.5" />
       </button>
       <span className="px-2 font-medium tabular-nums">
-        Diagram {variant} · {VARIANTS[i]!.name}
+        Layout {variant} · {VARIANTS[i]!.name}
       </span>
       <button type="button" className="grid size-6 place-items-center rounded-full hover:bg-background/15" onClick={() => go(1)} aria-label="Next variant">
         <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-3.5" />

@@ -6,12 +6,15 @@ import { circuitSummary, supplyPath, type Plan } from "@wirepath/engine";
 import { create } from "zustand";
 import { circuitHeading } from "../circuits/heading.ts";
 
-export type Variant = "A" | "B" | "C";
+export type Variant = "A" | "B" | "C" | "D" | "E";
 export const VARIANTS: readonly { key: Variant; name: string }[] = [
-  { key: "A", name: "Board tree" },
-  { key: "B", name: "RCD bands" },
-  { key: "C", name: "Protection table" },
+  { key: "A", name: "Columns" },
+  { key: "B", name: "List + detail" },
+  { key: "C", name: "Board strip + grid" },
+  { key: "D", name: "Outline" },
+  { key: "E", name: "Lanes" },
 ];
+export type Grouping = "board" | "kind";
 
 export interface Meter {
   id: string;
@@ -82,6 +85,8 @@ interface Overrides {
 
 interface ProtoState {
   variant: Variant;
+  group: Grouping;
+  setGroup(g: Grouping): void;
   rcbo: boolean;
   verified: boolean;
   o: Overrides;
@@ -98,12 +103,24 @@ interface ProtoState {
 }
 
 const initialVariant = (): Variant => {
-  const v = new URLSearchParams(location.search).get("board");
-  return v === "B" || v === "C" ? v : "A";
+  const v = new URLSearchParams(location.search).get("layout");
+  return VARIANTS.some((x) => x.key === v) ? (v as Variant) : "A";
+};
+const initialGrouping = (): Grouping =>
+  new URLSearchParams(location.search).get("group") === "kind" ? "kind" : "board";
+const setParam = (key: string, value: string) => {
+  const url = new URL(location.href);
+  url.searchParams.set(key, value);
+  history.replaceState(null, "", url);
 };
 
 export const protoStore = create<ProtoState>((set) => ({
   variant: initialVariant(),
+  group: initialGrouping(),
+  setGroup(group) {
+    setParam("group", group);
+    set({ group });
+  },
   rcbo: false,
   verified: false,
   // Seeded: the user took the water heater off its RCD (a locked edit), so a red Safety Warning shows.
@@ -111,9 +128,7 @@ export const protoStore = create<ProtoState>((set) => ({
   warningsOpen: false,
   focusCircuit: null,
   setVariant(variant) {
-    const url = new URL(location.href);
-    url.searchParams.set("board", variant);
-    history.replaceState(null, "", url);
+    setParam("layout", variant);
     set({ variant });
   },
   set(field, circuitId, value) {

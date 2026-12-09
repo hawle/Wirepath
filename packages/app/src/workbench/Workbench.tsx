@@ -1,9 +1,9 @@
 import { useEffect } from "react";
 import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
 import { VariantPill, WarningsDrawer } from "../prototypeProtection/ui.tsx";
+import { CircuitsHub } from "../prototypeProtection/hub.tsx";
 import { AddSwitchToast } from "../circuits/AddSwitch.tsx";
 import { PinToast } from "../routing/PinToast.tsx";
-import { CircuitsPage } from "../circuits/CircuitsPage.tsx";
 import { DiagramPage } from "../diagram/DiagramPage.tsx";
 import { SplitRoomDialog } from "../rooms/SplitRoomDialog.tsx";
 import { MergeRoomsDialog } from "../rooms/MergeRoomsDialog.tsx";
@@ -49,7 +49,7 @@ export function Workbench() {
     <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[var(--bar-h)_minmax(0,1fr)_var(--status-h)] [grid-template-areas:'bar''page''status']">
       <TopBar />
       <div role="tabpanel" aria-labelledby={mainTabId(tab)} className="min-h-0 min-w-0 [grid-area:page]">
-        {tab === "plan" ? <PlanTab /> : tab === "circuits" ? <CircuitsPage /> : <DiagramPage />}
+        {tab === "plan" ? <PlanTab /> : tab === "circuits" ? <CircuitsHub /> : <DiagramPage />}
       </div>
       <StatusBar />
       <ShortcutSheet />

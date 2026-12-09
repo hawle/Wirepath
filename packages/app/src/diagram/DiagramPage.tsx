@@ -219,7 +219,7 @@ function CodeChip({ plan, c, className }: { plan: Plan; c: TreeCircuit; classNam
   );
 }
 
-function CircuitBlock({
+export function CircuitBlock({
   plan,
   tree,
   c,

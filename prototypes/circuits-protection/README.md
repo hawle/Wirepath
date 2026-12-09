@@ -6,12 +6,12 @@ Throwaway prototype on branch `prototype/circuits-protection`. It is never merge
 
 ```sh
 cd packages/app && npx vite
-http://localhost:5173/?house=sample&tab=diagram&board=A    # or board=B, board=C; tab=circuits
+http://localhost:5173/?house=sample&tab=circuits&layout=A&group=board   # layout=A..E, group=board|kind
 ```
 
-Alt+← / Alt+→, or the pill at the bottom, switches the diagram variant. The sample house gets a Water heater in the Bathroom, on the night meter, which the user has taken off its RCD (locked), so a red Safety Warning shows.
+Alt+← / Alt+→, or the pill at the bottom, switches the layout. **Group by Board | Kind** is in the page header. The sample house gets a Water heater in the Bathroom, on the night meter, which the user has taken off its RCD (locked), so a red Safety Warning shows.
 
-## The three diagram variants
+## Round 1: the three diagram variants (superseded by round 2)
 
 | Key | Name | How Meters and RCDs read | How a Circuit moves |
 |---|---|---|---|
@@ -56,3 +56,23 @@ Alt+← / Alt+→, or the pill at the bottom, switches the diagram variant. The 
 ## Round 1 feedback
 
 - **Pinned → locked.** A field you set is *locked*, not pinned. The icon is a closed padlock; an unlocked field shows an open padlock (in the Inspector), and hovering a lock shows the other state. The Circuits cards' "Back to suggestions (n pinned)" now says "n locked", and a moved device shows the closed lock.
+
+## Round 2: one Circuits page
+
+Your call: **merge Circuits and Circuit diagram into one Circuits page**, with a docked Inspector, a **Group by Board | Kind** switch, and the cards' drag look. The top bar has Plan | Circuits only.
+
+The same in every layout:
+
+- **Cards as today:** drag a symbol onto another card to move a device. In Board grouping, drag a card's header onto another RCD, RCBO or Meter to move the Circuit there (it gets locked). Kind groups can't be drop targets, because a Circuit's kind comes from its devices.
+- **Group by Board:** Meter → RCD 1, RCD 2 … then RCBO and No RCD when used. Each Meter has its main switch, SPD, main fuse and phase bars. **Group by Kind:** Lights / Sockets / Appliances, as on today's Circuits page.
+- **Inspector, docked on the right:** click a card's header for its protection (locks), load and voltage drop, and its wiring (boxes in order). Then use Edit devices and name or Switch links. Click a box in the wiring for what is in it, its Switch links, its Joints, where it is on the plan, and Move up / down. A "← L2 …" line goes back to the Circuit. Click a Meter's name for its phases and BOM parts.
+
+| Key | Name | Layout |
+|---|---|---|
+| A | Columns | One column per group, cards stacked (today's Circuits page, regrouped). In Board grouping the columns are RCDs, under each Meter. |
+| B | List + detail | Compact cards on the left, grouped. The picked Circuit shows large in the middle with its rooms and its wiring. The Inspector holds protection, or the picked box. |
+| C | Board strip + grid | The board on top as a strip: main switch, SPD, then each RCD as a bracket of Circuit chips (drag chips between brackets). Below, a grid of full cards per group. |
+| D | Outline | One column. Group headers with a guide line, wide cards, and each card has **Wiring · n boxes**, which opens its boxes inline. |
+| E | Lanes | One horizontal lane per group. The left cell names the group with its RCD, count and assessed kW, and the cards sit side by side and scroll sideways. |
+
+Round 2 stills: `hA.png` (A, Board), `hA2.png` (A, a box picked), `hAk.png` (A, Kind), `hB.png`, `hC.png`, `hD.png` (wiring open), `hE.png`, `hEk.png` (E, Kind).

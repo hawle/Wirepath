@@ -49,8 +49,8 @@ export function insideRegion(region: Region, p: Point): boolean {
   return inside;
 }
 
-/** The inside stretches of the region along the horizontal line at `y`. */
-function spansAt(region: Region, y: number): [number, number][] {
+/** The inside stretches of the region along the horizontal line at `y`, as x ranges left to right. */
+export function spansAt(region: Region, y: number): [number, number][] {
   const crossings: number[] = [];
   for (const ring of [region.outline, ...region.holes]) {
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -63,6 +63,12 @@ function spansAt(region: Region, y: number): [number, number][] {
   const spans: [number, number][] = [];
   for (let i = 0; i + 1 < crossings.length; i += 2) spans.push([crossings[i]!, crossings[i + 1]!]);
   return spans;
+}
+
+/** The inside stretches of the region along the vertical line at `x`, as y ranges top to bottom. */
+export function spansAtX(region: Region, x: number): [number, number][] {
+  const flip = (ring: readonly Point[]) => ring.map((p) => ({ x: p.y, y: p.x }));
+  return spansAt({ outline: flip(region.outline), holes: region.holes.map(flip) }, x);
 }
 
 /** An SVG path of a region's outline and holes, to fill with the even-odd rule. */

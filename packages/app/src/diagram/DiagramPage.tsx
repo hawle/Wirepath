@@ -6,7 +6,8 @@ import {
   UnfoldMoreIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import { PROTO_CIRCUIT_DRAG, ProtoDiagram, ProtoInspector, type ProtoSelection } from "../prototypeProtection/diagram.tsx";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -48,6 +49,15 @@ export function DiagramPage() {
   const [boardOpen, setBoardOpen] = useState(true);
   const [showOff, setShowOff] = useState(false);
   const [selection, setSelection] = useState<DiagramSelection | null>(null);
+  const [protoSel, setProtoSel] = useState<ProtoSelection | null>(null);
+  const pickTree = (sel: DiagramSelection | null) => {
+    setSelection(sel);
+    if (sel !== null) setProtoSel(null);
+  };
+  const pickProto = (sel: ProtoSelection | null) => {
+    setProtoSel(sel);
+    if (sel !== null) setSelection(null);
+  };
   const [dialog, setDialog] = useState<CircuitDialogTarget | null>(null);
   if (plan === null) return null;
   const tree = diagramTree(plan);
@@ -83,41 +93,44 @@ export function DiagramPage() {
           </section>
         )}
         <main aria-label={t("diagram.tree")} className="min-h-0 flex-1 overflow-auto pr-4 pb-6">
-          <div className="flex min-h-8 items-start pr-2">
-            <span className="w-6 shrink-0" />
-            <Chevron open={boardOpen} onClick={() => setBoardOpen((o) => !o)} label={t("diagram.board")} />
-            <BoxGlyph solid className="mt-2 mr-2 ml-0.5 text-foreground" />
-            <span className="leading-8 font-semibold">{t("diagram.board")}</span>
-            <span className="ml-3 text-xs leading-8 text-muted-foreground">
-              {t("diagram.boardMeta", {
-                room: tree.boardRoom ?? t("diagram.noBoard"),
-                circuits: count(tree.circuits.length, "circuits.countOne", "circuits.count"),
-              })}
-            </span>
-          </div>
-          {boardOpen &&
-            tree.circuits.map((c, i) => (
+          {/* PROTOTYPE (#233): Meters, RCDs and protection, in the variant from ?board=. */}
+          <ProtoDiagram
+            plan={plan}
+            tree={tree}
+            protoSel={protoSel}
+            onProtoSel={pickProto}
+            isOpen={isOpen}
+            renderCircuit={(c, o) => (
               <CircuitBlock
                 key={c.circuit.id}
                 plan={plan}
                 tree={tree}
                 c={c}
-                last={i === tree.circuits.length - 1}
-                open={isOpen(c)}
+                last={o.last}
+                open={o.open ?? isOpen(c)}
                 selection={selection}
-                onSelect={setSelection}
-                onToggle={() => setOpen((o) => ({ ...o, [c.circuit.id]: !isOpen(c) }))}
+                onSelect={pickTree}
+                onToggle={() => setOpen((x) => ({ ...x, [c.circuit.id]: !isOpen(c) }))}
+                picked={protoSel?.kind === "circuit" && protoSel.circuitId === c.circuit.id}
+                onPick={() => pickProto({ kind: "circuit", circuitId: c.circuit.id })}
+                right={o.right}
+                hideHeader={o.hideHeader}
               />
-            ))}
+            )}
+          />
         </main>
       </div>
+      {protoSel !== null ? (
+        <ProtoInspector plan={plan} sel={protoSel} onClose={() => setProtoSel(null)} />
+      ) : (
       <DiagramInspector
         plan={plan}
         tree={tree}
         selection={selection}
-        onSelect={setSelection}
+        onSelect={pickTree}
         onEditLinks={(circuitId) => setDialog({ circuitId, tab: "links" })}
       />
+      )}
       <CircuitEditDialog target={dialog} onClose={() => setDialog(null)} />
     </div>
   );
@@ -215,6 +228,10 @@ function CircuitBlock({
   selection,
   onSelect,
   onToggle,
+  picked = false,
+  onPick,
+  right,
+  hideHeader = false,
 }: {
   plan: Plan;
   tree: DiagramTree;
@@ -224,6 +241,13 @@ function CircuitBlock({
   selection: DiagramSelection | null;
   onSelect: (selection: DiagramSelection | null) => void;
   onToggle: () => void;
+  /** PROTOTYPE (#233): the Circuit row is picked (its panel in the inspector). */
+  picked?: boolean;
+  onPick?: () => void;
+  /** PROTOTYPE (#233): protection chips at the right of the Circuit row. */
+  right?: ReactNode;
+  /** PROTOTYPE (#233): the table variant draws its own row and shows only the boxes. */
+  hideHeader?: boolean;
 }) {
   const boxes = count(c.boxes.length, "diagram.boxesOne", "diagram.boxes");
   const meta =
@@ -239,14 +263,35 @@ function CircuitBlock({
   const inner: Guide = last ? "none" : "line";
   return (
     <div role="group" aria-label={c.title}>
-      <div className="flex min-h-8 items-start rounded-lg pr-2">
+      {!hideHeader && (
+      <div
+        className={cn(
+          "flex min-h-8 items-start rounded-lg pr-2",
+          onPick && "cursor-pointer hover:bg-muted/40",
+          picked && "bg-muted hover:bg-muted",
+        )}
+        draggable={onPick !== undefined}
+        onDragStart={(e) => {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData(PROTO_CIRCUIT_DRAG, c.circuit.id);
+        }}
+        onClick={onPick}
+      >
         <span className="w-6 shrink-0" />
         <Indent guides={[last ? "end" : "line"]} />
-        <Chevron open={open} onClick={onToggle} label={c.title} />
+        <span onClick={(e) => e.stopPropagation()}>
+          <Chevron open={open} onClick={onToggle} label={c.title} />
+        </span>
         <CodeChip plan={plan} c={c} className="mt-[7px] mr-2 ml-0.5" />
         <span className="leading-8 font-semibold">{c.summary.name}</span>
-        <span className="ml-3 text-xs leading-8 text-muted-foreground">{meta}</span>
+        <span className="ml-3 truncate text-xs leading-8 text-muted-foreground">{meta}</span>
+        {right && (
+          <span className="ml-auto flex shrink-0 items-center pt-1.5 pl-3" onClick={(e) => e.stopPropagation()}>
+            {right}
+          </span>
+        )}
       </div>
+      )}
       {open && c.direct.length > 0 && (
         <div className="flex min-h-8 items-start pr-2">
           <span className="w-6 shrink-0" />

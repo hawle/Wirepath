@@ -9,6 +9,8 @@ import { startRouting } from "./routing/start.ts";
 
 installTheme();
 startRouting();
+// PROTOTYPE (#233): ?house=sample opens the sample house.
+void import("./prototypeProtection/boot.ts").then((m) => m.bootPrototypeHouse());
 
 if (import.meta.env.DEV || import.meta.env.VITE_TEST_HOOK === "1")
   void import("./testHook.ts").then((hook) => hook.installTestHook());

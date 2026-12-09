@@ -10,6 +10,7 @@ import { DeviceGlyph } from "../devices/DeviceGlyph.tsx";
 import { t } from "../messages/t.ts";
 import { sessionStore } from "../session/store.ts";
 import { BoxMap } from "./BoxMap.tsx";
+import { JointsSection } from "../prototypeProtection/ui.tsx";
 import { BoxGlyph } from "./parts.tsx";
 import { nameUnder, type DiagramTree, type TreeBox, type TreeCircuit, type TreeDevice } from "./tree.ts";
 
@@ -255,6 +256,11 @@ function BoxPanel({
           </div>
         </Section>
       )}
+      {/* PROTOTYPE (#233): the Joints in this box. */}
+      <JointsSection
+        devices={devices.filter((d) => d.type.kind !== "switch").length}
+        circuitLights={circuit.summary.feeds === "lights"}
+      />
       <Section title={t("diagram.onPlan")}>
         <BoxMap
           plan={plan}

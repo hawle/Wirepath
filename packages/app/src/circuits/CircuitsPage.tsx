@@ -26,6 +26,8 @@ import { circuitCards, type CardDevice, type CircuitCard, type RoomRow } from ".
 import { CircuitEditDialog, type CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { circuitColors } from "./colors.ts";
 import { SWITCH_RULES, SwitchNote } from "./SwitchNote.tsx";
+// PROTOTYPE (#233)
+import { ProtectionLine, useProtection, WarningRow, warningsFor } from "../prototypeProtection/ui.tsx";
 
 /*
  * The Circuits tab (PRD #172 stories 9–11, 14): the engine's Circuits as cards in three columns,
@@ -394,6 +396,7 @@ function CircuitCardView({
         </Button>
       </div>
       <div className="mt-0.5 text-xs leading-4 text-muted-foreground">{meta}</div>
+      <ProtoLine circuitId={card.circuit.id} className="mt-2" />
       <div className="mt-2.5">
         {card.rooms.length === 0 ? (
           <p className="border-t py-2 text-muted-foreground">{t("circuits.noDevices")}</p>
@@ -401,6 +404,7 @@ function CircuitCardView({
           <RoomRows rows={card.rooms} draggable />
         )}
       </div>
+      <ProtoWarnings circuitId={card.circuit.id} className="-mx-3 mt-2" />
       {warnings.length > 0 && <WarningNote entries={warnings} className="-mx-3 mt-2" />}
       {switchWarnings.length > 0 && (
         <SwitchNote
@@ -451,6 +455,8 @@ function ApplianceRow({
           <HugeiconsIcon icon={MoreHorizontalIcon} strokeWidth={2} />
         </Button>
       </div>
+      <ProtoLine circuitId={card.circuit.id} className="pl-[52px]" compact />
+      <ProtoWarnings circuitId={card.circuit.id} className="-mx-1" />
       {warnings.length > 0 && <WarningNote entries={warnings} className="-mx-1" />}
     </li>
   );
@@ -472,5 +478,30 @@ function NotOnACircuit({ rows, total: n }: { rows: readonly RoomRow[]; total: nu
         </>
       )}
     </section>
+  );
+}
+
+/* PROTOTYPE (#233): the protection line and the rule Warnings on a card. */
+function ProtoLine({ circuitId, className, compact }: { circuitId: string; className?: string; compact?: boolean }) {
+  const p = useProtection();
+  const c = p?.byId.get(circuitId);
+  if (!p || !c) return null;
+  return (
+    <div className={className}>
+      <ProtectionLine c={c} p={p} compact={compact} />
+    </div>
+  );
+}
+
+function ProtoWarnings({ circuitId, className }: { circuitId: string; className?: string }) {
+  const p = useProtection();
+  if (!p) return null;
+  const ws = warningsFor(p, circuitId);
+  return (
+    <>
+      {ws.map((w) => (
+        <WarningRow key={w.key} w={w} className={className} />
+      ))}
+    </>
   );
 }

@@ -1,0 +1,54 @@
+# Prototype: Circuits and diagram with protection and loads (#233)
+
+Throwaway prototype on branch `prototype/circuits-protection`. It is never merged. The map is [#226](https://github.com/hawle/Wirepath/issues/226).
+
+## Run it
+
+```sh
+cd packages/app && npx vite
+http://localhost:5173/?house=sample&tab=diagram&board=A    # or board=B, board=C; tab=circuits
+```
+
+Alt+← / Alt+→, or the pill at the bottom, switches the diagram variant. The sample house gets a Water heater in the Bathroom, on the night meter, which the user has taken off its RCD (pinned), so a red Safety Warning shows.
+
+## The three diagram variants
+
+| Key | Name | How Meters and RCDs read | How a Circuit moves |
+|---|---|---|---|
+| A | Board tree | One outline: Meter → RCD → Circuit → boxes. The Meter row has main switch, SPD, main fuse and the L1/L2/L3 amps. Each Circuit row ends with MCB, phase and ΔU. | Drag the Circuit row onto an RCD row or a Meter row. Or pick it and use the Inspector. |
+| B | RCD bands | A board strip on top per Meter: main switch, SPD, then an RCD bracket of Circuit chips (code, MCB, phase, kW). Phase bars at the right. The wiring tree below is as today, with RCD, MCB, phase and ΔU at the right of each Circuit. | Drag a chip between brackets or Meters. Clicking a chip picks the Circuit and scrolls the tree to it. |
+| C | Protection table | Per Meter, a table grouped by RCD: Circuit, Breaker, 30 mA, Phase, Load, Length, ΔU, Outlets, Warning icon. A row opens to its boxes. | Drag a row onto another RCD group, or change the 30 mA cell. |
+
+## The same in every variant
+
+- **Circuits cards:** a line of chips under the cable line: `B16` `RCD 2` `L3` (each a dropdown), then kW, routed length and ΔU (amber over 3 %). A pin on a chip means you set it; click the pin to give it back to the suggestion. Rule Warnings show on the card with their fixes.
+- **Picking a Circuit** in the diagram opens its panel in the docked Inspector. It has its Warnings and fixes, Meter / 30 mA / Breaker / Phase selects (each pins), Back to the suggestion, then assessed load, outlets x / 6, routed length to the farthest device, voltage drop against 3 %, and the formula with the numbers in it.
+- **Picking a Meter** shows its phase bars against the main fuse, and what the BOM counts for it (main switch, SPD, RCDs).
+- **Picking a box** adds **Joints in this box** ("3× Wago 3 · 1× Wago 2", one row per role: N, PE, L, Ls).
+- **RCBO per Circuit** switch above the diagram (the Rules setting from #231): RCD groups go away and each Circuit shows RCBO.
+- **Warnings (n)** in the top bar on every tab. Red with a shield when there is a Safety Warning, amber otherwise. It opens a right drawer: Safety Warnings first, then grouped by kind, each row with its fixes. A banner on top says rules marked **Unverified** are not yet confirmed, with **Confirm rules**.
+
+## Where the code is
+
+| File | What |
+|---|---|
+| `packages/app/src/prototypeProtection/model.ts` | Fake protection suggestion (MCB, RCDs per Meter, largest-first phases, load, length from Routes, ΔU, Warnings and fixes), in-memory pins |
+| `packages/app/src/prototypeProtection/ui.tsx` | Variant pill, chips, Warnings button and drawer, Circuit / Meter panels, Joints section |
+| `packages/app/src/prototypeProtection/diagram.tsx` | The three variants and the drop targets |
+| `packages/app/src/prototypeProtection/boot.ts` | `?house=sample` boot with the water heater |
+
+## Limits of the fake
+
+- Loads, phases and RCD groups are rough. Socket Circuits are taken as 2 kW; phase sums use 0.3 for sockets and 0.7 for appliances.
+- The Washing machine Circuit's length is multiplied by 4 so one voltage-drop Warning shows.
+- "Split the Circuit" and "Move to a new RCD" only show an alert.
+- The status bar still counts the old Warnings (6), the top bar counts all (8).
+
+## Stills
+
+| File | Shows |
+|---|---|
+| `a.png`, `a2.png`, `a3.png` | A: the tree; a Circuit picked (voltage-drop Warning, selects, formula); a box picked (Joints) |
+| `b.png` | B: board strip with RCD brackets, the No RCD bracket in red on the night meter |
+| `c.png` | C: protection table |
+| `cards.png`, `warn2.png` | Circuits cards with chips; the Warnings drawer |

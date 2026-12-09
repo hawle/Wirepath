@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
+import { VariantPill, WarningsDrawer } from "../prototypeProtection/ui.tsx";
 import { AddSwitchToast } from "../circuits/AddSwitch.tsx";
 import { PinToast } from "../routing/PinToast.tsx";
 import { CircuitsPage } from "../circuits/CircuitsPage.tsx";
@@ -57,6 +58,9 @@ export function Workbench() {
       <SplitRoomDialog />
       <AddSwitchToast />
       <PinToast />
+      {/* PROTOTYPE (#233) */}
+      <WarningsDrawer />
+      {tab !== "plan" && <VariantPill />}
     </div>
   );
 }

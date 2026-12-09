@@ -257,7 +257,7 @@ A locked point a single cable's route must pass through, created by dragging a r
 _Avoid_: via point, anchor
 
 **Segment**:
-A stretch of route where the same set of cables lies together (in the attic, a **Crossing**, a **Drop**, a **Wall zone**, a **Device stub** or a **Ceiling run**), ending wherever a cable joins or leaves; each gets a number (S1, S2…), its own cable list and its own conduit suggestion.
+A stretch of route where the same set of cables lies together (in the attic, a **Crossing**, a **Drop**, a **Wall zone**, a **Device stub** or a **Ceiling run**), ending wherever a cable joins or leaves; each gets a number (#1, #2…; not S1, which is a socket **Circuit**), its own cable list and its own conduit suggestion.
 _Avoid_: run (taken by **Ceiling run**), bundle, section, wall segment
 
 **Route summary**:

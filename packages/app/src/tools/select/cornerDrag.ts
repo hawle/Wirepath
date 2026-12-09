@@ -1,4 +1,4 @@
-import type { Plan } from "@wirepath/engine";
+import type { Edit, Plan } from "@wirepath/engine";
 import { createStore, useStore } from "zustand";
 import { cornerSnap, type CornerSnap } from "../../canvas/cornerSnap.ts";
 import { describeSnap } from "../../canvas/snapLabel.ts";
@@ -78,8 +78,9 @@ export function moveCornerDrag({ point, scale, alt }: ToolPointer): boolean {
 }
 
 /**
- * Release: commit the move as one undo step. Returns "click" when the corner never moved (the
- * press was a click), "done" after a drag, null when no corner is dragged.
+ * Release: commit the move, and the joint it closes at another Wall, as one undo step. Returns
+ * "click" when the corner never moved (the press was a click), "done" after a drag, null when no
+ * corner is dragged.
  */
 export function endCornerDrag(): "click" | "done" | null {
   const drag = cornerDrag.getState().drag;
@@ -87,10 +88,12 @@ export function endCornerDrag(): "click" | "done" | null {
   cornerDrag.setState({ drag: null });
   toolStatus.getState().setSnap(null);
   if (!drag.moved) return "click";
-  const edit = editOf(drag);
-  if (edit === null) cancelEdit(session());
+  const move = editOf(drag);
+  if (move === null) cancelEdit(session());
   else {
-    const refusal = commitEdit(session(), edit);
+    // Dropped at another Wall, a Wall face end closes the joint there (#249); one undo step.
+    const join: Edit = { type: "joinWalls", levelId: move.levelId, at: [move.to] };
+    const refusal = commitEdit(session(), { type: "batch", edits: [move, join] });
     toolStatus.getState().setRefusal(refusal);
     if (refusal === null) reportClamps(drag.base, session().plan);
   }

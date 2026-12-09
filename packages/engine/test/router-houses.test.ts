@@ -21,7 +21,7 @@ const HOUSES = {
   sample: { totalMm: 302_522, trunkMm: 40_806 },
   fp01: { totalMm: 285_947, trunkMm: 23_717 },
   fp02: { totalMm: 526_696, trunkMm: 123_738 },
-  fp03: { totalMm: 615_661, trunkMm: 60_151 },
+  fp03: { totalMm: 608_702, trunkMm: 53_912 },
 } as const;
 
 const fixture = (house: string) => new URL(`./fixtures/m4/${house}-plan.json`, import.meta.url);

@@ -454,19 +454,47 @@ class LevelRooms {
         sides.add(side);
       }
     }
-    const inner = faces.filter((f) => {
-      const length = dist(f.a, f.b);
+    /** Whether a stretch of a face faces an enclosed area on a side that is not its Wall band's. */
+    const facesInside = (line: Segment, faceId: string): boolean => {
+      const length = dist(line.a, line.b);
       if (length === 0) return false;
-      const u = { x: (f.b.x - f.a.x) / length, y: (f.b.y - f.a.y) / length };
+      const u = { x: (line.b.x - line.a.x) / length, y: (line.b.y - line.a.y) / length };
       // Off the exact middle, so a line meeting the face there does not hide the probe.
-      const mid = lerp(f.a, f.b, 0.5 + 0.37 / length);
-      const sides = [1, -1].filter((s) => !partnerSides.get(f.id)?.has(s));
+      const mid = lerp(line.a, line.b, 0.5 + 0.37 / length);
+      const sides = [1, -1].filter((s) => !partnerSides.get(faceId)?.has(s));
       if (sides.length === 0) return true;
       return sides.some(
         (s) => this.all.faceAround({ x: mid.x - u.y * s * PROBE_MM, y: mid.y + u.x * s * PROBE_MM }) !== null,
       );
-    });
+    };
+    const inner = faces.filter((f) => facesInside(f, f.id));
     const innerIds = new Set(inner.map((f) => f.id));
+    // Loops use each face only where it faces an enclosed area: split where other lines end on it.
+    // A Wall running on past a wing faces a room along part of its length and the outside along
+    // the rest; judged whole, by its middle, it would leave that room open.
+    const lineEnds = [...faces.flatMap((f) => [f.a, f.b]), ...dividers.flatMap((d) => [d.a, d.b])];
+    const innerLines = faces.flatMap((f): Segment[] => {
+      const length = dist(f.a, f.b);
+      if (length === 0) return [];
+      const u = { x: (f.b.x - f.a.x) / length, y: (f.b.y - f.a.y) / length };
+      const cuts = lineEnds
+        .map((p) => ({ p, t: (p.x - f.a.x) * u.x + (p.y - f.a.y) * u.y }))
+        .filter(
+          ({ p, t }) =>
+            t > JOIN_TOLERANCE_MM &&
+            t < length - JOIN_TOLERANCE_MM &&
+            Math.abs((p.x - f.a.x) * u.y - (p.y - f.a.y) * u.x) <= JOIN_TOLERANCE_MM,
+        )
+        .sort((m, n) => m.t - n.t)
+        .filter(({ t }, i, all) => i === 0 || t - all[i - 1]!.t > JOIN_TOLERANCE_MM)
+        .map(({ t }) => ({ x: f.a.x + u.x * t, y: f.a.y + u.y * t }));
+      if (cuts.length === 0) return innerIds.has(f.id) ? [f] : [];
+      const points = [f.a, ...cuts, f.b];
+      return points
+        .slice(1)
+        .map((b, i) => ({ a: points[i]!, b }))
+        .filter((piece) => facesInside(piece, f.id));
+    });
     this.outer = new Set(faces.filter((f) => !innerIds.has(f.id)).map((f) => f.id));
     // The ends of a Wall between two inner faces close its band, so a room never flows into a
     // Wall through an end that meets no other line (a partition ending in a room or at a divider).
@@ -479,7 +507,7 @@ class LevelRooms {
         { a: q0, b: p0 },
       ];
     });
-    this.loops = new Graph([...inner, ...dividers, ...ends]);
+    this.loops = new Graph([...innerLines, ...dividers, ...ends]);
   }
 
   /** The Wall whose band holds `p`, if any. */

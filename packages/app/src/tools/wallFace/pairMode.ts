@@ -31,6 +31,8 @@ import {
  * thickness (`24cm`) and press Enter. The face and its partner are added together, one undo step,
  * and pair into one Wall. Enter alone keeps a single face with no partner. The next face then
  * starts where this one ended, and its partner is trimmed to meet the last one's at the corner.
+ * Where a pair starts or ends at another Wall (a new stroke, or a chain closing on itself), the
+ * joint is closed there too: a corner, a T-junction or a thickness step (`joinWalls`).
  * Esc stops the chain.
  */
 
@@ -88,11 +90,14 @@ function pairOf(a: Point, b: Point, partner: Partner | null): Pair | null {
   } else faces.push(ends);
 
   const add: Edit = { type: "addWallFaces", levelId, faces };
-  const edit: Edit =
+  // Close the joints where the pair meets other Walls (#249): at its end, and at its start unless
+  // the chain's corner was trimmed there already.
+  const join: Edit = { type: "joinWalls", levelId, at: trimmed === null ? [a, b] : [b] };
+  const edits: Edit[] =
     trimmed !== null && before !== undefined
-      ? { type: "batch", edits: [{ type: "deleteWallFaces", faceIds: [before.id] }, add] }
-      : add;
-  return { edit, partner: ends };
+      ? [{ type: "deleteWallFaces", faceIds: [before.id] }, add, join]
+      : [add, join];
+  return { edit: { type: "batch", edits }, partner: ends };
 }
 
 const kindLabel = (kind: PartnerKind): string | null =>

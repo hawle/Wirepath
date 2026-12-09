@@ -28,6 +28,11 @@ export const MAX_WALL_THICKNESS_MM = 700;
 const PARALLEL = 0.035;
 /** Stretches shorter than this are rounding noise, not Walls or gaps. */
 const EPS_MM = 1;
+/**
+ * An unpaired stretch this short is a sliver, not a Wall: at the corner of a slightly slanted
+ * Wall, whose thickness drifts along it, whole-millimetre corner points can leave one (#249).
+ */
+const SLIVER_MM = 3;
 /** How far past the end of a Wall's band its strip still holds a corner or T-junction stretch. */
 const JUNCTION_REACH_MM = MAX_WALL_THICKNESS_MM;
 
@@ -438,7 +443,7 @@ function unpairedWallsOf(
     if (inside !== null) gaps = subtract(gaps, inside);
   }
   return gaps
-    .filter(([lo, hi]) => hi - lo > EPS_MM)
+    .filter(([lo, hi]) => hi - lo > SLIVER_MM)
     .map(([lo, hi]) => {
       const span = spanOn(f, lo, hi);
       return {

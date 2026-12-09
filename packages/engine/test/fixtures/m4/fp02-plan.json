@@ -50,7 +50,7 @@
     "room-name:pantry": 2,
     "space": 21,
     "switched-output": 22,
-    "wall-face": 108,
+    "wall-face": 109,
     "waypoint": 6
   },
   "underlays": [
@@ -97,9 +97,9 @@
         "pitchDegrees": 25,
         "kneeWallMm": 150,
         "eaveWallFaceIds": [
-          "wall-face-48",
-          "wall-face-42",
-          "wall-face-62"
+          "wall-face-49",
+          "wall-face-43",
+          "wall-face-63"
         ]
       },
       "atticCablePlaneMm": 2950
@@ -1063,6 +1063,18 @@
       "id": "wall-face-38",
       "levelId": "level-1",
       "a": {
+        "x": -3540,
+        "y": -154
+      },
+      "b": {
+        "x": -3470,
+        "y": -154
+      }
+    },
+    {
+      "id": "wall-face-39",
+      "levelId": "level-1",
+      "a": {
         "x": 679,
         "y": 0
       },
@@ -1072,7 +1084,7 @@
       }
     },
     {
-      "id": "wall-face-40",
+      "id": "wall-face-41",
       "levelId": "level-1",
       "a": {
         "x": 679,
@@ -1081,24 +1093,24 @@
       "b": {
         "x": -6319,
         "y": -13399
-      }
-    },
-    {
-      "id": "wall-face-42",
-      "levelId": "level-1",
-      "a": {
-        "x": 919,
-        "y": 0
-      },
-      "b": {
-        "x": 919,
-        "y": -13639
       }
     },
     {
       "id": "wall-face-43",
       "levelId": "level-1",
       "a": {
+        "x": 919,
+        "y": -240
+      },
+      "b": {
+        "x": 919,
+        "y": -13639
+      }
+    },
+    {
+      "id": "wall-face-44",
+      "levelId": "level-1",
+      "a": {
         "x": -6319,
         "y": -13399
       },
@@ -1108,7 +1120,7 @@
       }
     },
     {
-      "id": "wall-face-45",
+      "id": "wall-face-46",
       "levelId": "level-1",
       "a": {
         "x": 919,
@@ -1120,7 +1132,7 @@
       }
     },
     {
-      "id": "wall-face-46",
+      "id": "wall-face-47",
       "levelId": "level-1",
       "a": {
         "x": -6319,
@@ -1132,7 +1144,7 @@
       }
     },
     {
-      "id": "wall-face-48",
+      "id": "wall-face-49",
       "levelId": "level-1",
       "a": {
         "x": -6559,
@@ -1144,7 +1156,7 @@
       }
     },
     {
-      "id": "wall-face-49",
+      "id": "wall-face-50",
       "levelId": "level-1",
       "a": {
         "x": -2905,
@@ -1152,18 +1164,6 @@
       },
       "b": {
         "x": -2905,
-        "y": 5234
-      }
-    },
-    {
-      "id": "wall-face-50",
-      "levelId": "level-1",
-      "a": {
-        "x": -2665,
-        "y": 6837
-      },
-      "b": {
-        "x": -2665,
         "y": 5234
       }
     },
@@ -1171,6 +1171,18 @@
       "id": "wall-face-51",
       "levelId": "level-1",
       "a": {
+        "x": -2665,
+        "y": 6837
+      },
+      "b": {
+        "x": -2665,
+        "y": 5234
+      }
+    },
+    {
+      "id": "wall-face-52",
+      "levelId": "level-1",
+      "a": {
         "x": -6559,
         "y": 6837
       },
@@ -1180,7 +1192,7 @@
       }
     },
     {
-      "id": "wall-face-52",
+      "id": "wall-face-53",
       "levelId": "level-1",
       "a": {
         "x": -1430,
@@ -1192,7 +1204,7 @@
       }
     },
     {
-      "id": "wall-face-54",
+      "id": "wall-face-55",
       "levelId": "level-1",
       "a": {
         "x": -1430,
@@ -1201,24 +1213,24 @@
       "b": {
         "x": 1573,
         "y": 5600
-      }
-    },
-    {
-      "id": "wall-face-56",
-      "levelId": "level-1",
-      "a": {
-        "x": -1670,
-        "y": 5234
-      },
-      "b": {
-        "x": -1670,
-        "y": 5840
       }
     },
     {
       "id": "wall-face-57",
       "levelId": "level-1",
       "a": {
+        "x": -1670,
+        "y": 5234
+      },
+      "b": {
+        "x": -1670,
+        "y": 5840
+      }
+    },
+    {
+      "id": "wall-face-58",
+      "levelId": "level-1",
+      "a": {
         "x": 1573,
         "y": 5600
       },
@@ -1228,7 +1240,7 @@
       }
     },
     {
-      "id": "wall-face-59",
+      "id": "wall-face-60",
       "levelId": "level-1",
       "a": {
         "x": -1670,
@@ -1240,27 +1252,15 @@
       }
     },
     {
-      "id": "wall-face-60",
+      "id": "wall-face-61",
       "levelId": "level-1",
       "a": {
         "x": 1573,
         "y": 0
       },
       "b": {
-        "x": 919,
+        "x": 679,
         "y": 0
-      }
-    },
-    {
-      "id": "wall-face-61",
-      "levelId": "level-1",
-      "a": {
-        "x": 1813,
-        "y": -240
-      },
-      "b": {
-        "x": 919,
-        "y": -240
       }
     },
     {
@@ -1268,6 +1268,18 @@
       "levelId": "level-1",
       "a": {
         "x": 1813,
+        "y": -240
+      },
+      "b": {
+        "x": 919,
+        "y": -240
+      }
+    },
+    {
+      "id": "wall-face-63",
+      "levelId": "level-1",
+      "a": {
+        "x": 1813,
         "y": 5840
       },
       "b": {
@@ -1276,31 +1288,31 @@
       }
     },
     {
-      "id": "wall-face-63",
-      "levelId": "level-1",
-      "a": {
-        "x": 919,
-        "y": 0
-      },
-      "b": {
-        "x": -1430,
-        "y": 0
-      }
-    },
-    {
       "id": "wall-face-64",
       "levelId": "level-1",
       "a": {
-        "x": 919,
-        "y": -90
+        "x": 679,
+        "y": 0
       },
       "b": {
         "x": -1430,
-        "y": -90
+        "y": 0
       }
     },
     {
       "id": "wall-face-65",
+      "levelId": "level-1",
+      "a": {
+        "x": 679,
+        "y": -90
+      },
+      "b": {
+        "x": -1430,
+        "y": -90
+      }
+    },
+    {
+      "id": "wall-face-66",
       "levelId": "level-1",
       "a": {
         "x": -1356,
@@ -1308,18 +1320,6 @@
       },
       "b": {
         "x": -1356,
-        "y": -5713
-      }
-    },
-    {
-      "id": "wall-face-67",
-      "levelId": "level-1",
-      "a": {
-        "x": -1356,
-        "y": -5713
-      },
-      "b": {
-        "x": 679,
         "y": -5713
       }
     },
@@ -1327,12 +1327,12 @@
       "id": "wall-face-68",
       "levelId": "level-1",
       "a": {
-        "x": -1266,
-        "y": -5623
+        "x": -1356,
+        "y": -5713
       },
       "b": {
         "x": 679,
-        "y": -5623
+        "y": -5713
       }
     },
     {
@@ -1340,6 +1340,18 @@
       "levelId": "level-1",
       "a": {
         "x": -1266,
+        "y": -5623
+      },
+      "b": {
+        "x": 679,
+        "y": -5623
+      }
+    },
+    {
+      "id": "wall-face-70",
+      "levelId": "level-1",
+      "a": {
+        "x": -1266,
         "y": -5114
       },
       "b": {
@@ -1348,39 +1360,27 @@
       }
     },
     {
-      "id": "wall-face-70",
-      "levelId": "level-1",
-      "a": {
-        "x": 679,
-        "y": -5024
-      },
-      "b": {
-        "x": -1266,
-        "y": -5024
-      }
-    },
-    {
       "id": "wall-face-71",
       "levelId": "level-1",
       "a": {
         "x": 679,
-        "y": -5114
+        "y": -5024
       },
       "b": {
         "x": -1266,
-        "y": -5114
+        "y": -5024
       }
     },
     {
       "id": "wall-face-72",
       "levelId": "level-1",
       "a": {
-        "x": -2304,
-        "y": -3319
+        "x": 679,
+        "y": -5114
       },
       "b": {
-        "x": 679,
-        "y": -3319
+        "x": -1266,
+        "y": -5114
       }
     },
     {
@@ -1388,6 +1388,18 @@
       "levelId": "level-1",
       "a": {
         "x": -2304,
+        "y": -3319
+      },
+      "b": {
+        "x": 679,
+        "y": -3319
+      }
+    },
+    {
+      "id": "wall-face-74",
+      "levelId": "level-1",
+      "a": {
+        "x": -2304,
         "y": -3409
       },
       "b": {
@@ -1396,26 +1408,14 @@
       }
     },
     {
-      "id": "wall-face-74",
-      "levelId": "level-1",
-      "a": {
-        "x": -1356,
-        "y": -3897
-      },
-      "b": {
-        "x": -1356,
-        "y": -3409
-      }
-    },
-    {
       "id": "wall-face-75",
       "levelId": "level-1",
       "a": {
-        "x": -1266,
+        "x": -1356,
         "y": -3897
       },
       "b": {
-        "x": -1266,
+        "x": -1356,
         "y": -3409
       }
     },
@@ -1423,6 +1423,18 @@
       "id": "wall-face-76",
       "levelId": "level-1",
       "a": {
+        "x": -1266,
+        "y": -3897
+      },
+      "b": {
+        "x": -1266,
+        "y": -3409
+      }
+    },
+    {
+      "id": "wall-face-77",
+      "levelId": "level-1",
+      "a": {
         "x": -2304,
         "y": -2055
       },
@@ -1432,7 +1444,7 @@
       }
     },
     {
-      "id": "wall-face-78",
+      "id": "wall-face-79",
       "levelId": "level-1",
       "a": {
         "x": -1715,
@@ -1440,18 +1452,6 @@
       },
       "b": {
         "x": -1715,
-        "y": -90
-      }
-    },
-    {
-      "id": "wall-face-79",
-      "levelId": "level-1",
-      "a": {
-        "x": -1805,
-        "y": -1965
-      },
-      "b": {
-        "x": -1805,
         "y": -90
       }
     },
@@ -1459,6 +1459,18 @@
       "id": "wall-face-80",
       "levelId": "level-1",
       "a": {
+        "x": -1805,
+        "y": -1965
+      },
+      "b": {
+        "x": -1805,
+        "y": -90
+      }
+    },
+    {
+      "id": "wall-face-81",
+      "levelId": "level-1",
+      "a": {
         "x": -2304,
         "y": -1965
       },
@@ -1468,27 +1480,15 @@
       }
     },
     {
-      "id": "wall-face-81",
-      "levelId": "level-1",
-      "a": {
-        "x": -6319,
-        "y": -6658
-      },
-      "b": {
-        "x": -3470,
-        "y": -6658
-      }
-    },
-    {
       "id": "wall-face-82",
       "levelId": "level-1",
       "a": {
         "x": -6319,
-        "y": -6568
+        "y": -6658
       },
       "b": {
         "x": -3470,
-        "y": -6568
+        "y": -6658
       }
     },
     {
@@ -1496,34 +1496,34 @@
       "levelId": "level-1",
       "a": {
         "x": -6319,
-        "y": -7501
+        "y": -6568
       },
       "b": {
-        "x": -4521,
-        "y": -7501
+        "x": -3470,
+        "y": -6568
       }
     },
     {
-      "id": "wall-face-85",
+      "id": "wall-face-84",
       "levelId": "level-1",
       "a": {
-        "x": -4521,
+        "x": -6319,
         "y": -7501
       },
       "b": {
         "x": -4521,
-        "y": -6658
+        "y": -7501
       }
     },
     {
       "id": "wall-face-86",
       "levelId": "level-1",
       "a": {
-        "x": -4611,
-        "y": -7411
+        "x": -4521,
+        "y": -7501
       },
       "b": {
-        "x": -4611,
+        "x": -4521,
         "y": -6658
       }
     },
@@ -1531,6 +1531,18 @@
       "id": "wall-face-87",
       "levelId": "level-1",
       "a": {
+        "x": -4611,
+        "y": -7411
+      },
+      "b": {
+        "x": -4611,
+        "y": -6658
+      }
+    },
+    {
+      "id": "wall-face-88",
+      "levelId": "level-1",
+      "a": {
         "x": -6319,
         "y": -7411
       },
@@ -1540,27 +1552,15 @@
       }
     },
     {
-      "id": "wall-face-88",
-      "levelId": "level-1",
-      "a": {
-        "x": -6319,
-        "y": -3884
-      },
-      "b": {
-        "x": -3470,
-        "y": -3884
-      }
-    },
-    {
       "id": "wall-face-89",
       "levelId": "level-1",
       "a": {
         "x": -6319,
-        "y": -3794
+        "y": -3884
       },
       "b": {
         "x": -3470,
-        "y": -3794
+        "y": -3884
       }
     },
     {
@@ -1568,11 +1568,11 @@
       "levelId": "level-1",
       "a": {
         "x": -6319,
-        "y": -195
+        "y": -3794
       },
       "b": {
         "x": -3470,
-        "y": -195
+        "y": -3794
       }
     },
     {
@@ -1580,6 +1580,18 @@
       "levelId": "level-1",
       "a": {
         "x": -6319,
+        "y": -195
+      },
+      "b": {
+        "x": -3470,
+        "y": -195
+      }
+    },
+    {
+      "id": "wall-face-92",
+      "levelId": "level-1",
+      "a": {
+        "x": -6319,
         "y": -105
       },
       "b": {
@@ -1588,7 +1600,7 @@
       }
     },
     {
-      "id": "wall-face-92",
+      "id": "wall-face-93",
       "levelId": "level-1",
       "a": {
         "x": -6319,
@@ -1600,7 +1612,7 @@
       }
     },
     {
-      "id": "wall-face-94",
+      "id": "wall-face-95",
       "levelId": "level-1",
       "a": {
         "x": -4531,
@@ -1608,18 +1620,6 @@
       },
       "b": {
         "x": -4531,
-        "y": -195
-      }
-    },
-    {
-      "id": "wall-face-95",
-      "levelId": "level-1",
-      "a": {
-        "x": -4621,
-        "y": -711
-      },
-      "b": {
-        "x": -4621,
         "y": -195
       }
     },
@@ -1627,6 +1627,18 @@
       "id": "wall-face-96",
       "levelId": "level-1",
       "a": {
+        "x": -4621,
+        "y": -711
+      },
+      "b": {
+        "x": -4621,
+        "y": -195
+      }
+    },
+    {
+      "id": "wall-face-97",
+      "levelId": "level-1",
+      "a": {
         "x": -6319,
         "y": -711
       },
@@ -1636,27 +1648,15 @@
       }
     },
     {
-      "id": "wall-face-97",
-      "levelId": "level-1",
-      "a": {
-        "x": -6319,
-        "y": 3093
-      },
-      "b": {
-        "x": -2905,
-        "y": 3093
-      }
-    },
-    {
       "id": "wall-face-98",
       "levelId": "level-1",
       "a": {
         "x": -6319,
-        "y": 3003
+        "y": 3093
       },
       "b": {
         "x": -2905,
-        "y": 3003
+        "y": 3093
       }
     },
     {
@@ -1664,6 +1664,18 @@
       "levelId": "level-1",
       "a": {
         "x": -6319,
+        "y": 3003
+      },
+      "b": {
+        "x": -2905,
+        "y": 3003
+      }
+    },
+    {
+      "id": "wall-face-100",
+      "levelId": "level-1",
+      "a": {
+        "x": -6319,
         "y": 1377
       },
       "b": {
@@ -1672,7 +1684,7 @@
       }
     },
     {
-      "id": "wall-face-101",
+      "id": "wall-face-102",
       "levelId": "level-1",
       "a": {
         "x": -5353,
@@ -1684,7 +1696,7 @@
       }
     },
     {
-      "id": "wall-face-102",
+      "id": "wall-face-103",
       "levelId": "level-1",
       "a": {
         "x": -5443,
@@ -1696,7 +1708,7 @@
       }
     },
     {
-      "id": "wall-face-103",
+      "id": "wall-face-104",
       "levelId": "level-1",
       "a": {
         "x": -6319,
@@ -1708,7 +1720,7 @@
       }
     },
     {
-      "id": "wall-face-104",
+      "id": "wall-face-105",
       "levelId": "level-1",
       "a": {
         "x": -3540,
@@ -1720,7 +1732,7 @@
       }
     },
     {
-      "id": "wall-face-106",
+      "id": "wall-face-107",
       "levelId": "level-1",
       "a": {
         "x": -4377,
@@ -1732,7 +1744,7 @@
       }
     },
     {
-      "id": "wall-face-107",
+      "id": "wall-face-108",
       "levelId": "level-1",
       "a": {
         "x": -4467,
@@ -1744,7 +1756,7 @@
       }
     },
     {
-      "id": "wall-face-108",
+      "id": "wall-face-109",
       "levelId": "level-1",
       "a": {
         "x": -3540,
@@ -1901,7 +1913,7 @@
     },
     {
       "id": "opening-8",
-      "wallFaceId": "wall-face-87",
+      "wallFaceId": "wall-face-88",
       "type": "door-80",
       "kind": "door",
       "offsetMm": 908,
@@ -1913,7 +1925,7 @@
     },
     {
       "id": "opening-9",
-      "wallFaceId": "wall-face-102",
+      "wallFaceId": "wall-face-103",
       "type": "door-80",
       "kind": "door",
       "offsetMm": 0,
@@ -1937,7 +1949,7 @@
     },
     {
       "id": "opening-11",
-      "wallFaceId": "wall-face-107",
+      "wallFaceId": "wall-face-108",
       "type": "passage",
       "kind": "door",
       "offsetMm": 0,
@@ -1948,7 +1960,7 @@
     },
     {
       "id": "opening-12",
-      "wallFaceId": "wall-face-97",
+      "wallFaceId": "wall-face-98",
       "type": "passage",
       "kind": "door",
       "offsetMm": 950,
@@ -1970,7 +1982,7 @@
     },
     {
       "id": "opening-14",
-      "wallFaceId": "wall-face-92",
+      "wallFaceId": "wall-face-93",
       "type": "passage",
       "kind": "door",
       "offsetMm": 200,
@@ -1981,7 +1993,7 @@
     },
     {
       "id": "opening-15",
-      "wallFaceId": "wall-face-67",
+      "wallFaceId": "wall-face-68",
       "type": "passage",
       "kind": "door",
       "offsetMm": 300,
@@ -1992,7 +2004,7 @@
     },
     {
       "id": "opening-16",
-      "wallFaceId": "wall-face-78",
+      "wallFaceId": "wall-face-79",
       "type": "passage",
       "kind": "door",
       "offsetMm": 250,
@@ -2003,7 +2015,7 @@
     },
     {
       "id": "opening-17",
-      "wallFaceId": "wall-face-54",
+      "wallFaceId": "wall-face-55",
       "type": "passage",
       "kind": "door",
       "offsetMm": 250,
@@ -2014,7 +2026,7 @@
     },
     {
       "id": "opening-18",
-      "wallFaceId": "wall-face-40",
+      "wallFaceId": "wall-face-41",
       "type": "patio-door",
       "kind": "window",
       "offsetMm": 2281,
@@ -2026,7 +2038,7 @@
     },
     {
       "id": "opening-19",
-      "wallFaceId": "wall-face-40",
+      "wallFaceId": "wall-face-41",
       "type": "window-120",
       "kind": "window",
       "offsetMm": 4850,
@@ -2038,7 +2050,7 @@
     },
     {
       "id": "opening-20",
-      "wallFaceId": "wall-face-40",
+      "wallFaceId": "wall-face-41",
       "type": "window-120",
       "kind": "window",
       "offsetMm": 400,
@@ -2050,7 +2062,7 @@
     },
     {
       "id": "opening-21",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "type": "window-120",
       "kind": "window",
       "offsetMm": 7100,
@@ -2062,7 +2074,7 @@
     },
     {
       "id": "opening-22",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "type": "window-120",
       "kind": "window",
       "offsetMm": 10450,
@@ -2074,7 +2086,7 @@
     },
     {
       "id": "opening-23",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "type": "window-60",
       "kind": "window",
       "offsetMm": 13900,
@@ -2086,7 +2098,7 @@
     },
     {
       "id": "opening-24",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "type": "window-60",
       "kind": "window",
       "offsetMm": 15000,
@@ -2098,7 +2110,7 @@
     },
     {
       "id": "opening-25",
-      "wallFaceId": "wall-face-46",
+      "wallFaceId": "wall-face-47",
       "type": "window-120",
       "kind": "window",
       "offsetMm": 1350,
@@ -2110,7 +2122,7 @@
     },
     {
       "id": "opening-26",
-      "wallFaceId": "wall-face-38",
+      "wallFaceId": "wall-face-39",
       "type": "window-120",
       "kind": "window",
       "offsetMm": 6550,
@@ -2122,7 +2134,7 @@
     },
     {
       "id": "opening-27",
-      "wallFaceId": "wall-face-38",
+      "wallFaceId": "wall-face-39",
       "type": "window-60",
       "kind": "window",
       "offsetMm": 4100,
@@ -2134,7 +2146,7 @@
     },
     {
       "id": "opening-28",
-      "wallFaceId": "wall-face-38",
+      "wallFaceId": "wall-face-39",
       "type": "window-120",
       "kind": "window",
       "offsetMm": 1000,
@@ -2241,7 +2253,7 @@
       "type": "switch",
       "spaceId": "space-6",
       "mount": "wall",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "offsetMm": 2600,
       "heightMm": 1050
     },
@@ -2269,7 +2281,7 @@
       "type": "socket",
       "spaceId": "space-5",
       "mount": "wall",
-      "wallFaceId": "wall-face-38",
+      "wallFaceId": "wall-face-39",
       "offsetMm": 10800,
       "heightMm": 300
     },
@@ -2306,7 +2318,7 @@
       "type": "cooktop",
       "spaceId": "space-2",
       "mount": "wall",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "offsetMm": 4350,
       "heightMm": 800
     },
@@ -2315,7 +2327,7 @@
       "type": "oven",
       "spaceId": "space-2",
       "mount": "wall",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "offsetMm": 4850,
       "heightMm": 600
     },
@@ -2324,7 +2336,7 @@
       "type": "dishwasher",
       "spaceId": "space-2",
       "mount": "wall",
-      "wallFaceId": "wall-face-83",
+      "wallFaceId": "wall-face-84",
       "offsetMm": 350,
       "heightMm": 300
     },
@@ -2333,7 +2345,7 @@
       "type": "socket",
       "spaceId": "space-2",
       "mount": "wall",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "offsetMm": 3600,
       "heightMm": 300
     },
@@ -2342,7 +2354,7 @@
       "type": "socket",
       "spaceId": "space-2",
       "mount": "wall",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "offsetMm": 5350,
       "heightMm": 300
     },
@@ -2351,7 +2363,7 @@
       "type": "socket",
       "spaceId": "space-2",
       "mount": "wall",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "offsetMm": 3050,
       "heightMm": 300
     },
@@ -2379,7 +2391,7 @@
       "type": "switch",
       "spaceId": "space-3",
       "mount": "wall",
-      "wallFaceId": "wall-face-85",
+      "wallFaceId": "wall-face-86",
       "offsetMm": 200,
       "heightMm": 1050
     },
@@ -2398,7 +2410,7 @@
       "type": "switch",
       "spaceId": "space-7",
       "mount": "wall",
-      "wallFaceId": "wall-face-87",
+      "wallFaceId": "wall-face-88",
       "offsetMm": 650,
       "heightMm": 1050
     },
@@ -2426,7 +2438,7 @@
       "type": "socket",
       "spaceId": "space-8",
       "mount": "wall",
-      "wallFaceId": "wall-face-82",
+      "wallFaceId": "wall-face-83",
       "offsetMm": 1700,
       "heightMm": 300
     },
@@ -2454,7 +2466,7 @@
       "type": "socket",
       "spaceId": "space-9",
       "mount": "wall",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "offsetMm": 10000,
       "heightMm": 300
     },
@@ -2482,7 +2494,7 @@
       "type": "switch",
       "spaceId": "space-10",
       "mount": "wall",
-      "wallFaceId": "wall-face-96",
+      "wallFaceId": "wall-face-97",
       "offsetMm": 1650,
       "heightMm": 1050
     },
@@ -2501,7 +2513,7 @@
       "type": "switch",
       "spaceId": "space-11",
       "mount": "wall",
-      "wallFaceId": "wall-face-101",
+      "wallFaceId": "wall-face-102",
       "offsetMm": 1400,
       "heightMm": 1050
     },
@@ -2510,7 +2522,7 @@
       "type": "socket",
       "spaceId": "space-11",
       "mount": "wall",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "offsetMm": 13600,
       "heightMm": 300
     },
@@ -2529,7 +2541,7 @@
       "type": "switch",
       "spaceId": "space-12",
       "mount": "wall",
-      "wallFaceId": "wall-face-102",
+      "wallFaceId": "wall-face-103",
       "offsetMm": 1100,
       "heightMm": 1050
     },
@@ -2548,7 +2560,7 @@
       "type": "switch",
       "spaceId": "space-13",
       "mount": "wall",
-      "wallFaceId": "wall-face-106",
+      "wallFaceId": "wall-face-107",
       "offsetMm": 1100,
       "heightMm": 1050
     },
@@ -2576,7 +2588,7 @@
       "type": "socket",
       "spaceId": "space-14",
       "mount": "wall",
-      "wallFaceId": "wall-face-43",
+      "wallFaceId": "wall-face-44",
       "offsetMm": 18000,
       "heightMm": 300
     },
@@ -2585,7 +2597,7 @@
       "type": "socket",
       "spaceId": "space-14",
       "mount": "wall",
-      "wallFaceId": "wall-face-49",
+      "wallFaceId": "wall-face-50",
       "offsetMm": 950,
       "heightMm": 300
     },
@@ -2641,7 +2653,7 @@
       "type": "socket",
       "spaceId": "space-15",
       "mount": "wall",
-      "wallFaceId": "wall-face-38",
+      "wallFaceId": "wall-face-39",
       "offsetMm": 8450,
       "heightMm": 300
     },
@@ -2669,7 +2681,7 @@
       "type": "switch",
       "spaceId": "space-16",
       "mount": "wall",
-      "wallFaceId": "wall-face-68",
+      "wallFaceId": "wall-face-69",
       "offsetMm": 1850,
       "heightMm": 1050
     },
@@ -2688,7 +2700,7 @@
       "type": "switch",
       "spaceId": "space-17",
       "mount": "wall",
-      "wallFaceId": "wall-face-75",
+      "wallFaceId": "wall-face-76",
       "offsetMm": 150,
       "heightMm": 1050
     },
@@ -2707,7 +2719,7 @@
       "type": "switch",
       "spaceId": "space-18",
       "mount": "wall",
-      "wallFaceId": "wall-face-74",
+      "wallFaceId": "wall-face-75",
       "offsetMm": 250,
       "heightMm": 1050
     },
@@ -2735,7 +2747,7 @@
       "type": "socket",
       "spaceId": "space-19",
       "mount": "wall",
-      "wallFaceId": "wall-face-38",
+      "wallFaceId": "wall-face-39",
       "offsetMm": 550,
       "heightMm": 300
     },
@@ -2744,8 +2756,8 @@
       "type": "socket",
       "spaceId": "space-19",
       "mount": "wall",
-      "wallFaceId": "wall-face-64",
-      "offsetMm": 1450,
+      "wallFaceId": "wall-face-65",
+      "offsetMm": 1200,
       "heightMm": 300
     },
     {
@@ -2763,7 +2775,7 @@
       "type": "switch",
       "spaceId": "space-20",
       "mount": "wall",
-      "wallFaceId": "wall-face-80",
+      "wallFaceId": "wall-face-81",
       "offsetMm": 350,
       "heightMm": 1050
     },
@@ -2791,7 +2803,7 @@
       "type": "light-wall",
       "spaceId": "space-1",
       "mount": "exterior-wall",
-      "wallFaceId": "wall-face-50",
+      "wallFaceId": "wall-face-51",
       "offsetMm": 1000,
       "heightMm": 2000
     },
@@ -2800,7 +2812,7 @@
       "type": "socket",
       "spaceId": "space-1",
       "mount": "exterior-wall",
-      "wallFaceId": "wall-face-62",
+      "wallFaceId": "wall-face-63",
       "offsetMm": 3300,
       "heightMm": 300
     },
@@ -2809,7 +2821,7 @@
       "type": "switch",
       "spaceId": "space-21",
       "mount": "wall",
-      "wallFaceId": "wall-face-54",
+      "wallFaceId": "wall-face-55",
       "offsetMm": 2800,
       "heightMm": 1050
     }
@@ -3575,10 +3587,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-11:wall-face-67",
+      "id": "wall:wall-face-11:wall-face-68",
       "faceIds": [
         "wall-face-11",
-        "wall-face-67"
+        "wall-face-68"
       ],
       "spans": [
         {
@@ -3743,10 +3755,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-29:wall-face-59",
+      "id": "wall:wall-face-29:wall-face-60",
       "faceIds": [
         "wall-face-29",
-        "wall-face-59"
+        "wall-face-60"
       ],
       "spans": [
         {
@@ -3827,19 +3839,19 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-38:wall-face-42",
+      "id": "wall:wall-face-39:wall-face-43",
       "faceIds": [
-        "wall-face-38",
-        "wall-face-42"
+        "wall-face-39",
+        "wall-face-43"
       ],
       "spans": [
         {
-          "fromMm": 0,
+          "fromMm": 240,
           "toMm": 13399
         },
         {
           "fromMm": 0,
-          "toMm": 13399
+          "toMm": 13159
         }
       ],
       "thicknessMm": 240,
@@ -3848,10 +3860,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-40:wall-face-45",
+      "id": "wall:wall-face-41:wall-face-46",
       "faceIds": [
-        "wall-face-40",
-        "wall-face-45"
+        "wall-face-41",
+        "wall-face-46"
       ],
       "spans": [
         {
@@ -3869,10 +3881,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-43:wall-face-48",
+      "id": "wall:wall-face-44:wall-face-49",
       "faceIds": [
-        "wall-face-43",
-        "wall-face-48"
+        "wall-face-44",
+        "wall-face-49"
       ],
       "spans": [
         {
@@ -3890,10 +3902,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-46:wall-face-51",
+      "id": "wall:wall-face-47:wall-face-52",
       "faceIds": [
-        "wall-face-46",
-        "wall-face-51"
+        "wall-face-47",
+        "wall-face-52"
       ],
       "spans": [
         {
@@ -3911,10 +3923,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-49:wall-face-50",
+      "id": "wall:wall-face-50:wall-face-51",
       "faceIds": [
-        "wall-face-49",
-        "wall-face-50"
+        "wall-face-50",
+        "wall-face-51"
       ],
       "spans": [
         {
@@ -3932,10 +3944,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-52:wall-face-56",
+      "id": "wall:wall-face-53:wall-face-57",
       "faceIds": [
-        "wall-face-52",
-        "wall-face-56"
+        "wall-face-53",
+        "wall-face-57"
       ],
       "spans": [
         {
@@ -3953,10 +3965,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-54:wall-face-59",
+      "id": "wall:wall-face-55:wall-face-60",
       "faceIds": [
-        "wall-face-54",
-        "wall-face-59"
+        "wall-face-55",
+        "wall-face-60"
       ],
       "spans": [
         {
@@ -3974,10 +3986,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-57:wall-face-62",
+      "id": "wall:wall-face-58:wall-face-63",
       "faceIds": [
-        "wall-face-57",
-        "wall-face-62"
+        "wall-face-58",
+        "wall-face-63"
       ],
       "spans": [
         {
@@ -3995,10 +4007,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-60:wall-face-61",
+      "id": "wall:wall-face-61:wall-face-62",
       "faceIds": [
-        "wall-face-60",
-        "wall-face-61"
+        "wall-face-61",
+        "wall-face-62"
       ],
       "spans": [
         {
@@ -4016,19 +4028,19 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-63:wall-face-64",
+      "id": "wall:wall-face-64:wall-face-65",
       "faceIds": [
-        "wall-face-63",
-        "wall-face-64"
+        "wall-face-64",
+        "wall-face-65"
       ],
       "spans": [
         {
           "fromMm": 0,
-          "toMm": 2349
+          "toMm": 2109
         },
         {
           "fromMm": 0,
-          "toMm": 2349
+          "toMm": 2109
         }
       ],
       "thicknessMm": 90,
@@ -4037,31 +4049,31 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-65:wall-face-69",
+      "id": "wall:wall-face-66:wall-face-70",
       "faceIds": [
-        "wall-face-65",
+        "wall-face-66",
+        "wall-face-70"
+      ],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 509
+        },
+        {
+          "fromMm": 0,
+          "toMm": 509
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-68:wall-face-69",
+      "faceIds": [
+        "wall-face-68",
         "wall-face-69"
-      ],
-      "spans": [
-        {
-          "fromMm": 0,
-          "toMm": 509
-        },
-        {
-          "fromMm": 0,
-          "toMm": 509
-        }
-      ],
-      "thicknessMm": 90,
-      "heightMm": 2700,
-      "material": "",
-      "pinned": true
-    },
-    {
-      "id": "wall:wall-face-67:wall-face-68",
-      "faceIds": [
-        "wall-face-67",
-        "wall-face-68"
       ],
       "spans": [
         {
@@ -4079,10 +4091,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-70:wall-face-71",
+      "id": "wall:wall-face-71:wall-face-72",
       "faceIds": [
-        "wall-face-70",
-        "wall-face-71"
+        "wall-face-71",
+        "wall-face-72"
       ],
       "spans": [
         {
@@ -4100,10 +4112,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-72:wall-face-73",
+      "id": "wall:wall-face-73:wall-face-74",
       "faceIds": [
-        "wall-face-72",
-        "wall-face-73"
+        "wall-face-73",
+        "wall-face-74"
       ],
       "spans": [
         {
@@ -4121,10 +4133,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-74:wall-face-75",
+      "id": "wall:wall-face-75:wall-face-76",
       "faceIds": [
-        "wall-face-74",
-        "wall-face-75"
+        "wall-face-75",
+        "wall-face-76"
       ],
       "spans": [
         {
@@ -4142,31 +4154,31 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-76:wall-face-80",
+      "id": "wall:wall-face-77:wall-face-81",
       "faceIds": [
-        "wall-face-76",
+        "wall-face-77",
+        "wall-face-81"
+      ],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 499
+        },
+        {
+          "fromMm": 0,
+          "toMm": 499
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-79:wall-face-80",
+      "faceIds": [
+        "wall-face-79",
         "wall-face-80"
-      ],
-      "spans": [
-        {
-          "fromMm": 0,
-          "toMm": 499
-        },
-        {
-          "fromMm": 0,
-          "toMm": 499
-        }
-      ],
-      "thicknessMm": 90,
-      "heightMm": 2700,
-      "material": "",
-      "pinned": true
-    },
-    {
-      "id": "wall:wall-face-78:wall-face-79",
-      "faceIds": [
-        "wall-face-78",
-        "wall-face-79"
       ],
       "spans": [
         {
@@ -4184,10 +4196,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-81:wall-face-82",
+      "id": "wall:wall-face-82:wall-face-83",
       "faceIds": [
-        "wall-face-81",
-        "wall-face-82"
+        "wall-face-82",
+        "wall-face-83"
       ],
       "spans": [
         {
@@ -4205,31 +4217,31 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-83:wall-face-87",
+      "id": "wall:wall-face-84:wall-face-88",
       "faceIds": [
-        "wall-face-83",
+        "wall-face-84",
+        "wall-face-88"
+      ],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 1708
+        },
+        {
+          "fromMm": 0,
+          "toMm": 1708
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-86:wall-face-87",
+      "faceIds": [
+        "wall-face-86",
         "wall-face-87"
-      ],
-      "spans": [
-        {
-          "fromMm": 0,
-          "toMm": 1708
-        },
-        {
-          "fromMm": 0,
-          "toMm": 1708
-        }
-      ],
-      "thicknessMm": 90,
-      "heightMm": 2700,
-      "material": "",
-      "pinned": true
-    },
-    {
-      "id": "wall:wall-face-85:wall-face-86",
-      "faceIds": [
-        "wall-face-85",
-        "wall-face-86"
       ],
       "spans": [
         {
@@ -4247,10 +4259,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-88:wall-face-89",
+      "id": "wall:wall-face-89:wall-face-90",
       "faceIds": [
-        "wall-face-88",
-        "wall-face-89"
+        "wall-face-89",
+        "wall-face-90"
       ],
       "spans": [
         {
@@ -4268,10 +4280,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-90:wall-face-91",
+      "id": "wall:wall-face-91:wall-face-92",
       "faceIds": [
-        "wall-face-90",
-        "wall-face-91"
+        "wall-face-91",
+        "wall-face-92"
       ],
       "spans": [
         {
@@ -4289,31 +4301,31 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-92:wall-face-96",
+      "id": "wall:wall-face-93:wall-face-97",
       "faceIds": [
-        "wall-face-92",
+        "wall-face-93",
+        "wall-face-97"
+      ],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 1698
+        },
+        {
+          "fromMm": 0,
+          "toMm": 1698
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-95:wall-face-96",
+      "faceIds": [
+        "wall-face-95",
         "wall-face-96"
-      ],
-      "spans": [
-        {
-          "fromMm": 0,
-          "toMm": 1698
-        },
-        {
-          "fromMm": 0,
-          "toMm": 1698
-        }
-      ],
-      "thicknessMm": 90,
-      "heightMm": 2700,
-      "material": "",
-      "pinned": true
-    },
-    {
-      "id": "wall:wall-face-94:wall-face-95",
-      "faceIds": [
-        "wall-face-94",
-        "wall-face-95"
       ],
       "spans": [
         {
@@ -4331,10 +4343,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-97:wall-face-98",
+      "id": "wall:wall-face-98:wall-face-99",
       "faceIds": [
-        "wall-face-97",
-        "wall-face-98"
+        "wall-face-98",
+        "wall-face-99"
       ],
       "spans": [
         {
@@ -4352,10 +4364,31 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-101:wall-face-102",
+      "id": "wall:wall-face-100:wall-face-104",
       "faceIds": [
-        "wall-face-101",
-        "wall-face-102"
+        "wall-face-100",
+        "wall-face-104"
+      ],
+      "spans": [
+        {
+          "fromMm": 0,
+          "toMm": 876
+        },
+        {
+          "fromMm": 0,
+          "toMm": 876
+        }
+      ],
+      "thicknessMm": 90,
+      "heightMm": 2700,
+      "material": "",
+      "pinned": true
+    },
+    {
+      "id": "wall:wall-face-102:wall-face-103",
+      "faceIds": [
+        "wall-face-102",
+        "wall-face-103"
       ],
       "spans": [
         {
@@ -4373,19 +4406,19 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-103:wall-face-99",
+      "id": "wall:wall-face-105:wall-face-109",
       "faceIds": [
-        "wall-face-103",
-        "wall-face-99"
+        "wall-face-105",
+        "wall-face-109"
       ],
       "spans": [
         {
           "fromMm": 0,
-          "toMm": 876
+          "toMm": 837
         },
         {
           "fromMm": 0,
-          "toMm": 876
+          "toMm": 837
         }
       ],
       "thicknessMm": 90,
@@ -4394,31 +4427,10 @@
       "pinned": true
     },
     {
-      "id": "wall:wall-face-104:wall-face-108",
+      "id": "wall:wall-face-107:wall-face-108",
       "faceIds": [
-        "wall-face-104",
+        "wall-face-107",
         "wall-face-108"
-      ],
-      "spans": [
-        {
-          "fromMm": 0,
-          "toMm": 837
-        },
-        {
-          "fromMm": 0,
-          "toMm": 837
-        }
-      ],
-      "thicknessMm": 90,
-      "heightMm": 2700,
-      "material": "",
-      "pinned": true
-    },
-    {
-      "id": "wall:wall-face-106:wall-face-107",
-      "faceIds": [
-        "wall-face-106",
-        "wall-face-107"
       ],
       "spans": [
         {

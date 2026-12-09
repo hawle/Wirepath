@@ -58,6 +58,14 @@ _Avoid_: supply drop, feeder drop
 The cable from the meter to the main board (out of scope for v1).
 _Avoid_: feeder, main feeder
 
+**Meter**:
+One metered supply into the main board, with its own tariff, phases and main fuse; every project has a main Meter and may add others (e.g. a night-tariff Meter for a boiler, an H-tariff Meter for a heat pump).
+_Avoid_: supply, tariff, section
+
+**RCD group**:
+The **Circuits** protected together by one RCD.
+_Avoid_: FI group, RCD bank
+
 **Opening**:
 A door or window set into a **Wall face**, cutting through the whole **Wall** it lies in; a double door or window is two Openings side by side.
 _Avoid_: hole, gap, aperture
@@ -310,6 +318,9 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A wall device is attached to one **Wall face** at an offset and a height above the floor, and moves with that face; placing it inside an **Opening** is refused, and ending up inside one after a later edit raises a **Warning**
 - A device belongs to the room it is in (a wall device: the room on its face's side); this is never picked by the user
 - A project has exactly one main board
+- Every **Meter** feeds a part of the one main board; a **Circuit** belongs to exactly one **Meter** (the main Meter unless the user moves it), and phase balance and the main fuse check run per **Meter**
+- Every **Circuit** sits in an **RCD group** or has its own RCBO; an **RCD group** holds **Circuits** of one **Meter** only
+- Light **Circuits** never share an **RCD group** with the socket **Circuits** of the same rooms, so one trip never leaves a room both dark and without power
 - A **Warning** is derived from the current plan alone: it disappears only when the plan no longer breaks its rule, and the user cannot dismiss it
 - Save and open failures are not **Warnings**
 - The plan has a fixed origin; an **Underlay** is placed beneath the plan, and recalibrating or moving it never moves the origin

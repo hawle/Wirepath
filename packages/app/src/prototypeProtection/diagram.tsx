@@ -59,7 +59,7 @@ function dropCircuit(circuitId: string, t: Target) {
     s.set("meter", circuitId, t.rcd.meterId);
     s.set("rcd", circuitId, t.rcd.id);
   } else if ("meterId" in t) {
-    s.unpin(circuitId, "rcd");
+    s.unlock(circuitId, "rcd");
     s.set("meter", circuitId, t.meterId);
   } else s.set("rcd", circuitId, null);
 }

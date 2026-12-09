@@ -9,7 +9,7 @@ cd packages/app && npx vite
 http://localhost:5173/?house=sample&tab=diagram&board=A    # or board=B, board=C; tab=circuits
 ```
 
-Alt+← / Alt+→, or the pill at the bottom, switches the diagram variant. The sample house gets a Water heater in the Bathroom, on the night meter, which the user has taken off its RCD (pinned), so a red Safety Warning shows.
+Alt+← / Alt+→, or the pill at the bottom, switches the diagram variant. The sample house gets a Water heater in the Bathroom, on the night meter, which the user has taken off its RCD (locked), so a red Safety Warning shows.
 
 ## The three diagram variants
 
@@ -21,8 +21,8 @@ Alt+← / Alt+→, or the pill at the bottom, switches the diagram variant. The 
 
 ## The same in every variant
 
-- **Circuits cards:** a line of chips under the cable line: `B16` `RCD 2` `L3` (each a dropdown), then kW, routed length and ΔU (amber over 3 %). A pin on a chip means you set it; click the pin to give it back to the suggestion. Rule Warnings show on the card with their fixes.
-- **Picking a Circuit** in the diagram opens its panel in the docked Inspector. It has its Warnings and fixes, Meter / 30 mA / Breaker / Phase selects (each pins), Back to the suggestion, then assessed load, outlets x / 6, routed length to the farthest device, voltage drop against 3 %, and the formula with the numbers in it.
+- **Circuits cards:** a line of chips under the cable line: `B16` `RCD 2` `L3` (each a dropdown), then kW, routed length and ΔU (amber over 3 %). A closed lock on a chip means you set it, so it is **locked**; hover shows the open lock, click unlocks it. Rule Warnings show on the card with their fixes.
+- **Picking a Circuit** in the diagram opens its panel in the docked Inspector. It has its Warnings and fixes, Meter / 30 mA / Breaker / Phase selects, each with a lock beside it (closed = locked, open = unlocked; click toggles; changing a value locks it), Unlock all, then assessed load, outlets x / 6, routed length to the farthest device, voltage drop against 3 %, and the formula with the numbers in it.
 - **Picking a Meter** shows its phase bars against the main fuse, and what the BOM counts for it (main switch, SPD, RCDs).
 - **Picking a box** adds **Joints in this box** ("3× Wago 3 · 1× Wago 2", one row per role: N, PE, L, Ls).
 - **RCBO per Circuit** switch above the diagram (the Rules setting from #231): RCD groups go away and each Circuit shows RCBO.
@@ -32,7 +32,7 @@ Alt+← / Alt+→, or the pill at the bottom, switches the diagram variant. The 
 
 | File | What |
 |---|---|
-| `packages/app/src/prototypeProtection/model.ts` | Fake protection suggestion (MCB, RCDs per Meter, largest-first phases, load, length from Routes, ΔU, Warnings and fixes), in-memory pins |
+| `packages/app/src/prototypeProtection/model.ts` | Fake protection suggestion (MCB, RCDs per Meter, largest-first phases, load, length from Routes, ΔU, Warnings and fixes), in-memory locks |
 | `packages/app/src/prototypeProtection/ui.tsx` | Variant pill, chips, Warnings button and drawer, Circuit / Meter panels, Joints section |
 | `packages/app/src/prototypeProtection/diagram.tsx` | The three variants and the drop targets |
 | `packages/app/src/prototypeProtection/boot.ts` | `?house=sample` boot with the water heater |
@@ -52,3 +52,7 @@ Alt+← / Alt+→, or the pill at the bottom, switches the diagram variant. The 
 | `b.png` | B: board strip with RCD brackets, the No RCD bracket in red on the night meter |
 | `c.png` | C: protection table |
 | `cards.png`, `warn2.png` | Circuits cards with chips; the Warnings drawer |
+
+## Round 1 feedback
+
+- **Pinned → locked.** A field you set is *locked*, not pinned. The icon is a closed padlock; an unlocked field shows an open padlock (in the Inspector), and hovering a lock shows the other state. The Circuits cards' "Back to suggestions (n pinned)" now says "n locked", and a moved device shows the closed lock.

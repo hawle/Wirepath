@@ -6,7 +6,8 @@ import {
   ArrowLeft01Icon,
   ArrowRight01Icon,
   Cancel01Icon,
-  Pin02Icon,
+  SquareLock02Icon,
+  SquareUnlock02Icon,
   ShieldEnergyIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -88,7 +89,7 @@ export function VariantPill() {
   );
 }
 
-/* ---------- Severity, pins ---------- */
+/* ---------- Severity, locks ---------- */
 
 export function SeverityIcon({ severity, className }: { severity: ProtoWarning["severity"]; className?: string }) {
   return (
@@ -117,7 +118,12 @@ export function Unverified() {
   );
 }
 
-export function PinMark({ field, circuitId }: { field: Field; circuitId: string }) {
+/**
+ * The lock on a field. Closed: you set it, so the suggestion keeps it (hover shows the open lock,
+ * click unlocks). Open (only where `value` is given, in the Inspector): the suggestion's value;
+ * click locks it as it is.
+ */
+export function LockMark({ field, circuitId, locked = true, value }: { field: Field; circuitId: string; locked?: boolean; value?: unknown }) {
   return (
     <Tooltip>
       <TooltipTrigger
@@ -125,18 +131,36 @@ export function PinMark({ field, circuitId }: { field: Field; circuitId: string 
           <span
             role="button"
             tabIndex={0}
-            className="ml-0.5 grid size-3.5 cursor-pointer place-items-center rounded-full bg-foreground text-background hover:bg-foreground/70"
-            aria-label="Set by you, pinned. Click to unpin."
+            aria-label={locked ? "Locked. Click to unlock." : "Unlocked. Click to lock."}
+            aria-pressed={locked}
+            className={cn(
+              "group/lock ml-0.5 grid shrink-0 cursor-pointer place-items-center rounded-full",
+              value === undefined ? "size-3.5" : "size-6 rounded-md hover:bg-muted",
+              value === undefined && "bg-foreground text-background hover:bg-foreground/70",
+              value !== undefined && (locked ? "text-foreground" : "text-muted-foreground/60 hover:text-foreground"),
+            )}
             onClick={(e) => {
               e.stopPropagation();
-              protoStore.getState().unpin(circuitId, field);
+              if (locked) protoStore.getState().unlock(circuitId, field);
+              else protoStore.getState().set(field, circuitId, value);
             }}
           />
         }
       >
-        <HugeiconsIcon icon={Pin02Icon} strokeWidth={2.5} className="size-2.5" />
+        {locked ? (
+          <>
+            <HugeiconsIcon icon={SquareLock02Icon} strokeWidth={2.5} className={cn(value === undefined ? "size-2.5" : "size-3.5", "group-hover/lock:hidden")} />
+            <HugeiconsIcon icon={SquareUnlock02Icon} strokeWidth={2.5} className={cn(value === undefined ? "size-2.5" : "size-3.5", "hidden group-hover/lock:block")} />
+          </>
+        ) : (
+          <HugeiconsIcon icon={SquareUnlock02Icon} strokeWidth={2} className="size-3.5" />
+        )}
       </TooltipTrigger>
-      <TooltipContent>Set by you, so pinned. Click to give it back to the suggestion.</TooltipContent>
+      <TooltipContent>
+        {locked
+          ? "Locked: you set it, so the suggestion keeps it. Click to unlock."
+          : "Unlocked: the suggestion may change it. Click to lock it as it is."}
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -178,7 +202,7 @@ export function McbChip({ c }: { c: CircuitProtection }) {
       <DropdownMenuTrigger render={<button type="button" className="rounded-[5px] hover:ring-1 hover:ring-foreground/20" />}>
         <Chip>
           {fmtMcb(c.mcb)}
-          {c.pinned.includes("mcb") && <PinMark field="mcb" circuitId={c.circuitId} />}
+          {c.locked.includes("mcb") && <LockMark field="mcb" circuitId={c.circuitId} />}
         </Chip>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-48">
@@ -213,7 +237,7 @@ export function RcdChip({ c, p }: { c: CircuitProtection; p: Protection }) {
       <DropdownMenuTrigger render={<button type="button" className="rounded-[5px] hover:ring-1 hover:ring-foreground/20" />}>
         <Chip tone={c.rcdId === "none" ? "red" : undefined}>
           {rcdName(p, c.rcdId)}
-          {c.pinned.includes("rcd") && <PinMark field="rcd" circuitId={c.circuitId} />}
+          {c.locked.includes("rcd") && <LockMark field="rcd" circuitId={c.circuitId} />}
         </Chip>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
@@ -254,7 +278,7 @@ export function PhaseChip({ c }: { c: CircuitProtection }) {
       <DropdownMenuTrigger render={<button type="button" className="rounded-[5px] hover:ring-1 hover:ring-foreground/20" />}>
         <Chip>
           {fmtPhase(c.phase)}
-          {c.pinned.includes("phase") && <PinMark field="phase" circuitId={c.circuitId} />}
+          {c.locked.includes("phase") && <LockMark field="phase" circuitId={c.circuitId} />}
         </Chip>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-40">
@@ -486,7 +510,12 @@ export function CircuitPanel({ c, p, onClose, children }: { c: CircuitProtection
           </NativeSelectOption>
         ))}
       </NativeSelect>
-      {c.pinned.includes(field) && <PinMark field={field} circuitId={c.circuitId} />}
+      <LockMark
+        field={field}
+        circuitId={c.circuitId}
+        locked={c.locked.includes(field)}
+        value={{ meter: c.meterId, rcd: c.rcdId, mcb: c.mcb, phase: c.phase }[field]}
+      />
     </>
   );
   return (
@@ -544,9 +573,9 @@ export function CircuitPanel({ c, p, onClose, children }: { c: CircuitProtection
             sel("phase", String(c.phase), [["1", "L1"], ["2", "L2"], ["3", "L3"]], (v) => protoStore.getState().set("phase", c.circuitId, Number(v)))
           )}
         </Row>
-        {c.pinned.length > 0 && (
-          <Button variant="ghost" size="sm" className="-ml-2 self-start" onClick={() => protoStore.getState().unpin(c.circuitId)}>
-            Back to the suggestion ({c.pinned.length} pinned)
+        {c.locked.length > 0 && (
+          <Button variant="ghost" size="sm" className="-ml-2 self-start" onClick={() => protoStore.getState().unlock(c.circuitId)}>
+            Unlock all ({c.locked.length} locked)
           </Button>
         )}
       </PanelSection>

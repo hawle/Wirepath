@@ -4,7 +4,7 @@ import {
   Alert02Icon,
   ArrowTurnBackwardIcon,
   MoreHorizontalIcon,
-  Pin02Icon,
+  SquareLock02Icon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -282,7 +282,7 @@ function DeviceIcon({
         <DeviceGlyph type={d.type} gangs={d.device.gangs} className="size-[22px]" />
         {d.pinned && (
           <HugeiconsIcon
-            icon={Pin02Icon}
+            icon={SquareLock02Icon}
             strokeWidth={2}
             aria-hidden="true"
             className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-foreground p-0.5 text-background"

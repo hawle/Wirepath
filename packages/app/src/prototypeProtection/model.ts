@@ -52,7 +52,7 @@ export interface CircuitProtection {
   lengthM: number | null;
   dropPct: number | null;
   outlets: number;
-  pinned: readonly Field[];
+  locked: readonly Field[];
 }
 
 export type Severity = "safety" | "warning";
@@ -90,7 +90,7 @@ interface ProtoState {
   setVariant(v: Variant): void;
   set(field: Field, circuitId: string, value: unknown): void;
   setSection(circuitId: string, mm2: number): void;
-  unpin(circuitId: string, field?: Field): void;
+  unlock(circuitId: string, field?: Field): void;
   setRcbo(on: boolean): void;
   setVerified(on: boolean): void;
   setWarningsOpen(open: boolean): void;
@@ -106,7 +106,7 @@ export const protoStore = create<ProtoState>((set) => ({
   variant: initialVariant(),
   rcbo: false,
   verified: false,
-  // Seeded: the user took the water heater off its RCD (a pinned edit), so a red Safety Warning shows.
+  // Seeded: the user took the water heater off its RCD (a locked edit), so a red Safety Warning shows.
   o: { mcb: {}, rcd: { "__heater__": "none" }, phase: {}, meter: {}, section: {} },
   warningsOpen: false,
   focusCircuit: null,
@@ -122,7 +122,7 @@ export const protoStore = create<ProtoState>((set) => ({
   setSection(circuitId, mm2) {
     set((s) => ({ o: { ...s.o, section: { ...s.o.section, [circuitId]: mm2 } } }));
   },
-  unpin(circuitId, field) {
+  unlock(circuitId, field) {
     set((s) => {
       const o = { ...s.o } as Overrides;
       for (const f of field ? [field] : (["mcb", "rcd", "phase", "meter"] as const)) {
@@ -227,7 +227,7 @@ export function protection(plan: Plan, s: ProtoState): Protection {
       lengthM,
       dropPct,
       outlets,
-      pinned: [],
+      locked: [],
     });
   }
   // Meter: proposal, then the user's moves.
@@ -247,8 +247,8 @@ export function protection(plan: Plan, s: ProtoState): Protection {
         const min = Math.min(...load);
         ph = (load.indexOf(min) + 1) as 1 | 2 | 3;
       }
-      const pinned = s.o.phase[p.circuitId];
-      if (pinned !== undefined && pinned !== "3P") ph = pinned;
+      const locked = s.o.phase[p.circuitId];
+      if (locked !== undefined && locked !== "3P") ph = locked;
       p.phase = ph;
       load[ph - 1]! += div(p);
     }
@@ -284,13 +284,13 @@ export function protection(plan: Plan, s: ProtoState): Protection {
     if (want !== undefined && !s.rcbo) p.rcdId = want;
   }
   for (const p of list) {
-    const pinned: Field[] = [];
-    if (s.o.mcb[p.circuitId]) pinned.push("mcb");
+    const locked: Field[] = [];
+    if (s.o.mcb[p.circuitId]) locked.push("mcb");
     if (s.o.rcd[p.circuitId] !== undefined || (p.circuitId === heaterId && s.o.rcd["__heater__"] !== undefined))
-      pinned.push("rcd");
-    if (s.o.phase[p.circuitId] !== undefined) pinned.push("phase");
-    if (s.o.meter[p.circuitId] !== undefined) pinned.push("meter");
-    p.pinned = pinned;
+      locked.push("rcd");
+    if (s.o.phase[p.circuitId] !== undefined) locked.push("phase");
+    if (s.o.meter[p.circuitId] !== undefined) locked.push("meter");
+    p.locked = locked;
   }
   const byId = new Map(list.map((p) => [p.circuitId, p]));
   const out: Protection = { circuits: list, rcds, byId, phaseLoadA, warnings: [] };

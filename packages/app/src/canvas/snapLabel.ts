@@ -15,6 +15,7 @@ const KIND_KEY: Record<Exclude<SnapKind, "angle">, MessageKey> = {
   grid: "snap.grid",
   centre: "snap.centre",
   lineup: "snap.lineup",
+  roomGuide: "snap.roomGuide",
 };
 
 const nameOf = (kind: SnapKind, angle: SnapResult["angle"], relativeTo: SnapResult["relativeTo"]): string => {
@@ -25,12 +26,14 @@ const nameOf = (kind: SnapKind, angle: SnapResult["angle"], relativeTo: SnapResu
 };
 
 /**
- * What the status bar calls a snap: "Endpoint", "On face", "Horizontal", "In line with face · 45°".
+ * What the status bar calls a snap: "Endpoint", "On face", "Horizontal", "In line with face · 45°",
+ * or the snap's own `text` ("Vertical ⅓ · Horizontal ½").
  * Null when the point is free; "Snapping off" while Alt is held.
  */
 export function describeSnap(snap: SnapResult, alt: boolean): string | null {
   if (alt) return t("snap.off");
   if (snap.kind === null) return null;
+  if (snap.text !== undefined) return snap.text;
   const first = nameOf(snap.kind, snap.angle, snap.relativeTo);
   return snap.also === null
     ? first

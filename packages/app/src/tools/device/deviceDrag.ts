@@ -35,8 +35,8 @@ const basePlan = (): Plan | null => session().history?.gestureBase ?? session().
  * The edit a drag makes with the pointer at `pointer`, the hint if it would be refused, and the
  * snap it took. A wall device slides along its face (5 cm steps), and onto another face when the
  * pointer is near one of the same kind (inner for a wall device); a ceiling device follows the
- * pointer, snapping to the room centre and in line with other devices, and may leave the rooms (a
- * Warning then). Alt turns the snaps off.
+ * pointer, snapping to the room centre, the room's ½, ⅓ and ¼ guides and in line with other
+ * devices, and may leave the rooms (a Warning then). Alt turns the snaps off.
  */
 export function deviceDragEdit(
   plan: Plan,

@@ -8,6 +8,7 @@ import {
 } from "@wirepath/engine";
 import { snapCeiling } from "../../canvas/ceilingSnap.ts";
 import { labelPoint } from "../../canvas/geometry.ts";
+import { roomGuides } from "../../canvas/roomGuides.ts";
 import { faceAt } from "../../canvas/hitTest.ts";
 import type { SnapResult } from "../../canvas/snapping.ts";
 import { devicePosition, devicesOnLevel } from "../../devices/geometry.ts";
@@ -75,7 +76,10 @@ export function faceTarget(
   return face === undefined ? null : { face, offsetMm: offsetOn(face, point, alt) };
 }
 
-/** The snapped ceiling position for a pointer in a room: room centre, or in line with other devices. */
+/**
+ * The snapped ceiling position for a pointer in a room: the room centre, the room's ½, ⅓ and ¼
+ * guides, or in line with other devices.
+ */
 export function ceilingTarget(
   plan: Plan,
   levelId: string,
@@ -88,8 +92,10 @@ export function ceilingTarget(
     const at = d.id === ignoreDeviceId ? null : devicePosition(plan, d);
     return at === null ? [] : [at];
   });
+  const indoors = room !== undefined && room.kind !== "outdoor" ? room : null;
   const snap = snapCeiling(point, {
-    centre: room !== undefined && room.kind !== "outdoor" ? labelPoint(room.polygon) : null,
+    centre: indoors === null ? null : labelPoint(indoors.polygon),
+    guides: indoors === null ? [] : roomGuides(indoors.polygon),
     others,
     radiusMm: CEILING_SNAP_RADIUS_PX / scale,
     off: alt,

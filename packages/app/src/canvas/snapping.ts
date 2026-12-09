@@ -43,14 +43,18 @@ export type SnapKind =
   | "areaEdge"
   | "band"
   | "grid"
-  // A ceiling device (`snapCeiling`): the middle of its room, or level with another device.
+  // A ceiling device (`snapCeiling`): the middle of its room, level with another device, or on
+  // one of the room's guides (½, ⅓ and ¼ of its width and depth).
   | "centre"
-  | "lineup";
+  | "lineup"
+  | "roomGuide";
 
 /** A line drawn to show why a point snapped: an extension, an alignment, an angle. */
 export interface SnapGuide {
   readonly a: Point;
   readonly b: Point;
+  /** A short name drawn near `a`, e.g. a room guide's fraction "⅓". */
+  readonly label?: string;
 }
 
 export interface SnapResult {
@@ -63,6 +67,10 @@ export interface SnapResult {
   readonly angle: 0 | 45 | 90 | null;
   /** Lines that show the snap; empty when none needs one. */
   readonly guides: readonly SnapGuide[];
+  /** Targets in reach of a move but not taken (a room's other guides), drawn faintly; also when free. */
+  readonly hints?: readonly SnapGuide[];
+  /** The status bar's words when the kinds alone can't say it, e.g. "Vertical ⅓ · Horizontal ½". */
+  readonly text?: string;
   /** For an angle snap counted from a face rather than from the plan's axes: "face". */
   readonly relativeTo?: "face";
 }
@@ -263,6 +271,7 @@ const RANK: Record<SnapKind, number> = {
   // Not used by `snapPoint`; `snapCeiling` picks its own.
   centre: 1,
   lineup: 2,
+  roomGuide: 2,
 };
 const PAIR_RANK = 1;
 /**

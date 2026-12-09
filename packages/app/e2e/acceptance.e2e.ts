@@ -370,10 +370,14 @@ async function snapshotRoundTrip(page: Page) {
   const before = await planOf(page);
   await page.keyboard.press("Escape");
 
-  // Edits: delete Bedroom 2's ceiling light, rename the room.
-  const light = DEVICES.find((d) => d.mount === "ceiling" && d.room === "Bedroom 2")!;
+  // Edits: delete Bedroom 2's ceiling light, rename the room. The light is clicked where it is in
+  // the Plan: placing it snapped it to a room guide, a few pixels from where the table put it.
+  const bedroom2 = before.spaces.find((s) => s.name === "Bedroom 2")!;
+  const [light] = before.devices.flatMap((d) =>
+    d.mount === "ceiling" && d.spaceId === bedroom2.id ? [d] : [],
+  );
   await tool(page, "Select");
-  await click(page, deviceClick(light));
+  await click(page, pxOf(before, light!.position));
   await expect(page.getByRole("heading", { name: "Ceiling light" })).toBeVisible();
   await page.keyboard.press("Delete");
   await click(page, P(700, 300));

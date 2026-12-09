@@ -226,13 +226,24 @@ describe("Select with devices", () => {
     withSocketAndLight();
     render(<Editor />);
     down(1000, 1500);
-    move(1300, 1100);
-    up(1300, 1100);
-    expect(devices()[1]).toMatchObject({ position: { x: 1300, y: 1100 }, spaceId: "space-2" });
-    down(1300, 1100);
-    move(5000, 1100);
-    up(5000, 1100);
-    expect(devices()[1]).toMatchObject({ position: { x: 5000, y: 1100 }, spaceId: "space-1" });
+    move(1150, 1250);
+    up(1150, 1250);
+    expect(devices()[1]).toMatchObject({ position: { x: 1150, y: 1250 }, spaceId: "space-2" });
+    down(1150, 1250);
+    move(5000, 1250);
+    up(5000, 1250);
+    expect(devices()[1]).toMatchObject({ position: { x: 5000, y: 1250 }, spaceId: "space-1" });
+  });
+
+  it("snaps a dragged ceiling device to the room's ⅓ and ½ guides, and shows the others faintly", () => {
+    withSocketAndLight();
+    const { container } = render(<Editor />);
+    down(1000, 1500);
+    move(1310, 1490);
+    expect(container.querySelectorAll("[data-snap-guide='⅓'], [data-snap-guide='½']")).toHaveLength(2);
+    expect(container.querySelectorAll("[data-snap-hint]").length).toBeGreaterThan(0);
+    up(1310, 1490);
+    expect(devices()[1]).toMatchObject({ position: { x: 1333, y: 1500 } });
   });
 
   it("edits a wall device's height in the inspector, and refuses one above the ceiling", async () => {

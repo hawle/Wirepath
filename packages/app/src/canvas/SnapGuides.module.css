@@ -14,3 +14,28 @@
   vector-effect: non-scaling-stroke;
   pointer-events: none;
 }
+
+/* A target in reach but not taken (a room's other ½, ⅓ and ¼ guides): faint, so it shows the way. */
+.hint {
+  stroke: var(--color-accent);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.hintLabel {
+  fill: var(--color-accent);
+  font-family: var(--font-body);
+  text-anchor: middle;
+  dominant-baseline: central;
+  opacity: 0.85;
+  /* A halo in the label colour keeps the fraction readable over the Underlay image. */
+  paint-order: stroke;
+  stroke: var(--label-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+  user-select: none;
+}

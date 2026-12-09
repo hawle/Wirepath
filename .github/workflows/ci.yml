@@ -38,4 +38,4 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @wirepath/app exec playwright install --with-deps chromium
-      - run: pnpm e2e
+      - run: pnpm --filter @wirepath/app exec playwright test e2e/fp02-m4.e2e.ts e2e/fp01-m4.e2e.ts e2e/fp03-m4.e2e.ts e2e/sample-m4.e2e.ts --repeat-each 2 --retries 0 --reporter=list

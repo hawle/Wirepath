@@ -47,6 +47,13 @@ export async function watchLongTasks(page: Page) {
   await page.addInitScript(() => {
     window.__longTasks = [];
     window.__routingRuns = [];
+    // [DEBUG-ci] when each message is posted to a Worker: inside the task that posts it.
+    (window as unknown as { __posts: number[] }).__posts = [];
+    const post = Worker.prototype.postMessage;
+    Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]) {
+      (window as unknown as { __posts: number[] }).__posts.push(performance.now());
+      return (post as (...a: unknown[]) => void).apply(this, args);
+    } as typeof post;
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries())
         window.__longTasks!.push({ start: entry.startTime, ms: entry.duration });
@@ -364,6 +371,13 @@ export async function acceptance(
       const since = await now(page);
       await step();
       longest[name] = Math.max(longest[name] ?? 0, await routedAfter(page, since));
+      // [DEBUG-ci]
+      const info = await page.evaluate((since) => ({
+        tasks: window.__longTasks!.filter((t) => t.start > since - 50).map((t) => [Math.round(t.start), Math.round(t.ms)]),
+        runs: window.__routingRuns!.filter((r) => r.from > since).map((r) => [Math.round(r.from), Math.round(r.to ?? -1)]),
+        posts: (window as unknown as { __posts: number[] }).__posts.filter((t) => t > since).map(Math.round),
+      }), since);
+      console.log(`[DEBUG-ci] ${testInfo.title.slice(0, 5)} ${name}: counted ${Math.round(longest[name]!)} since ${Math.round(since)} runs ${JSON.stringify(info.runs)} posts ${JSON.stringify(info.posts)} tasks ${JSON.stringify(info.tasks)}`);
     };
   await tool(page, "Select");
   // E2E_CPU_THROTTLE=4 slows the main thread down as a slower CI machine would (as routes-2d does).

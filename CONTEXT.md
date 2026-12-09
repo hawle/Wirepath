@@ -171,7 +171,7 @@ One independent switch in a switch device; a 2-gang switch controls two **Switch
 _Avoid_: rocker, button, channel, pole (a pole is a breaker's)
 
 **Switch link**:
-Which lights a switch **Gang** turns on. The tool proposes gang 1 of every switch to all lights in its room that no pinned link holds; gangs 2 and up start unlinked. A link the user changes is pinned.
+Which lights a switch **Gang** turns on. The tool proposes gang 1 of every switch to all lights in its room that no locked link holds; gangs 2 and up start unlinked. A link the user changes is locked.
 _Avoid_: switch assignment, switch mapping, binding
 
 **Add switch**:
@@ -253,7 +253,7 @@ A hole through a ceiling, floor, partition wall or exterior wall where one or mo
 _Avoid_: penetration, drill hole, bore
 
 **Waypoint**:
-A pinned point a single cable's route must pass through, created by dragging a run (each cable on it gets its own Waypoint, or only one cable with Alt) in the attic plane or the wall zone. A Waypoint at the ceiling, tied to one end of the cable, moves that end's **Drop** and so its **Drill point**.
+A locked point a single cable's route must pass through, created by dragging a run (each cable on it gets its own Waypoint, or only one cable with Alt) in the attic plane or the wall zone. A Waypoint at the ceiling, tied to one end of the cable, moves that end's **Drop** and so its **Drill point**.
 _Avoid_: via point, anchor
 
 **Segment**:
@@ -265,7 +265,7 @@ The totals of a routing result (cable length, **Drill points**, share of attic c
 _Avoid_: score, stats, KPIs
 
 **Re-optimize**:
-A fresh split of every **Circuit group** and a full re-route of every cable, keeping **Pinned** devices, **Waypoints** and **Room junction boxes**, whose result is shown beside the current routes with its gain so the user can accept or discard it.
+A fresh split of every **Circuit group** and a full re-route of every cable, keeping **Locked** devices, **Waypoints** and **Room junction boxes**, whose result is shown beside the current routes with its gain so the user can accept or discard it.
 _Avoid_: re-route all, optimise, refresh
 
 ### Planning
@@ -275,7 +275,7 @@ A rule violation the tool reports without blocking the change.
 _Avoid_: error, violation, issue
 
 **Suggested fix**:
-A single-click change attached to a **Warning** that resolves it; applying it makes the changed value **Pinned**. A **Warning** offers at most two.
+A single-click change attached to a **Warning** that resolves it; applying it makes the changed value **Locked**. A **Warning** offers at most two.
 _Avoid_: auto-fix, quick fix, correction
 
 **Safety Warning**:
@@ -294,9 +294,9 @@ _Avoid_: draft rule, unconfirmed check
 A placement or route the tool suggests and the user may change.
 _Avoid_: suggestion, default layout
 
-**Pinned**:
-The state of an object the user has moved or fixed by hand, which the tool keeps unchanged when it proposes again.
-_Avoid_: locked, frozen, manual
+**Locked**:
+The state of an object or value the user has moved, set or fixed by hand, which the tool keeps unchanged when it proposes again; a closed padlock shows it, and unlocking hands it back to the **Proposal**.
+_Avoid_: pinned, frozen, manual
 
 ### Project
 
@@ -361,7 +361,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - The **Feeder** and the **Hub links** on the way to the box that serves an **Impulse relay**'s lights carry one extra **Switched line** and one **Pushbutton line** for it
 - A **Switched line** or **Travelers** that must reach another box of the same **Circuit** ride the **Feeder** and **Hub links** between the two boxes; two-way **Travelers** meet in the box of the lights they switch
 - The core count of every cable is derived from the conductors it must carry, never entered by the user; the cable type is the catalog cable with the fewest cores that fits, in the **Circuit**'s **Cross-section**, and any extra cores are **Spare cores**
-- Every cable is a **Sheathed cable** unless the user switches it to **Single cores**; the user may also choose a bigger cable type for one cable (either choice is pinned); one with too few cores is kept and raises a **Warning**
+- Every cable is a **Sheathed cable** unless the user switches it to **Single cores**; the user may also choose a bigger cable type for one cable (either choice is locked); one with too few cores is kept and raises a **Warning**
 - Every cable runs in a **Conduit**; there is no cabling under plaster
 - When the cores exceed the largest catalog cable, the cable is split into parallel cables of the same kind, each with its own PE
 - A switch whose **Gangs** work lights on two **Circuits** carries an L from each, and raises a **Warning**
@@ -374,12 +374,12 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - Cables are the only routed things; **Trunk areas**, **Avoid areas** and **Keep-out areas** only steer them and keep no tie to any cable
 - Cables may run anywhere in the attic except **Keep-out areas**; inside a **Trunk area** they cost less
 - To stop cables crossing an **Avoid area**, the user makes it a **Keep-out area**; the router then goes around, or warns when no route exists
-- **Waypoints** and **Room junction boxes** are the only routing pins; a **Waypoint** whose cable no longer exists is kept and raises a **Warning**
+- **Waypoints** and **Room junction boxes** are the only routing locks; a **Waypoint** whose cable no longer exists is kept and raises a **Warning**
 - Attic areas may overlap; where they do, the strongest kind applies: **Keep-out area** over **Avoid area** over **Trunk area**
 - Attic areas belong to the top Level; adding a Level above moves them, with the roof, to the new top Level, and its **Eave faces** must be clicked again
-- A **Room junction box** position is proposed once, when the room first needs that box, and is **Pinned** from then on; the user may drag it, or unpin it so the tool proposes again
-- A **Wall** is **Pinned** by default: editing **Wall faces** re-pairs only the **Walls** whose faces changed, and the user's thickness and material stay on every **Wall** whose faces remain
-- A cable run is a **Proposal** until the user pins it; unpinned runs are kept as last routed, but any re-route may change them
+- A **Room junction box** position is proposed once, when the room first needs that box, and is **Locked** from then on; the user may drag it, or unlock it so the tool proposes again
+- A **Wall** is **Locked** by default: editing **Wall faces** re-pairs only the **Walls** whose faces changed, and the user's thickness and material stay on every **Wall** whose faces remain
+- A cable run is a **Proposal** until the user locks it; unlocked runs are kept as last routed, but any re-route may change them
 - Dragging a run of several cables gives each of them a **Waypoint** there
 
 ## Example dialogue
@@ -392,5 +392,6 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - "feeder" was used for both the meter-to-board cable and the board-to-room cable — resolved: **Feeder** is board → first **Room junction box**; meter → board is the **Supply cable**.
 - "heavy loads" mixed two ideas — resolved: **Dedicated circuit** (own breaker) and **Direct connection** (bypasses the room box) are separate.
 - "ring" / "loop" was avoided for **Socket chain** — a ring final circuit (UK practice) is a different topology and is not supported.
-- "pin" was proposed for saved plan versions — resolved: **Pinned** is for objects the router must keep; saved versions are **Snapshots**.
+- "pin" was proposed for saved plan versions — resolved: **Locked** is for objects the router must keep; saved versions are **Snapshots**.
+- "Pinned" named what the user set by hand until Milestone 5 — resolved: **Locked**, everywhere (devices, boxes, **Walls**, **Switch links**, **Waypoints**, Circuit fields).
 - "cable diameter" was used to mean conductor area — resolved: use **Cross-section** (mm²).

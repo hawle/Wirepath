@@ -6,10 +6,13 @@ import { layoutOf, useView3d, view3dStore, type Layout } from "../view3d/view3dS
 import type { MainTab } from "./layoutStore.ts";
 import { TOP_BAR_PLAN_ITEMS } from "./topBarItems.ts";
 import { layoutStore, useLayout } from "./layoutStore.ts";
+import { bomStore } from "../prototypeBom/model.ts";
 
-const TABS: readonly [MainTab, "tabs.plan" | "tabs.circuits" | "tabs.diagram"][] = [
+const TABS: readonly [MainTab, "tabs.plan" | "tabs.circuits" | "tabs.diagram" | "tabs.bom"][] = [
   ["plan", "tabs.plan"],
   ["circuits", "tabs.circuits"],
+  // PROTOTYPE (#234): a BOM tab in layouts A and B.
+  ["bom", "tabs.bom"],
   // PROTOTYPE (#233): the Circuit diagram is merged into the Circuits page.
 ];
 
@@ -19,10 +22,11 @@ export const mainTabId = (tab: MainTab) => `main-tab-${tab}`;
 /** Plan | Circuits | Circuit diagram. The Workbench shows the chosen tab's page below the bar. */
 export function MainTabsList() {
   const tab = useLayout((s) => s.tab);
+  const bomVariant = bomStore((s) => s.variant);
   return (
     <Tabs value={tab} onValueChange={(value) => layoutStore.getState().setTab(value as MainTab)}>
       <TabsList aria-label={t("tabs.label")} className="mx-1 shrink-0">
-        {TABS.map(([value, label]) => (
+        {TABS.filter(([value]) => value !== "bom" || bomVariant !== "C").map(([value, label]) => (
           <TabsTrigger key={value} value={value} id={mainTabId(value)} className="px-3">
             {t(label)}
           </TabsTrigger>

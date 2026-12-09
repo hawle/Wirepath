@@ -25,6 +25,7 @@ import { SelectionLayer } from "./SelectionLayer.tsx";
 import { IsolateVeil, SupplyPathVeil } from "./IsolateVeil.tsx";
 import { PlanCircuitLines } from "../circuits/PlanCircuitLines.tsx";
 import { RoutesLayer } from "../routing/RoutesLayer.tsx";
+import { ProtoBomHighlight } from "../prototypeBom/ui.tsx";
 import { PinLayer } from "../routing/PinLayer.tsx";
 import { useSameForRoutes, useSameUnlessRoutes } from "../routing/sameUnlessRoutes.ts";
 
@@ -167,6 +168,8 @@ export function PlanCanvas() {
           {mode === "attic" && <MemoAtticAreaLayer plan={drawn} levelId={levelId} scale={view.scale} />}
           <SupplyPathVeil />
           <MemoRoutesLayer plan={forRoutes!} levelId={levelId} mode={mode} scale={view.scale} />
+          {/* PROTOTYPE (#234): the BOM Segment picked or hovered */}
+          <ProtoBomHighlight levelId={levelId} scale={view.scale} />
           {mode === "floor" && <PlanCircuitLines plan={plan} levelId={levelId} scale={view.scale} />}
           {mode === "floor" && <MemoDevicesLayer plan={drawn} levelId={levelId} scale={view.scale} />}
           {warningPlan !== null && (

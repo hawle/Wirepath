@@ -31,6 +31,7 @@ import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
 import { RoutingSettingsDialog } from "../routing/RoutingSettingsDialog.tsx";
 import { TopBarViews } from "./MainTabs.tsx";
 import { WarningsButton } from "../prototypeProtection/ui.tsx";
+import { BomButton } from "../prototypeBom/variants.tsx";
 import { ThemeToggle } from "../theme/ThemeToggle.tsx";
 
 const DOWNLOAD_BINDING = BINDINGS.find((b) => b.id === "project.download")!;
@@ -227,6 +228,7 @@ export function TopBar() {
       </DropdownMenu>
       <TopBarViews />
       <div className="ml-auto flex shrink-0 items-center gap-1">
+        <BomButton />
         <WarningsButton />
         <SnapshotsPopover />
         <Button variant="ghost" disabled={!canUndo} onClick={undo}>

@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
-import { VariantPill, WarningsDrawer } from "../prototypeProtection/ui.tsx";
+import { WarningsDrawer } from "../prototypeProtection/ui.tsx";
+import { BackToBom, BomPill, CsvDialog, PrintPreview, useBomUi } from "../prototypeBom/ui.tsx";
+import { BomPageA, BomPageB, BomPanelC } from "../prototypeBom/variants.tsx";
 import { CircuitsHub } from "../prototypeProtection/hub.tsx";
 import { AddSwitchToast } from "../circuits/AddSwitch.tsx";
 import { PinToast } from "../routing/PinToast.tsx";
@@ -45,11 +47,12 @@ export function Workbench() {
     routingStore.getState().clearPick();
   }, []);
   const tab = useLayout((s) => s.tab);
+  const bomVariant = useBomUi((s) => s.variant);
   return (
     <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[var(--bar-h)_minmax(0,1fr)_var(--status-h)] [grid-template-areas:'bar''page''status']">
       <TopBar />
       <div role="tabpanel" aria-labelledby={mainTabId(tab)} className="min-h-0 min-w-0 [grid-area:page]">
-        {tab === "plan" ? <PlanTab /> : tab === "circuits" ? <CircuitsHub /> : <DiagramPage />}
+        {tab === "plan" ? <PlanTab /> : tab === "circuits" ? <CircuitsHub /> : tab === "bom" ? (bomVariant === "B" ? <BomPageB /> : <BomPageA />) : <DiagramPage />}
       </div>
       <StatusBar />
       <ShortcutSheet />
@@ -60,7 +63,12 @@ export function Workbench() {
       <PinToast />
       {/* PROTOTYPE (#233) */}
       <WarningsDrawer />
-      {tab !== "plan" && <VariantPill />}
+      {/* PROTOTYPE (#234) */}
+      <BomPanelC />
+      <CsvDialog />
+      <PrintPreview />
+      <BackToBom />
+      <BomPill />
     </div>
   );
 }

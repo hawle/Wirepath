@@ -104,7 +104,8 @@ interface ProtoState {
 
 const initialVariant = (): Variant => {
   const v = new URLSearchParams(location.search).get("layout");
-  return VARIANTS.some((x) => x.key === v) ? (v as Variant) : "A";
+  // PROTOTYPE (#234): #233 chose layout C.
+  return VARIANTS.some((x) => x.key === v) ? (v as Variant) : "C";
 };
 const initialGrouping = (): Grouping =>
   new URLSearchParams(location.search).get("group") === "kind" ? "kind" : "board";

@@ -37,5 +37,5 @@ export async function bootPrototypeHouse(): Promise<void> {
   if (err !== null) console.warn("PROTOTYPE: water heater refused", err);
   const tab = params.get("tab");
   // The Workbench resets the layout when it mounts: set the tab after that.
-  if (tab === "circuits" || tab === "diagram") setTimeout(() => layoutStore.getState().setTab(tab), 300);
+  if (tab === "circuits" || tab === "diagram" || tab === "bom") setTimeout(() => layoutStore.getState().setTab(tab), 300);
 }

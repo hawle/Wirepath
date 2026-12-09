@@ -140,6 +140,7 @@ export const en = {
   "tabs.plan": "Plan",
   "tabs.circuits": "Circuits",
   "tabs.diagram": "Circuit diagram",
+  "tabs.bom": "BOM",
   "layout.label": "Plan or 3D",
   "layout.plan": "Plan",
   "layout.both": "Both",

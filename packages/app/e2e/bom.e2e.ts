@@ -83,6 +83,24 @@ test("a Segment row shows its Conduit fill, Show on plan draws it with its numbe
   expect(await scroller.evaluate((el) => el.scrollTop)).toBe(scrolled);
 });
 
+test("Export CSV previews the files and downloads a zip", async ({ page }) => {
+  await newSampleProject(page);
+  await routed(page);
+  await page.getByRole("tab", { name: "BOM" }).click();
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  const dialog = page.getByRole("dialog", { name: "Export CSV" });
+  await expect(dialog.getByRole("figure", { name: "Preview of bom.csv" })).toContainText(
+    "Section,Item,Spec,Qty,Unit,Note",
+  );
+  await dialog.getByRole("radio", { name: /Zip with 4 files/ }).click();
+  await dialog.getByRole("radio", { name: /Semicolon/ }).click();
+  await expect(dialog.getByRole("figure", { name: "Preview of joints.csv" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Download" }).click();
+  expect((await download).suggestedFilename()).toMatch(/ – BOM\.zip$/);
+  await expect(dialog).toBeHidden();
+});
+
 test("Print opens an A4 preview that, in print media, shows only light sheets", async ({ page }) => {
   await newSampleProject(page);
   await routed(page);

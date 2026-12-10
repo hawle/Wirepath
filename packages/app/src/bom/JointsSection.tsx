@@ -92,11 +92,11 @@ function Totals({ wagos }: { wagos: Readonly<Record<WagoSize, number>> }) {
 }
 
 /** "N", "Traveler 1". */
-const roleName = (j: Joint) =>
+export const roleName = (j: Joint) =>
   j.traveler === undefined ? t(`cableRole.${j.role}`) : t("bom.joints.traveler", { n: j.traveler });
 
 /** "4 → Wago 5", "7 → Wago 5 + Wago 3, jumper". */
-function amountText(j: Joint): string {
+export function amountText(j: Joint): string {
   const sizes = j.wagos.map((size) => t("bom.joints.wago", { size })).join(t("bom.joints.and"));
   const wagos =
     j.jumpers === 0

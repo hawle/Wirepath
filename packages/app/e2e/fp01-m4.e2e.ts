@@ -40,14 +40,18 @@ const checks = (plan: Plan) => {
   expect(plan.cables.length).toBeGreaterThan(0);
 };
 
-test("fp-01, Milestone 4: open the saved trace, route it, accept it", async ({ page }, testInfo) => {
-  test.setTimeout(180_000);
-  await watchLongTasks(page);
-  checks(await openTrace(page, "fp01", "m4"));
+test(
+  "fp-01, Milestone 4: open the saved trace, route it, accept it",
+  { tag: "@timing" },
+  async ({ page }, testInfo) => {
+    test.setTimeout(180_000);
+    await watchLongTasks(page);
+    checks(await openTrace(page, "fp01", "m4"));
 
-  // The acceptance test (#194): the proposed topology, four hand edits, the pass criteria.
-  await acceptance(page, testInfo, HAND_EDITS, WARNINGS);
-});
+    // The acceptance test (#194): the proposed topology, four hand edits, the pass criteria.
+    await acceptance(page, testInfo, HAND_EDITS, WARNINGS);
+  },
+);
 
 // The mouse trace: run by hand when the house's trace must be redone (E2E_TRACE=1, or the
 // "e2e trace" workflow), it rewrites the saved trace and the engine fixture.

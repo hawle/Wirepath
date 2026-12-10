@@ -45,10 +45,12 @@ describe("the sample house hand count", () => {
   });
 
   it("covers every Room junction box and every wall device's box, and no ceiling light", () => {
-    const walls = plan.devices.filter((d) => d.mount !== "ceiling" && d.type !== "board").map((d) => d.id);
-    expect(boxes.map((b) => b.at).sort()).toEqual([...plan.boxes.map((b) => b.id), ...walls].sort());
-    const at = new Set(boxes.map((b) => b.at));
-    for (const joint of joints) expect(at.has(joint.at), joint.at).toBe(true);
+    const wallDevices = plan.devices
+      .filter((d) => d.mount !== "ceiling" && d.type !== "board")
+      .map((d) => d.id);
+    expect(boxes.map((b) => b.at).sort()).toEqual([...plan.boxes.map((b) => b.id), ...wallDevices].sort());
+    const boxIds = new Set(boxes.map((b) => b.at));
+    for (const joint of joints) expect(boxIds.has(joint.at), joint.at).toBe(true);
   });
 
   it("covers every cable of the plan once", () => {
@@ -61,6 +63,6 @@ describe("the sample house hand count", () => {
   });
 
   it("gives every row a reason", () => {
-    for (const row of [...boxes, ...joints, ...cables]) expect(row.reason.length).toBeGreaterThan(10);
+    for (const row of [...boxes, ...joints, ...cables]) expect(row.reason.trim()).not.toBe("");
   });
 });

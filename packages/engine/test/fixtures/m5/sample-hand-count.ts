@@ -1,3 +1,5 @@
+import type { CableKind } from "../../../src/index.ts";
+
 /*
  * Sample house hand count (#263; PRD #256 "Testing Decisions → Sample house hand count").
  *
@@ -17,7 +19,8 @@
  * - Roles per cable (story 2): Feeder / Hub link L, N, PE + riding cores; Socket chain hop L, N, PE;
  *   Light chain hop Ls, N, PE; one-way switch cable L, PE, Ls, N; two-way switch cable common,
  *   Traveler 1, Traveler 2, PE, N; 3-phase device L1, L2, L3, N, PE. Fewest-core type, no 4-core
- *   (story 3), so 4 roles → 5×1.5.
+ *   (story 3), so 4 roles → 5×1.5. The saved plan's catalog still lists `nym-j-4x1.5` until #260
+ *   re-saves the fixtures with the Milestone 5 catalog; this count assumes that catalog.
  * - Riding cores (story 4): the two-way pair's Travelers ride the L1 Hub link Laundry → Kitchen (+2),
  *   and so does its Switched line (+1), because the lights hang off both boxes. That Hub link carries
  *   6 roles → 7×1.5.
@@ -28,7 +31,7 @@
  * - Joints (stories 11–12): one per Circuit per role in each box, counting every conductor that ends in
  *   it; 2 → Wago-2, 3 → Wago-3, 4–5 → Wago-5, past 5 two Wagos and a jumper (none in the sample: the
  *   biggest Joint has 4 conductors). Travelers join switch cable to Hub link in a Wago-2 in each box.
- * - Boxes (story 13): mid-chain socket → Deep box with 3 × Wago-3 (in, out, lead); last socket, wall
+ * - Boxes (story 13): mid-chain socket → Deep box with 3 × Wago-3 (in, out, tail to the socket); last socket, wall
  *   light, socket-ending appliance → Device box on its terminals; switch → Device box with its unused N
  *   capped in a Wago-2; hardwired appliance → Connection box; ceiling light → no box. One Device box per
  *   gang (every wall device here is 1-gang).
@@ -46,7 +49,8 @@
 export type WagoSize = 2 | 3 | 5;
 export type BoxKind = "room-junction" | "device" | "deep" | "connection";
 export type JointRole = "L" | "N" | "PE" | "Ls" | "Traveler 1" | "Traveler 2";
-export type CableKind = "feeder" | "hub-link" | "chain-hop" | "switch-cable" | "direct";
+/** A cable core's role; "common" is a two-way switch's common terminal (L at one end, Ls at the other). */
+export type CableRole = JointRole | "L1" | "L2" | "L3" | "common";
 /** Sheathed cable `MBCu (NYM-J) cores × Cross-section`, named by size so catalog id renames don't matter. */
 export type CableSize = "3×1.5" | "5×1.5" | "7×1.5" | "3×2.5" | "5×2.5";
 
@@ -77,7 +81,7 @@ export interface HandCountCable {
   kind: CableKind;
   from: string;
   to: string;
-  roles: readonly string[];
+  roles: readonly CableRole[];
   type: CableSize;
   reason: string;
 }
@@ -111,13 +115,6 @@ const BED3_25 = "box-2";
 const KITCHEN_15 = "box:space-8:room-junction:1.5";
 const KITCHEN_25 = "box:space-8:room-junction:2.5";
 
-const room = (at: string, name: string, reason: string): HandCountBox => ({
-  at,
-  name,
-  kind: "room-junction",
-  count: 1,
-  reason,
-});
 const derived = (at: string, name: string, kind: BoxKind, reason: string): HandCountBox => ({
   at,
   name,
@@ -125,6 +122,7 @@ const derived = (at: string, name: string, kind: BoxKind, reason: string): HandC
   count: 1,
   reason,
 });
+const room = (at: string, name: string, reason: string) => derived(at, name, "room-junction", reason);
 
 const BOXES: readonly HandCountBox[] = [
   room(LIVING_15, "Living box (1.5 mm²)", "Saved Room junction box: L2 (Living light) and L4 (Outdoor light)"),
@@ -169,8 +167,18 @@ const BOXES: readonly HandCountBox[] = [
   derived("device-33", "Outdoor socket", "device", "Only socket of S6 → last in chain → Device box"),
 ];
 
-const wago = (conductors: number): readonly WagoSize[] =>
-  conductors <= 2 ? [2] : conductors === 3 ? [3] : conductors <= 5 ? [5] : [5, 3];
+const ROLES_LNPE = ["L", "N", "PE"] as const;
+const ROLES_LIGHT_HOP = ["Ls", "N", "PE"] as const;
+const ROLES_ONE_WAY_SWITCH = ["L", "PE", "Ls", "N"] as const;
+const ROLES_TWO_WAY_SWITCH = ["common", "Traveler 1", "Traveler 2", "PE", "N"] as const;
+
+const wago = (conductors: number): readonly WagoSize[] => {
+  if (conductors <= 2) return [2];
+  if (conductors === 3) return [3];
+  if (conductors <= 5) return [5];
+  // No Joint in the sample has more than 5; one that does needs its linked pair counted by hand.
+  throw new Error(`${conductors} conductors: count the linked Wagos and jumper by hand`);
+};
 
 const joint = (at: string, circuit: string, role: JointRole, conductors: number, reason: string): HandCountJoint => ({
   at,
@@ -178,14 +186,14 @@ const joint = (at: string, circuit: string, role: JointRole, conductors: number,
   role,
   conductors,
   wagos: wago(conductors),
-  jumper: conductors > 5,
+  jumper: false,
   reason,
 });
 
-/** A socket's Socket chain cable in, cable out and lead to its terminals meet in a Wago-3 per role. */
+/** A socket's Socket chain cable in, cable out and the tail to its terminals meet in a Wago-3 per role. */
 const deepBox = (at: string, circuit: string): HandCountJoint[] =>
-  (["L", "N", "PE"] as const).map((role) =>
-    joint(at, circuit, role, 3, `${role}: chain hop in + chain hop out + lead to the socket`),
+  ROLES_LNPE.map((role) =>
+    joint(at, circuit, role, 3, `${role}: chain hop in + chain hop out + tail to the socket`),
   );
 
 /** A switch cable's N has no job at a plain switch: capped alone in a Wago-2. */
@@ -194,7 +202,7 @@ const nCap = (at: string, circuit: string): HandCountJoint =>
 
 /** A socket Feeder that lands in a box and leaves as one Socket chain: one Wago-2 per role. */
 const passOn = (at: string, circuit: string, from: string, to: string): HandCountJoint[] =>
-  (["L", "N", "PE"] as const).map((role) => joint(at, circuit, role, 2, `${role}: ${from} + ${to}`));
+  ROLES_LNPE.map((role) => joint(at, circuit, role, 2, `${role}: ${from} + ${to}`));
 
 const JOINTS: readonly HandCountJoint[] = [
   // Living box (1.5 mm²): L2 Feeder in, Hub link on to the Bathroom, Living switch, Living light.
@@ -273,95 +281,91 @@ const JOINTS: readonly HandCountJoint[] = [
   nCap("device-29", "L3"),
 ];
 
-const LIGHT_HOP = ["Ls", "N", "PE"] as const;
-const LNPE = ["L", "N", "PE"] as const;
-const ONE_WAY = ["L", "PE", "Ls", "N"] as const;
-const TWO_WAY = ["common", "Traveler 1", "Traveler 2", "PE", "N"] as const;
 
 const cable = (
   circuit: string,
   kind: CableKind,
   from: string,
   to: string,
-  roles: readonly string[],
+  roles: readonly CableRole[],
   type: CableSize,
   reason: string,
 ): HandCountCable => ({ circuit, kind, from, to, roles, type, reason });
 
-const lnpe15 = "L, N, PE at 1.5 mm², nothing rides → 3×1.5";
-const lnpe25 = "L, N, PE at 2.5 mm² → 3×2.5";
-const lightHop = "Light chain hop: Ls, N, PE → 3×1.5";
-const oneWay = "One-way 1-gang switch cable with N: 4 roles, no 4-core → 5×1.5 (1 Spare core)";
-const twoWay = "Two-way switch cable: common, 2 Travelers, PE, N → 5×1.5";
+const why3x15 = "L, N, PE at 1.5 mm², nothing rides → 3×1.5";
+const why3x25 = "L, N, PE at 2.5 mm² → 3×2.5";
+const whyLightHop = "Light chain hop: Ls, N, PE → 3×1.5";
+const whyOneWay = "One-way 1-gang switch cable with N: 4 roles, no 4-core → 5×1.5 (1 Spare core)";
+const whyTwoWay = "Two-way switch cable: common, 2 Travelers, PE, N → 5×1.5";
 
 const CABLES: readonly HandCountCable[] = [
   // L2 (Lighting – Living/Bath)
-  cable("L2", "feeder", BOARD, LIVING_15, LNPE, "3×1.5", `Feeder: ${lnpe15}`),
-  cable("L2", "hub-link", LIVING_15, BATH_15, LNPE, "3×1.5", `Hub link: ${lnpe15} (switches and lights share boxes)`),
-  cable("L2", "chain-hop", LIVING_15, "device-2", LIGHT_HOP, "3×1.5", lightHop),
-  cable("L2", "chain-hop", BATH_15, "device-17", LIGHT_HOP, "3×1.5", lightHop),
-  cable("L2", "switch-cable", LIVING_15, "device-3", ONE_WAY, "5×1.5", oneWay),
-  cable("L2", "switch-cable", BATH_15, "device-18", ONE_WAY, "5×1.5", oneWay),
+  cable("L2", "feeder", BOARD, LIVING_15, ROLES_LNPE, "3×1.5", `Feeder: ${why3x15}`),
+  cable("L2", "hub-link", LIVING_15, BATH_15, ROLES_LNPE, "3×1.5", `Hub link: ${why3x15} (switches and lights share boxes)`),
+  cable("L2", "chain-hop", LIVING_15, "device-2", ROLES_LIGHT_HOP, "3×1.5", whyLightHop),
+  cable("L2", "chain-hop", BATH_15, "device-17", ROLES_LIGHT_HOP, "3×1.5", whyLightHop),
+  cable("L2", "switch-cable", LIVING_15, "device-3", ROLES_ONE_WAY_SWITCH, "5×1.5", whyOneWay),
+  cable("L2", "switch-cable", BATH_15, "device-18", ROLES_ONE_WAY_SWITCH, "5×1.5", whyOneWay),
   // S3 (Sockets – Living/Dining)
-  cable("S3", "feeder", BOARD, LIVING_25, LNPE, "3×2.5", `Feeder: ${lnpe25}`),
-  cable("S3", "chain-hop", LIVING_25, "device-5", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
-  cable("S3", "chain-hop", "device-5", "device-4", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
+  cable("S3", "feeder", BOARD, LIVING_25, ROLES_LNPE, "3×2.5", `Feeder: ${why3x25}`),
+  cable("S3", "chain-hop", LIVING_25, "device-5", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
+  cable("S3", "chain-hop", "device-5", "device-4", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
   // L1 (Lighting – Kitchen/Dining), the two-way pair
-  cable("L1", "feeder", BOARD, LAUNDRY_15, LNPE, "3×1.5", `Feeder: ${lnpe15} (the pair is past the first box)`),
+  cable("L1", "feeder", BOARD, LAUNDRY_15, ROLES_LNPE, "3×1.5", `Feeder: ${why3x15} (the two-way pair starts at the Laundry box, so nothing rides)`),
   cable(
     "L1",
     "hub-link",
     LAUNDRY_15,
     KITCHEN_15,
-    [...LNPE, "Ls", "Traveler 1", "Traveler 2"],
+    [...ROLES_LNPE, "Ls", "Traveler 1", "Traveler 2"],
     "7×1.5",
     "Hub link: L, N, PE + Ls and 2 Travelers riding between the two switches' boxes = 6 → 7×1.5 (1 Spare core)",
   ),
-  cable("L1", "chain-hop", LAUNDRY_15, "device-15", LIGHT_HOP, "3×1.5", lightHop),
-  cable("L1", "chain-hop", KITCHEN_15, "device-6", LIGHT_HOP, "3×1.5", lightHop),
-  cable("L1", "switch-cable", LAUNDRY_15, "device-16", TWO_WAY, "5×1.5", twoWay),
-  cable("L1", "switch-cable", KITCHEN_15, "device-7", TWO_WAY, "5×1.5", twoWay),
+  cable("L1", "chain-hop", LAUNDRY_15, "device-15", ROLES_LIGHT_HOP, "3×1.5", whyLightHop),
+  cable("L1", "chain-hop", KITCHEN_15, "device-6", ROLES_LIGHT_HOP, "3×1.5", whyLightHop),
+  cable("L1", "switch-cable", LAUNDRY_15, "device-16", ROLES_TWO_WAY_SWITCH, "5×1.5", whyTwoWay),
+  cable("L1", "switch-cable", KITCHEN_15, "device-7", ROLES_TWO_WAY_SWITCH, "5×1.5", whyTwoWay),
   // D1–D3 (dedicated appliances, direct)
   cable("D1", "direct", BOARD, "device-8", ["L1", "L2", "L3", "N", "PE"], "5×2.5", "3-phase cooktop: L1, L2, L3, N, PE → 5×2.5"),
-  cable("D2", "direct", BOARD, "device-9", LNPE, "3×2.5", `1-phase oven: ${lnpe25}`),
-  cable("D3", "direct", BOARD, "device-10", LNPE, "3×2.5", `1-phase dishwasher: ${lnpe25}`),
+  cable("D2", "direct", BOARD, "device-9", ROLES_LNPE, "3×2.5", `1-phase oven: ${why3x25}`),
+  cable("D3", "direct", BOARD, "device-10", ROLES_LNPE, "3×2.5", `1-phase dishwasher: ${why3x25}`),
   // S1 (Sockets – Kitchen counter)
-  cable("S1", "feeder", BOARD, KITCHEN_25, LNPE, "3×2.5", `Feeder: ${lnpe25}`),
-  cable("S1", "chain-hop", KITCHEN_25, "device-11", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
-  cable("S1", "chain-hop", "device-11", "device-14", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
-  cable("S1", "chain-hop", "device-14", "device-13", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
-  cable("S1", "chain-hop", "device-13", "device-12", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
+  cable("S1", "feeder", BOARD, KITCHEN_25, ROLES_LNPE, "3×2.5", `Feeder: ${why3x25}`),
+  cable("S1", "chain-hop", KITCHEN_25, "device-11", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
+  cable("S1", "chain-hop", "device-11", "device-14", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
+  cable("S1", "chain-hop", "device-14", "device-13", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
+  cable("S1", "chain-hop", "device-13", "device-12", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
   // S5 (Sockets – Bathroom)
-  cable("S5", "feeder", BOARD, BATH_25, LNPE, "3×2.5", `Feeder: ${lnpe25}`),
-  cable("S5", "chain-hop", BATH_25, "device-19", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
+  cable("S5", "feeder", BOARD, BATH_25, ROLES_LNPE, "3×2.5", `Feeder: ${why3x25}`),
+  cable("S5", "chain-hop", BATH_25, "device-19", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
   // L3 (Lighting – Bedrooms)
-  cable("L3", "feeder", BOARD, BED1_15, LNPE, "3×1.5", `Feeder: ${lnpe15}`),
-  cable("L3", "hub-link", BED1_15, BED2_15, LNPE, "3×1.5", `Hub link: ${lnpe15}`),
-  cable("L3", "hub-link", BED2_15, BED3_15, LNPE, "3×1.5", `Hub link: ${lnpe15}`),
-  cable("L3", "chain-hop", BED1_15, "device-20", LIGHT_HOP, "3×1.5", lightHop),
-  cable("L3", "chain-hop", BED2_15, "device-28", LIGHT_HOP, "3×1.5", lightHop),
-  cable("L3", "chain-hop", BED3_15, "device-24", LIGHT_HOP, "3×1.5", lightHop),
-  cable("L3", "switch-cable", BED1_15, "device-21", ONE_WAY, "5×1.5", oneWay),
-  cable("L3", "switch-cable", BED2_15, "device-29", ONE_WAY, "5×1.5", oneWay),
-  cable("L3", "switch-cable", BED3_15, "device-25", ONE_WAY, "5×1.5", oneWay),
+  cable("L3", "feeder", BOARD, BED1_15, ROLES_LNPE, "3×1.5", `Feeder: ${why3x15}`),
+  cable("L3", "hub-link", BED1_15, BED2_15, ROLES_LNPE, "3×1.5", `Hub link: ${why3x15}`),
+  cable("L3", "hub-link", BED2_15, BED3_15, ROLES_LNPE, "3×1.5", `Hub link: ${why3x15}`),
+  cable("L3", "chain-hop", BED1_15, "device-20", ROLES_LIGHT_HOP, "3×1.5", whyLightHop),
+  cable("L3", "chain-hop", BED2_15, "device-28", ROLES_LIGHT_HOP, "3×1.5", whyLightHop),
+  cable("L3", "chain-hop", BED3_15, "device-24", ROLES_LIGHT_HOP, "3×1.5", whyLightHop),
+  cable("L3", "switch-cable", BED1_15, "device-21", ROLES_ONE_WAY_SWITCH, "5×1.5", whyOneWay),
+  cable("L3", "switch-cable", BED2_15, "device-29", ROLES_ONE_WAY_SWITCH, "5×1.5", whyOneWay),
+  cable("L3", "switch-cable", BED3_15, "device-25", ROLES_ONE_WAY_SWITCH, "5×1.5", whyOneWay),
   // S4 (Sockets – Bedrooms)
-  cable("S4", "feeder", BOARD, BED3_25, LNPE, "3×2.5", `Feeder: ${lnpe25}`),
-  cable("S4", "hub-link", BED3_25, BED2_25, LNPE, "3×2.5", `Hub link: ${lnpe25}`),
-  cable("S4", "chain-hop", BED3_25, "device-27", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
-  cable("S4", "chain-hop", "device-27", "device-26", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
-  cable("S4", "chain-hop", BED2_25, "device-30", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
-  cable("S4", "chain-hop", "device-30", "device-31", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
+  cable("S4", "feeder", BOARD, BED3_25, ROLES_LNPE, "3×2.5", `Feeder: ${why3x25}`),
+  cable("S4", "hub-link", BED3_25, BED2_25, ROLES_LNPE, "3×2.5", `Hub link: ${why3x25}`),
+  cable("S4", "chain-hop", BED3_25, "device-27", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
+  cable("S4", "chain-hop", "device-27", "device-26", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
+  cable("S4", "chain-hop", BED2_25, "device-30", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
+  cable("S4", "chain-hop", "device-30", "device-31", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
   // L4 (Lighting – Outdoor)
-  cable("L4", "feeder", BOARD, LIVING_15, LNPE, "3×1.5", `Feeder: ${lnpe15}`),
-  cable("L4", "chain-hop", LIVING_15, "device-32", LIGHT_HOP, "3×1.5", lightHop),
-  cable("L4", "switch-cable", LIVING_15, "device-34", ONE_WAY, "5×1.5", oneWay),
+  cable("L4", "feeder", BOARD, LIVING_15, ROLES_LNPE, "3×1.5", `Feeder: ${why3x15}`),
+  cable("L4", "chain-hop", LIVING_15, "device-32", ROLES_LIGHT_HOP, "3×1.5", whyLightHop),
+  cable("L4", "switch-cable", LIVING_15, "device-34", ROLES_ONE_WAY_SWITCH, "5×1.5", whyOneWay),
   // S6 (Sockets – Other: the Outdoor socket)
-  cable("S6", "feeder", BOARD, LIVING_25, LNPE, "3×2.5", `Feeder: ${lnpe25}`),
-  cable("S6", "chain-hop", LIVING_25, "device-33", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
+  cable("S6", "feeder", BOARD, LIVING_25, ROLES_LNPE, "3×2.5", `Feeder: ${why3x25}`),
+  cable("S6", "chain-hop", LIVING_25, "device-33", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
   // S2 (Bedroom 1 sockets, the hand-edit Circuit)
-  cable("S2", "feeder", BOARD, BED1_25, LNPE, "3×2.5", `Feeder: ${lnpe25}`),
-  cable("S2", "chain-hop", BED1_25, "device-22", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
-  cable("S2", "chain-hop", "device-22", "device-23", LNPE, "3×2.5", `Socket chain hop: ${lnpe25}`),
+  cable("S2", "feeder", BOARD, BED1_25, ROLES_LNPE, "3×2.5", `Feeder: ${why3x25}`),
+  cable("S2", "chain-hop", BED1_25, "device-22", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
+  cable("S2", "chain-hop", "device-22", "device-23", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
 ];
 
 export const SAMPLE_HAND_COUNT: HandCount = {

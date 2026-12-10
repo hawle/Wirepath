@@ -1,4 +1,5 @@
 import type { Project } from "@wirepath/engine";
+import type { FsDirectoryHandle } from "./directoryFolder.ts";
 import { downloadFile } from "./download.ts";
 import type { ZipFolder } from "./zipFolder.ts";
 
@@ -33,6 +34,8 @@ export interface FolderStorage {
   readonly kind: "folder";
   /** The picked folder's name. */
   readonly name: string;
+  /** The picked directory (kept in the recovery copy, to save into it again after a reload). */
+  readonly handle: FsDirectoryHandle;
   /** Called once the Project has written plan.json: remembers its last-modified time. */
   flush(project: Project): Promise<void>;
   /** After a Snapshot was taken or restored (plan.json was written too): the project counts as saved. */

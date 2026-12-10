@@ -21,8 +21,8 @@ import { groupWalk, type WalkRoom } from "./wiring.ts";
  *   (`fresh`) always splits the group afresh.
  * - Never filled: Circuits the user added. Never split: a Circuit with a Locked wiring order keeps
  *   every device on it, and its room's new devices join it; going over raises a Warning instead.
- *   A fresh split also keeps a Circuit whose cable has a Waypoint as it is, so the Waypoint keeps
- *   its cable (Re-optimize keeps Waypoints).
+ *   A fresh split takes no notice of Waypoints: one whose cable goes raises "Waypoint has no
+ *   cable".
  * - A Locked Switched output's lights stay on one Circuit: the one a light of it is locked to, else
  *   the lowest-numbered of theirs.
  */
@@ -76,11 +76,6 @@ export function splitGroup(input: SplitGroup): Split {
     return sum.outlets <= maxOutlets && sum.assessedLoadW <= limitW;
   };
   const ordered = (c: Circuit) => c.lockedOrder !== undefined;
-  const withWaypoint = new Set(
-    plan.waypoints.flatMap((w) => plan.cables.filter((c) => c.id === w.cableId).map((c) => c.circuitId)),
-  );
-  /** Kept as it is by a fresh split. */
-  const held = (c: Circuit) => ordered(c) || withWaypoint.has(c.id);
 
   let walk: WalkRoom[] | undefined;
   const walkOf = () =>
@@ -205,13 +200,14 @@ export function splitGroup(input: SplitGroup): Split {
 
   const fresh = () => {
     members.clear();
-    // A Circuit with a Locked order, or a Waypoint on a cable, keeps what is on it.
+    // A Circuit with a Locked order keeps what is on it (story 46); a Waypoint left without its
+    // cable raises "Waypoint has no cable".
     for (const id of free) {
       const c = byId.get(current.get(id) ?? "");
-      if (c !== undefined && held(c)) put(c, [id]);
+      if (c !== undefined && ordered(c)) put(c, [id]);
     }
     const kept = new Set([...members.values()].flat());
-    const queue = proposed.filter((c) => !held(c));
+    const queue = proposed.filter((c) => !ordered(c));
     fill(roomsWith(new Set(free.filter((id) => !kept.has(id)))), () => queue.shift() ?? make());
     keepOutputsTogether();
   };

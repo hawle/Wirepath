@@ -441,7 +441,7 @@ describe("Re-optimize", () => {
     expect(applyEdit(again, { type: "setProjectName", name: "Other" }).circuits).toBe(again.circuits);
   });
 
-  it("keeps a Circuit whose cable has a Waypoint as it is, so the Waypoint keeps its cable", () => {
+  it("splits a Circuit with a Waypoint on a cable again too; the Waypoint left without a cable warns", () => {
     let plan = sockets(sockets(sockets(base, 1, 3), 2, 3), 3, 2);
     plan = applyEdit(plan, {
       type: "deleteDevices",
@@ -455,11 +455,29 @@ describe("Re-optimize", () => {
       position: { x: 6000, y: 1500, z: 3000 },
     });
     const again = applyEdit(plan, { type: "resplitCircuits" });
+    expect(circuitsOf(again)).toEqual(["S1 Sockets – Bedrooms: Bed 1 ×3, Bed 3 ×2"]);
+    expect(again.waypoints).toHaveLength(1);
+    expect(again.cables.some((c) => c.id === again.waypoints[0]!.cableId)).toBe(false);
+    expect(derive(again).warnings.filter((w) => w.ruleId === "waypoint-has-no-cable")).toMatchObject([
+      { objectIds: [again.waypoints[0]!.id] },
+    ]);
+  });
+
+  it("never splits a Circuit with a Locked wiring order", () => {
+    let plan = sockets(sockets(sockets(base, 1, 3), 2, 3), 3, 2);
+    plan = applyEdit(plan, {
+      type: "deleteDevices",
+      deviceIds: idsOn(plan, "S1").filter((id) => roomOf(plan, id) === "Bed 2"),
+    });
+    const s2 = boardOrder(plan)[1]!;
+    const box = circuitWiring(plan, s2.id)!.boxIds[0]!;
+    plan = applyEdit(plan, { type: "moveBox", circuitId: s2.id, boxId: box, index: 0 });
+    expect(plan.circuits.find((c) => c.id === s2.id)!.lockedOrder).toBeDefined();
+    const again = applyEdit(plan, { type: "resplitCircuits" });
     expect(circuitsOf(again)).toEqual([
       "S1 Sockets – Bedrooms (1): Bed 1 ×3",
       "S2 Sockets – Bedrooms (2): Bed 3 ×2",
     ]);
-    expect(again.cables.some((c) => c.id === again.waypoints[0]!.cableId)).toBe(true);
   });
 });
 

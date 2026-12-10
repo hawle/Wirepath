@@ -61,7 +61,7 @@ export function partName(part: ProtectionPart): string {
     poles: part.poles ?? "",
     curve: part.curve ?? "",
   });
-  return `${t(`bom.protection.${part.kind}`)} ${spec}`;
+  return t("bom.protection.part", { name: t(`bom.protection.${part.kind}`), spec });
 }
 
 /** The Circuits' codes in board order: "L1, L2, S3". */
@@ -69,5 +69,5 @@ export function labels(plan: Plan, ids: readonly string[]): string {
   return boardOrder(plan)
     .filter((c) => ids.includes(c.id))
     .map((c) => c.label)
-    .join(", ");
+    .join(t("list.comma"));
 }

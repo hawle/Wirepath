@@ -220,7 +220,9 @@ function CircuitPanel({
                     {t("circuits.inspector.dropValue", { percent: formatPercent(drop.totalPercent) })}
                   </span>
                   <Hint>
-                    {t("circuits.inspector.limit", { limit: `${formatPercent(drop.limitPercent)} %` })}
+                    {t("circuits.inspector.limit", {
+                      limit: t("units.percent", { value: formatPercent(drop.limitPercent) }),
+                    })}
                   </Hint>
                   <p
                     aria-label={t("circuits.inspector.dropFormula")}

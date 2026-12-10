@@ -140,7 +140,10 @@ export const WARNING_UI: WarningUiRegistry = {
     params: (w) => {
       const phase = String(w.params?.phase ?? "");
       return {
-        where: t("protection.meterTitle", { meter: meterParam(w) }) + (phase === "" ? "" : ` ${phase}`),
+        where:
+          phase === ""
+            ? t("protection.meterTitle", { meter: meterParam(w) })
+            : t("protection.meterPhaseTitle", { meter: meterParam(w), phase }),
       };
     },
   },

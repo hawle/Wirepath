@@ -120,6 +120,7 @@ export {
   RouteSummary,
   type Derived,
 } from "./derived.ts";
+export { WARNING_FIX_IDS } from "./warning-fixes.ts";
 export { bom, type Bom } from "./bom/bom.ts";
 export type { CablePiece, CableSection, CableTypeTotal } from "./bom/cables.ts";
 export type { UnroutedCable } from "./bom/routed.ts";

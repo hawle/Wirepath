@@ -10,7 +10,7 @@ import { TextInput } from "../ui/TextInput.tsx";
 import { formatLength, parseLength, type LengthUnit } from "../units/length.ts";
 
 /** A percent for display: "10 %", "12.5 %". */
-export const formatPercent = (n: number) => `${n} %`;
+export const formatPercent = (n: number) => t("units.percent", { value: n });
 
 /** A typed percent ("12", "12 %", "12,5%"), or null for anything else or below zero. */
 export function parsePercent(text: string): number | null {

@@ -11,7 +11,7 @@ import { Tip } from "../ui/Tip.tsx";
 import { TextInput } from "../ui/TextInput.tsx";
 
 /** A main fuse for display: "25 A". */
-export const formatAmpsRating = (a: number) => `${a} A`;
+export const formatAmpsRating = (a: number) => t("units.amps", { value: a });
 
 /** A typed main fuse ("25", "25 A", "25A"): a whole number of amps above zero, or null. */
 export function parseAmpsRating(text: string): number | null {

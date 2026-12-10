@@ -75,7 +75,7 @@ function shopping(plan: Plan, bom: Bom, date: string): ReactNode {
             count: unrouted.length,
             cables: unrouted
               .map((c) => t("bom.ends", { from: endName(plan, c.from), to: endName(plan, c.to) }))
-              .join("; "),
+              .join(t("list.semicolon")),
           })}
         </p>
       )}
@@ -233,7 +233,9 @@ function jointsPerBox(bom: Bom, plan: Plan): ReactNode {
           box.lines.map((line, i) => (
             <tr key={`${box.boxId}|${line.circuitId}`} className="break-inside-avoid">
               <td className={ptd}>{i === 0 ? boxName(plan, box) : ""}</td>
-              <td className={cn(ptd, "font-semibold")}>{label.get(line.circuitId) ?? "?"}</td>
+              <td className={cn(ptd, "font-semibold")}>
+                {label.get(line.circuitId) ?? t("bom.print.unknownCircuit")}
+              </td>
               <td className={ptd}>{jointsText(line.joints)}</td>
             </tr>
           )),
@@ -267,7 +269,9 @@ function segmentRows(bom: Bom, plan: Plan, rows: Bom["segments"]["segments"]): R
               {s.conduit === null ? t("bom.segment.noConduit") : conduitText(s.conduit)}
             </td>
             <td className={cn(ptd, right)}>
-              {s.conduit === null ? "" : `${fillText(s.conduit)} / ${s.conduit.limitPercent}`}
+              {s.conduit === null
+                ? ""
+                : t("bom.print.fillOfLimit", { fill: fillText(s.conduit), limit: s.conduit.limitPercent })}
             </td>
           </tr>
         ))}
@@ -296,10 +300,13 @@ function cutRows(bom: Bom, plan: Plan, rows: Bom["cable"]["pieces"]): ReactNode 
           const single = type?.kind === "single-core";
           return (
             <tr key={p.cableId}>
-              <td className={cn(ptd, "font-semibold")}>{label.get(p.circuitId) ?? "?"}</td>
+              <td className={cn(ptd, "font-semibold")}>
+                {label.get(p.circuitId) ?? t("bom.print.unknownCircuit")}
+              </td>
               <td className={cn(ptd, "whitespace-nowrap")}>
-                {type?.name ?? p.typeId}
-                {single && ` ${t("bom.print.singleCores", { count: p.conductors.length })}`}
+                {single
+                  ? t("bom.print.singleCores", { type: type?.name ?? p.typeId, count: p.conductors.length })
+                  : (type?.name ?? p.typeId)}
               </td>
               <td className={ptd}>
                 {t("bom.ends", { from: endName(plan, p.from), to: endName(plan, p.to) })}
@@ -403,7 +410,11 @@ export function PrintPreview({ plan, bom, onClose }: { plan: Plan; bom: Bom; onC
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  const date = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const date = new Date().toLocaleDateString(t("date.locale"), {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
   const footer = t("bom.print.footer", { project: plan.name, date });
   const sheets = buildSheets(plan, bom, date, opt);
   const toggles = [

@@ -64,10 +64,11 @@ export function boardGroups(plan: Plan, cards: Kinds): CardGroup[] {
   const { maxCircuits } = rcdRules(plan);
   return boardProtection(plan).flatMap((board) => {
     const meterId = board.meter.id;
-    const prefix = meterId === "main" ? "" : `${meterName(meterId)} · `;
+    const title = (group: string) =>
+      meterId === "main" ? group : t("protection.meterGroupTitle", { meter: meterName(meterId), group });
     const groups: CardGroup[] = board.rcds.map((r) => ({
       key: `${meterId}:${r.group.id}`,
-      title: prefix + r.group.name,
+      title: title(r.group.name),
       meta: t("protection.rcdMeta", {
         spec: formatRcdSpec(r.group.ratingA, r.poles),
         count: r.circuitIds.length,
@@ -80,7 +81,7 @@ export function boardGroups(plan: Plan, cards: Kinds): CardGroup[] {
     if (board.rcbo.length > 0)
       groups.push({
         key: `${meterId}:rcbo`,
-        title: prefix + t("protection.rcbo"),
+        title: title(t("protection.rcbo")),
         meta: t("protection.rcboMeta"),
         meterId,
         target: { kind: "rcbo", meterId },
@@ -89,7 +90,7 @@ export function boardGroups(plan: Plan, cards: Kinds): CardGroup[] {
     if (board.noRcd.length > 0)
       groups.push({
         key: `${meterId}:none`,
-        title: prefix + t("protection.noRcd"),
+        title: title(t("protection.noRcd")),
         meta: t("protection.noRcdMeta"),
         meterId,
         tone: "red",

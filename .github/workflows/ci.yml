@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -36,7 +36,7 @@ jobs:
   # their mouse traces (`@trace`) are left out, see e2e-trace.yml.
   e2e:
     name: e2e (shard ${{ matrix.shard }}/4)
-    runs-on: ubuntu-latest
+    runs-on: self-hosted
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -50,20 +50,12 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Playwright version
-        id: playwright
-        run: echo "version=$(pnpm --filter @wirepath/app exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      - name: Playwright browser cache
-        id: browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      # The browser download is cached; the system libraries are not, so they are installed either way.
-      - if: steps.browsers.outputs.cache-hit != 'true'
-        run: pnpm --filter @wirepath/app exec playwright install --with-deps chromium
-      - if: steps.browsers.outputs.cache-hit == 'true'
-        run: pnpm --filter @wirepath/app exec playwright install-deps chromium
+      # The self-hosted runner keeps ~/.cache/ms-playwright between runs, so this downloads Chromium only
+      # when Playwright's version changes. Chromium's system libraries are installed on the runner once
+      # (`sudo npx playwright install-deps chromium`); installing them here as root hangs on the runner.
+      - name: Playwright browser
+        timeout-minutes: 10
+        run: pnpm --filter @wirepath/app exec playwright install chromium
       # Playwright cuts the spec list into 4 consecutive slices of equal test count, but the slow
       # specs sit side by side, so equal counts leave one shard twice as long as another.
       # PWTEST_SHARD_WEIGHTS sets the slices' sizes (tests per shard: 19:8:22:37 of today's 86,
@@ -73,6 +65,8 @@ jobs:
       - run: pnpm e2e --shard=${{ matrix.shard }}/4
         env:
           PWTEST_SHARD_WEIGHTS: "19:8:22:37"
+          # One port per shard, so shards on several runners of one machine never share a port.
+          E2E_PORT: "52${{ matrix.shard }}7"
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

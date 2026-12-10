@@ -306,6 +306,23 @@ describe("Editing a Circuit's 30 mA", () => {
     );
   });
 
+  it("never hands out an RCD group's id twice, though its name RCD n comes back", () => {
+    let { plan, kitSocket } = fourCircuits(base);
+    plan = applyEdit(plan, { type: "setCircuitRcd", circuitId: kitSocket, to: "new" });
+    expect(groupOf(plan, kitSocket)).toMatchObject({ id: "rcd-3", name: "RCD 3" });
+    // Back to suggestions: RCD 3 goes empty and is dropped.
+    plan = applyEdit(plan, { type: "unlockCircuitField", circuitId: kitSocket, field: "rcd" });
+    plan = applyEdit(plan, { type: "reproposeRcdGroups" });
+    expect(plan.rcdGroups.map((g) => g.name)).toEqual(["RCD 1", "RCD 2"]);
+    plan = applyEdit(plan, { type: "setCircuitRcd", circuitId: kitSocket, to: "new" });
+    expect(groupOf(plan, kitSocket)).toMatchObject({ id: "rcd-4", name: "RCD 3" });
+  });
+
+  it("leaves the Plan as it was when Re-optimize finds the same grouping", () => {
+    const plan = applyEdit(ovens(base, 4), { type: "resplitCircuits" });
+    expect(applyEdit(plan, { type: "resplitCircuits" })).toBe(plan);
+  });
+
   it("drops the RCD lock when the Circuit moves to another Meter, so it gets an RCD there", () => {
     let { plan, kitSocket } = fourCircuits(base);
     plan = applyEdit(plan, { type: "setCircuitRcd", circuitId: kitSocket, to: "new" });

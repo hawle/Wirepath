@@ -1,4 +1,4 @@
-import { compareIds } from "./ids.ts";
+import { compareIds, nextId } from "./ids.ts";
 import { isLocked } from "./protection.ts";
 import { ruleNumber } from "./rule-numbers.ts";
 import type { Circuit, Meter, MeterId, Plan, RcdGroup } from "./schema.ts";
@@ -20,8 +20,10 @@ import { boardOrder, circuitSummary } from "./topology.ts";
  *   another Meter) is placed. Re-proposing (Re-optimize, "Re-propose RCD groups") drops every
  *   unlocked RCD group and places every unlocked Circuit again.
  * - With RCBO per circuit on, every unlocked Circuit gets an RCBO and the RCD groups go.
- * - An RCD group is named "RCD n" by its id's number (the lowest free one); its rating is the
- *   rule set's (40 A) until the user sets it, which Locks the group. Poles follow the Meter.
+ * - An RCD group's id comes from the never-reused "rcd" counter (ADR-0003; re-proposing hands the
+ *   dropped groups' ids out again first, so an unchanged grouping leaves the Plan as it was). Its
+ *   name "RCD n" takes the lowest free number; its rating is the rule set's (40 A) until the user
+ *   sets it, which Locks the group. Poles follow the Meter.
  */
 
 /** The numbers the RCD proposal reads (Project settings → Rules). */
@@ -39,8 +41,11 @@ export function rcdRules(plan: Plan): RcdRules {
   };
 }
 
-/** The number of an RCD group's id: 2 for "rcd-2". */
-export const rcdNumber = (id: string): number => Number(id.slice("rcd-".length));
+/** The number in an RCD group's name: 2 for "RCD 2". */
+const nameNumber = (g: RcdGroup): number => Number(/\d+$/.exec(g.name)?.[0] ?? Infinity);
+
+/** RCD groups by name number, then id. */
+const byNumber = (a: RcdGroup, b: RcdGroup) => nameNumber(a) - nameNumber(b) || compareIds(a.id, b.id);
 
 /** An RCD's poles: 2P on a 1-phase Meter, 4P on a 3-phase one. */
 export const rcdPoles = (meter: Pick<Meter, "phases">): 2 | 4 => (meter.phases === 3 ? 4 : 2);
@@ -90,22 +95,20 @@ export function rcdClash(plan: Plan, a: Circuit, b: Circuit): boolean {
   return clash(profileOf(plan, a), profileOf(plan, b));
 }
 
-/** The lowest RCD number no group in `groups` has. */
-function freeNumber(groups: readonly RcdGroup[]): number {
-  const used = new Set(groups.map((g) => rcdNumber(g.id)));
+/** A new RCD group named with the lowest number no group in `groups` has. */
+function newGroup(groups: readonly RcdGroup[], id: string, meterId: MeterId, ratingA: number): RcdGroup {
+  const used = new Set(groups.map(nameNumber));
   let n = 1;
   while (used.has(n)) n++;
-  return n;
+  return { id, name: `RCD ${n}`, meterId, ratingA, locked: false };
 }
 
-function newGroup(groups: readonly RcdGroup[], meterId: MeterId, ratingA: number): RcdGroup {
-  const n = freeNumber(groups);
-  return { id: `rcd-${n}`, name: `RCD ${n}`, meterId, ratingA, locked: false };
-}
+/** A new, unlocked RCD group on a Meter (the user's "New RCD"), its id from `counters` (mutated). */
+export const newRcdGroup = (plan: Plan, meterId: MeterId, counters: Record<string, number>): RcdGroup =>
+  newGroup(plan.rcdGroups, nextId(counters, "rcd"), meterId, rcdRules(plan).ratingA);
 
-/** A new, unlocked RCD group on a Meter, numbered after the Plan's (the user's "New RCD"). */
-export const newRcdGroup = (plan: Plan, meterId: MeterId): RcdGroup =>
-  newGroup(plan.rcdGroups, meterId, rcdRules(plan).ratingA);
+/** The id prefix of a group proposed this run; it gets its real id once it survives. */
+const DRAFT = "draft-rcd-";
 
 /** Where a Circuit stands while the groups are proposed. */
 interface Slot {
@@ -115,17 +118,19 @@ interface Slot {
   locked: boolean;
 }
 
-const byNumber = (a: RcdGroup, b: RcdGroup) => rcdNumber(a.id) - rcdNumber(b.id);
-
 /**
  * The Circuits' 30 mA protection and the RCD groups. `plan.circuits` are the proposed Circuits
  * (Meters set) and `plan.rcdGroups` the groups so far; `order` is the Circuits' board order.
+ * New groups take their ids from `counters` (mutated; by default a copy of the Plan's).
  * Returns the Circuits in `plan.circuits` order (an unchanged one as it is) and the groups by number.
  */
 export function proposeRcdGroups(
   plan: Plan,
   order: readonly string[],
-  { fresh = false }: { fresh?: boolean } = {},
+  {
+    fresh = false,
+    counters = { ...plan.counters },
+  }: { fresh?: boolean; counters?: Record<string, number> } = {},
 ): { circuits: Circuit[]; rcdGroups: RcdGroup[] } {
   const rules = rcdRules(plan);
   const meters = new Map(plan.meters.map((m) => [m.id, m]));
@@ -147,6 +152,8 @@ export function proposeRcdGroups(
   const lockedRef = new Set(
     [...slots.values()].flatMap((s) => (s.locked && s.group !== undefined ? [s.group] : [])),
   );
+  let drafts = 0;
+  const draft = (meterId: MeterId) => newGroup(groups, `${DRAFT}${++drafts}`, meterId, rules.ratingA);
   let groups = [...known.values()]
     .filter((g) =>
       rules.rcboPerCircuit ? referenced.has(g.id) : fresh ? g.locked || lockedRef.has(g.id) : true,
@@ -174,7 +181,7 @@ export function proposeRcdGroups(
       const members = (g: RcdGroup) => on.filter((id) => slots.get(id)!.group === g.id);
       const ofMeter = () => groups.filter((g) => g.meterId === meter.id).sort(byNumber);
       const target = Math.max(minimum, Math.ceil(on.length / rules.maxCircuits));
-      while (ofMeter().length < target) groups = [...groups, newGroup(groups, meter.id, rules.ratingA)];
+      while (ofMeter().length < target) groups = [...groups, draft(meter.id)];
       for (const id of on) {
         const slot = slots.get(id)!;
         if (slot.group !== undefined) continue;
@@ -191,7 +198,7 @@ export function proposeRcdGroups(
                 undefined,
               );
         if (pick === undefined) {
-          pick = newGroup(groups, meter.id, rules.ratingA);
+          pick = draft(meter.id);
           groups = [...groups, pick];
         }
         slot.group = pick.id;
@@ -203,6 +210,22 @@ export function proposeRcdGroups(
       }
     }
   }
+
+  // Real ids for the new groups that survived, in name order: the ids of the groups this run
+  // dropped first (so re-proposing an unchanged grouping changes nothing), then new counter ids.
+  const spare = [...known.values()]
+    .filter((g) => !groups.some((x) => x.id === g.id))
+    .map((g) => g.id)
+    .sort(compareIds);
+  const real = new Map<string, string>();
+  groups = groups.sort(byNumber).map((g) => {
+    if (!g.id.startsWith(DRAFT)) return g;
+    const id = spare.shift() ?? nextId(counters, "rcd");
+    real.set(g.id, id);
+    return { ...g, id };
+  });
+  for (const slot of slots.values())
+    if (slot.group !== undefined) slot.group = real.get(slot.group) ?? slot.group;
 
   const circuits = plan.circuits.map((c) => {
     const slot = slots.get(c.id)!;
@@ -218,7 +241,7 @@ export function proposeRcdGroups(
     };
   });
   const previous = new Map(plan.rcdGroups.map((g) => [g.id, g]));
-  const rcdGroups = groups.sort(byNumber).map((g) => {
+  const rcdGroups = groups.map((g) => {
     const before = previous.get(g.id);
     return before !== undefined && JSON.stringify(before) === JSON.stringify(g) ? before : g;
   });

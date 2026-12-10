@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { applyEdit, EditError, wallId } from "../src/index.ts";
+import { applyEdit, EditError, wallId, withTopology } from "../src/index.ts";
 import { deepFreeze, openMilestone1Sample } from "./helpers.ts";
 
 /**
  * The Milestone 1 sample house on frozen data (the shipped sample has no Boxes or Route legs to scale):
- * its Underlay is 14.7 m over 630 px (23.33 mm per pixel), point A at (148, 165) px.
+ * its Underlay is 14.7 m over 630 px (23.33 mm per pixel), point A at (148, 165) px. Proposed once
+ * first, so the RCD groups this old file lacks are not new on the edit under test.
  */
 const sample = async () => {
   const project = await openMilestone1Sample();
-  return { project, plan: deepFreeze(project.plan) };
+  return { project, plan: deepFreeze(withTopology(project.plan)) };
 };
 
 /** The same 630 px edge, now said to be half as long. */

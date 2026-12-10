@@ -54,6 +54,7 @@
     "device": 34,
     "level": 1,
     "opening": 16,
+    "rcd": 2,
     "room-divider": 1,
     "room-name:bedroom": 3,
     "room-name:living": 2,

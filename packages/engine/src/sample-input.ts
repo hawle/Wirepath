@@ -65,6 +65,7 @@ export const SAMPLE_INPUT: SampleInput = {
     "opening": 16,
     "device": 26,
     "circuit": 14,
+    "rcd": 4,
     "switched-output": 4,
     "attic-area": 3
   },

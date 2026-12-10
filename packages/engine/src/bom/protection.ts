@@ -49,6 +49,9 @@ const KIND_ORDER: readonly ProtectionPartKind[] = [
   "impulse-relay",
 ];
 
+/** Plain text order (not locale-dependent, so the BOM is the same everywhere). */
+const order = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 /** Parts of one kind, counted by what tells them apart. */
 function tally(
   kind: ProtectionPartKind,
@@ -83,9 +86,9 @@ function tally(
     .map(({ part, ids, n }) => ({ ...part, count: n, circuitIds: ids.sort(compareIds) }))
     .sort(
       (a, b) =>
-        (a.curve ?? "").localeCompare(b.curve ?? "") ||
+        order(a.curve ?? "", b.curve ?? "") ||
         (a.ratingA ?? 0) - (b.ratingA ?? 0) ||
-        String(a.poles ?? "").localeCompare(String(b.poles ?? "")),
+        order(String(a.poles ?? ""), String(b.poles ?? "")),
     );
 }
 

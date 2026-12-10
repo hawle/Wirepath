@@ -24,10 +24,14 @@ export function ProtectionSection({ bom, plan }: BomSectionProps) {
               </tr>
             </thead>
             <tbody>
-              {meter.parts.map((part, i) => {
+              {meter.parts.map((part) => {
                 const name = partName(part);
                 return (
-                  <tr key={i} aria-label={name} className="border-b last:border-0 hover:bg-muted/40">
+                  <tr
+                    key={`${part.kind} ${name}`}
+                    aria-label={name}
+                    className="border-b last:border-0 hover:bg-muted/40"
+                  >
                     <td className={td}>
                       {name}
                       {part.circuitIds.length > 0 && (

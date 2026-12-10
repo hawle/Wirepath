@@ -54,6 +54,7 @@
     "device": 64,
     "level": 1,
     "opening": 28,
+    "rcd": 3,
     "room-divider": 4,
     "room-name:bathroom": 2,
     "room-name:bedroom": 4,

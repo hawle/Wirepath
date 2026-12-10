@@ -43,7 +43,7 @@ export const formatPhase = (phase: Circuit["phase"]): string =>
 export function formatRcd(plan: Plan, circuit: Circuit): string {
   if (circuit.rcd === "rcbo") return t("protection.rcbo");
   if (circuit.rcd === "none") return t("protection.noRcd");
-  return plan.rcdGroups.find((g) => g.id === circuit.rcdGroup)?.name ?? t("protection.noRcd");
+  return plan.rcdGroups.find((g) => g.id === circuit.rcdGroup)?.name ?? t("protection.rcdUnset");
 }
 
 /** An RCD as the board and the BOM read it: "40 A 4P · 30 mA type A". */
@@ -52,7 +52,7 @@ export const formatRcdSpec = (ratingA: number, poles: number): string =>
 
 /** The value of a Circuit's 30 mA choice in selects and dropdowns: an RCD group id, "rcbo" or "none". */
 export const rcdValue = (circuit: Circuit): string =>
-  circuit.rcd === "group" ? (circuit.rcdGroup ?? "none") : circuit.rcd;
+  circuit.rcd === "group" ? (circuit.rcdGroup ?? "") : circuit.rcd;
 
 /**
  * The 30 mA choices of a Circuit, for its chip and the Inspector: its Meter's RCDs ("RCD 1 · 3 / 6"),

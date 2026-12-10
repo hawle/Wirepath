@@ -16,6 +16,7 @@ import type { WarningEntry } from "../warnings/types.ts";
 import { startCircuitDrag, useCircuitDrop, type BoardTarget } from "./boardDrop.ts";
 import { warningsOn } from "./CircuitCard.tsx";
 import { circuitColors } from "./colors.ts";
+import { formatLoad } from "./numbers.ts";
 import { PhaseBars } from "./ProtectionPanels.tsx";
 import { formatBreaker, formatPhase, formatRcdSpec, meterName } from "./protection.ts";
 
@@ -26,10 +27,6 @@ import { formatBreaker, formatPhase, formatRcdSpec, meterName } from "./protecti
  * code, MCB, phase and kW. A chip clicks to pick its Circuit, and drags to another bracket or Meter,
  * which moves the Circuit and Locks its RCD or Meter (boardDrop.ts).
  */
-
-/** "2.3 kW", "300 W". */
-export const formatKw = (w: number): string =>
-  w >= 1000 ? t("protection.kw", { kw: (w / 1000).toFixed(1) }) : t("protection.w", { w: Math.round(w) });
 
 function StripChip({
   plan,
@@ -78,7 +75,7 @@ function StripChip({
       </span>
       <span className="font-medium text-foreground/80 tabular-nums">{formatBreaker(circuit.breaker)}</span>
       <span className="text-muted-foreground tabular-nums">
-        {formatPhase(circuit.phase)} · {formatKw(loadW)}
+        {formatPhase(circuit.phase)} · {formatLoad(loadW)}
       </span>
     </button>
   );

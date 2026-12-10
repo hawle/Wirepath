@@ -228,7 +228,7 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
   const { circuits: kept, rcdGroups } = proposeRcdGroups(
     { ...plan, circuits: sized },
     inBoardOrder(plan, sized).map((c) => c.id),
-    { fresh: options.resplit === true || options.reproposeRcds === true },
+    { fresh: options.resplit === true || options.reproposeRcds === true, counters },
   );
 
   // Labels in board order: L1…, S1…, D1… (dedicated and direct share D). The Plan keeps

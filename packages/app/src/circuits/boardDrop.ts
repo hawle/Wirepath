@@ -55,7 +55,10 @@ export function useCircuitDrop(target: BoardTarget | undefined) {
         e.stopPropagation();
         setOver(true);
       },
-      onDragLeave: () => setOver(false),
+      // Leaving for one of its own children is still over it.
+      onDragLeave: (e: DragEvent) => {
+        if (!(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget))) setOver(false);
+      },
       onDrop: (e: DragEvent) => {
         setOver(false);
         const id = e.dataTransfer.getData(CIRCUIT_DRAG);

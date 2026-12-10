@@ -55,6 +55,7 @@
     "device": 69,
     "level": 1,
     "opening": 34,
+    "rcd": 3,
     "room-name:bedroom": 3,
     "room-name:other": 8,
     "space": 10,

@@ -167,9 +167,11 @@ export const protectionEdits = {
     }
     let next = circuit;
     let rcdGroups = plan.rcdGroups;
+    let counters = plan.counters;
     let group: RcdGroup;
     if (to === "new") {
-      group = newRcdGroup(plan, circuit.meterId);
+      counters = { ...plan.counters };
+      group = newRcdGroup(plan, circuit.meterId, counters);
       rcdGroups = [...rcdGroups, group];
     } else {
       const found = plan.rcdGroups.find((g) => g.id === to);
@@ -179,7 +181,7 @@ export const protectionEdits = {
     }
     if (next.rcd === "group" && next.rcdGroup === group.id && next.lockedFields.includes("rcd")) return plan;
     next = { ...next, rcd: "group", rcdGroup: group.id, lockedFields: withLock(next.lockedFields, "rcd") };
-    return { ...replaceCircuit(plan, circuit, next), rcdGroups };
+    return { ...replaceCircuit(plan, circuit, next), rcdGroups, counters };
   },
 
   /** Set an RCD group's rating, Locking the group so Re-optimize keeps it. */

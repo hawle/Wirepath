@@ -10,6 +10,11 @@
     "ceilingHeightMm": 2700,
     "wallThicknessMm": 100
   },
+  "bomSettings": {
+    "boxSlackMm": 200,
+    "boardSlackMm": 1000,
+    "cableWastePercent": 10
+  },
   "preferences": {
     "noMixingCrossSections": true,
     "neutralAtSwitch": true,
@@ -36,7 +41,7 @@
   },
   "counters": {
     "attic-area": 3,
-    "circuit": 13,
+    "circuit": 14,
     "circuit-group": 11,
     "device": 63,
     "level": 2,
@@ -2897,7 +2902,7 @@
     },
     {
       "id": "circuit-group-6",
-      "name": "Sockets – Kitchen counter",
+      "name": "Sockets – Kitchen",
       "kind": "sockets",
       "roomTypes": [
         "kitchen"
@@ -3542,8 +3547,7 @@
         "scope": "circuit",
         "check": "outletsPerCircuit",
         "params": {
-          "maxOutletsGeneral": 6,
-          "maxOutletsKitchenCounter": 4
+          "maxOutletsGeneral": 6
         },
         "message": "Too many outlets on one circuit",
         "source": "Common practice",
@@ -3591,7 +3595,8 @@
         "source": "MSZ HD 60364-5-52 Annex G",
         "verify": true
       }
-    ]
+    ],
+    "overrides": {}
   },
   "walls": [
     {
@@ -4983,7 +4988,7 @@
     },
     {
       "id": "circuit-11",
-      "label": "S5",
+      "label": "S6",
       "groupId": "circuit-group-11",
       "breaker": {
         "curve": "B",
@@ -5008,8 +5013,6 @@
       },
       "crossSectionMm2": 2.5,
       "deviceIds": [
-        "device-34",
-        "device-35",
         "device-43",
         "device-44",
         "device-49",
@@ -5022,7 +5025,7 @@
     },
     {
       "id": "circuit-13",
-      "label": "S4",
+      "label": "S5",
       "groupId": "circuit-group-9",
       "breaker": {
         "curve": "B",
@@ -5033,6 +5036,23 @@
       "deviceIds": [
         "device-38",
         "device-57"
+      ],
+      "lockedDeviceIds": [],
+      "starWiring": false
+    },
+    {
+      "id": "circuit-14",
+      "label": "S4",
+      "groupId": "circuit-group-8",
+      "breaker": {
+        "curve": "B",
+        "ratingA": 16,
+        "poles": 1
+      },
+      "crossSectionMm2": 2.5,
+      "deviceIds": [
+        "device-34",
+        "device-35"
       ],
       "lockedDeviceIds": [],
       "starWiring": false
@@ -6024,15 +6044,6 @@
       "locked": false
     },
     {
-      "id": "cable:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
-      "type": "nym-j-3x2.5",
-      "circuitId": "circuit-12",
-      "kind": "chain-hop",
-      "from": "box:space-12:room-junction:2.5",
-      "to": "device-35",
-      "locked": false
-    },
-    {
       "id": "cable:circuit-12:chain-hop:box%3Aspace-17%3Aroom-junction%3A2.5:device-44:1",
       "type": "nym-j-3x2.5",
       "circuitId": "circuit-12",
@@ -6057,15 +6068,6 @@
       "kind": "chain-hop",
       "from": "box:space-20:room-junction:2.5",
       "to": "device-53",
-      "locked": false
-    },
-    {
-      "id": "cable:circuit-12:chain-hop:device-35:device-34:1",
-      "type": "nym-j-3x2.5",
-      "circuitId": "circuit-12",
-      "kind": "chain-hop",
-      "from": "device-35",
-      "to": "device-34",
       "locked": false
     },
     {
@@ -6102,15 +6104,6 @@
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-19:room-junction:2.5",
-      "locked": false
-    },
-    {
-      "id": "cable:circuit-12:hub-link:box%3Aspace-17%3Aroom-junction%3A2.5:box%3Aspace-12%3Aroom-junction%3A2.5:1",
-      "type": "nym-j-3x2.5",
-      "circuitId": "circuit-12",
-      "kind": "hub-link",
-      "from": "box:space-17:room-junction:2.5",
-      "to": "box:space-12:room-junction:2.5",
       "locked": false
     },
     {
@@ -6165,6 +6158,33 @@
       "kind": "hub-link",
       "from": "box:space-21:room-junction:2.5",
       "to": "box:space-15:room-junction:2.5",
+      "locked": false
+    },
+    {
+      "id": "cable:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-14",
+      "kind": "chain-hop",
+      "from": "box:space-12:room-junction:2.5",
+      "to": "device-35",
+      "locked": false
+    },
+    {
+      "id": "cable:circuit-14:chain-hop:device-35:device-34:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-14",
+      "kind": "chain-hop",
+      "from": "device-35",
+      "to": "device-34",
+      "locked": false
+    },
+    {
+      "id": "cable:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1",
+      "type": "nym-j-3x2.5",
+      "circuitId": "circuit-14",
+      "kind": "feeder",
+      "from": "device-1",
+      "to": "box:space-12:room-junction:2.5",
       "locked": false
     }
   ],
@@ -6881,17 +6901,6 @@
       "waypointIds": []
     },
     {
-      "id": "route:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
-      "cableId": "cable:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
-      "legIds": [
-        "leg:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:drop:1",
-        "leg:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:attic:1",
-        "leg:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:drop:2",
-        "leg:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:device-stub:1"
-      ],
-      "waypointIds": []
-    },
-    {
       "id": "route:circuit-12:chain-hop:box%3Aspace-17%3Aroom-junction%3A2.5:device-44:1",
       "cableId": "cable:circuit-12:chain-hop:box%3Aspace-17%3Aroom-junction%3A2.5:device-44:1",
       "legIds": [
@@ -6915,16 +6924,6 @@
       "legIds": [
         "leg:circuit-12:chain-hop:box%3Aspace-20%3Aroom-junction%3A2.5:device-53:1:wall-zone:1",
         "leg:circuit-12:chain-hop:box%3Aspace-20%3Aroom-junction%3A2.5:device-53:1:device-stub:1"
-      ],
-      "waypointIds": []
-    },
-    {
-      "id": "route:circuit-12:chain-hop:device-35:device-34:1",
-      "cableId": "cable:circuit-12:chain-hop:device-35:device-34:1",
-      "legIds": [
-        "leg:circuit-12:chain-hop:device-35:device-34:1:device-stub:1",
-        "leg:circuit-12:chain-hop:device-35:device-34:1:wall-zone:1",
-        "leg:circuit-12:chain-hop:device-35:device-34:1:device-stub:2"
       ],
       "waypointIds": []
     },
@@ -6965,14 +6964,6 @@
         "leg:circuit-12:feeder:device-1:box%3Aspace-19%3Aroom-junction%3A2.5:1:wall-zone:1",
         "leg:circuit-12:feeder:device-1:box%3Aspace-19%3Aroom-junction%3A2.5:1:drop:1",
         "leg:circuit-12:feeder:device-1:box%3Aspace-19%3Aroom-junction%3A2.5:1:wall-zone:2"
-      ],
-      "waypointIds": []
-    },
-    {
-      "id": "route:circuit-12:hub-link:box%3Aspace-17%3Aroom-junction%3A2.5:box%3Aspace-12%3Aroom-junction%3A2.5:1",
-      "cableId": "cable:circuit-12:hub-link:box%3Aspace-17%3Aroom-junction%3A2.5:box%3Aspace-12%3Aroom-junction%3A2.5:1",
-      "legIds": [
-        "leg:circuit-12:hub-link:box%3Aspace-17%3Aroom-junction%3A2.5:box%3Aspace-12%3Aroom-junction%3A2.5:1:wall-zone:1"
       ],
       "waypointIds": []
     },
@@ -7036,6 +7027,40 @@
         "leg:circuit-13:hub-link:box%3Aspace-21%3Aroom-junction%3A2.5:box%3Aspace-15%3Aroom-junction%3A2.5:1:attic:1",
         "leg:circuit-13:hub-link:box%3Aspace-21%3Aroom-junction%3A2.5:box%3Aspace-15%3Aroom-junction%3A2.5:1:drop:2",
         "leg:circuit-13:hub-link:box%3Aspace-21%3Aroom-junction%3A2.5:box%3Aspace-15%3Aroom-junction%3A2.5:1:wall-zone:2"
+      ],
+      "waypointIds": []
+    },
+    {
+      "id": "route:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
+      "cableId": "cable:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
+      "legIds": [
+        "leg:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:drop:1",
+        "leg:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:attic:1",
+        "leg:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:drop:2",
+        "leg:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:device-stub:1"
+      ],
+      "waypointIds": []
+    },
+    {
+      "id": "route:circuit-14:chain-hop:device-35:device-34:1",
+      "cableId": "cable:circuit-14:chain-hop:device-35:device-34:1",
+      "legIds": [
+        "leg:circuit-14:chain-hop:device-35:device-34:1:device-stub:1",
+        "leg:circuit-14:chain-hop:device-35:device-34:1:wall-zone:1",
+        "leg:circuit-14:chain-hop:device-35:device-34:1:device-stub:2"
+      ],
+      "waypointIds": []
+    },
+    {
+      "id": "route:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1",
+      "cableId": "cable:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1",
+      "legIds": [
+        "leg:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1:device-stub:1",
+        "leg:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1:wall-zone:1",
+        "leg:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1:drop:1",
+        "leg:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1:attic:1",
+        "leg:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1:drop:2",
+        "leg:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1:wall-zone:2"
       ],
       "waypointIds": []
     }
@@ -11425,89 +11450,6 @@
       ]
     },
     {
-      "id": "leg:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:attic:1",
-      "routeId": "route:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
-      "kind": "attic",
-      "path": [
-        {
-          "x": -3782,
-          "y": -350,
-          "z": 5950
-        },
-        {
-          "x": -3700,
-          "y": -300,
-          "z": 5950
-        },
-        {
-          "x": -2400,
-          "y": 1000,
-          "z": 5950
-        },
-        {
-          "x": -2400,
-          "y": 2700,
-          "z": 5950
-        },
-        {
-          "x": -2382,
-          "y": 2733,
-          "z": 5950
-        }
-      ]
-    },
-    {
-      "id": "leg:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:device-stub:1",
-      "routeId": "route:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
-      "kind": "device-stub",
-      "path": [
-        {
-          "x": -2382,
-          "y": 2733,
-          "z": 5250
-        },
-        {
-          "x": -2382,
-          "y": 2733,
-          "z": 3300
-        }
-      ]
-    },
-    {
-      "id": "leg:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:drop:1",
-      "routeId": "route:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
-      "kind": "drop",
-      "path": [
-        {
-          "x": -3782,
-          "y": -350,
-          "z": 5250
-        },
-        {
-          "x": -3782,
-          "y": -350,
-          "z": 5950
-        }
-      ]
-    },
-    {
-      "id": "leg:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:drop:2",
-      "routeId": "route:circuit-12:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
-      "kind": "drop",
-      "path": [
-        {
-          "x": -2382,
-          "y": 2733,
-          "z": 5950
-        },
-        {
-          "x": -2382,
-          "y": 2733,
-          "z": 5250
-        }
-      ]
-    },
-    {
       "id": "leg:circuit-12:chain-hop:box%3Aspace-17%3Aroom-junction%3A2.5:device-44:1:device-stub:1",
       "routeId": "route:circuit-12:chain-hop:box%3Aspace-17%3Aroom-junction%3A2.5:device-44:1",
       "kind": "device-stub",
@@ -11620,67 +11562,6 @@
         {
           "x": 3887,
           "y": -350,
-          "z": 5250
-        }
-      ]
-    },
-    {
-      "id": "leg:circuit-12:chain-hop:device-35:device-34:1:device-stub:1",
-      "routeId": "route:circuit-12:chain-hop:device-35:device-34:1",
-      "kind": "device-stub",
-      "path": [
-        {
-          "x": -2382,
-          "y": 2733,
-          "z": 3300
-        },
-        {
-          "x": -2382,
-          "y": 2733,
-          "z": 5250
-        }
-      ]
-    },
-    {
-      "id": "leg:circuit-12:chain-hop:device-35:device-34:1:device-stub:2",
-      "routeId": "route:circuit-12:chain-hop:device-35:device-34:1",
-      "kind": "device-stub",
-      "path": [
-        {
-          "x": -6382,
-          "y": 1798,
-          "z": 5250
-        },
-        {
-          "x": -6382,
-          "y": 1798,
-          "z": 3300
-        }
-      ]
-    },
-    {
-      "id": "leg:circuit-12:chain-hop:device-35:device-34:1:wall-zone:1",
-      "routeId": "route:circuit-12:chain-hop:device-35:device-34:1",
-      "kind": "wall-zone",
-      "path": [
-        {
-          "x": -2382,
-          "y": 2733,
-          "z": 5250
-        },
-        {
-          "x": -2382,
-          "y": 3998,
-          "z": 5250
-        },
-        {
-          "x": -6382,
-          "y": 3998,
-          "z": 5250
-        },
-        {
-          "x": -6382,
-          "y": 1798,
           "z": 5250
         }
       ]
@@ -11940,28 +11821,6 @@
         {
           "x": 2187,
           "y": -744,
-          "z": 5250
-        }
-      ]
-    },
-    {
-      "id": "leg:circuit-12:hub-link:box%3Aspace-17%3Aroom-junction%3A2.5:box%3Aspace-12%3Aroom-junction%3A2.5:1:wall-zone:1",
-      "routeId": "route:circuit-12:hub-link:box%3Aspace-17%3Aroom-junction%3A2.5:box%3Aspace-12%3Aroom-junction%3A2.5:1",
-      "kind": "wall-zone",
-      "path": [
-        {
-          "x": -2292,
-          "y": -1787,
-          "z": 5250
-        },
-        {
-          "x": -2292,
-          "y": -350,
-          "z": 5250
-        },
-        {
-          "x": -3782,
-          "y": -350,
           "z": 5250
         }
       ]
@@ -12399,6 +12258,282 @@
         {
           "x": -4832,
           "y": -440,
+          "z": 5250
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:attic:1",
+      "routeId": "route:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
+      "kind": "attic",
+      "path": [
+        {
+          "x": -3782,
+          "y": -350,
+          "z": 5950
+        },
+        {
+          "x": -3700,
+          "y": -300,
+          "z": 5950
+        },
+        {
+          "x": -2400,
+          "y": 1000,
+          "z": 5950
+        },
+        {
+          "x": -2400,
+          "y": 2700,
+          "z": 5950
+        },
+        {
+          "x": -2382,
+          "y": 2733,
+          "z": 5950
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:device-stub:1",
+      "routeId": "route:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
+      "kind": "device-stub",
+      "path": [
+        {
+          "x": -2382,
+          "y": 2733,
+          "z": 5250
+        },
+        {
+          "x": -2382,
+          "y": 2733,
+          "z": 3300
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:drop:1",
+      "routeId": "route:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
+      "kind": "drop",
+      "path": [
+        {
+          "x": -3782,
+          "y": -350,
+          "z": 5250
+        },
+        {
+          "x": -3782,
+          "y": -350,
+          "z": 5950
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1:drop:2",
+      "routeId": "route:circuit-14:chain-hop:box%3Aspace-12%3Aroom-junction%3A2.5:device-35:1",
+      "kind": "drop",
+      "path": [
+        {
+          "x": -2382,
+          "y": 2733,
+          "z": 5950
+        },
+        {
+          "x": -2382,
+          "y": 2733,
+          "z": 5250
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:chain-hop:device-35:device-34:1:device-stub:1",
+      "routeId": "route:circuit-14:chain-hop:device-35:device-34:1",
+      "kind": "device-stub",
+      "path": [
+        {
+          "x": -2382,
+          "y": 2733,
+          "z": 3300
+        },
+        {
+          "x": -2382,
+          "y": 2733,
+          "z": 5250
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:chain-hop:device-35:device-34:1:device-stub:2",
+      "routeId": "route:circuit-14:chain-hop:device-35:device-34:1",
+      "kind": "device-stub",
+      "path": [
+        {
+          "x": -6382,
+          "y": 1798,
+          "z": 5250
+        },
+        {
+          "x": -6382,
+          "y": 1798,
+          "z": 3300
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:chain-hop:device-35:device-34:1:wall-zone:1",
+      "routeId": "route:circuit-14:chain-hop:device-35:device-34:1",
+      "kind": "wall-zone",
+      "path": [
+        {
+          "x": -2382,
+          "y": 2733,
+          "z": 5250
+        },
+        {
+          "x": -2382,
+          "y": 3998,
+          "z": 5250
+        },
+        {
+          "x": -6382,
+          "y": 3998,
+          "z": 5250
+        },
+        {
+          "x": -6382,
+          "y": 1798,
+          "z": 5250
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1:attic:1",
+      "routeId": "route:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1",
+      "kind": "attic",
+      "path": [
+        {
+          "x": 5618,
+          "y": -640,
+          "z": 5950
+        },
+        {
+          "x": 5600,
+          "y": -600,
+          "z": 5950
+        },
+        {
+          "x": 5000,
+          "y": 0,
+          "z": 5950
+        },
+        {
+          "x": -3600,
+          "y": 0,
+          "z": 5950
+        },
+        {
+          "x": -3900,
+          "y": -300,
+          "z": 5950
+        },
+        {
+          "x": -3982,
+          "y": -350,
+          "z": 5950
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1:device-stub:1",
+      "routeId": "route:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1",
+      "kind": "device-stub",
+      "path": [
+        {
+          "x": 5600,
+          "y": -661,
+          "z": 1400
+        },
+        {
+          "x": 5600,
+          "y": -661,
+          "z": 2400
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1:drop:1",
+      "routeId": "route:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1",
+      "kind": "drop",
+      "path": [
+        {
+          "x": 5600,
+          "y": -640,
+          "z": 2400
+        },
+        {
+          "x": 5600,
+          "y": -640,
+          "z": 2700
+        },
+        {
+          "x": 5618,
+          "y": -640,
+          "z": 3000
+        },
+        {
+          "x": 5618,
+          "y": -640,
+          "z": 5950
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1:drop:2",
+      "routeId": "route:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1",
+      "kind": "drop",
+      "path": [
+        {
+          "x": -3982,
+          "y": -350,
+          "z": 5950
+        },
+        {
+          "x": -3982,
+          "y": -350,
+          "z": 5250
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1:wall-zone:1",
+      "routeId": "route:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1",
+      "kind": "wall-zone",
+      "path": [
+        {
+          "x": 5600,
+          "y": -661,
+          "z": 2400
+        },
+        {
+          "x": 5600,
+          "y": -640,
+          "z": 2400
+        }
+      ]
+    },
+    {
+      "id": "leg:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1:wall-zone:2",
+      "routeId": "route:circuit-14:feeder:device-1:box%3Aspace-12%3Aroom-junction%3A2.5:1",
+      "kind": "wall-zone",
+      "path": [
+        {
+          "x": -3982,
+          "y": -350,
+          "z": 5250
+        },
+        {
+          "x": -3782,
+          "y": -350,
           "z": 5250
         }
       ]

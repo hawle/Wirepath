@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import { t, type MessageKey } from "../messages/t.ts";
 import { CableSection } from "./CableSection.tsx";
 import { ConduitSection } from "./ConduitSection.tsx";
+import { DevicesSection } from "./DevicesSection.tsx";
 import { JointsSection } from "./JointsSection.tsx";
 import { metres } from "./format.ts";
 import { SegmentsSection } from "./SegmentsSection.tsx";
@@ -50,6 +51,14 @@ export const BOM_SECTIONS: readonly BomSection[] = [
     count: (bom) => metres(bom.conduit.totalM),
     total: { value: (bom) => metres(bom.conduit.totalM) },
     Component: ConduitSection,
+  },
+  {
+    id: "bom-devices",
+    title: "bom.devices",
+    meta: "bom.devices.meta",
+    count: (bom) => t("bom.devices.railCount", { count: bom.devices.totalBoxes }),
+    total: { label: "bom.devices.totals", value: (bom) => String(bom.devices.totalBoxes) },
+    Component: DevicesSection,
   },
   {
     id: "bom-joints",

@@ -48,6 +48,16 @@ export {
   type Topology,
 } from "./topology.ts";
 export {
+  circuitLoad,
+  circuitLoads,
+  deviceLoad,
+  loadRules,
+  type CircuitLoad,
+  type DeviceLoad,
+  type LoadRules,
+} from "./circuit-load.ts";
+export { ruleNumber, ruleNumberDefault, ruleNumberOverridden, ruleNumberProblem } from "./rule-numbers.ts";
+export {
   ADD_SWITCH_HEIGHT_MM,
   addSwitchSpot,
   switchGangs,
@@ -89,6 +99,8 @@ export type {
   SegmentSection,
   WallSide,
 } from "./bom/segments.ts";
+export { BOX_KIND_ORDER } from "./bom/devices.ts";
+export type { BoxRow, DeviceRow, DeviceRowKind, DeviceRowVariant, DevicesSection } from "./bom/devices.ts";
 export type { JointBox, JointBoxRef, JointCircuit, JointLine, JointsSection } from "./bom/joints.ts";
 export {
   boxesAndJoints,

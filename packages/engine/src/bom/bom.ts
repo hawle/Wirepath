@@ -1,6 +1,7 @@
 import type { BomSettings, Plan } from "../schema.ts";
 import { cableSection, type CableSection } from "./cables.ts";
 import { conduitSection, type ConduitSection } from "./conduit.ts";
+import { devicesSection, type DevicesSection } from "./devices.ts";
 import { jointsSection, type JointsSection } from "./joints.ts";
 import { routedCables, type UnroutedCable } from "./routed.ts";
 import { segmentSection, type SegmentSection } from "./segments.ts";
@@ -25,6 +26,7 @@ export interface Bom {
   readonly cable: CableSection;
   readonly conduit: ConduitSection;
   readonly segments: SegmentSection;
+  readonly devices: DevicesSection;
   readonly joints: JointsSection;
 }
 
@@ -44,6 +46,7 @@ export function bom(plan: Plan): Bom {
     cable: cableSection(plan, routed, settings),
     conduit: conduitSection(plan, segments.segments, settings),
     segments,
+    devices: devicesSection(plan),
     joints: jointsSection(plan),
   };
   cache.set(plan, result);

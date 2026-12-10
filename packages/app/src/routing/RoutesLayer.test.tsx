@@ -82,7 +82,7 @@ describe("Routes in 2D", () => {
   });
 
   it("draws a Re-optimize proposal over the current routes, which dim", () => {
-    routingStore.setState({ proposal: { result, plan: routed } });
+    routingStore.setState({ proposal: { result, plan: routed, split: null } });
     render(<PlanCanvas />);
     const layers = [...document.querySelectorAll("[data-routes-layer]")];
     expect(layers.map((l) => l.getAttribute("data-routes-layer"))).toEqual(["", "preview"]);

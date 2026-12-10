@@ -1,7 +1,8 @@
 import { nextId } from "../ids.ts";
 import { removeObjects } from "../references.ts";
-import type { Circuit, Plan } from "../schema.ts";
-import { circuitSummary, feedsOfDevice } from "../topology.ts";
+import { Breaker, type Circuit, type Plan } from "../schema.ts";
+import { formatIssues } from "../serialize.ts";
+import { circuitSummary, feedsOfDevice, withTopology } from "../topology.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
 /*
@@ -129,6 +130,36 @@ export const circuitEdits = {
       circuits: plan.circuits.map((c) =>
         c.lockedDeviceIds.length === 0 ? c : { ...c, lockedDeviceIds: [] },
       ),
+    };
+  },
+
+  /**
+   * Re-optimize's split: every Circuit group split again from scratch, keeping every lock
+   * (splitting.ts). Circuits that now fit together merge; codes follow board order again.
+   */
+  resplitCircuits(plan: Plan): Plan {
+    return withTopology(plan, { resplit: true });
+  },
+
+  /**
+   * Set a Circuit group's breaker rating (and curve). Its proposed Circuits take it; a lower one
+   * splits the group again by the new load limit.
+   */
+  setCircuitGroupBreaker(
+    plan: Plan,
+    { groupId, ratingA, curve }: { groupId: string; ratingA: number; curve?: "B" | "C" },
+  ): Plan {
+    const group = plan.circuitGroups.find((g) => g.id === groupId);
+    if (group === undefined) throw new EditError(`Circuit group ${groupId} does not exist`);
+    const parsed = Breaker.safeParse({
+      ...group.breaker,
+      ratingA,
+      ...(curve === undefined ? {} : { curve }),
+    });
+    if (!parsed.success) throw new EditError(`invalid breaker: ${formatIssues(parsed.error).join("; ")}`);
+    return {
+      ...plan,
+      circuitGroups: plan.circuitGroups.map((g) => (g === group ? { ...g, breaker: parsed.data } : g)),
     };
   },
 } satisfies EditHandlers;

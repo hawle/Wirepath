@@ -64,7 +64,11 @@ export function RoutesLayer({
     () =>
       proposal === null
         ? null
-        : { ...plan, routes: proposal.result.routes, routeLegs: proposal.result.routeLegs },
+        : {
+            ...(proposal.split ?? plan),
+            routes: proposal.result.routes,
+            routeLegs: proposal.result.routeLegs,
+          },
     [plan, proposal],
   );
   if (!on) return null;

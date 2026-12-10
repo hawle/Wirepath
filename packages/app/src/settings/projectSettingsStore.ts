@@ -11,10 +11,13 @@ export interface ProjectSettingsState {
   close(): void;
 }
 
+/** The first section of PROJECT_SETTINGS_SECTIONS (not imported: its components read this store). */
+const FIRST_SECTION: ProjectSettingsSectionId = "rules";
+
 export const projectSettingsStore = createStore<ProjectSettingsState>()((set) => ({
   open: false,
-  section: "routing",
-  openAt: (section = "routing") => set({ open: true, section }),
+  section: FIRST_SECTION,
+  openAt: (section = FIRST_SECTION) => set({ open: true, section }),
   setSection: (section) => set({ section }),
   close: () => set({ open: false }),
 }));

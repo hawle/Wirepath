@@ -45,7 +45,7 @@ describe("Circuit diagram tab", () => {
       "L3 Lighting – Bedrooms",
       "L4 Lighting – Outdoor",
       "L5 Lighting – Other",
-      "S1 Sockets – Kitchen counter",
+      "S1 Sockets – Kitchen",
       "S2 Sockets – Living/Dining",
       "S3 Sockets – Bedrooms",
       "S4 Sockets – Bathroom",

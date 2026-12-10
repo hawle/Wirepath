@@ -81,7 +81,7 @@ describe("Circuits from Circuit groups", () => {
     expect(names).toEqual([
       "Lighting – Kitchen/Dining",
       "Lighting – Bedrooms",
-      "Sockets – Kitchen counter",
+      "Sockets – Kitchen",
       "Sockets – Bedrooms",
     ]);
     expect(boardOrder(plan).map((c) => circuitSummary(plan, c.id)!.feeds)).toEqual([
@@ -90,15 +90,6 @@ describe("Circuits from Circuit groups", () => {
       "sockets",
       "sockets",
     ]);
-  });
-
-  it("never splits a group by outlet count or load", () => {
-    let plan = rooms("bedroom", "bedroom", "office");
-    for (const face of ["wall-face-1", "wall-face-2", "wall-face-3", "wall-face-5", "wall-face-9"]) {
-      for (const offsetMm of [500, 1000, 1500, 2000, 2500]) plan = onFace(plan, face, "socket", offsetMm);
-    }
-    expect(plan.circuits).toHaveLength(1);
-    expect(plan.circuits[0]!.deviceIds).toHaveLength(25);
   });
 
   it("keeps a Circuit's id while its devices change, and drops it with its last device", () => {

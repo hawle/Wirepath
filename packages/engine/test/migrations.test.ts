@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_BOM_SETTINGS,
   PlanVersionError,
   createMemoryFolder,
   createProject,
@@ -418,7 +419,10 @@ describe("schema v2 to v3", () => {
     const folder = await folderWith({ "plan.json": sampleV2 });
     const project = await open(folder);
     expect(project.plan.schemaVersion).toBe(3);
-    expect({ ...project.plan, schemaVersion: 2 }).toEqual(JSON.parse(sampleV2));
+    // Only the BOM settings (#261) are new: the defaults fill them in.
+    const { bomSettings, ...rest } = project.plan;
+    expect(bomSettings).toEqual(DEFAULT_BOM_SETTINGS);
+    expect({ ...rest, schemaVersion: 2 }).toEqual(JSON.parse(sampleV2));
     await project.save();
     const [snap] = await project.listSnapshots();
     expect(snap!.name).toBe("Before upgrade to schema v3");

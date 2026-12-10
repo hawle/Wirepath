@@ -17,6 +17,11 @@ export const SAMPLE_INPUT: SampleInput = {
     "ceilingHeightMm": 2700,
     "wallThicknessMm": 100
   },
+  "bomSettings": {
+    "boxSlackMm": 200,
+    "boardSlackMm": 1000,
+    "cableWastePercent": 10
+  },
   "preferences": {
     "noMixingCrossSections": true,
     "neutralAtSwitch": true,

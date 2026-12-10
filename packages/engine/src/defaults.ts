@@ -1,4 +1,5 @@
 import {
+  DEFAULT_BOM_SETTINGS,
   DEFAULT_ROUTING_WEIGHTS,
   SCHEMA_VERSION,
   type CableType,
@@ -408,6 +409,7 @@ export const newPlan = (name: string): Plan => ({
   name,
   supply: { phases: 3, voltageV: 230, mainFuseA: 25 },
   defaults: { ceilingHeightMm: 2700, wallThicknessMm: 100 },
+  bomSettings: { ...DEFAULT_BOM_SETTINGS },
   preferences: {
     noMixingCrossSections: true,
     neutralAtSwitch: true,

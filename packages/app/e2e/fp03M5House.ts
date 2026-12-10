@@ -230,3 +230,40 @@ export const WARNINGS: readonly string[] = [
   "main-fuse-exceeded: Main fuse exceeded: the main Meter's L1 carries 25.7 A on 25 A",
   "voltage-drop: Voltage drop on L2: 3.07 %, over its 3 % limit",
 ];
+
+/* ---------- Milestone 5 acceptance (#277) ---------- */
+
+/** The IP Warnings, the first rows of the list: each fixed with its Set IP44. */
+export const IP_WARNINGS = 14;
+
+/**
+ * After the IP fixes and the four trigger edits (see fp03-m5.e2e.ts): an AC unit on a new H-tariff
+ * Meter set to No RCD; the main fuse raised to 32 A, then the main Meter's appliances (oven,
+ * dishwasher) Locked onto L1; the lights' drop limit lowered to between L3 and the next lights
+ * Circuit; the stair lights and the Circuit's two other two-way lights on Impulse relays.
+ */
+export const TRIGGERED_WARNINGS: readonly string[] = [
+  // The relays' Ls and Lp lines ride the lights Circuit's Feeder: 9 cores, more than 7.
+  "cable-core-overflow: Cable core overflow: the Feeder needs 9 cores, laid as 2 parallel cables",
+  // Hob 2.4 kW + oven 3.5 kW + dishwasher 2 kW on L1, all three Locked there by hand.
+  "main-fuse-exceeded: Main fuse exceeded: the main Meter's L1 carries 34.3 A on 32 A",
+  "meter-without-rcd: The H-tariff Meter has no RCD",
+  "phase-imbalance: Phases of the main Meter differ by 5.0 kVA (max 4.6 kVA)",
+  // The untouched L2 (3.07 % on the 3 % limit) still over the lowered limit.
+  "voltage-drop: Voltage drop on L2: 3.07 %, over its 1.65 % limit",
+  "voltage-drop: Voltage drop on L3: 1.69 %, over its 1.65 % limit",
+];
+
+/** After each trigger Warning's first fix (Add to RCD n, Use 2.5 mm²). */
+export const FINAL_WARNINGS: readonly string[] = [
+  // No fix offered (the ticket's "no fix" rows): the Feeder overflow from the three Impulse relays.
+  "cable-core-overflow: Cable core overflow: the Feeder needs 9 cores, laid as 2 parallel cables",
+  // No fix offered: the main-Meter appliances Locked onto L1.
+  "main-fuse-exceeded: Main fuse exceeded: the main Meter's L1 carries 34.3 A on 32 A",
+  // Same cause; its Rebalance phases fix is not clicked, it would undo the L1 Locks.
+  "phase-imbalance: Phases of the main Meter differ by 5.0 kVA (max 4.6 kVA)",
+  // Untouched proposal row: L2 is just over 3 % before any edit, so the lowered limit keeps it.
+  "voltage-drop: Voltage drop on L2: 3.04 %, over its 1.65 % limit",
+  // Side effect of the edits: an acceptance Waypoint ends up with no cable through it.
+  "waypoint-has-no-cable: Waypoint has no cable",
+];

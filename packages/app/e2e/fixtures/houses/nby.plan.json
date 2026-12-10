@@ -2335,6 +2335,22 @@
   "catalog": {
     "deviceTypes": [
       {
+        "id": "ac-unit",
+        "name": "AC unit",
+        "kind": "appliance",
+        "gangs": 1,
+        "designLoadW": 2500,
+        "continuous": true,
+        "ipRating": 20,
+        "dedicated": true,
+        "direct": true,
+        "ending": "hardwired",
+        "phases": 1,
+        "breakerCurve": "C",
+        "mounts": ["wall"],
+        "wallHeightMm": 2200
+      },
+      {
         "id": "board",
         "name": "Main board",
         "kind": "board",
@@ -2348,6 +2364,22 @@
         "phases": 3,
         "mounts": ["wall"],
         "wallHeightMm": 1400
+      },
+      {
+        "id": "boiler",
+        "name": "Boiler",
+        "kind": "appliance",
+        "gangs": 1,
+        "designLoadW": 2000,
+        "continuous": true,
+        "ipRating": 44,
+        "dedicated": true,
+        "direct": true,
+        "ending": "hardwired",
+        "phases": 1,
+        "breakerCurve": "B",
+        "mounts": ["wall"],
+        "wallHeightMm": 1800
       },
       {
         "id": "cooktop",

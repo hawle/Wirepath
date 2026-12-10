@@ -132,3 +132,21 @@ export const WARNINGS: readonly string[] = [
   "ip-rating-by-room-type: IP rating too low: Switch in Bathroom is IP20, needs IP44 (Bathroom switch)",
   "ip-rating-by-room-type: IP rating too low: Switch in Washroom is IP20, needs IP44 (Washroom switch)",
 ];
+
+/* ---------- Milestone 5 acceptance (#277) ---------- */
+
+/** The IP Warnings, the first rows of the list: each fixed with its Set IP44. */
+export const IP_WARNINGS = 6;
+
+/**
+ * After the IP fixes and the two trigger edits: the Kitchen lights Circuit set to B16 by hand on
+ * its 1.5 mm², and the Bathroom socket's Circuit set to No RCD. The untouched proposal raises
+ * nothing by itself here. `kitchen` and `bathroom` are those Circuits' labels.
+ */
+export const triggeredWarnings = (kitchen: string, bathroom: string): readonly string[] => [
+  `breaker-vs-cross-section: Breaker too big for the cable: ${kitchen} has B16 on 1.5 mm²`,
+  `rcd-30ma: No 30 mA RCD: ${bathroom} needs one`,
+];
+
+/** After each trigger Warning's first fix (Use B10, Add to RCD n): nothing left. */
+export const FINAL_WARNINGS: readonly string[] = [];

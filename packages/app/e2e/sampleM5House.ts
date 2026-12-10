@@ -121,3 +121,19 @@ export const WARNINGS: readonly string[] = [
   "ip-rating-by-room-type: IP rating too low: Switch in Laundry is IP20, needs IP44 (Laundry switch)",
   "main-fuse-exceeded: Main fuse exceeded: the main Meter's L1 carries 25.7 A on 25 A",
 ];
+
+/* ---------- Milestone 5 acceptance (#277) ---------- */
+
+/** The IP Warnings, the first rows of the list: each fixed with its Set IP44. */
+export const IP_WARNINGS = 7;
+
+/**
+ * What is left once the IP Warnings are fixed: the sample house has no trigger edit, so this is what
+ * the untouched proposal raises by itself, each row with its reason for the user to review.
+ */
+export const FINAL_WARNINGS: readonly string[] = [
+  // The default main Meter is 3 × 25 A (#270). The cooktop (7.2 kW on all three phases) and the
+  // oven (3.5 kW on one) put 2.4 + 3.5 kW on L1: 25.7 A. The rule adds every Circuit's assessed
+  // load with no diversity between Circuits (research §3.2), so no placement of the phases fits.
+  "main-fuse-exceeded: Main fuse exceeded: the main Meter's L1 carries 25.7 A on 25 A",
+];

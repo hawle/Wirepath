@@ -66,7 +66,7 @@ export async function watchLongTasks(page: Page) {
   });
 }
 
-const now = (page: Page) => page.evaluate(() => performance.now());
+export const now = (page: Page) => page.evaluate(() => performance.now());
 
 /** A task this soon after the frame that first sees a run belongs to the edit that started it. */
 const EDIT_FRAME_MS = 20;
@@ -78,7 +78,7 @@ const EDIT_FRAME_MS = 20;
  * effects of its frame (the first task within `EDIT_FRAME_MS` of the frame that sees the run).
  * The result's fold-in and its frame count (up to a frame after the run ends).
  */
-async function routedAfter(page: Page, since: number) {
+export async function routedAfter(page: Page, since: number) {
   await routed(page);
   // The frame that closes the last run.
   await page.waitForFunction(
@@ -113,7 +113,7 @@ const deviceIn = (plan: Plan, room: string, type: string) => {
 };
 
 /** The screen point of a plan point (mm), on the active Level's plan. */
-async function screenOf(page: Page, mm: { x: number; y: number }) {
+export async function screenOf(page: Page, mm: { x: number; y: number }) {
   return page.evaluate((mm) => {
     const svg = document.querySelector('svg[role="img"][aria-label$=" plan"]')!;
     const m = /matrix\(([^)]+)\)/
@@ -305,7 +305,7 @@ async function dragWaypoint(page: Page, commit: Commit) {
 
 /* ---------- The pass criteria ---------- */
 
-const routingState = (page: Page): Promise<RoutingTestState> =>
+export const routingState = (page: Page): Promise<RoutingTestState> =>
   page.evaluate(() => window.__wirepath!.routing());
 
 /** Each cable's route as its paths, so two Plans' routes compare whatever their Route leg ids. */
@@ -347,7 +347,7 @@ async function reoptimize(page: Page) {
 }
 
 /** Every Warning on screen: the plan's (`warningsOf`) and the routing result's, sorted. */
-const allWarnings = (plan: Plan, state: RoutingTestState) =>
+export const allWarnings = (plan: Plan, state: RoutingTestState) =>
   [...warningsOf(plan), ...state.result!.warnings.map((w) => `${w.ruleId}: ${w.message}`)].sort();
 
 /**

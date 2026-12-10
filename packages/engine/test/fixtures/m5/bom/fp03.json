@@ -1,0 +1,80 @@
+{
+  "parts": {
+    "boxes": [
+      "room-junction × 27",
+      "device × 33",
+      "deep × 8",
+      "connection × 2"
+    ],
+    "devices": [
+      "socket gang 1-gang × 18",
+      "switch gang 1-gang × 14",
+      "switch two-way 1-gang × 8",
+      "light outlet 1-gang × 19",
+      "light outlet 1-gang IP44 × 1"
+    ],
+    "wagos": {
+      "2": 96,
+      "3": 58,
+      "5": 30
+    },
+    "protection": [
+      {
+        "meter": "main",
+        "parts": [
+          "main-switch40 4P × 1",
+          "spd 3+1P × 1",
+          "rcd40 4P × 3",
+          "mcbB10 1P × 5",
+          "mcbB16 1P × 7",
+          "mcbB16 3P × 1",
+          "mcbB20 1P × 1"
+        ]
+      }
+    ],
+    "drillPoints": [
+      "ceiling Ø26: 15 points, 15 holes",
+      "ceiling Ø35: 2 points, 2 holes",
+      "ceiling Ø42: 8 points, 8 holes",
+      "ceiling Ø50: 5 points, 5 holes",
+      "ceiling Ø60: 1 points, 1 holes",
+      "partition-wall Ø26: 2 points, 2 holes",
+      "partition-wall Ø30: 2 points, 2 holes",
+      "partition-wall Ø35: 2 points, 2 holes",
+      "partition-wall Ø42: 3 points, 3 holes",
+      "partition-wall Ø50: 2 points, 2 holes",
+      "partition-wall Ø60: 1 points, 1 holes",
+      "exterior-wall Ø26: 2 points, 2 holes"
+    ],
+    "piecesPerCableType": {
+      "nym-j-3x1.5": 35,
+      "nym-j-5x1.5": 23,
+      "nym-j-7x1.5": 6,
+      "nym-j-3x2.5": 27,
+      "nym-j-5x2.5": 1,
+      "nym-j-3x4": 1
+    }
+  },
+  "metres": {
+    "cable": {
+      "nym-j-3x1.5": 245,
+      "nym-j-5x1.5": 109,
+      "nym-j-7x1.5": 50,
+      "nym-j-3x2.5": 292,
+      "nym-j-5x2.5": 10,
+      "nym-j-3x4": 10
+    },
+    "conduit": {
+      "mu1-16": 30,
+      "mu2-16": 135,
+      "mu1-20": 7,
+      "mu2-20": 4,
+      "mu2-25": 3,
+      "mu1-32": 22,
+      "mu2-32": 73,
+      "mu1-40": 7,
+      "mu2-40": 37,
+      "mu2-50": 7
+    }
+  }
+}

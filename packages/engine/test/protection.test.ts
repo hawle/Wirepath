@@ -328,6 +328,16 @@ describe("Meters in Project settings → Supply", () => {
     plan = applyEdit(plan, { type: "setMeter", meterId: "main", phases: 1 });
     expect(last(plan)).toMatchObject({ phase: 1, lockedFields: [] });
   });
+
+  it("keeps a Locked L1 when the Meter's phases change: L1 is there on 1 and on 3 phases", () => {
+    let plan = applyEdit(appliances(base, [1000, 1500]), { type: "setMeter", meterId: "main", phases: 1 });
+    plan = applyEdit(plan, { type: "lockCircuitField", circuitId: last(plan).id, field: "phase" });
+    expect(last(plan)).toMatchObject({ phase: 1, lockedFields: ["phase"] });
+    plan = applyEdit(plan, { type: "setMeter", meterId: "main", phases: 3 });
+    expect(last(plan)).toMatchObject({ phase: 1, lockedFields: ["phase"] });
+    plan = applyEdit(plan, { type: "setMeter", meterId: "main", phases: 1 });
+    expect(last(plan)).toMatchObject({ phase: 1, lockedFields: ["phase"] });
+  });
 });
 
 describe("Editing protection", () => {

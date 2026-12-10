@@ -168,6 +168,8 @@ export const en = {
   "view3d.showLevels": "Show Levels up to",
   "view3d.allLevels": "All",
   "view3d.roof": "Roof",
+  "view3d.atticAreas": "Attic areas",
+  "view3d.atticAreasTitle": "Show or hide the Trunk, Avoid and Keep-out areas in 2D and 3D",
   "view3d.roofTitle": "Show or hide the roof in 3D (the attic areas stay)",
   "view3d.loading": "Loading the 3D view…",
   "view3d.pickMenu": "Objects under the cursor",

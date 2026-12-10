@@ -34,7 +34,7 @@ export interface BomSection {
 
 /**
  * The BOM sections, in page order: Cable, then Conduit, Boxes and devices, Joints, Protection,
- * Drill points and Segments as their tickets land. Adding a section is one entry here (plus its
+ * Drill points, Segments (spec "Bill of materials"). Adding a section is one entry here (plus its
  * engine section in `bom()` and its texts in `messages/en.ts`).
  */
 export const BOM_SECTIONS: readonly BomSection[] = [
@@ -71,6 +71,14 @@ export const BOM_SECTIONS: readonly BomSection[] = [
     Component: JointsSection,
   },
   {
+    id: "bom-protection",
+    title: "bom.protection",
+    meta: "bom.protection.meta",
+    count: (bom) => t("bom.protection.count", { count: bom.protection.totalParts }),
+    total: { label: "bom.protection.totals", value: (bom) => String(bom.protection.totalParts) },
+    Component: ProtectionSection,
+  },
+  {
     id: "bom-drills",
     title: "bom.drills",
     meta: "bom.drills.meta",
@@ -85,13 +93,5 @@ export const BOM_SECTIONS: readonly BomSection[] = [
     count: (bom) => String(bom.segments.segments.length),
     total: { value: (bom) => String(bom.segments.segments.length) },
     Component: SegmentsSection,
-  },
-  {
-    id: "bom-protection",
-    title: "bom.protection",
-    meta: "bom.protection.meta",
-    count: (bom) => t("bom.protection.count", { count: bom.protection.totalParts }),
-    total: { label: "bom.protection.totals", value: (bom) => String(bom.protection.totalParts) },
-    Component: ProtectionSection,
   },
 ];

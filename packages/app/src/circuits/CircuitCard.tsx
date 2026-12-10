@@ -1,4 +1,4 @@
-import { circuitLength, circuitLoad, feedsOfDevice, type Plan } from "@wirepath/engine";
+import { circuitLength, circuitLoad, feedsOfDevice, voltageDrop, type Plan } from "@wirepath/engine";
 import { LockIcon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type ReactNode } from "react";
@@ -18,7 +18,7 @@ import type { WarningEntry } from "../warnings/types.ts";
 import type { CardDevice, CircuitCard, RoomRow } from "./cards.ts";
 import type { CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { circuitColors } from "./colors.ts";
-import { formatCardMetres, formatLoad } from "./numbers.ts";
+import { formatCardMetres, formatLoad, formatPercent } from "./numbers.ts";
 import { ProtectionChips } from "./ProtectionChips.tsx";
 import { SWITCH_RULES, SwitchNote } from "./SwitchNote.tsx";
 
@@ -208,10 +208,14 @@ function Over({ over, tip, children }: { over: boolean; tip: string; children: R
   );
 }
 
-/** Assessed load, Outlets x / 6 (sockets only) and the routed length to the farthest device. */
+/**
+ * Assessed load, Outlets x / 6 (sockets only), the routed length to the farthest device and, once
+ * it is routed, the voltage drop (own + Upstream drop; amber over the Circuit's own limit).
+ */
 export function CircuitNumbers({ plan, circuitId }: { plan: Plan; circuitId: string }) {
   const load = circuitLoad(plan, circuitId);
   const length = circuitLength(plan, circuitId);
+  const drop = voltageDrop(plan, circuitId);
   if (load === undefined) return null;
   return (
     <p aria-label={t("circuits.numbers")} className="text-xs leading-4 text-muted-foreground tabular-nums">
@@ -230,6 +234,21 @@ export function CircuitNumbers({ plan, circuitId }: { plan: Plan; circuitId: str
       <span>
         {length?.farthestMm == null ? t("circuits.notRouted") : formatCardMetres(length.farthestMm)}
       </span>
+      {drop?.totalPercent != null && (
+        <>
+          <span aria-hidden="true">{" · "}</span>
+          <Over
+            over={drop.over}
+            tip={t("circuits.dropOver", {
+              limit: formatPercent(drop.limitPercent),
+              own: formatPercent(drop.dropPercent ?? 0),
+              upstream: formatPercent(drop.upstreamPercent),
+            })}
+          >
+            {t("circuits.drop", { percent: drop.totalPercent.toFixed(1) })}
+          </Over>
+        </>
+      )}
     </p>
   );
 }

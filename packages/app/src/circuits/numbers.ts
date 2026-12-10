@@ -12,3 +12,8 @@ export function formatCardMetres(mm: number): string {
 export function formatAmps(w: number, voltageV: number, phases: number): string {
   return `${(w / (voltageV * phases)).toFixed(1)} A`;
 }
+
+/** A percentage with the digits it needs, at most two: "3.06", "5", "0.5". */
+export function formatPercent(percent: number): string {
+  return String(Math.round(percent * 100) / 100);
+}

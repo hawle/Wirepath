@@ -83,6 +83,37 @@ describe("the Inspector for a Circuit", () => {
     );
   });
 
+  it("shows the voltage drop with its formula once the Circuit is routed", async () => {
+    const oven = plan().circuits.find((c) => c.label === "D3")!;
+    const cable = plan().cables.find((c) => c.circuitId === oven.id)!;
+    render(<CircuitsPage />);
+    await pick("D3");
+    expect(panel().getByRole("region", { name: "Load" })).toHaveTextContent("Voltage dropnot routed");
+    expect(panel().queryByLabelText("Voltage drop formula")).toBeNull();
+    act(() =>
+      state().commitPlan({
+        ...plan(),
+        routes: [{ id: "route-oven", cableId: cable.id, legIds: ["leg:oven:1"] }],
+        routeLegs: [
+          {
+            id: "leg:oven:1",
+            routeId: "route-oven",
+            kind: "attic",
+            path: [
+              { x: 0, y: 0, z: 2950 },
+              { x: 4230, y: 0, z: 2950 },
+            ],
+          },
+        ],
+      } as Plan),
+    );
+    // 4.23 m + 1.2 m of slack, 5.63 mΩ/m (4 mm²), 3500 W / 230 V = 15.2 A: 0.93 V of 230 V = 0.4 %, + 1 % upstream.
+    expect(panel().getByRole("region", { name: "Load" })).toHaveTextContent("Voltage drop1.4 %limit 5 %");
+    expect(panel().getByLabelText("Voltage drop formula")).toHaveTextContent(
+      "ΔU = 2 · 5.63 mΩ/m · 5.4 m · 15.2 A = 0.93 V ÷ 230 V = 0.4 % + 1 % upstream = 1.4 %",
+    );
+  });
+
   it("opens the Circuit edit dialog on its devices or its Switch links", async () => {
     render(<CircuitsPage />);
     await pick("L3");

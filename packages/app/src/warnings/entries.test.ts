@@ -154,4 +154,12 @@ describe("the wiring Warnings' text (#260)", () => {
       "Cable core overflow: the Hub link needs 11 cores, laid as 2 parallel cables",
     );
   });
+
+  it("words a Locked order over its limit by the limit it is over", () => {
+    const params = { circuit: "S1", outlets: 7, maxOutlets: 6, loadW: 3940, limitW: 2944 };
+    const over = (limit: string) =>
+      warningText({ ...warning("locked-order-over-limit", []), params: { ...params, limit } });
+    expect(over("outlets")).toBe("S1's Locked order is over its limit: 7 of 6 Outlets");
+    expect(over("load")).toBe("S1's Locked order is over its limit: 3.9 of 2.9 kW");
+  });
 });

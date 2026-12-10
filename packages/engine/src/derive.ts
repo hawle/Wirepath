@@ -1,5 +1,6 @@
 import type { Derived, Warning } from "./derived.ts";
 import { cableCoreOverflow, cableTooFewCores, switchOnTwoCircuits } from "./rules/cable-warnings.ts";
+import { lockedOrderOverLimit } from "./rules/circuit-warnings.ts";
 import { atticAreaOutsideBuilding } from "./rules/attic-area-outside-building.ts";
 import { checkMeasurementOff } from "./rules/check-measurement.ts";
 import { deviceInOpening, deviceOutsideRoom } from "./rules/device-warnings.ts";
@@ -71,6 +72,7 @@ const WARNING_RULES: readonly WarningRule[] = [
   switchOnTwoCircuits,
   cableCoreOverflow,
   cableTooFewCores,
+  lockedOrderOverLimit,
   checkMeasurementOff,
   unpairedWallFace,
   roofNoEaves,

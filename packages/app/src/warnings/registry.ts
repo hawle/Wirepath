@@ -91,6 +91,23 @@ export const WARNING_UI: WarningUiRegistry = {
   },
   "cable-too-few-cores": { marked: false, action: pickWarningCables },
   "switch-on-two-circuits": { marked: false },
+  // Splitting (#268): a Circuit Warning, shown on its card; its "Split circuit" fix comes with #274.
+  "locked-order-over-limit": {
+    marked: false,
+    params: (w) => {
+      const p = w.params ?? {};
+      const kW = (watts: unknown) => (Number(watts) / 1000).toFixed(1);
+      return {
+        over:
+          p.limit === "outlets"
+            ? t("warning.locked-order-over-limit.outlets", {
+                outlets: p.outlets ?? 0,
+                maxOutlets: p.maxOutlets ?? 0,
+              })
+            : t("warning.locked-order-over-limit.load", { loadKW: kW(p.loadW), limitKW: kW(p.limitW) }),
+      };
+    },
+  },
 };
 
 /** Picks the Warning's cables (see `pickCables`). */

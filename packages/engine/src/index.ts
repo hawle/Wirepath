@@ -48,6 +48,16 @@ export {
   type Topology,
 } from "./topology.ts";
 export {
+  circuitLoad,
+  circuitLoads,
+  deviceLoad,
+  loadRules,
+  type CircuitLoad,
+  type DeviceLoad,
+  type LoadRules,
+} from "./circuit-load.ts";
+export { ruleNumber, ruleNumberDefault, ruleNumberOverridden, ruleNumberProblem } from "./rule-numbers.ts";
+export {
   ADD_SWITCH_HEIGHT_MM,
   addSwitchSpot,
   switchGangs,

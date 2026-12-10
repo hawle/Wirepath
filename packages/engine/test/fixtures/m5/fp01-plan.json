@@ -1606,7 +1606,7 @@
     },
     {
       "id": "circuit-group-6",
-      "name": "Sockets – Kitchen counter",
+      "name": "Sockets – Kitchen",
       "kind": "sockets",
       "roomTypes": [
         "kitchen"
@@ -2214,8 +2214,7 @@
         "scope": "circuit",
         "check": "outletsPerCircuit",
         "params": {
-          "maxOutletsGeneral": 6,
-          "maxOutletsKitchenCounter": 4
+          "maxOutletsGeneral": 6
         },
         "message": "Too many outlets on one circuit",
         "source": "Common practice",
@@ -2263,7 +2262,8 @@
         "source": "MSZ HD 60364-5-52 Annex G",
         "verify": true
       }
-    ]
+    ],
+    "overrides": {}
   },
   "walls": [
     {

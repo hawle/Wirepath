@@ -1,4 +1,5 @@
 import { BomSettings, Preferences, type Plan } from "../schema.ts";
+import { ruleNumberDefault, ruleNumberProblem } from "../rule-numbers.ts";
 import { formatIssues } from "../serialize.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
@@ -21,5 +22,20 @@ export const projectSettingsEdits = {
     if (!parsed.success)
       throw new EditError(`invalid BOM settings: ${formatIssues(parsed.error).join("; ")}`);
     return { ...plan, bomSettings: parsed.data };
+  },
+  /**
+   * Override one rule number (Project settings → Rules), or with `null` go back to its default; a
+   * value equal to the default drops the override too. An unknown number or a value out of its
+   * range is refused.
+   */
+  setRuleNumber(plan: Plan, { key, value }: { key: string; value: number | null }): Plan {
+    const fallback = ruleNumberDefault(plan, key);
+    if (fallback === undefined) throw new EditError(`unknown rule number: ${key}`);
+    const problem = value === null ? null : ruleNumberProblem(key, value);
+    if (problem !== null) throw new EditError(`${key} ${problem}`);
+    const { [key]: _old, ...rest } = plan.ruleSet.overrides;
+    const overrides = value === null || value === fallback ? rest : { ...rest, [key]: value };
+    if (JSON.stringify(overrides) === JSON.stringify(plan.ruleSet.overrides)) return plan;
+    return { ...plan, ruleSet: { ...plan.ruleSet, overrides } };
   },
 } satisfies EditHandlers;

@@ -137,7 +137,7 @@ const BOXES: readonly HandCountBox[] = [
   room(BED3_15, "Bedroom 3 box (1.5 mm²)", "Placed by hand (box Bedroom 3 hand edit): L3 Hub link end"),
   room(BED3_25, "Bedroom 3 box (2.5 mm²)", "Placed by hand (box Bedroom 3 hand edit): S4 Feeder lands here"),
   room(KITCHEN_15, "Kitchen box (1.5 mm²)", "Saved Room junction box: L1 Hub link end, two-way Kitchen switch"),
-  room(KITCHEN_25, "Kitchen box (2.5 mm²)", "Saved Room junction box: S1 Kitchen counter sockets"),
+  room(KITCHEN_25, "Kitchen box (2.5 mm²)", "Saved Room junction box: S1 Kitchen sockets"),
 
   derived("device-3", "Living switch", "device", "Switch (L2) → Device box; its unused N capped"),
   derived("device-34", "Living switch, Outdoor light", "device", "Switch (L4) → Device box; its unused N capped"),
@@ -329,7 +329,7 @@ const CABLES: readonly HandCountCable[] = [
   cable("D1", "direct", BOARD, "device-8", ["L1", "L2", "L3", "N", "PE"], "5×2.5", "3-phase cooktop: L1, L2, L3, N, PE → 5×2.5"),
   cable("D2", "direct", BOARD, "device-9", ROLES_LNPE, "3×2.5", `1-phase oven: ${why3x25}`),
   cable("D3", "direct", BOARD, "device-10", ROLES_LNPE, "3×2.5", `1-phase dishwasher: ${why3x25}`),
-  // S1 (Sockets – Kitchen counter)
+  // S1 (Sockets – Kitchen)
   cable("S1", "feeder", BOARD, KITCHEN_25, ROLES_LNPE, "3×2.5", `Feeder: ${why3x25}`),
   cable("S1", "chain-hop", KITCHEN_25, "device-11", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),
   cable("S1", "chain-hop", "device-11", "device-14", ROLES_LNPE, "3×2.5", `Socket chain hop: ${why3x25}`),

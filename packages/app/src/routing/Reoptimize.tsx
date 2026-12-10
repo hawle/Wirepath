@@ -53,6 +53,7 @@ export function Reoptimize() {
           <span data-gain="" className="text-emerald-700 dark:text-emerald-400">
             {t("reoptimize.gain", { gain: gainText(proposal.result.summary, result.summary) })}
           </span>
+          {proposal.split !== null && <span data-resplit="">{t("reoptimize.resplit")}</span>}
           <Button size="xs" onClick={() => routingStore.getState().acceptProposal()}>
             {t("reoptimize.accept")}
           </Button>

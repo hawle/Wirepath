@@ -103,7 +103,9 @@ const topologyInputChanged = (before: Plan, after: Plan) =>
   before.switchedOutputs !== after.switchedOutputs ||
   // A cable type the user picked or unlocked.
   before.cables !== after.cables ||
-  before.preferences !== after.preferences;
+  before.preferences !== after.preferences ||
+  // The Outlet limit, the load margin and the Diversity factors split Circuits.
+  before.ruleSet !== after.ruleSet;
 
 /**
  * The undo path: the Plan to put in place of `current` when undoing (or redoing) to `target`.

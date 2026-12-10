@@ -13,7 +13,7 @@ import { sessionStore } from "../session/store.ts";
 import { ProjectSettingsDialog } from "./ProjectSettingsDialog.tsx";
 import { projectSettingsStore } from "./projectSettingsStore.ts";
 
-/* Project settings (#261): one dialog with a section per subject, Routing and BOM so far. */
+/* Project settings (#261): one dialog with a section per subject, Rules (#268), BOM and Routing so far. */
 
 let sample: Awaited<ReturnType<typeof createProjectFromSample>>;
 const routed = Plan.parse(JSON.parse(sampleM5));
@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 /** Opens the dialog at a section and waits for its first focus, which would otherwise land mid-typing. */
-async function openAt(section?: "routing" | "bom") {
+async function openAt(section?: "rules" | "routing" | "bom") {
   projectSettingsStore.getState().openAt(section);
   render(<ProjectSettingsDialog />);
   const dialog = screen.getByRole("dialog", { name: "Project settings" });
@@ -44,7 +44,7 @@ async function type(field: HTMLElement, text: string) {
 }
 
 describe("Project settings", () => {
-  it("has the sections Routing and BOM, opening on Routing", async () => {
+  it("has the sections Rules, BOM and Routing, opening on Rules", async () => {
     await openAt();
     const dialog = screen.getByRole("dialog", { name: "Project settings" });
     const tabs = within(dialog).getByRole("tablist", { name: "Sections" });
@@ -52,8 +52,10 @@ describe("Project settings", () => {
       within(tabs)
         .getAllByRole("tab")
         .map((t) => t.textContent),
-    ).toEqual(["Routing", "BOM"]);
-    expect(within(dialog).getByRole("tab", { name: "Routing" })).toHaveAttribute("aria-selected", "true");
+    ).toEqual(["Rules", "BOM", "Routing"]);
+    expect(within(dialog).getByRole("tab", { name: "Rules" })).toHaveAttribute("aria-selected", "true");
+    expect(within(dialog).getByRole("textbox", { name: "Outlets per Circuit" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("tab", { name: "Routing" }));
     expect(within(dialog).getByRole("textbox", { name: "Rooms, Drill point" })).toBeInTheDocument();
   });
 
@@ -96,5 +98,48 @@ describe("Project settings", () => {
     expect(state().plan).toBe(plan);
     await userEvent.click(screen.getByRole("button", { name: "Cable waste: reset to default" }));
     expect(settings().cableWastePercent).toBe(10);
+  });
+
+  it("shows the Rules defaults in grey; an override gets a dot and a Reset, and splits the Circuits", async () => {
+    await openAt("rules");
+    const field = (name: string) => screen.getByRole("textbox", { name });
+    expect(field("Diversity factor, sockets")).toHaveValue("0.5");
+    expect(field("Diversity factor, lights")).toHaveValue("1");
+    expect(field("Diversity factor, dedicated")).toHaveValue("1");
+    expect(field("Outlets per Circuit")).toHaveValue("6");
+    expect(field("Load margin")).toHaveValue("0.8");
+    for (const name of ["Diversity factor, sockets", "Outlets per Circuit", "Load margin"])
+      expect(field(name)).toHaveAttribute("data-inherited", "true");
+    const note = () => document.querySelector('[data-rule-note="outlets-per-circuit.maxOutletsGeneral"]')!;
+    expect(note().textContent).toBe("default");
+    expect(screen.queryByRole("button", { name: "Outlets per Circuit: reset to default" })).toBeNull();
+
+    // The sample (as accepted): Kitchen and Bedrooms sockets have 4 Outlets each, over a limit of 3.
+    const circuits = state().plan!.circuits.length;
+    await type(field("Outlets per Circuit"), "3");
+    expect(state().plan!.ruleSet.overrides).toEqual({ "outlets-per-circuit.maxOutletsGeneral": 3 });
+    expect(state().plan!.ruleSet.rules.find((r) => r.id === "outlets-per-circuit")!.params).toEqual({
+      maxOutletsGeneral: 6,
+    });
+    expect(state().plan!.circuits.length).toBeGreaterThan(circuits);
+    expect(field("Outlets per Circuit")).toHaveValue("3");
+    expect(field("Outlets per Circuit")).not.toHaveAttribute("data-inherited");
+    expect(note().textContent).toContain("●");
+    expect(note().textContent).toContain("default 6");
+
+    await type(field("Diversity factor, sockets"), "0,7");
+    expect(state().plan!.ruleSet.overrides.diversitySockets).toBe(0.7);
+    // Out of range or not a number: nothing changes.
+    const plan = state().plan;
+    await type(field("Diversity factor, sockets"), "2");
+    await type(field("Load margin"), "lots");
+    expect(state().plan).toBe(plan);
+
+    await userEvent.click(screen.getByRole("button", { name: "Outlets per Circuit: reset to default" }));
+    expect(state().plan!.ruleSet.overrides).toEqual({ diversitySockets: 0.7 });
+    expect(field("Outlets per Circuit")).toHaveValue("6");
+    expect(note().textContent).toBe("default");
+    state().undo();
+    expect(state().plan!.ruleSet.overrides["outlets-per-circuit.maxOutletsGeneral"]).toBe(3);
   });
 });

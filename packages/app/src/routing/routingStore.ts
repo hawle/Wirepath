@@ -73,6 +73,8 @@ export interface RoutingState {
 export interface Proposal {
   readonly result: RoutingResult;
   readonly plan: Plan;
+  /** The Plan with every Circuit group split again, when that changed its Cables; the routes are its. */
+  readonly split: Plan | null;
 }
 
 /** Whether a Circuit's cables are drawn (not hidden in the legend). */

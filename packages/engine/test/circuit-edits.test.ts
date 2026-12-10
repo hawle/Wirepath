@@ -142,7 +142,8 @@ describe("Hand-made Circuits and pins (#177)", () => {
     plan = applyEdit(plan, { type: "renameCircuit", circuitId: mine.id, name: "Desk" });
     expect(circuitSummary(plan, mine.id)!.name).toBe("Desk");
     plan = applyEdit(plan, { type: "renameCircuit", circuitId: mine.id, name: "" });
-    expect(circuitSummary(plan, mine.id)!.name).toBe("Sockets – Bedrooms");
+    // Two Circuits of the group go by its name now, so they are numbered (#268).
+    expect(circuitSummary(plan, mine.id)!.name).toBe("Sockets – Bedrooms (2)");
     plan = applyEdit(plan, { type: "deleteCircuit", circuitId: mine.id });
     expect(plan.circuits.some((c) => c.id === mine.id)).toBe(false);
     expect(holding(plan, "device-2")).toBeDefined();

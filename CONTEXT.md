@@ -188,7 +188,7 @@ _Avoid_: control wire, signal wire
 
 **Switch cable**:
 The cable from a room junction box to a switch.
-_Avoid_: switch drop, switch loop (drop is a route segment kind)
+_Avoid_: switch drop, switch loop (drop is a **Route leg** kind)
 
 **Joint**:
 A point where conductors of one role on one **Circuit** are connected, either by Wago connectors in a box or at a device's terminals.
@@ -237,7 +237,7 @@ A band of wall where cables may run, sized after DIN 18015-3 (horizontal 15–45
 _Avoid_: installation zone, chase, channel
 
 **Drop**:
-A vertical route segment from the attic down through a ceiling **Drill point** into a wall or to a ceiling device; on a house with several Levels it may continue down a Wall that stands on a Wall of the Level below.
+A vertical **Route leg** from the attic down through a ceiling **Drill point** into a wall or to a ceiling device; on a house with several Levels it may continue down a Wall that stands on a Wall of the Level below.
 _Avoid_: riser, down-run, switch drop
 
 **Device stub**:
@@ -255,6 +255,10 @@ _Avoid_: penetration, drill hole, bore
 **Waypoint**:
 A locked point a single cable's route must pass through, created by dragging a run (each cable on it gets its own Waypoint, or only one cable with Alt) in the attic plane or the wall zone. A Waypoint at the ceiling, tied to one end of the cable, moves that end's **Drop** and so its **Drill point**.
 _Avoid_: via point, anchor
+
+**Route leg**:
+One piece of a single cable's route, of one kind: in the attic, a **Drop**, along a **Wall zone**, a **Device stub** or a **Ceiling run**; a route is its legs in order.
+_Avoid_: segment (taken by **Segment**), route piece, stretch
 
 **Segment**:
 A stretch of route where the same set of cables lies together (in the attic, a **Crossing**, a **Drop**, a **Wall zone**, a **Device stub** or a **Ceiling run**), ending wherever a cable joins or leaves; each gets a number (#1, #2…; not S1, which is a socket **Circuit**), its own cable list and its own conduit suggestion.
@@ -394,4 +398,5 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - "ring" / "loop" was avoided for **Socket chain** — a ring final circuit (UK practice) is a different topology and is not supported.
 - "pin" was proposed for saved plan versions — resolved: **Locked** is for objects the router must keep; saved versions are **Snapshots**.
 - "Pinned" named what the user set by hand until Milestone 5 — resolved: **Locked**, everywhere (devices, boxes, **Walls**, **Switch links**, **Waypoints**, Circuit fields).
+- "segment" named both one cable's piece of route (the saved routes) and the numbered shared stretch of the BOM — resolved: one cable's piece is a **Route leg**; **Segment** is only the shared stretch with its number (#1, #2…).
 - "cable diameter" was used to mean conductor area — resolved: use **Cross-section** (mm²).

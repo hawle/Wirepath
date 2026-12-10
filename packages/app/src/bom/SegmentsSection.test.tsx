@@ -114,7 +114,11 @@ describe("BOM: Conduit and Segments", () => {
       within(segments)
         .getAllByRole("listitem")
         .map((li) => li.textContent),
-    ).toEqual(["L2Main board → Living box", "L2Living box → Bathroom box"]);
+    ).toEqual([
+      // Living and Bathroom each hold two Room junction boxes, so the ends name their Cross-section.
+      "L2Main board → Living box (1.5 mm²)",
+      "L2Living box (1.5 mm²) → Bathroom box (1.5 mm²)",
+    ]);
   });
 
   it("lists the Segments each cable piece runs through", async () => {

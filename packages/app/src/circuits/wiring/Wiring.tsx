@@ -8,7 +8,7 @@ import { t } from "../../messages/t.ts";
 import type { WiringSelection } from "./BoxInspector.tsx";
 import { boxDropAllowed, deviceDropAllowed, dropOnBox, dropOnDevice, endDrag, startDrag } from "./drag.ts";
 import { BoxGlyph } from "./parts.tsx";
-import { nameUnder, type DiagramTree, type TreeBox, type TreeCircuit, type TreeDevice } from "./tree.ts";
+import { nameUnder, type WiringTree, type TreeBox, type TreeCircuit, type TreeDevice } from "./tree.ts";
 
 /*
  * A Circuit's wiring in the Circuits page's docked Inspector (PRD #256 story 39; the Milestone 4
@@ -26,7 +26,7 @@ export function CircuitWiringList({
   selection,
   onSelect,
 }: {
-  tree: DiagramTree;
+  tree: WiringTree;
   c: TreeCircuit;
   selection: WiringSelection | null;
   onSelect: (selection: WiringSelection) => void;
@@ -36,19 +36,19 @@ export function CircuitWiringList({
       <div className="flex min-h-8 items-start">
         <Indent guides={["end"]} />
         <span className="flex h-8 w-[104px] shrink-0 items-center text-muted-foreground">
-          {t("diagram.ownCable")}
+          {t("wiring.ownCable")}
         </span>
         <span className="flex min-h-8 flex-wrap items-center gap-x-3">
           {c.direct.map((d) => (
             <DeviceItem key={d.device.id} device={d} label={d.name} />
           ))}
-          <span className="text-xs text-muted-foreground/70">{t("diagram.direct")}</span>
+          <span className="text-xs text-muted-foreground/70">{t("wiring.direct")}</span>
         </span>
       </div>
     );
-  if (c.boxes.length === 0) return <p className="leading-8 text-muted-foreground">{t("diagram.empty")}</p>;
+  if (c.boxes.length === 0) return <p className="leading-8 text-muted-foreground">{t("wiring.empty")}</p>;
   return (
-    <ol aria-label={t("diagram.boxList")} className="m-0 list-none p-0">
+    <ol aria-label={t("wiring.boxList")} className="m-0 list-none p-0">
       {c.boxes.map((box, i) => (
         <BoxRow
           key={box.boxId}
@@ -98,7 +98,7 @@ function BoxRow({
   feeder,
   guides,
 }: {
-  tree: DiagramTree;
+  tree: WiringTree;
   box: TreeBox;
   circuit: TreeCircuit;
   circuitId: string;
@@ -110,7 +110,7 @@ function BoxRow({
 }) {
   return (
     <li
-      aria-label={t("diagram.boxRow", { n: index + 1, box: box.name })}
+      aria-label={t("wiring.boxRow", { n: index + 1, box: box.name })}
       aria-current={(selection?.circuitId === circuitId && selection.boxId === box.boxId) || undefined}
       className={cn(
         "flex min-h-8 cursor-pointer items-start rounded-lg pr-2 hover:bg-muted/40",
@@ -156,7 +156,7 @@ function BoxRow({
                 <span key={d.device.id} className="inline-flex items-center">
                   {i > 0 &&
                     (chain.kind === "socket" ? (
-                      <span role="img" aria-label={t("diagram.then")} className="mx-1.5 inline-flex">
+                      <span role="img" aria-label={t("wiring.then")} className="mx-1.5 inline-flex">
                         <HugeiconsIcon
                           icon={ArrowRight02Icon}
                           strokeWidth={1.75}
@@ -189,7 +189,7 @@ function BoxRow({
               }
             />
           ))}
-          {feeder && <span className="text-xs text-muted-foreground/70">{t("diagram.feeder")}</span>}
+          {feeder && <span className="text-xs text-muted-foreground/70">{t("wiring.feeder")}</span>}
         </span>
         {box.note !== null && (
           <span className="mt-0.5 ml-[22px] text-xs leading-4 text-muted-foreground">{box.note}</span>
@@ -215,7 +215,7 @@ function DeviceItem({
   /** In a box's chain: the device drags, and drops on another device of its box. */
   drag?: { circuitId: string; box: TreeBox };
 }) {
-  const tip = t(unswitched ? "diagram.deviceNoSwitch" : "diagram.device", {
+  const tip = t(unswitched ? "wiring.deviceNoSwitch" : "wiring.device", {
     device: d.name,
     room: d.roomName,
   });
@@ -265,12 +265,12 @@ function DeviceItem({
       </Tooltip>
       {unswitched && (
         <span className="inline-flex h-5 items-center rounded-full bg-warning/15 pl-[7px] text-xs leading-4 font-medium text-warning-foreground dark:bg-warning/20">
-          {t("diagram.noSwitch")}
+          {t("wiring.noSwitch")}
           <span className="mx-1 h-3 w-px bg-warning/40" aria-hidden="true" />
           <AddSwitchButton
             lightIds={[d.device.id]}
             ariaLabel={t("addSwitch.addFor", {
-              light: t("diagram.device", { device: d.name, room: d.roomName }),
+              light: t("wiring.device", { device: d.name, room: d.roomName }),
             })}
             className="-my-px h-5 rounded-l-none rounded-r-full pr-2 pl-0.5 text-warning-foreground hover:bg-warning/20"
           />

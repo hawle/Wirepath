@@ -44,7 +44,7 @@ export interface CardGroup {
 
 type Kinds = Pick<CircuitCards, "lights" | "sockets" | "appliances">;
 
-export function kindGroups(cards: Kinds): CardGroup[] {
+export function circuitKindGroups(cards: Kinds): CardGroup[] {
   return [
     { key: "lights", title: t("circuits.lights"), cards: cards.lights },
     { key: "sockets", title: t("circuits.sockets"), cards: cards.sockets },
@@ -101,5 +101,5 @@ export function boardGroups(plan: Plan, cards: Kinds): CardGroup[] {
 }
 
 export function cardGroups(plan: Plan, grouping: Grouping, cards: Kinds): CardGroup[] {
-  return grouping === "board" ? boardGroups(plan, cards) : kindGroups(cards);
+  return grouping === "board" ? boardGroups(plan, cards) : circuitKindGroups(cards);
 }

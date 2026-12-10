@@ -7,7 +7,7 @@ import { sessionStore, useSession } from "../session/store.ts";
 import { layoutStore } from "../workbench/layoutStore.ts";
 import { activateWarning } from "./activate.ts";
 import { FixButtons } from "./FixButtons.tsx";
-import { isSafety, kindGroups } from "./list.ts";
+import { isSafety, warningKindGroups } from "./list.ts";
 import type { WarningEntry } from "./types.ts";
 import { UnverifiedTag } from "./Unverified.tsx";
 import { TONE_BOX, TONE_TEXT, toneOf } from "./tone.ts";
@@ -73,12 +73,12 @@ function WarningRow({ plan, entry }: { plan: Plan; entry: WarningEntry }) {
 
 /**
  * The Warnings list (PRD #256 stories 63–66): Safety Warnings first, then the rest, one group per
- * kind of Warning (`kindGroups`), each row with its fixes.
+ * kind of Warning (`warningKindGroups`), each row with its fixes.
  */
 export function WarningsList({ entries }: { entries: readonly WarningEntry[] }) {
   const plan = useSession((s) => s.plan);
   if (plan === null) return null;
-  const groups = kindGroups(entries);
+  const groups = warningKindGroups(entries);
   if (groups.length === 0)
     return <p className="p-6 text-center text-muted-foreground">{t("warnings.empty")}</p>;
   return (

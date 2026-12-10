@@ -17,7 +17,7 @@ export function formatAmps(w: number, voltageV: number, phases: number): string 
   return t("units.amps", { value: (w / (voltageV * phases)).toFixed(1) });
 }
 
-/** A percentage with the digits it needs, at most two: "3.06", "5", "0.5". */
-export function formatPercent(percent: number): string {
-  return String(Math.round(percent * 100) / 100);
+/** A number (a percentage, mΩ/m) to at most two decimals, no unit: "3.06", "5", "0.5". */
+export function formatHundredths(n: number): string {
+  return String(Math.round(n * 100) / 100);
 }

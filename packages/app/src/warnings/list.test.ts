@@ -1,7 +1,7 @@
 import { createMemoryFolder, createProjectFromSample, type Plan, type Warning } from "@wirepath/engine";
 import { beforeAll, describe, expect, it } from "vitest";
 import { warningEntries, type WarningUiRegistry } from "./entries.ts";
-import { buttonTone, countWarnings, kindGroups } from "./list.ts";
+import { buttonTone, countWarnings, warningKindGroups } from "./list.ts";
 
 let sample: Plan;
 beforeAll(async () => {
@@ -17,9 +17,9 @@ const warning = (ruleId: string, severity: Warning["severity"], objectIds: strin
 });
 const entriesOf = (...warnings: Warning[]) => warningEntries(sample, warnings, noUi);
 
-describe("kindGroups", () => {
+describe("warningKindGroups", () => {
   it("lists Safety Warnings first, then warnings, then notes, each kind in one group", () => {
-    const groups = kindGroups(
+    const groups = warningKindGroups(
       entriesOf(
         warning("note-a", "info"),
         warning("amber-a", "warning", ["device-1"]),
@@ -37,7 +37,7 @@ describe("kindGroups", () => {
   });
 
   it("puts every Safety Warning before any other, even when its kind also has warnings", () => {
-    const groups = kindGroups(
+    const groups = warningKindGroups(
       entriesOf(warning("x", "warning"), warning("x", "error"), warning("y", "error")),
     );
     expect(groups.map((g) => [g.ruleId, g.safety])).toEqual([
@@ -49,12 +49,12 @@ describe("kindGroups", () => {
 
   it("keeps the order the Warnings came in within a tie, and gives the same list for the same input twice", () => {
     const entries = entriesOf(warning("b", "warning"), warning("a", "warning"));
-    expect(kindGroups(entries).map((g) => g.ruleId)).toEqual(["b", "a"]);
-    expect(kindGroups(entries)).toEqual(kindGroups(entries));
+    expect(warningKindGroups(entries).map((g) => g.ruleId)).toEqual(["b", "a"]);
+    expect(warningKindGroups(entries)).toEqual(warningKindGroups(entries));
   });
 
   it("titles a kind with the catalog's kind name, else the text of its first Warning", () => {
-    const [known, unknown] = kindGroups(
+    const [known, unknown] = warningKindGroups(
       entriesOf(warning("no-route-found", "warning"), warning("zz", "info")),
     );
     expect(known!.title).toBe("No route found");

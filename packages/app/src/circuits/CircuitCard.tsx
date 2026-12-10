@@ -21,7 +21,7 @@ import type { CardDevice, CircuitCard, RoomRow } from "./cards.ts";
 import type { CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { circuitColors } from "./colors.ts";
 import { startCircuitDrag } from "./boardDrop.ts";
-import { formatCardMetres, formatLoad, formatPercent } from "./numbers.ts";
+import { formatCardMetres, formatLoad, formatHundredths } from "./numbers.ts";
 import { ProtectionChips } from "./ProtectionChips.tsx";
 import { SWITCH_RULES, SwitchNote } from "./SwitchNote.tsx";
 import { TONE_BOX, TONE_TEXT, toneOf } from "../warnings/tone.ts";
@@ -244,9 +244,9 @@ export function CircuitNumbers({ plan, circuitId }: { plan: Plan; circuitId: str
           <Over
             over={drop.over}
             tip={t("circuits.dropOver", {
-              limit: formatPercent(drop.limitPercent),
-              own: formatPercent(drop.dropPercent ?? 0),
-              upstream: formatPercent(drop.upstreamPercent),
+              limit: formatHundredths(drop.limitPercent),
+              own: formatHundredths(drop.dropPercent ?? 0),
+              upstream: formatHundredths(drop.upstreamPercent),
             })}
           >
             {t("circuits.drop", { percent: drop.totalPercent.toFixed(1) })}

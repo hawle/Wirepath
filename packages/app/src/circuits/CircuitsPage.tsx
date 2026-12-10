@@ -18,7 +18,7 @@ import { CircuitEditDialog, type CircuitDialogTarget } from "./CircuitEditDialog
 import { CircuitsInspector, type CircuitsSelection } from "./CircuitsInspector.tsx";
 import { cardGroups, groupingStore, useGrouping, type CardGroup, type Grouping } from "./groups.ts";
 import { RcboSwitch } from "./RcboSwitch.tsx";
-import { diagramTree } from "./wiring/tree.ts";
+import { wiringTree } from "./wiring/tree.ts";
 
 /*
  * The Circuits page (PRD #256 stories 34–40, layout C of the approved prototype #233): one page for
@@ -47,7 +47,7 @@ export function CircuitsPage() {
   }, [circuitPick]);
   if (plan === null) return null;
   const all = circuitCards(plan);
-  const tree = diagramTree(plan);
+  const tree = wiringTree(plan);
   const needle = query.trim().toLowerCase();
   const matches = (card: CircuitCard) =>
     needle === "" ||

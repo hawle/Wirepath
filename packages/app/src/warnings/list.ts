@@ -23,7 +23,7 @@ export interface KindGroup {
 const RANK = { error: 0, warning: 1, info: 2 } as const;
 
 /** The Warnings grouped by kind, most severe group first. */
-export function kindGroups(entries: readonly WarningEntry[]): KindGroup[] {
+export function warningKindGroups(entries: readonly WarningEntry[]): KindGroup[] {
   // A kind's Safety Warnings are a group of their own, so every Safety Warning comes before any other.
   const byKind = new Map<string, { ruleId: string; list: WarningEntry[] }>();
   for (const entry of entries) {

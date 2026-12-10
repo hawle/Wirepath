@@ -242,7 +242,7 @@ export function MeterPanel({
           size="icon-sm"
           className="text-muted-foreground"
           onClick={onClose}
-          aria-label={t("diagram.close")}
+          aria-label={t("wiring.close")}
         >
           <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.75} />
         </Button>

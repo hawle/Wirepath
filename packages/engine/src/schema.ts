@@ -502,7 +502,7 @@ export const Box = z.object({
   /** The cross-section the box serves; absent when mixing is allowed. */
   crossSectionMm2: z.number().positive().optional(),
   locked: z.boolean().default(true),
-  /** A proposed box the user dragged here (locked, with a pin dot); Unlock clears it. */
+  /** A proposed box the user dragged here (shown Locked); Unlock clears it. */
   moved: z.literal(true).optional(),
 });
 

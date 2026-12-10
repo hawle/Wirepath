@@ -8,6 +8,7 @@ import { CircuitChip } from "./CircuitChip.tsx";
 import { type JointsView, useJointsView, jointsViewStore } from "./jointsView.ts";
 import type { BomSectionProps } from "./sections.tsx";
 import { num, td } from "./table.ts";
+import { circuitLabels } from "./format.ts";
 
 /**
  * The Joints section (PRD #256 story 20, prototype `joints.png`): a Totals | Per box | Per Circuit
@@ -60,21 +61,21 @@ const VIEWS: readonly (readonly [JointsView, MessageKey])[] = [
   ["circuit", "bom.joints.perCircuit"],
 ];
 
-const PARTS: readonly (readonly [WagoSize, MessageKey])[] = [
-  [5, "bom.joints.wago5"],
-  [3, "bom.joints.wago3"],
-  [2, "bom.joints.wago2"],
-];
+/** The Wago sizes in the order every BOM list gives them (screen, Print, CSV). */
+export const WAGO_SIZES: readonly WagoSize[] = [5, 3, 2];
+
+/** A Wago by its size: "Wago 5" (no article numbers). */
+export const wagoName = (size: WagoSize): string => t("bom.joints.wago", { size });
 
 function Totals({ wagos }: { wagos: Readonly<Record<WagoSize, number>> }) {
   return (
     <div className="flex flex-col gap-2">
       <table className="w-full border-collapse text-[13px]">
         <tbody>
-          {PARTS.filter(([size]) => wagos[size] > 0).map(([size, item]) => (
-            <tr key={size} aria-label={t(item)} className="border-b last:border-0">
+          {WAGO_SIZES.filter((size) => wagos[size] > 0).map((size) => (
+            <tr key={size} aria-label={wagoName(size)} className="border-b last:border-0">
               <td className={cn(td, "pl-0")}>
-                {t(item)}
+                {wagoName(size)}
                 <span className="ml-2 text-xs text-muted-foreground">
                   {t("bom.joints.slots", { n: size })}
                 </span>
@@ -95,9 +96,9 @@ function Totals({ wagos }: { wagos: Readonly<Record<WagoSize, number>> }) {
 export const roleName = (j: Joint) =>
   j.traveler === undefined ? t(`cableRole.${j.role}`) : t("bom.joints.traveler", { n: j.traveler });
 
-/** "4 → Wago 5", "7 → Wago 5 + Wago 3, jumper". */
+/** "4 → Wago 5", "7 → Wago 5 + Wago 5, jumper". */
 export function amountText(j: Joint): string {
-  const sizes = j.wagos.map((size) => t("bom.joints.wago", { size })).join(t("bom.joints.and"));
+  const sizes = j.wagos.map(wagoName).join(t("bom.joints.and"));
   const wagos =
     j.jumpers === 0
       ? sizes
@@ -121,7 +122,7 @@ function summary(joints: readonly Joint[]): string {
     jumpers += j.jumpers;
   }
   return [
-    ...PARTS.filter(([size]) => count[size] > 0).map(([size]) =>
+    ...WAGO_SIZES.filter((size) => count[size] > 0).map((size) =>
       t("bom.joints.summaryWago", { count: count[size], size }),
     ),
     ...(jumpers === 0
@@ -142,7 +143,7 @@ export const boxName = (plan: Plan, box: JointBoxRef) => endName(plan, box.devic
 
 function PerBox({ bom, plan }: BomSectionProps) {
   const colors = circuitColors(plan);
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   return (
     <div className="flex flex-col divide-y rounded-lg ring-1 ring-border">
       {bom.joints.perBox.map((box) => {
@@ -181,7 +182,7 @@ function PerBox({ bom, plan }: BomSectionProps) {
 
 function PerCircuit({ bom, plan }: BomSectionProps) {
   const colors = circuitColors(plan);
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   return (
     <div className="flex flex-col divide-y rounded-lg ring-1 ring-border">
       {bom.joints.perCircuit.map((circuit) => {

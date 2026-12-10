@@ -130,7 +130,7 @@ describe("Hand-made Circuits and pins (#177)", () => {
     let plan = house();
     const suggested = labelled(plan);
     plan = applyEdit(plan, { type: "addCircuit", kind: "sockets", name: "Mine", deviceIds: ["device-1"] });
-    plan = applyEdit(plan, { type: "clearCircuitPins" });
+    plan = applyEdit(plan, { type: "clearCircuitLocks" });
     expect(plan.circuits.flatMap((c) => c.lockedDeviceIds)).toEqual([]);
     expect(labelled(plan).filter((l) => l !== "")).toEqual(suggested);
     expect(plan.circuits.some((c) => c.name === "Mine")).toBe(true);

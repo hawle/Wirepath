@@ -18,7 +18,7 @@ import { CircuitEditDialog, type CircuitDialogTarget } from "./CircuitEditDialog
 import { CircuitsInspector, type CircuitsSelection } from "./CircuitsInspector.tsx";
 import { cardGroups, groupingStore, useGrouping, type CardGroup, type Grouping } from "./groups.ts";
 import { RcboSwitch } from "./RcboSwitch.tsx";
-import { diagramTree } from "./wiring/tree.ts";
+import { wiringTree } from "./wiring/tree.ts";
 
 /*
  * The Circuits page (PRD #256 stories 34–40, layout C of the approved prototype #233): one page for
@@ -47,7 +47,7 @@ export function CircuitsPage() {
   }, [circuitPick]);
   if (plan === null) return null;
   const all = circuitCards(plan);
-  const tree = diagramTree(plan);
+  const tree = wiringTree(plan);
   const needle = query.trim().toLowerCase();
   const matches = (card: CircuitCard) =>
     needle === "" ||
@@ -62,7 +62,7 @@ export function CircuitsPage() {
   });
   const none = needle !== "" && groups.every((g) => g.cards.length === 0);
   const total = all.lights.length + all.sockets.length + all.appliances.length;
-  const boardWarnings = entries.filter((e) => e.ui?.board === true);
+  const boardWarnings = entries.filter((e) => e.ui?.board === "page");
   const pickedId = selection?.kind === "circuit" ? selection.circuitId : null;
   const pickCircuit = (circuitId: string) => {
     setSelection({ kind: "circuit", circuitId });
@@ -102,7 +102,7 @@ export function CircuitsPage() {
                 variant="ghost"
                 size="sm"
                 className="gap-1.5"
-                onClick={() => sessionStore.getState().applyEdit({ type: "clearCircuitPins" })}
+                onClick={() => sessionStore.getState().applyEdit({ type: "clearCircuitLocks" })}
               >
                 <HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} />
                 {t("circuits.back")}
@@ -248,11 +248,11 @@ function GridGroup({ group, children }: { group: CardGroup; children: React.Reac
             aria-hidden="true"
             className={cn(
               "size-3.5 shrink-0 self-center",
-              group.tone === "red" ? "text-destructive" : "text-foreground/60",
+              group.tone === "safety" ? "text-destructive" : "text-foreground/60",
             )}
           />
         )}
-        <h2 className={cn("font-semibold text-foreground/80", group.tone === "red" && "text-destructive")}>
+        <h2 className={cn("font-semibold text-foreground/80", group.tone === "safety" && "text-destructive")}>
           {group.title}
         </h2>
         <span className="truncate text-muted-foreground">

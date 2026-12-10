@@ -5,9 +5,9 @@ import { t } from "../messages/t.ts";
 import { endName } from "../routing/routePick.ts";
 import { colourText, roleText } from "../ui/conductorText.ts";
 import { deviceName } from "./DevicesSection.tsx";
-import { amountText, boxName, roleName } from "./JointsSection.tsx";
+import { amountText, boxName, roleName, WAGO_SIZES, wagoName } from "./JointsSection.tsx";
 import { labels, partName } from "./ProtectionSection.tsx";
-import { buyHint, tenths } from "./format.ts";
+import { buyHint, circuitLabels, drillText, sticksText, tenths } from "./format.ts";
 import { cablesText, conduitText, gradeText, kindText, placeText, segmentNo } from "./segmentText.ts";
 
 /*
@@ -56,10 +56,7 @@ function shoppingList(bom: Bom, plan: Plan): CsvCell[][] {
   const conduit = t("bom.conduit");
   for (const c of bom.conduit.types) {
     const item = `${t("bom.conduit.size", { nominal: c.nominalMm })} ${gradeText(c.duty)}`;
-    const sticks = t(c.sticks === 1 ? "bom.conduit.sticks" : "bom.conduit.sticksMany", {
-      sticks: c.sticks,
-      sold: c.soldLengthM,
-    });
+    const sticks = sticksText(c);
     rows.push([conduit, item, t("bom.csv.segmentCount", { count: c.segments }), c.metres, m, sticks]);
   }
 
@@ -70,11 +67,11 @@ function shoppingList(bom: Bom, plan: Plan): CsvCell[][] {
     rows.push([devices, deviceName(d), t(`bom.devices.note.${d.kind}`), d.count, pcs, ""]);
 
   const joints = t("bom.joints");
-  for (const size of [5, 3, 2] as const)
+  for (const size of WAGO_SIZES)
     if (bom.joints.wagos[size] > 0)
       rows.push([
         joints,
-        t(`bom.joints.wago${size}`),
+        wagoName(size),
         t("bom.joints.slots", { n: size }),
         bom.joints.wagos[size],
         pcs,
@@ -97,20 +94,13 @@ function shoppingList(bom: Bom, plan: Plan): CsvCell[][] {
 
   const drills = t("bom.drills");
   for (const r of bom.drills.rows)
-    rows.push([
-      drills,
-      t(`bom.drills.kind.${r.kind}`),
-      r.drillMm === null ? t("bom.drills.noSize") : t("bom.drills.drill", { mm: r.drillMm }),
-      r.holes,
-      t("bom.csv.holes"),
-      "",
-    ]);
+    rows.push([drills, t(`bom.drills.kind.${r.kind}`), drillText(r), r.holes, t("bom.csv.holes"), ""]);
   return rows;
 }
 
 /** pieces.csv: the cut list, one row per cable in BOM order, then the cables with no route. */
 function cutList(bom: Bom, plan: Plan): CsvCell[][] {
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   const typeName = new Map(plan.catalog.cableTypes.map((c) => [c.id, c.name]));
   const rows: CsvCell[][] = [
     [
@@ -189,14 +179,14 @@ function segmentList(bom: Bom, plan: Plan): CsvCell[][] {
   return rows;
 }
 
-/** "Wago 5 + Wago 3, jumper"; "device terminal" when the conductor goes straight onto the device. */
+/** "Wago 5 + Wago 5, jumper"; "device terminal" when the conductor goes straight onto the device. */
 function connector(j: Joint): string {
   return j.wagos.length === 0 ? t("bom.csv.terminals") : amountText(j).replace(/^\d+ → /, "");
 }
 
 /** joints.csv: one row per Wago Joint, box by box (board outwards), each box's Circuits in board order. */
 function jointList(bom: Bom, plan: Plan): CsvCell[][] {
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   const rows: CsvCell[][] = [
     [
       t("bom.csv.box"),
@@ -233,12 +223,19 @@ export function csvFiles(bom: Bom, plan: Plan, shape: CsvShape): CsvFile[] {
   ];
 }
 
-/** A file as text: CRLF rows; numbers get a decimal comma in the semicolon dialect, text is untouched. */
+/** Text a spreadsheet would run as a formula: it starts with = + - or @. */
+const FORMULA_START = /^[=+\-@]/;
+
+/**
+ * A file as text: CRLF rows; numbers get a decimal comma in the semicolon dialect. Text is
+ * untouched, except that text starting like a formula gets an apostrophe so it stays text.
+ */
 export function csvText(file: CsvFile, dialect: CsvDialect): string {
   const sep = dialect === "comma" ? "," : ";";
   const cell = (v: CsvCell) => {
     let s = String(v);
     if (typeof v === "number" && dialect === "semicolon") s = s.replace(".", ",");
+    if (typeof v === "string" && FORMULA_START.test(s)) s = `'${s}`;
     return s.includes(sep) || /["\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return file.rows.map((r) => r.map(cell).join(sep)).join("\r\n") + "\r\n";
@@ -256,12 +253,15 @@ export interface CsvDownload {
   readonly bytes: Uint8Array;
 }
 
-/** What to download: the one file, or the zip of all of them. Same Plan, same bytes. */
+/**
+ * What to download: the one file as bom.csv (spec), or the zip of all of them named after the
+ * project ("House – BOM.zip"). Same Plan, same bytes.
+ */
 export function exportFile(files: readonly CsvFile[], dialect: CsvDialect, projectName: string): CsvDownload {
+  if (files.length === 1)
+    return { name: files[0]!.name, type: "text/csv;charset=utf-8", bytes: csvBytes(files[0]!, dialect) };
   const base = projectName.replace(/[^\w\- ]+/g, "").trim() || "project";
   const name = t("bom.csv.fileName", { name: base });
-  if (files.length === 1)
-    return { name: `${name}.csv`, type: "text/csv;charset=utf-8", bytes: csvBytes(files[0]!, dialect) };
   const entries: Record<string, Uint8Array> = {};
   for (const f of files) entries[f.name] = csvBytes(f, dialect);
   // A fixed time stamp, so the zip is byte for byte the same on every export.

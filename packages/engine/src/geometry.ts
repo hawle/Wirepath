@@ -2,6 +2,14 @@
 
 type Point = { x: number; y: number };
 
+type Point3 = { x: number; y: number; z: number };
+
+/** A 3D point as a map key: "x,y,z". */
+export const pointKey = (p: Point3): string => `${p.x},${p.y},${p.z}`;
+
+/** The straight distance between two 3D points, in mm. */
+export const distance3 = (a: Point3, b: Point3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+
 /** A polygon is a ring of corners; the last corner joins back to the first. */
 export type Ring = readonly Point[];
 
@@ -69,7 +77,8 @@ export function pointInRing(p: Point, ring: Ring): boolean {
   return inside;
 }
 
-function distanceToSegment(p: Point, a: Point, b: Point): number {
+/** Distance from `p` to the segment `a`-`b`, in plan mm. */
+export function distanceToSegment(p: Point, a: Point, b: Point): number {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const length2 = dx * dx + dy * dy;

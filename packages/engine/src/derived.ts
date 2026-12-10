@@ -73,6 +73,8 @@ export const Joint = z.object({
 export const WarningFix = z.object({
   id: z.string(),
   label: z.string(),
+  /** Values the UI's message catalog fills into `warningFix.<id>`: "B10", 2.5, "RCD 2". */
+  params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
   edit: z.custom<Edit>(),
 });
 

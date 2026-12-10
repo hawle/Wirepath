@@ -12,7 +12,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { t } from "../messages/t.ts";
-import { BOARD_NOTE_RULES } from "../warnings/registry.ts";
+import { isBoardNote } from "../warnings/registry.ts";
 import type { WarningEntry } from "../warnings/types.ts";
 import { startCircuitDrag, useCircuitDrop, type BoardTarget } from "./boardDrop.ts";
 import { warningsOn, WarningNote } from "./CircuitCard.tsx";
@@ -93,7 +93,7 @@ function Bracket({
 }: {
   title: string;
   meta: string;
-  tone?: "red";
+  tone?: "safety";
   target?: BoardTarget;
   empty: boolean;
   children: ReactNode;
@@ -106,12 +106,12 @@ function Bracket({
       aria-label={title}
       className={cn(
         "flex flex-col gap-1.5 rounded-lg border border-dashed border-foreground/20 p-1.5",
-        tone === "red" && "border-destructive/50 bg-destructive/5",
+        tone === "safety" && "border-destructive/50 bg-destructive/5",
         drop.over && "border-solid border-primary bg-primary/5",
       )}
     >
       <div className="flex items-baseline gap-2 px-0.5 text-[11px] leading-4">
-        <span className={cn("font-semibold", tone === "red" && "text-destructive")}>{title}</span>
+        <span className={cn("font-semibold", tone === "safety" && "text-destructive")}>{title}</span>
         <span className="text-muted-foreground">{meta}</span>
       </div>
       <div className="flex min-h-[54px] flex-wrap gap-1">
@@ -160,9 +160,7 @@ function MeterStrip({
   const { maxCircuits } = rcdRules(plan);
   const name = t("protection.meterTitle", { meter: meterName(meterId) });
   // Board notes (PRD #256 story 66): this Meter's balance, main fuse and RCD Warnings.
-  const notes = entries.filter(
-    (e) => BOARD_NOTE_RULES.has(e.warning.ruleId) && e.warning.objectIds[0] === meterId,
-  );
+  const notes = entries.filter((e) => isBoardNote(e) && e.warning.objectIds[0] === meterId);
   const chips = (ids: readonly string[]) =>
     ids.map((id) => (
       <StripChip
@@ -239,7 +237,7 @@ function MeterStrip({
           </Bracket>
         )}
         {board.noRcd.length > 0 && (
-          <Bracket title={t("protection.noRcd")} meta={t("protection.noRcdMeta")} tone="red" empty={false}>
+          <Bracket title={t("protection.noRcd")} meta={t("protection.noRcdMeta")} tone="safety" empty={false}>
             {chips(board.noRcd)}
           </Bracket>
         )}

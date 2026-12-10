@@ -1,10 +1,11 @@
+import { sameJson } from "../same-json.ts";
 import type { Plan } from "../schema.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
 type Route = Plan["routes"][number];
 type RouteLeg = Plan["routeLegs"][number];
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const same = sameJson;
 
 export const routeEdits = {
   /**

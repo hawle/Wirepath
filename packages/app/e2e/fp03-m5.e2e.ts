@@ -61,7 +61,8 @@ import {
  * (`pnpm e2e:trace`). It carries the routes the trace had, so the acceptance run starts where the trace did.
  * Milestone 5's own checks follow (#277, m5Checks.ts): the IP Warnings fixed, four trigger edits
  * (Meter without RCD, main fuse and phase imbalance, voltage drop, Cable core overflow), the first
- * fixes, the final list, and the 100 ms budget of a fix with the BOM open.
+ * fixes (Add to RCD n, Use 2.5 mm² on both lights Circuits, Rebalance phases), the final list, and
+ * the 100 ms budget of a fix with the BOM open.
  */
 
 const levelNamed = (plan: Awaited<ReturnType<typeof planOf>>, name: string) =>
@@ -229,6 +230,23 @@ test(
     expect(longestTask).toBeLessThan(100);
     await expectLocked(page, longest.circuitId, "Cross-section");
     expect((await planOf(page)).circuits.find((c) => c.id === longest.circuitId)!.crossSectionMm2).toBe(2.5);
+
+    // The untouched L2's drop: Use 2.5 mm² too, Locked.
+    const l2 = (await planOf(page)).circuits.find((c) => c.label === "L2")!;
+    await clickFirstFix(page, "Voltage drop on L2:", "Use 2.5 mm²");
+    await expectLocked(page, l2.id, "Cross-section");
+    // Its cables move to the rooms' 2.5 mm² boxes, so the Waypoints on the old ones have no cable.
+    const orphans = async () =>
+      (await shownWarnings(page)).filter((w) => w.startsWith("waypoint-has-no-cable")).length;
+    expect(await orphans()).toBe(4);
+
+    // Phase imbalance: Rebalance phases moves the unlocked Circuits only; the appliances stay Locked on L1.
+    await clickFirstFix(page, /Phases of the Main Meter differ/, "Rebalance phases");
+    expect(await orphans()).toBe(4);
+    for (const appliance of appliances) {
+      await expectLocked(page, appliance.id, "Phase");
+      expect((await planOf(page)).circuits.find((c) => c.id === appliance.id)!.phase).toBe(1);
+    }
     expect(await shownWarnings(page)).toEqual(FINAL_WARNINGS);
     await closeWarnings(page);
   },

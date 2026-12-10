@@ -29,19 +29,39 @@ beforeEach(() => {
 
 const LIVING_25 = "box:space-2:room-junction:2.5";
 
-/** Five more S3 Socket chains out of the Living box (2.5 mm²): 7 conductors per role there. */
+/** Five more S3 Socket chains out of the Living box (2.5 mm²), each routed: 7 conductors per role there. */
 function withSevenAtLiving(plan: Plan): Plan {
   const ids = [90, 91, 92, 93, 94].map((n) => `device-${n}`);
   const socket = plan.devices.find((d) => d.id === "device-4")!;
+  const cables = ids.map((to) => {
+    const ends = { circuitId: "circuit-2", kind: "chain-hop" as const, from: LIVING_25, to };
+    return { ...ends, id: cableId(ends), type: "nym-j-3x2.5", locked: false };
+  });
+  const path = [
+    { x: 0, y: 0, z: 2400 },
+    { x: 1000, y: 0, z: 2400 },
+  ];
   return {
     ...plan,
     devices: [...plan.devices, ...ids.map((id) => ({ ...socket, id }))],
-    cables: [
-      ...plan.cables,
-      ...ids.map((to) => {
-        const ends = { circuitId: "circuit-2", kind: "chain-hop" as const, from: LIVING_25, to };
-        return { ...ends, id: cableId(ends), type: "nym-j-3x2.5", locked: false };
-      }),
+    cables: [...plan.cables, ...cables],
+    routes: [
+      ...plan.routes,
+      ...cables.map((c) => ({
+        id: `route:test:${c.id}`,
+        cableId: c.id,
+        legIds: [`leg:test:${c.id}`],
+        waypointIds: [],
+      })),
+    ],
+    routeLegs: [
+      ...plan.routeLegs,
+      ...cables.map((c) => ({
+        id: `leg:test:${c.id}`,
+        routeId: `route:test:${c.id}`,
+        kind: "wall-zone" as const,
+        path,
+      })),
     ],
   };
 }
@@ -65,9 +85,9 @@ describe("BOM Joints section", () => {
     expect(within(views).getByRole("button", { name: "Totals" })).toHaveAttribute("aria-pressed", "true");
 
     // The sample house hand count (#263): 8 Wago-5, 36 Wago-3, 42 Wago-2.
-    expect(within(joints).getByRole("row", { name: /Wago 221-415/ })).toHaveTextContent("× 8");
-    expect(within(joints).getByRole("row", { name: /Wago 221-413/ })).toHaveTextContent("× 36");
-    expect(within(joints).getByRole("row", { name: /Wago 221-412/ })).toHaveTextContent("× 42");
+    expect(within(joints).getByRole("row", { name: "Wago 5" })).toHaveTextContent("× 8");
+    expect(within(joints).getByRole("row", { name: "Wago 3" })).toHaveTextContent("× 36");
+    expect(within(joints).getByRole("row", { name: "Wago 2" })).toHaveTextContent("× 42");
 
     const totals = screen.getByRole("list", { name: "Totals" });
     expect(within(totals).getByRole("listitem", { name: "Wagos" })).toHaveTextContent("Wagos86");
@@ -98,11 +118,11 @@ describe("BOM Joints section", () => {
     state().commitPlan(withSevenAtLiving(routed));
     render(<BomPage />);
     expect(within(section()).getByRole("table")).not.toHaveTextContent(/jumper/i);
-    expect(within(section()).getByRole("row", { name: /Wago 221-415/ })).toHaveTextContent("× 11");
+    expect(within(section()).getByRole("row", { name: "Wago 5" })).toHaveTextContent("× 14");
     await userEvent.click(within(section()).getByRole("button", { name: "Per box" }));
     const living = within(section()).getByRole("group", { name: "Living box (2.5 mm²)" });
     expect(lines(living)[0]).toBe(
-      "S3: N 7 → Wago 5 + Wago 3, jumper · PE 7 → Wago 5 + Wago 3, jumper · L 7 → Wago 5 + Wago 3, jumper",
+      "S3: N 7 → Wago 5 + Wago 5, jumper · PE 7 → Wago 5 + Wago 5, jumper · L 7 → Wago 5 + Wago 5, jumper",
     );
   });
 

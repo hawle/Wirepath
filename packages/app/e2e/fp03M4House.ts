@@ -205,7 +205,10 @@ export const RULE_WARNINGS: readonly string[] = [
   "voltage-drop: Voltage drop on L2: 3.05 %, over its 3 % limit",
 ];
 
-/** The Warnings the finished fp-03 has: its rule check Warnings, as drawn (RULE_WARNINGS). */
+/**
+ * The Warnings the finished fp-03 has: its rule check Warnings, as drawn (RULE_WARNINGS), and the
+ * dragged Waypoint left without its cable once the accepted Re-optimize splits the groups again.
+ */
 export const WARNINGS: readonly string[] = [
   "ip-rating-by-room-type: IP rating too low: Ceiling light in Bath is IP20, needs IP44 (Bath light-ceiling)",
   "ip-rating-by-room-type: IP rating too low: Ceiling light in Ens is IP20, needs IP44 (Ens light-ceiling)",
@@ -223,4 +226,5 @@ export const WARNINGS: readonly string[] = [
   "ip-rating-by-room-type: IP rating too low: Switch in Store is IP20, needs IP44 (Store switch)",
   "main-fuse-exceeded: Main fuse exceeded: the main Meter's L1 carries 25.7 A on 25 A",
   "voltage-drop: Voltage drop on L2: 3.05 %, over its 3 % limit",
+  "waypoint-has-no-cable: Waypoint has no cable",
 ];

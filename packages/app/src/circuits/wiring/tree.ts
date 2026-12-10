@@ -58,7 +58,7 @@ export interface TreeCircuit extends CircuitHeading {
   readonly devices: number;
 }
 
-export interface DiagramTree {
+export interface WiringTree {
   /** The main board's room, or null with no board. */
   readonly boardRoom: string | null;
   readonly circuits: readonly TreeCircuit[];
@@ -71,21 +71,21 @@ export interface DiagramTree {
 function baseName(type: DeviceType): string {
   switch (type.kind) {
     case "light":
-      return t("diagram.light");
+      return t("wiring.light");
     case "switch":
-      return t("diagram.switch");
+      return t("wiring.switch");
     case "socket":
-      return t("diagram.socket");
+      return t("wiring.socket");
     case "board":
-      return t("diagram.board");
+      return t("wiring.board");
     default:
       return type.name;
   }
 }
 
-const cache = new WeakMap<Plan, DiagramTree>();
+const cache = new WeakMap<Plan, WiringTree>();
 
-export function diagramTree(plan: Plan): DiagramTree {
+export function wiringTree(plan: Plan): WiringTree {
   const cached = cache.get(plan);
   if (cached !== undefined) return cached;
   const types = new Map(plan.catalog.deviceTypes.map((ty) => [ty.id, ty]));
@@ -107,7 +107,7 @@ export function diagramTree(plan: Plan): DiagramTree {
     const n = (seen.get(k) ?? 0) + 1;
     seen.set(k, n);
     const name =
-      (totals.get(k) ?? 1) > 1 ? t("diagram.numbered", { name: baseName(type), n }) : baseName(type);
+      (totals.get(k) ?? 1) > 1 ? t("wiring.numbered", { name: baseName(type), n }) : baseName(type);
     named.set(d.id, {
       device: d,
       type,
@@ -128,7 +128,7 @@ export function diagramTree(plan: Plan): DiagramTree {
   const boxName = (boxId: string) => {
     const box = plan.boxes.find((b) => b.id === boxId);
     return {
-      name: t("diagram.box", { room: spaces.get(box?.spaceId ?? "")?.name ?? "" }),
+      name: t("wiring.box", { room: spaces.get(box?.spaceId ?? "")?.name ?? "" }),
       spaceId: box?.spaceId ?? "",
     };
   };
@@ -165,7 +165,7 @@ export function diagramTree(plan: Plan): DiagramTree {
   });
 
   const board = plan.devices.find((d) => types.get(d.type)?.kind === "board");
-  const tree: DiagramTree = {
+  const tree: WiringTree = {
     boardRoom: board === undefined ? null : (spaces.get(board.spaceId)?.name ?? ""),
     circuits,
     notOnCircuit: devs(devicesNotOnACircuit(plan).map((d) => d.id)),
@@ -178,8 +178,8 @@ export function diagramTree(plan: Plan): DiagramTree {
 /** A device's name under a box: "Light", or "Hallway light" when it is in another room. */
 export function nameUnder(d: TreeDevice, boxSpaceId: string): string {
   if (d.device.spaceId !== boxSpaceId)
-    return t("diagram.elsewhere", { room: d.roomName, name: d.name.toLowerCase() });
-  if (d.type.kind === "switch" && d.gangs > 1) return t("diagram.gangs", { name: d.name, count: d.gangs });
+    return t("wiring.elsewhere", { room: d.roomName, name: d.name.toLowerCase() });
+  if (d.type.kind === "switch" && d.gangs > 1) return t("wiring.gangs", { name: d.name, count: d.gangs });
   return d.name;
 }
 
@@ -196,12 +196,12 @@ function noteOf(
 ): string | null {
   const notes: string[] = [];
   const sockets = chains.filter((c) => c.kind === "socket");
-  if (sockets.length > 1) notes.push(t("diagram.chains", { count: sockets.length }));
+  if (sockets.length > 1) notes.push(t("wiring.chains", { count: sockets.length }));
   const lightsName = (ids: readonly string[]) => {
     const lights = ids.flatMap((id) => dev(id) ?? []);
     if (lights.length === 1) return nameUnder(lights[0]!, boxSpaceId);
     return lights.every((l) => l.device.spaceId === boxSpaceId)
-      ? t("diagram.lights")
+      ? t("wiring.lights")
       : lights.map((l) => nameUnder(l, boxSpaceId)).join(", ");
   };
   const here = new Set(chains.flatMap((c) => c.devices.map((d) => d.device.id)));
@@ -212,16 +212,16 @@ function noteOf(
       const sw = dev(s.deviceId);
       if (sw === undefined) return "";
       const name = nameUnder({ ...sw, gangs: 1 }, boxSpaceId);
-      return sw.gangs > 1 ? t("diagram.gangOf", { switch: name, gang: s.gang }) : name;
+      return sw.gangs > 1 ? t("wiring.gangOf", { switch: name, gang: s.gang }) : name;
     });
     notes.push(
-      t("diagram.switchedBy", {
+      t("wiring.switchedBy", {
         lights: lightsName(output.lightIds.filter((id) => here.has(id))),
         switches: names.join(" + "),
         way:
           output.switches.length === 2
-            ? t("diagram.twoWay")
-            : t("diagram.nWay", { count: output.switches.length }),
+            ? t("wiring.twoWay")
+            : t("wiring.nWay", { count: output.switches.length }),
       }),
     );
   }
@@ -234,11 +234,11 @@ function noteOf(
         o.switches.some((s) => s.deviceId === sw.device.id && s.gang === gang),
       );
       return output === undefined || output.lightIds.length === 0
-        ? t("diagram.gangUnlinked", { gang })
-        : t("diagram.gangSwitched", { lights: lightsName(output.lightIds), gang });
+        ? t("wiring.gangUnlinked", { gang })
+        : t("wiring.gangSwitched", { lights: lightsName(output.lightIds), gang });
     });
     const text = parts.join(" · ");
-    notes.push(multi.length > 1 ? t("diagram.switchNotes", { switch: sw.name, notes: text }) : text);
+    notes.push(multi.length > 1 ? t("wiring.switchNotes", { switch: sw.name, notes: text }) : text);
   }
   return notes.length === 0 ? null : notes.join("; ");
 }

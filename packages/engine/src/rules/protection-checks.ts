@@ -1,10 +1,10 @@
-import { circuitLoads, loadRules } from "../circuit-load.ts";
+import { circuitLoads, kW, loadRules } from "../circuit-load.ts";
 import type { Warning, WarningFix } from "../derived.ts";
 import { meterLoads, overCatalog, rebalancedPhaseLoads } from "../protection.ts";
 import { boardProtection, leastFullRcdGroup, nextRcdName, rcdClash, rcdRules } from "../rcd-groups.ts";
 import { ruleNumber, ruleOf } from "../rule-numbers.ts";
 import type { Circuit, MeterId, Plan } from "../schema.ts";
-import { circuitSummary } from "../topology.ts";
+import { circuitSummary, feedsOneDevice } from "../topology.ts";
 import { voltageDrops } from "../voltage-drop.ts";
 import {
   addToRcdFix,
@@ -28,7 +28,6 @@ import {
  * name the RCD group.
  */
 
-const kW = (w: number) => (w / 1000).toFixed(1);
 const round = (n: number, decimals: number) => Math.round(n * 10 ** decimals) / 10 ** decimals;
 
 /** A Meter's name in an English message: "main", "Night", "H-tariff", "Other". */
@@ -48,15 +47,28 @@ export function cableCrossSections(plan: Plan): number[] {
 
 /* ---------- Breaker vs Cross-section ---------- */
 
-/** The ratings the rule names a minimum Cross-section for (rule numbers `minCrossSectionMm2ForB<n>`). */
-const BREAKER_STEPS = [10, 16, 20, 25] as const;
+const BREAKER_PARAM = /^minCrossSectionMm2ForB(\d+)$/;
+
+/**
+ * The breaker ratings the plan's breaker vs Cross-section rule names a minimum Cross-section for
+ * (its `minCrossSectionMm2ForB<n>` numbers), ascending: the MCBs the app offers (ADR-0003).
+ */
+export function breakerRatings(plan: Plan): number[] {
+  const rule = plan.ruleSet.rules.find((r) => r.id === "breaker-vs-cross-section");
+  return Object.keys(rule?.params ?? {})
+    .flatMap((key) => {
+      const match = BREAKER_PARAM.exec(key);
+      return match === null ? [] : [Number(match[1])];
+    })
+    .sort((a, b) => a - b);
+}
 
 /**
  * The smallest Cross-section a breaker rating may protect: the minimum of the first listed rating
- * at or above it (B6 takes B10's); above B25 no catalog cable fits (Infinity).
+ * at or above it; above the largest listed rating no catalog cable fits (Infinity).
  */
 export function minCrossSection(plan: Plan, ratingA: number): number {
-  const step = BREAKER_STEPS.find((r) => ratingA <= r);
+  const step = breakerRatings(plan).find((r) => ratingA <= r);
   if (step === undefined) return Infinity;
   return ruleNumber(plan, `breaker-vs-cross-section.minCrossSectionMm2ForB${step}`);
 }
@@ -73,7 +85,7 @@ export function breakerVsCrossSection(plan: Plan): Warning[] {
     const needed = minCrossSection(plan, ratingA);
     if (circuit.crossSectionMm2 >= needed) return [];
     const fixes: WarningFix[] = [];
-    const rating = [...BREAKER_STEPS]
+    const rating = breakerRatings(plan)
       .reverse()
       .find((r) => r < ratingA && minCrossSection(plan, r) <= circuit.crossSectionMm2);
     if (rating !== undefined) fixes.push(useBreakerFix(circuit.id, circuit.breaker, rating));
@@ -142,7 +154,7 @@ export function assessedLoadVsBreaker(plan: Plan): Warning[] {
   return plan.circuits.flatMap((circuit): Warning[] => {
     const load = loads.get(circuit.id);
     if (load === undefined || !load.overLoad || circuit.lockedOrder !== undefined) return [];
-    const dedicated = load.feeds === "dedicated" || load.feeds === "direct";
+    const dedicated = feedsOneDevice(load.feeds);
     if (dedicated && overCatalog(rules, load.assessedLoadW, load.phases)) return [];
     const fixes = splitFixes(circuit);
     return [
@@ -255,10 +267,10 @@ function needs30mA(plan: Plan, circuit: Circuit): boolean {
   });
 }
 
-/** "Add to RCD n" (the least-full allowed group, else a new RCD), or "Use RCBO" with RCBO per circuit on. */
-function rcdFix(plan: Plan, circuitId: string): WarningFix {
-  if (rcdRules(plan).rcboPerCircuit) return useRcboFix(circuitId);
-  return addToRcdFix(circuitId, leastFullRcdGroup(plan, circuitId) ?? { newName: nextRcdName(plan) });
+/** "Add to RCD n" (the least-full allowed group, else a new RCD), then "Use RCBO" with RCBO per circuit on. */
+function rcdFixes(plan: Plan, circuitId: string): WarningFix[] {
+  const add = addToRcdFix(circuitId, leastFullRcdGroup(plan, circuitId) ?? { newName: nextRcdName(plan) });
+  return rcdRules(plan).rcboPerCircuit ? [add, useRcboFix(circuitId)] : [add];
 }
 
 /** A Circuit that needs 30 mA protection set to No RCD (red). */
@@ -272,7 +284,7 @@ export function missing30mA(plan: Plan): Warning[] {
         objectIds: [circuit.id],
         params: { circuit: circuit.label },
         message: `No 30 mA RCD: ${circuit.label} needs one`,
-        suggestedFix: [rcdFix(plan, circuit.id)],
+        suggestedFix: rcdFixes(plan, circuit.id),
       },
     ];
   });
@@ -291,7 +303,7 @@ export function meterWithoutRcd(plan: Plan): Warning[] {
         objectIds: [board.meter.id, ...board.noRcd],
         params: { meter: board.meter.id },
         message: `The ${METER_NAME[board.meter.id]} Meter has no RCD`,
-        ...(first === undefined ? {} : { suggestedFix: [rcdFix(plan, first)] }),
+        ...(first === undefined ? {} : { suggestedFix: rcdFixes(plan, first) }),
       },
     ];
   });

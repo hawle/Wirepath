@@ -1,4 +1,3 @@
-import { defaultRuleSet } from "./defaults.ts";
 import type { Plan, RuleSet } from "./schema.ts";
 
 type Rule = RuleSet["rules"][number];
@@ -51,14 +50,12 @@ function ruleSetNumber(ruleSet: RuleSet, key: string): number | undefined {
   return typeof value === "number" ? value : undefined;
 }
 
-const DEFAULTS = defaultRuleSet();
-
 /**
- * A rule number's default: the project's rule set's value, else the built-in rule set's (for a
- * project whose copy predates the number). Undefined for no such number.
+ * A rule number's default: the project's rule set's value (ADR-0003: the copy in the project, so a
+ * change to the built-in rule set never changes a project's results). Undefined for no such number.
  */
 export function ruleNumberDefault(plan: Plan, key: string): number | undefined {
-  return ruleSetNumber(plan.ruleSet, key) ?? ruleSetNumber(DEFAULTS, key);
+  return ruleSetNumber(plan.ruleSet, key);
 }
 
 /** A rule number as the project uses it: its override, else its default. Throws for no such number. */
@@ -82,9 +79,9 @@ export function ruleNumberProblem(key: string, value: number): string | null {
   return null;
 }
 
-/** A rule of the project's rule set, else the built-in one's (a project whose copy predates it). */
+/** A rule of the project's rule set. */
 export function ruleOf(plan: Plan, ruleId: string): Rule | undefined {
-  return plan.ruleSet.rules.find((r) => r.id === ruleId) ?? DEFAULTS.rules.find((r) => r.id === ruleId);
+  return plan.ruleSet.rules.find((r) => r.id === ruleId);
 }
 
 /**
@@ -97,6 +94,5 @@ export function ruleUnverified(plan: Plan, ruleId: string): boolean {
 
 /** The `verify` rules, in rule set order: the ones Project settings → Rules lists with Confirm. */
 export function verifyRules(plan: Plan): Rule[] {
-  const ids = new Set(plan.ruleSet.rules.map((r) => r.id));
-  return [...plan.ruleSet.rules, ...DEFAULTS.rules.filter((r) => !ids.has(r.id))].filter((r) => r.verify);
+  return plan.ruleSet.rules.filter((r) => r.verify);
 }

@@ -2,7 +2,7 @@ import { nextId } from "../ids.ts";
 import { removeObjects } from "../references.ts";
 import { Breaker, type Circuit, type Plan } from "../schema.ts";
 import { formatIssues } from "../serialize.ts";
-import { circuitSummary, feedsOfDevice, withTopology } from "../topology.ts";
+import { circuitSummary, feedsOfDevice, newCircuit, withTopology } from "../topology.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
 /*
@@ -73,21 +73,13 @@ export const circuitEdits = {
       plan.circuitGroups.find((g) => g.kind === kind);
     if (group === undefined) throw new EditError(`no Circuit group for a ${kind} Circuit`);
     const counters = { ...plan.counters };
-    const circuit: Circuit = {
-      id: nextId(counters, "circuit"),
-      label: "",
+    const circuit = newCircuit(nextId(counters, "circuit"), {
       ...(name !== undefined && name.trim() !== "" ? { name: name.trim() } : {}),
       user: true,
       groupId: group.id,
-      meterId: "main",
-      breaker: structuredClone(group.breaker),
+      breaker: group.breaker,
       crossSectionMm2: group.crossSectionMm2,
-      rcd: "group",
-      deviceIds: [],
-      lockedDeviceIds: [],
-      lockedFields: [],
-      starWiring: false,
-    };
+    });
     const added = { ...plan, counters, circuits: [...plan.circuits, circuit] };
     return deviceIds.length === 0 ? added : moveTo(added, circuit.id, deviceIds);
   },
@@ -130,7 +122,7 @@ export const circuitEdits = {
    * Back to suggestions: clear every device lock and every Locked protection field (Meter,
    * 30 mA, breaker, phase) and RCD group. Circuits the user added stay.
    */
-  clearCircuitPins(plan: Plan): Plan {
+  clearCircuitLocks(plan: Plan): Plan {
     return {
       ...plan,
       circuits: plan.circuits.map((c) =>

@@ -7,16 +7,53 @@ import { removeObjects } from "./references.ts";
 import type { Circuit, CircuitGroup, MeterId, Plan } from "./schema.ts";
 import { splitGroup } from "./splitting.ts";
 import { proposeSwitchedOutputs, withOutputCircuits } from "./switch-links.ts";
-import { proposeWiring, sameJson } from "./wiring.ts";
+import { sameJson } from "./same-json.ts";
+import { proposeWiring } from "./wiring.ts";
 
 /*
  * Cable topology (Milestone 4, spec "Wiring model"): one pure function proposes the accepted-tier
  * wiring from the Plan, and `withTopology` writes the proposal into the Plan inside every edit.
- * It never overrides a pin.
+ * It never overrides a Lock.
  */
 
 /** What a Circuit feeds: its Circuit group's kind, or one dedicated device (direct: one cable from the board). */
 export type CircuitFeeds = "lights" | "sockets" | "dedicated" | "direct";
+
+/** A Circuit that feeds one device of its own: a dedicated one, or a direct-wired appliance. */
+export const feedsOneDevice = (feeds: CircuitFeeds | undefined): boolean =>
+  feeds === "dedicated" || feeds === "direct";
+
+/**
+ * A new, empty Circuit on the main Meter: no devices, nothing Locked, in its RCD group. `user`
+ * marks one the user added.
+ */
+export function newCircuit(
+  id: string,
+  fields: {
+    name?: string;
+    user?: true;
+    groupId?: string;
+    breaker: Circuit["breaker"];
+    crossSectionMm2: number;
+  },
+): Circuit {
+  const { name, user, groupId, breaker, crossSectionMm2 } = fields;
+  return {
+    id,
+    label: "",
+    ...(name !== undefined ? { name } : {}),
+    ...(user !== undefined ? { user } : {}),
+    ...(groupId !== undefined ? { groupId } : {}),
+    meterId: "main",
+    breaker: structuredClone(breaker),
+    crossSectionMm2,
+    rcd: "group",
+    deviceIds: [],
+    lockedDeviceIds: [],
+    lockedFields: [],
+    starWiring: false,
+  };
+}
 
 /** The topology the tool proposes for a Plan. */
 export interface Topology {
@@ -84,7 +121,8 @@ export interface TopologyOptions {
  *
  * A Circuit keeps its id, its Locked devices and its Locked order; a group's proposed Circuits take
  * its breaker and Cross-section. A proposed Circuit is dropped once it has no devices, no Locked
- * devices and no Locked order; a Circuit the user added stays.
+ * devices and no Locked order, whatever protection fields it has Locked; a Circuit the user added
+ * stays.
  */
 export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topology {
   const counters = { ...plan.counters };
@@ -102,19 +140,12 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
   const add = (circuitId: string, deviceId: string) =>
     members.set(circuitId, [...(members.get(circuitId) ?? []), deviceId]);
   const existing = new Set(plan.circuits.map((c) => c.id));
-  const newGroupCircuit = (group: CircuitGroup): Circuit => ({
-    id: nextId(counters, "circuit"),
-    label: "",
-    groupId: group.id,
-    meterId: "main",
-    breaker: structuredClone(group.breaker),
-    crossSectionMm2: group.crossSectionMm2,
-    rcd: "group",
-    deviceIds: [],
-    lockedDeviceIds: [],
-    lockedFields: [],
-    starWiring: false,
-  });
+  const newGroupCircuit = (group: CircuitGroup): Circuit =>
+    newCircuit(nextId(counters, "circuit"), {
+      groupId: group.id,
+      breaker: group.breaker,
+      crossSectionMm2: group.crossSectionMm2,
+    });
 
   /** The group's devices to split, by group id. */
   const toSplit = new Map<string, string[]>();
@@ -123,18 +154,10 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
     if (dedicatedFeeds(device, type) !== undefined) {
       const circuit =
         dedicatedOf.get(device.id) ??
-        ({
-          id: nextId(counters, "circuit"),
-          label: "",
-          meterId: "main",
+        newCircuit(nextId(counters, "circuit"), {
           breaker: { curve: "B", ratingA: DEDICATED_RATING_A, poles: type.phases },
           crossSectionMm2: DEDICATED_CROSS_SECTION_MM2,
-          rcd: "group",
-          deviceIds: [],
-          lockedDeviceIds: [],
-          lockedFields: [],
-          starWiring: false,
-        } satisfies Circuit);
+        });
       if (!existing.has(circuit.id)) fresh.push(circuit);
       add(circuit.id, device.id);
       return;
@@ -217,10 +240,8 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
   const planOrder = new Map(plan.devices.map((d, i) => [d.id, i]));
   const split = [...plan.circuits, ...fresh].flatMap((circuit): Circuit[] => {
     const deviceIds = (members.get(circuit.id) ?? []).sort((x, y) => planOrder.get(x)! - planOrder.get(y)!);
-    const locked =
-      circuit.lockedDeviceIds.length > 0 ||
-      circuit.lockedOrder !== undefined ||
-      circuit.lockedFields.length > 0;
+    // Locked protection fields don't keep an emptied Circuit (story 44): only Locked devices or order.
+    const locked = circuit.lockedDeviceIds.length > 0 || circuit.lockedOrder !== undefined;
     if (deviceIds.length === 0 && !locked && circuit.user !== true) return [];
     return [sameJson(deviceIds, circuit.deviceIds) ? circuit : { ...circuit, deviceIds }];
   });
@@ -307,7 +328,7 @@ function feedsOf(plan: Plan, circuit: Circuit): CircuitFeeds {
 }
 
 const sameList = <T>(a: readonly T[], b: readonly T[]) =>
-  a.length === b.length && a.every((x, i) => x === b[i] || JSON.stringify(x) === JSON.stringify(b[i]));
+  a.length === b.length && a.every((x, i) => sameJson(x, b[i]));
 
 /**
  * The Plan with the proposed topology in its accepted tier. A dropped Circuit takes what hangs off
@@ -401,8 +422,8 @@ function groupName(plan: Plan, circuit: Circuit, group: CircuitGroup | undefined
 }
 
 /**
- * Where the tool would put each device with no pins: the Circuit it would join if every pin were
- * cleared. The Circuit edit dialog uses it to say where an unticked device goes.
+ * Where the tool would put each device with no Locks: the Circuit it would join if every device
+ * Lock were cleared. The Circuit edit dialog uses it to say where an unticked device goes.
  */
 export function suggestedCircuits(plan: Plan): Map<string, string> {
   const cleared = {

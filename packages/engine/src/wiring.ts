@@ -1,7 +1,9 @@
 import { cableId, roomJunctionBoxId } from "./derived-ids.ts";
+import { distance3 } from "./geometry.ts";
 import { compareIds } from "./ids.ts";
 import { distanceAlongFace, faceLength, pointAlongFace } from "./openings.ts";
 import { cablesForRoles, endsKey, rolesByEnds } from "./cable-cores.ts";
+import { sameJson } from "./same-json.ts";
 import type { CableKind, Plan } from "./schema.ts";
 import type { CircuitSummary } from "./topology.ts";
 
@@ -44,7 +46,7 @@ export interface Wiring {
 }
 
 const isRoom = (s: Space | undefined): s is Room => s !== undefined && s.kind !== "outdoor";
-const dist = (a: P3, b: P3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const dist = distance3;
 const planDistance = (a: P2, b: P2) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Where a device is in 3D (absolute z), and on which Level. */
@@ -247,8 +249,6 @@ function boxFor(
   const placed = userBox(room.id, cs);
   return placed !== undefined ? { boxId: placed.id } : { boxId: roomJunctionBoxId(room.id, cs), room };
 }
-
-export const sameJson = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * The Plan's boxes and Cables, from its (already proposed) Circuits. Boxes other than proposed

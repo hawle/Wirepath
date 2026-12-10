@@ -1,15 +1,14 @@
-import { circuitLoads, loadLimitW, loadRules } from "../circuit-load.ts";
+import { circuitLoads, kW, loadLimitW, loadRules } from "../circuit-load.ts";
 import type { Warning } from "../derived.ts";
 import { MAX_CATALOG_RATING_A, overCatalog } from "../protection.ts";
 import type { Plan } from "../schema.ts";
+import { feedsOneDevice } from "../topology.ts";
 import { splitCircuitFix } from "../warning-fixes.ts";
 
 /*
  * Circuit Warnings from the load model (PRD #256 story 46). The other load rules (load over the
  * breaker, Outlets per Circuit) are in protection-checks.ts.
  */
-
-const kW = (w: number) => (w / 1000).toFixed(1);
 
 /**
  * A Circuit with a Locked wiring order is never split (splitting.ts), so going over a limit is a
@@ -53,7 +52,7 @@ export function noCatalogCable(plan: Plan): Warning[] {
   const rules = loadRules(plan);
   return plan.circuits.flatMap((circuit): Warning[] => {
     const load = loads.get(circuit.id);
-    if (load === undefined || (load.feeds !== "dedicated" && load.feeds !== "direct")) return [];
+    if (load === undefined || !feedsOneDevice(load.feeds)) return [];
     if (!overCatalog(rules, load.assessedLoadW, load.phases)) return [];
     const limitW = loadLimitW(rules, MAX_CATALOG_RATING_A, load.phases);
     return [

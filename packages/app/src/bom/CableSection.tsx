@@ -13,7 +13,7 @@ import { CircuitChip } from "./CircuitChip.tsx";
 import { SegmentChip } from "./SegmentChip.tsx";
 import { openSegmentRow } from "./SegmentsSection.tsx";
 import { segmentNo } from "./segmentText.ts";
-import { buyHint, metres, tenths } from "./format.ts";
+import { buyHint, circuitLabels, metres, tenths } from "./format.ts";
 import type { BomSectionProps } from "./sections.tsx";
 import { num, td, th } from "./table.ts";
 
@@ -109,7 +109,7 @@ function PiecesTable({
   segmentsOf: ReadonlyMap<string, readonly number[]>;
 }) {
   const colors = circuitColors(plan);
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   const inMetres = (mm: number) => t("bom.metres", { m: tenths(mm) });
   // A Single cores colour row counts every wire of its colour in a piece.
   const wires = (p: CablePiece) =>

@@ -1,13 +1,14 @@
 import { conductors } from "../conductors.ts";
 import { deriveId } from "../derived-ids.ts";
-import { pointInRing } from "../geometry.ts";
+import { distance3, distanceToSegment, pointInRing, pointKey } from "../geometry.ts";
 import { compareIds } from "../ids.ts";
 import { levelsByElevation } from "../levels.ts";
 import { routingInputOf, type RoutingStretch } from "../routing/input.ts";
-import type { BomSettings, CableKind, ConduitDuty, ConduitType, Plan } from "../schema.ts";
+import type { BomSettings, ConduitDuty, ConduitType, Plan } from "../schema.ts";
 import { typeOrder } from "./cables.ts";
 import { dutyOf, fillLimits, fitConduit, type ConduitFit } from "./conduit.ts";
-import { circuitOrder, type RoutedCables } from "./routed.ts";
+import { rootFinder } from "../union-find.ts";
+import { CABLE_KIND_ORDER, circuitOrder, type RoutedCables } from "./routed.ts";
 
 /*
  * Segments (PRD #256 stories 24–26; spec "Bill of materials" → Segments; CONTEXT.md "Segment"):
@@ -89,8 +90,8 @@ const BUCKET_MM = 1000;
 /** A Drop or stub this close (plan mm) to a room face runs on it; farther, it is in the room (a ceiling device). */
 const ON_FACE_MM = 300;
 
-const key = (p: P3) => `${p.x},${p.y},${p.z}`;
-const dist = (a: P3, b: P3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const key = pointKey;
+const dist = distance3;
 const ATTIC_KINDS: ReadonlySet<SegmentKind> = new Set(["attic", "crossing"]);
 
 interface Atom {
@@ -145,14 +146,6 @@ function levelAt(levels: readonly Plan["levels"][number][], z: number) {
   return found;
 }
 
-const KIND_RANK: Record<CableKind, number> = {
-  feeder: 0,
-  "hub-link": 1,
-  "chain-hop": 2,
-  "switch-cable": 3,
-  direct: 4,
-};
-
 /**
  * The order Segments are numbered by: Circuits in board order, then each Circuit's cables from the
  * board outwards (the Feeder, then Hub links and the rest by how many cables they are from the
@@ -190,7 +183,7 @@ function walkOrder(plan: Plan, routed: RoutedCables) {
     (a, b) =>
       byCircuit(a.cable.circuitId, b.cable.circuitId) ||
       (depth.get(a.cable.id) ?? Infinity) - (depth.get(b.cable.id) ?? Infinity) ||
-      KIND_RANK[a.cable.kind] - KIND_RANK[b.cable.kind] ||
+      CABLE_KIND_ORDER[a.cable.kind] - CABLE_KIND_ORDER[b.cable.kind] ||
       compareIds(a.cable.id, b.cable.id),
   );
 }
@@ -279,12 +272,7 @@ export function segmentSection(plan: Plan, routed: RoutedCables, settings: BomSe
       .sort(compareIds)
       .join(" ")}`;
   const parent = new Map<string, string>();
-  const find = (k: string): string => {
-    let r = k;
-    while (parent.get(r) !== r) r = parent.get(r)!;
-    parent.set(k, r);
-    return r;
-  };
+  const find = rootFinder(parent);
   const sortedAtoms = [...atoms.values()].sort((p, q) => compareIds(p.key, q.key));
   const atNode = new Map<string, Atom[]>();
   for (const atom of sortedAtoms) {
@@ -461,7 +449,7 @@ function placeOf(
     let best: { stretch: RoutingStretch; off: number } | null = null;
     for (const stretch of stretches) {
       if (stretch.levelId !== levelId) continue;
-      const off = distanceToPiece(mid, stretch.a, stretch.b);
+      const off = distanceToSegment(mid, stretch.a, stretch.b);
       if (off > ON_FACE_MM) continue;
       if (
         best === null ||
@@ -476,18 +464,6 @@ function placeOf(
   }
   const room = roomAt(levelId);
   return room === undefined ? { spaceId: null, room: null } : { spaceId: room.id, room: room.name };
-}
-
-function distanceToPiece(
-  p: { x: number; y: number },
-  a: { x: number; y: number },
-  b: { x: number; y: number },
-) {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const l2 = dx * dx + dy * dy;
-  const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
-  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
 /** Cables per type, most first, then Sheathed before Single cores, by Cross-section and cores. */

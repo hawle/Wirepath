@@ -1,6 +1,8 @@
 import { deriveId } from "../derived-ids.ts";
+import { pointKey } from "../geometry.ts";
 import { compareIds } from "../ids.ts";
 import type { BomSettings, ConduitDuty, ConduitType, Plan } from "../schema.ts";
+import { rootFinder } from "../union-find.ts";
 import type { Segment, SegmentKind } from "./segments.ts";
 
 /*
@@ -146,7 +148,7 @@ const DUTY_ORDER: Record<ConduitDuty, number> = { medium: 0, light: 1, "very-lig
 const runClass = (kind: SegmentKind): string | null =>
   kind === "drop" || kind === "device-stub" ? null : kind === "crossing" ? "attic" : kind;
 
-const key = (p: { x: number; y: number; z: number }) => `${p.x},${p.y},${p.z}`;
+const key = pointKey;
 
 /** The BOM's Conduit section, from the Segments and their fits. */
 export function conduitSection(
@@ -159,12 +161,7 @@ export function conduitSection(
 
   // Pieces: Segments of one class and one fit that share an end are one run.
   const parent = new Map<number, number>(fitted.map((s) => [s.number, s.number]));
-  const find = (n: number): number => {
-    let r = n;
-    while (parent.get(r) !== r) r = parent.get(r)!;
-    parent.set(n, r);
-    return r;
-  };
+  const find = rootFinder(parent);
   const sizeKey = (s: Segment) => `${runClass(s.kind)}|${s.conduit!.typeId}|${s.conduit!.count}`;
   const atEnd = new Map<string, Segment[]>();
   for (const s of fitted) {

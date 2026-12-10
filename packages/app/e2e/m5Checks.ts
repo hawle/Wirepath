@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { derive, type Plan } from "@wirepath/engine";
-import { openInspector, routed } from "./helpers.ts";
+import { ip44Devices, openInspector, routed } from "./helpers.ts";
 import { allWarnings, now, routingState, screenOf } from "./m4Acceptance.ts";
 import { planOf, tool } from "./m4Trace.ts";
 
@@ -60,9 +60,6 @@ export async function typeInto(field: Locator, value: string) {
 
 /* ---------- IP fixes first ---------- */
 
-/** The room types whose devices need IP44 (the IP rule's list, as the engine has it). */
-const IP44_ROOM_TYPES = new Set(["outdoor", "bathroom", "utility", "laundry", "garage", "workshop", "shed"]);
-
 /**
  * Every IP Warning of the list, fixed one by one with its Set IP44: `count` rows, each with the
  * dashed Unverified tag unless the IP rule is confirmed for the project. Afterwards every device in
@@ -86,9 +83,7 @@ export async function fixIpWarnings(
   await expect(group).toHaveCount(0);
   await routed(page);
   const plan = await planOf(page);
-  const wet = plan.devices.filter((d) =>
-    IP44_ROOM_TYPES.has(plan.spaces.find((s) => s.id === d.spaceId)?.roomType ?? ""),
-  );
+  const wet = ip44Devices(plan);
   expect(wet.length).toBeGreaterThanOrEqual(count);
   for (const d of wet) {
     const type = plan.catalog.deviceTypes.find((t) => t.id === d.type)!;

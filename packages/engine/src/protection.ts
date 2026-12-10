@@ -1,7 +1,7 @@
 import { circuitLoads, loadLimitW, loadRules, type LoadRules } from "./circuit-load.ts";
 import { compareIds } from "./ids.ts";
 import type { Circuit, CircuitField, Meter, MeterId, Plan } from "./schema.ts";
-import { circuitSummary } from "./topology.ts";
+import { circuitSummary, feedsOneDevice } from "./topology.ts";
 
 /*
  * The protection proposal (PRD #256 stories 50, 53, 54, 56; grilling #231): each Circuit's Meter,
@@ -60,6 +60,16 @@ function meterOf(plan: Plan, circuit: Circuit): MeterId {
 }
 
 /**
+ * Add a Circuit's load to a Meter's per-phase sums (one entry on a 1-phase Meter): on its phase,
+ * or P / 3 on each phase when it has none (a 3-phase Circuit).
+ */
+function addToPhases(sums: number[], loadW: number, phase: Phase | undefined): void {
+  if (sums.length === 1) sums[0]! += loadW;
+  else if (phase === undefined) for (let i = 0; i < 3; i++) sums[i]! += loadW / 3;
+  else sums[phase - 1]! += loadW;
+}
+
+/**
  * The phases of one Meter's Circuits. `phases` is each Circuit's own (3 for a 3-phase device),
  * `loadW` its assessed load.
  */
@@ -82,10 +92,10 @@ function assignPhases(
     const load = loadW.get(c.id) ?? 0;
     if (phases.get(c.id) === 3) {
       result.set(c.id, undefined);
-      for (let i = 0; i < 3; i++) sums[i]! += load / 3;
+      addToPhases(sums, load, undefined);
     } else if (c.phase !== undefined && (isLocked(c, "phase") || !rebalance)) {
       result.set(c.id, c.phase);
-      sums[c.phase - 1]! += load;
+      addToPhases(sums, load, c.phase);
     } else open.push(c);
   }
   open.sort((a, b) => (loadW.get(b.id) ?? 0) - (loadW.get(a.id) ?? 0) || compareIds(a.id, b.id));
@@ -128,7 +138,7 @@ export function proposeProtection(
     if (group !== undefined) {
       if (!locked && circuit.user !== true) ({ curve, ratingA } = group.breaker);
       crossSectionMm2 = group.crossSectionMm2;
-    } else if (summary.feeds === "dedicated" || summary.feeds === "direct") {
+    } else if (feedsOneDevice(summary.feeds)) {
       if (!locked) {
         ratingA = dedicatedRating(rules, assessed, summary.phases);
         const device = plan.devices.find((d) => d.id === circuit.deviceIds[0]);
@@ -191,10 +201,7 @@ export function meterLoads(plan: Plan): ReadonlyMap<MeterId, MeterLoad> {
     for (const c of circuits) {
       const load = loads.get(c.id);
       if (load === undefined) continue;
-      if (meter.phases === 1) sums[0]! += load.assessedLoadW;
-      else if (load.phases === 3 || c.phase === undefined)
-        for (let i = 0; i < 3; i++) sums[i]! += load.assessedLoadW / 3;
-      else sums[c.phase - 1]! += load.assessedLoadW;
+      addToPhases(sums, load.assessedLoadW, load.phases === 3 ? undefined : c.phase);
     }
     result.set(meter.id, {
       meterId: meter.id,
@@ -224,11 +231,7 @@ export function rebalancedPhaseLoads(plan: Plan, meterId: MeterId): readonly num
   const assigned = assignPhases(meter, on, phases, loadW, true);
   const sums = meter.phases === 3 ? [0, 0, 0] : [0];
   for (const c of [...on].sort((a, b) => compareIds(a.id, b.id))) {
-    const load = loadW.get(c.id)!;
-    const phase = assigned.get(c.id);
-    if (meter.phases === 1) sums[0]! += load;
-    else if (phase === undefined) for (let i = 0; i < 3; i++) sums[i]! += load / 3;
-    else sums[phase - 1]! += load;
+    addToPhases(sums, loadW.get(c.id)!, assigned.get(c.id));
   }
   return sums;
 }

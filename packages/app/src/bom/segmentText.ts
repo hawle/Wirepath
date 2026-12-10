@@ -28,8 +28,8 @@ function shortType(plan: Plan, typeId: string): string {
   const type = plan.catalog.cableTypes.find((c) => c.id === typeId);
   if (type === undefined) return typeId;
   return type.kind === "single-core"
-    ? `MCu ${type.crossSectionMm2}`
-    : `${type.cores}×${type.crossSectionMm2}`;
+    ? t("bom.segment.singleCoreType", { mm2: type.crossSectionMm2 })
+    : t("bom.segment.cableType", { cores: type.cores, mm2: type.crossSectionMm2 });
 }
 
 /** "4 × 3×2.5 + 2 × 3×1.5"; Single cores count their wires: "3 × MCu 1.5". */
@@ -42,7 +42,7 @@ export function cablesText(plan: Plan, segment: Pick<Segment, "cables">): string
         type: shortType(plan, c.typeId),
       });
     })
-    .join(" + ");
+    .join(t("list.plus"));
 }
 
 /** "Ø 32 MÜ I", "2 × Ø 40 MÜ I". */
@@ -55,7 +55,8 @@ export function conduitText(fit: ConduitFit): string {
 }
 
 /** A fill ratio to whole percent: "30 %". */
-export const fillText = (fit: ConduitFit): string => `${Math.round(fit.fillPercent)} %`;
+export const fillText = (fit: ConduitFit): string =>
+  t("units.percent", { value: Math.round(fit.fillPercent) });
 
 /**
  * The calculation behind a Segment row: `Attic run · 6.4 m · 3 × 3×1.5 + 1 × 5×1.5 · 247 mm² ·

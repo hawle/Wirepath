@@ -1,3 +1,4 @@
+import { compareIds } from "../ids.ts";
 import { CABLE_KIND_NAME, cableCores } from "../cable-cores.ts";
 import type { Warning } from "../derived.ts";
 import type { Plan } from "../schema.ts";
@@ -9,10 +10,11 @@ import type { Plan } from "../schema.ts";
 /** Cores past the largest catalog cable, laid as parallel cables: one Warning per set, naming its kind. */
 export function cableCoreOverflow(plan: Plan): Warning[] {
   const cores = cableCores(plan);
-  return plan.cables.flatMap((cable): Warning[] => {
+  const cables = [...plan.cables].sort((a, b) => compareIds(a.id, b.id));
+  return cables.flatMap((cable): Warning[] => {
     const own = cores.get(cable.id);
     if (own === undefined || own.parallel !== 1 || own.parallelCount < 2) return [];
-    const parallel = plan.cables.filter(
+    const parallel = cables.filter(
       (c) =>
         c.circuitId === cable.circuitId &&
         c.kind === cable.kind &&

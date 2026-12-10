@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { zipSync } from "fflate";
-import { derive, type Plan } from "@wirepath/engine";
+import { derive, ruleOf, type Plan } from "@wirepath/engine";
 
 /** Steps shared by the specs. Add the ones a second spec needs here. */
 
@@ -32,18 +32,22 @@ const RULE_CHECKS = new Set([
 export const buildingWarnings = (plan: Plan) =>
   derive(plan).warnings.filter((w) => w.ruleId !== "light-not-switched" && !RULE_CHECKS.has(w.ruleId));
 
+/** The devices in a room type that needs IP44, by the plan's own IP rule (`ip44RoomTypes`). */
+export function ip44Devices(plan: Plan): Plan["devices"] {
+  const types = ruleOf(plan, "ip-rating-by-room-type")?.params.ip44RoomTypes;
+  const wet = new Set(Array.isArray(types) ? types : []);
+  return plan.devices.filter((d) => wet.has(plan.spaces.find((s) => s.id === d.spaceId)?.roomType ?? ""));
+}
+
 /**
  * Give every device in a room type that needs IP44 an IP44 override (what each IP Warning's Set
  * IP44 does), for specs about other Warnings on the sample house.
  */
 export async function setWetRoomsIp44(page: Page) {
-  await page.evaluate(() => {
+  const plan = await page.evaluate(() => window.__wirepath!.plan()!);
+  const ids = ip44Devices(plan).map((d) => d.id);
+  await page.evaluate((ids) => {
     const hook = window.__wirepath!;
-    const plan = hook.plan()!;
-    const wet = new Set(["outdoor", "bathroom", "utility", "laundry", "garage", "workshop", "shed"]);
-    const ids = plan.devices
-      .filter((d) => wet.has(plan.spaces.find((s) => s.id === d.spaceId)?.roomType ?? ""))
-      .map((d) => d.id);
     hook.edit({
       type: "batch",
       edits: ids.map((deviceId) => ({
@@ -52,7 +56,7 @@ export async function setWetRoomsIp44(page: Page) {
         changes: { overrides: { ipRating: 44 } },
       })),
     });
-  });
+  }, ids);
 }
 
 /**
@@ -164,8 +168,8 @@ const HOUSE_IMAGES = { fp01: "fp-01.png", fp02: "fp-02.jpg", fp03: "fp-03.png" }
 
 /**
  * One of the four houses open in the Workbench, with its 3D scene up: the sample house, or an fp
- * house from `fixtures/houses/` (plans dumped from the fp-01/02/03 trace specs, at schema 2, so
- * opening upgrades them) with its floor plan image from docs/.
+ * house from `fixtures/houses/` (plans dumped from the fp-01/02/03 trace specs, at the current
+ * schema with the full rule set) with its floor plan image from docs/.
  */
 export async function openHouse(page: Page, house: House) {
   if (house === "sample") await newSampleProject(page, { with3d: true });

@@ -8,7 +8,7 @@ export function SegmentChip({ number, active = false }: { number: number; active
       className={cn(
         "inline-flex h-[18px] shrink-0 items-center rounded-[5px] border px-1 font-mono text-[11px] leading-4 font-semibold tabular-nums",
         active
-          ? "border-amber-400 bg-amber-300/40 text-foreground"
+          ? "border-highlight bg-highlight/40 text-foreground"
           : "border-border bg-background text-foreground/80",
       )}
     >

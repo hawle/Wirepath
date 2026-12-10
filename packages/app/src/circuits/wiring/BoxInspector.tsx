@@ -11,7 +11,7 @@ import { sessionStore } from "../../session/store.ts";
 import { LockToggle } from "../../ui/LockToggle.tsx";
 import { BoxMap } from "./BoxMap.tsx";
 import { BoxGlyph } from "./parts.tsx";
-import { nameUnder, type DiagramTree, type TreeBox, type TreeCircuit, type TreeDevice } from "./tree.ts";
+import { nameUnder, type WiringTree, type TreeBox, type TreeCircuit, type TreeDevice } from "./tree.ts";
 
 /*
  * The Circuits page's Inspector for a box or a device of a Circuit's wiring (PRD #256 story 39, from
@@ -38,7 +38,7 @@ export function WiringPanel({
   onClose,
 }: {
   plan: Plan;
-  tree: DiagramTree;
+  tree: WiringTree;
   selection: WiringSelection;
   onSelect: (selection: WiringSelection | null) => void;
   onEditLinks: (circuitId: string) => void;
@@ -101,7 +101,7 @@ function Head({
         size="icon-sm"
         className="text-muted-foreground"
         onClick={onClose}
-        aria-label={t("diagram.close")}
+        aria-label={t("wiring.close")}
       >
         <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.75} />
       </Button>
@@ -117,10 +117,10 @@ export function OrderLock({ circuit }: { circuit: TreeCircuit }) {
       locked={circuit.circuit.lockedOrder !== undefined}
       onLock={() => edit({ type: "lockOrder", circuitId })}
       onUnlock={() => edit({ type: "unlockOrder", circuitId })}
-      lockLabel={t("diagram.orderLock")}
-      unlockLabel={t("diagram.orderUnlock")}
-      lockedTip={t("diagram.orderLockedTip")}
-      unlockedTip={t("diagram.orderUnlockedTip")}
+      lockLabel={t("wiring.orderLock")}
+      unlockLabel={t("wiring.orderUnlock")}
+      lockedTip={t("wiring.orderLockedTip")}
+      unlockedTip={t("wiring.orderUnlockedTip")}
     />
   );
 }
@@ -138,7 +138,7 @@ function BoxPanel({
   onClose,
 }: {
   plan: Plan;
-  tree: DiagramTree;
+  tree: WiringTree;
   circuit: TreeCircuit;
   box: TreeBox;
   index: number;
@@ -176,13 +176,13 @@ function BoxPanel({
   const links = [...gangs, ...unlinked];
   const showLinks = circuit.summary.feeds === "lights" && (links.length > 0 || unswitched.length > 0);
   const move = (to: number) => edit({ type: "moveBox", circuitId, boxId: box.boxId, index: to });
-  const title = box.placed ? t("diagram.boxPlaced", { box: box.name }) : box.name;
+  const title = box.placed ? t("wiring.boxPlaced", { box: box.name }) : box.name;
   return (
     <>
       <Head
         icon={<BoxGlyph className="size-5" />}
         title={title}
-        meta={t("diagram.boxMeta", {
+        meta={t("wiring.boxMeta", {
           circuit: `${circuit.circuit.label} ${circuit.summary.name}`,
           n: index + 1,
           total: circuit.boxes.length,
@@ -190,7 +190,7 @@ function BoxPanel({
         action={<OrderLock circuit={circuit} />}
         onClose={onClose}
       />
-      <Section title={t("diagram.inBox")}>
+      <Section title={t("wiring.inBox")}>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1">
           {devices.map((d) => (
             <button
@@ -206,29 +206,35 @@ function BoxPanel({
         </div>
         <p className="text-xs leading-4 text-muted-foreground">
           {previous === undefined
-            ? t("diagram.fedBoard")
-            : t("diagram.fedBox", { box: previous.name, n: index })}{" "}
-          {box.placed ? t("diagram.placedBy") : t("diagram.suggested")}
+            ? t("wiring.fedBoard")
+            : t("wiring.fedBox", { box: previous.name, n: index })}{" "}
+          {box.placed ? t("wiring.placedBy") : t("wiring.suggested")}
         </p>
       </Section>
       {showLinks && (
-        <Section title={t("diagram.switchLinks")}>
+        <Section title={t("wiring.switchLinks")}>
           <div className="flex flex-col gap-1.5">
             {links.map((l) => (
               <LinkRow
                 key={`${l.switchId}:${l.gang}`}
-                from={`${nameOf(l.switchId)}${(everyone.get(l.switchId)?.gangs ?? 1) > 1 ? `, ${t("diagram.gangWord", { gang: l.gang })}` : ""}`}
-                to={l.lightIds.length > 0 ? l.lightIds.map(nameOf).join(", ") : t("diagram.linkNone")}
+                from={
+                  (everyone.get(l.switchId)?.gangs ?? 1) > 1
+                    ? t("wiring.switchGang", { name: nameOf(l.switchId), gang: l.gang })
+                    : nameOf(l.switchId)
+                }
+                to={
+                  l.lightIds.length > 0 ? l.lightIds.map(nameOf).join(t("list.comma")) : t("wiring.linkNone")
+                }
                 warn={l.lightIds.length === 0}
               />
             ))}
             {unswitched.map((d) => (
               <div key={d.device.id} className="flex items-start justify-between gap-2">
-                <LinkRow from={nameUnder(d, box.spaceId)} to={t("diagram.linkNoSwitch")} warn />
+                <LinkRow from={nameUnder(d, box.spaceId)} to={t("wiring.linkNoSwitch")} warn />
                 <AddSwitchButton
                   lightIds={[d.device.id]}
                   ariaLabel={t("addSwitch.addFor", {
-                    light: t("diagram.device", { device: d.name, room: d.roomName }),
+                    light: t("wiring.device", { device: d.name, room: d.roomName }),
                   })}
                   className="-my-0.5 border bg-background shadow-xs hover:bg-muted"
                 />
@@ -239,12 +245,12 @@ function BoxPanel({
               className="h-8 self-start text-[13px]"
               onClick={() => onEditLinks(circuitId)}
             >
-              {t("diagram.editLinks")}
+              {t("wiring.editLinks")}
             </Button>
           </div>
         </Section>
       )}
-      <Section title={t("diagram.onPlan")}>
+      <Section title={t("wiring.onPlan")}>
         <BoxMap
           plan={plan}
           spaceId={box.spaceId}
@@ -260,7 +266,7 @@ function BoxPanel({
           onClick={() => move(index - 1)}
         >
           <HugeiconsIcon icon={ArrowUp02Icon} strokeWidth={1.75} data-icon="inline-start" />
-          {t("diagram.moveUp")}
+          {t("wiring.moveUp")}
         </Button>
         <Button
           variant="outline"
@@ -269,7 +275,7 @@ function BoxPanel({
           onClick={() => move(index + 1)}
         >
           <HugeiconsIcon icon={ArrowDown02Icon} strokeWidth={1.75} data-icon="inline-start" />
-          {t("diagram.moveDown")}
+          {t("wiring.moveDown")}
         </Button>
         {box.placed && (
           <Button
@@ -280,7 +286,7 @@ function BoxPanel({
               edit({ type: "removeBox", boxId: box.boxId });
             }}
           >
-            {t("diagram.removeBox")}
+            {t("wiring.removeBox")}
           </Button>
         )}
       </div>
@@ -331,7 +337,7 @@ function DevicePanel({
       <Head
         icon={<DeviceGlyph type={device.type} gangs={device.device.gangs} className="size-5" />}
         title={nameUnder(device, device.device.spaceId)}
-        meta={t("diagram.deviceMeta", {
+        meta={t("wiring.deviceMeta", {
           room: device.roomName,
           circuit: `${circuit.circuit.label} ${circuit.summary.name}`,
           box: box.name,
@@ -340,9 +346,9 @@ function DevicePanel({
         onClose={onClose}
       />
       {chain !== undefined && (
-        <Section title={t("diagram.chainHeading")}>
+        <Section title={t("wiring.chainHeading")}>
           <p className="text-xs leading-4 text-muted-foreground">
-            {t("diagram.chainPosition", { n: position + 1, total })}
+            {t("wiring.chainPosition", { n: position + 1, total })}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button
@@ -352,7 +358,7 @@ function DevicePanel({
               onClick={() => move(chainIndex, position - 1)}
             >
               <HugeiconsIcon icon={ArrowUp02Icon} strokeWidth={1.75} data-icon="inline-start" />
-              {t("diagram.earlier")}
+              {t("wiring.earlier")}
             </Button>
             <Button
               variant="outline"
@@ -361,7 +367,7 @@ function DevicePanel({
               onClick={() => move(chainIndex, position + 1)}
             >
               <HugeiconsIcon icon={ArrowDown02Icon} strokeWidth={1.75} data-icon="inline-start" />
-              {t("diagram.later")}
+              {t("wiring.later")}
             </Button>
             {chain.kind === "socket" && position > 0 && (
               <Button
@@ -369,14 +375,14 @@ function DevicePanel({
                 className="h-8 text-[13px]"
                 onClick={() => edit({ type: "splitChain", circuitId, deviceId })}
               >
-                {t("diagram.newChain")}
+                {t("wiring.newChain")}
               </Button>
             )}
           </div>
-          <p className="text-xs leading-4 text-muted-foreground">{t("diagram.chainHelp")}</p>
+          <p className="text-xs leading-4 text-muted-foreground">{t("wiring.chainHelp")}</p>
         </Section>
       )}
-      <Section title={t("diagram.onPlan")}>
+      <Section title={t("wiring.onPlan")}>
         <BoxMap plan={plan} spaceId={device.device.spaceId} boxId={box.boxId} deviceIds={[deviceId]} />
       </Section>
     </>

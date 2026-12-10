@@ -328,6 +328,16 @@ describe("Meters in Project settings → Supply", () => {
     plan = applyEdit(plan, { type: "setMeter", meterId: "main", phases: 1 });
     expect(last(plan)).toMatchObject({ phase: 1, lockedFields: [] });
   });
+
+  it("keeps a Locked L1 when the Meter's phases change: L1 is there on 1 and on 3 phases", () => {
+    let plan = applyEdit(appliances(base, [1000, 1500]), { type: "setMeter", meterId: "main", phases: 1 });
+    plan = applyEdit(plan, { type: "lockCircuitField", circuitId: last(plan).id, field: "phase" });
+    expect(last(plan)).toMatchObject({ phase: 1, lockedFields: ["phase"] });
+    plan = applyEdit(plan, { type: "setMeter", meterId: "main", phases: 3 });
+    expect(last(plan)).toMatchObject({ phase: 1, lockedFields: ["phase"] });
+    plan = applyEdit(plan, { type: "setMeter", meterId: "main", phases: 1 });
+    expect(last(plan)).toMatchObject({ phase: 1, lockedFields: ["phase"] });
+  });
 });
 
 describe("Editing protection", () => {
@@ -395,15 +405,12 @@ describe("Editing protection", () => {
     );
   });
 
-  it("keeps a Circuit with a Locked field when its last device goes", () => {
+  it("drops a proposed Circuit with a Locked field when its last device goes (story 44)", () => {
     let plan = add(base, "dishwasher");
     const id = last(plan).id;
     plan = applyEdit(plan, { type: "setCircuitBreaker", circuitId: id, curve: "B", ratingA: 20 });
     plan = applyEdit(plan, { type: "deleteDevices", deviceIds: [plan.devices.at(-1)!.id] });
-    expect(plan.circuits.find((c) => c.id === id)).toMatchObject({
-      deviceIds: [],
-      breaker: { ratingA: 20 },
-    });
+    expect(plan.circuits.find((c) => c.id === id)).toBeUndefined();
   });
 
   it("goes back to the proposal when a field is unlocked", () => {
@@ -420,7 +427,7 @@ describe("Editing protection", () => {
     const id = last(plan).id;
     plan = applyEdit(plan, { type: "setCircuitMeter", circuitId: id, meterId: "night" });
     plan = applyEdit(plan, { type: "setCircuitBreaker", circuitId: id, curve: "C", ratingA: 16 });
-    plan = applyEdit(plan, { type: "clearCircuitPins" });
+    plan = applyEdit(plan, { type: "clearCircuitLocks" });
     expect(last(plan)).toMatchObject({
       meterId: "main",
       breaker: { curve: "B", ratingA: 16 },

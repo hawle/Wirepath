@@ -10,13 +10,14 @@
       "socket gang 1-gang × 23",
       "socket gang 1-gang IP44 × 4",
       "switch gang 1-gang × 9",
-      "switch two-way 1-gang × 5",
+      "switch two-way 1-gang × 4",
+      "switch intermediate 1-gang × 1",
       "light outlet 1-gang × 16",
       "light outlet 1-gang IP44 × 8"
     ],
     "wagos": {
-      "2": 61,
-      "3": 78,
+      "2": 59,
+      "3": 80,
       "5": 14
     },
     "protection": [

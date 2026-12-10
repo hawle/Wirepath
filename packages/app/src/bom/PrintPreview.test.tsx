@@ -41,6 +41,12 @@ describe("BOM print preview", () => {
     expect(screen.queryByRole("dialog", { name: "Print preview" })).not.toBeInTheDocument();
   });
 
+  it("closes with Escape", async () => {
+    await preview();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Print preview" })).not.toBeInTheDocument();
+  });
+
   it("page 1 is the shopping list: cable, Conduit and Drill points, each row with a box to tick", async () => {
     const dialog = await preview();
     const first = within(dialog).getAllByRole("region")[0]!;

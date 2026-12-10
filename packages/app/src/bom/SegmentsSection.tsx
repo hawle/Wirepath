@@ -9,7 +9,7 @@ import { t } from "../messages/t.ts";
 import { endName } from "../routing/routePick.ts";
 import { bomUiStore, useBomUi } from "./bomUiStore.ts";
 import { CircuitChip } from "./CircuitChip.tsx";
-import { tenths } from "./format.ts";
+import { circuitLabels, tenths } from "./format.ts";
 import { SegmentChip } from "./SegmentChip.tsx";
 import { calcText, cablesText, conduitText, fillText, kindText, placeText } from "./segmentText.ts";
 import type { BomSectionProps } from "./sections.tsx";
@@ -77,7 +77,7 @@ function SegmentRow({
         data-segment-row={s.number}
         className={cn(
           "cursor-pointer border-b hover:bg-muted/40",
-          open && "bg-amber-300/15 hover:bg-amber-300/20",
+          open && "bg-highlight/15 hover:bg-highlight/20",
         )}
         onClick={toggle}
       >
@@ -113,7 +113,7 @@ function SegmentRow({
         </td>
       </tr>
       {open && (
-        <tr className="border-b bg-amber-300/10">
+        <tr className="border-b bg-highlight/10">
           <td />
           <td colSpan={5} className="px-2 pt-0.5 pb-2.5">
             <p data-segment-calc="" className="text-xs leading-5 text-muted-foreground">
@@ -139,7 +139,7 @@ function SegmentRow({
 /** The cables of an open Segment row: Circuit chip and from → to. */
 function SegmentCables({ segment, plan }: { segment: Segment; plan: BomSectionProps["plan"] }) {
   const colors = circuitColors(plan);
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   const cables = new Map(plan.cables.map((c) => [c.id, c]));
   return (
     <ul className="mt-1.5 flex flex-wrap items-center gap-1.5">

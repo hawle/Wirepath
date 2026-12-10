@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { newSampleProject, routed } from "./helpers.ts";
+import { newSampleProject, routed, showLayout } from "./helpers.ts";
 
 /*
  * The BOM tab (#261): the sample house's routes give the Cable section; the detached Garage's
@@ -77,6 +77,28 @@ test("a Segment row shows its Conduit fill, Show on plan draws it with its numbe
   const pill = page.locator("[data-back-to-bom]");
   await expect(pill).toContainText("#3");
   await page.screenshot({ path: "test-results/bom-segment.png" });
+
+  // In 3D too: the Segment's outline and its number.
+  await showLayout(page, "Both");
+  await page.waitForFunction(() => window.__wirepath?.view3d() != null);
+  const panel = page.getByTestId("panel-3d");
+  await expect(page.locator('[data-segment-mark-3d="3"]')).toHaveText("#3");
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        let found = false;
+        const scene = window.__wirepath!.view3d()!.three.scene as {
+          traverse(f: (o: { name: string }) => void): void;
+        };
+        scene.traverse((o) => {
+          if (o.name === "segment-mark:3") found = true;
+        });
+        return found;
+      }),
+    )
+    .toBe(true);
+  await panel.screenshot({ path: "test-results/bom-segment-3d.png" });
+  await showLayout(page, "Plan");
   await pill.getByRole("button", { name: "Back to BOM" }).click();
   await expect(page.getByRole("tab", { name: "BOM" })).toHaveAttribute("aria-selected", "true");
   await expect(segments.getByText(/ mm² \(limit \d+ %\)$/)).toBeVisible();

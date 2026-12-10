@@ -12,8 +12,8 @@ import type { Plan } from "./schema.ts";
  * - One Joint per Circuit per role in each box, so two Circuits are never joined and PE is never
  *   shared. An Ls, Lp or Traveler joins only its own Switched output's: Traveler 1 of switch A meets
  *   Traveler 1 of switch B. A Joint counts every conductor of its role that ends in the box.
- * - Sized by conductors: 2 → Wago-2, 3 → Wago-3, 4–5 → Wago-5; past 5 Wagos are linked by a jumper
- *   (7 → Wago-5 + Wago-3). A conductor alone in a box is capped with a Wago-2.
+ * - Sized by conductors: 2 → Wago-2, 3 → Wago-3, 4–5 → Wago-5; past 5 Wagos are linked by a jumper,
+ *   which takes a slot in each (7 → Wago-5 + Wago-5). A conductor alone in a box is capped with a Wago-2.
  * - One derived box per wall device (story 13's table): a hardwired appliance has a Connection box;
  *   a device with cables to two or more ends (mid-chain) a Deep box, where in, out and a lead to the
  *   device meet per role (3 × Wago-3 for a socket); any other a Device box, the cable on its
@@ -64,17 +64,20 @@ const LINES: ReadonlySet<ConductorRole> = new Set(["L", "L1", "L2", "L3", "N", "
 const sizeOf = (conductors: number): WagoSize => (conductors <= 2 ? 2 : conductors === 3 ? 3 : 5);
 
 /**
- * The Wagos a Joint of this many conductors takes: one up to 5; past 5 a Wago-5 holds 4 and a
- * jumper on to the next (spec: 7 → Wago-5 + Wago-3), so `wagos.length - 1` jumpers.
+ * The Wagos a Joint of this many conductors takes: one up to 5; past 5 Wagos are linked by
+ * jumpers, and a jumper takes a slot in each Wago it links. The first Wago-5 holds 4 conductors,
+ * a middle one 3, and the last the rest plus its jumper end (6 → Wago-5 + Wago-3, 7 → Wago-5 +
+ * Wago-5), so `wagos.length - 1` jumpers.
  */
 export function wagosFor(conductors: number): WagoSize[] {
-  const out: WagoSize[] = [];
-  let rest = conductors;
-  while (rest > 5) {
+  if (conductors <= 5) return [sizeOf(conductors)];
+  const out: WagoSize[] = [5];
+  let rest = conductors - 4;
+  while (rest > 4) {
     out.push(5);
-    rest -= 4;
+    rest -= 3;
   }
-  out.push(sizeOf(rest));
+  out.push(sizeOf(rest + 1));
   return out;
 }
 
@@ -84,9 +87,18 @@ const cache = new WeakMap<Plan, BoxesAndJoints>();
 export function boxesAndJoints(plan: Plan): BoxesAndJoints {
   const cached = cache.get(plan);
   if (cached !== undefined) return cached;
-  const result = compute(plan);
+  const result = compute(plan, null);
   cache.set(plan, result);
   return result;
+}
+
+/**
+ * The boxes and Joints of only these cables (the BOM's routed ones): the others' conductors join
+ * nothing and make no device mid-chain, and a Room junction box none of them reaches is left out.
+ * Every wall device keeps its box. Core roles still come from the whole Plan.
+ */
+export function boxesAndJointsOf(plan: Plan, cableIds: ReadonlySet<string>): BoxesAndJoints {
+  return compute(plan, cableIds);
 }
 
 interface Ending {
@@ -96,7 +108,7 @@ interface Ending {
 
 const keyOf = (core: Core) => `${core.circuitId}|${core.role}|${core.outputId ?? ""}|${core.traveler ?? 0}`;
 
-function compute(plan: Plan): BoxesAndJoints {
+function compute(plan: Plan, only: ReadonlySet<string> | null): BoxesAndJoints {
   const types = new Map(plan.catalog.deviceTypes.map((t) => [t.id, t]));
   const devices = new Map(plan.devices.map((d) => [d.id, d]));
   const typeOf = (id: string) => types.get(devices.get(id)?.type ?? "");
@@ -108,7 +120,8 @@ function compute(plan: Plan): BoxesAndJoints {
   // each cable there (parallel overflow cables share theirs, so they do not make a device mid-chain).
   const endings = new Map<string, Ending[]>();
   const farEnds = new Map<string, Set<string>>();
-  for (const cable of [...plan.cables].sort((a, b) => compareIds(a.id, b.id))) {
+  const counted = plan.cables.filter((c) => only === null || only.has(c.id));
+  for (const cable of counted.sort((a, b) => compareIds(a.id, b.id))) {
     const roles = cores.get(cable.id)?.cores ?? [];
     const list = wires.get(cable.id) ?? [];
     for (const [end, far] of [
@@ -205,13 +218,16 @@ function compute(plan: Plan): BoxesAndJoints {
     return { id: jointId(j.location, j.circuitId, n), ...j };
   });
 
-  const rooms: WiringBox[] = plan.boxes.map((b) => ({
-    id: b.id,
-    kind: "room-junction",
-    spaceId: b.spaceId,
-    ...(b.crossSectionMm2 === undefined ? {} : { crossSectionMm2: b.crossSectionMm2 }),
-    count: 1,
-  }));
+  const reached = new Set(counted.flatMap((c) => [c.from, c.to]));
+  const rooms: WiringBox[] = plan.boxes
+    .filter((b) => only === null || reached.has(b.id))
+    .map((b) => ({
+      id: b.id,
+      kind: "room-junction",
+      spaceId: b.spaceId,
+      ...(b.crossSectionMm2 === undefined ? {} : { crossSectionMm2: b.crossSectionMm2 }),
+      count: 1,
+    }));
   const byId = (a: WiringBox, b: WiringBox) => compareIds(a.id, b.id);
   return { boxes: [...rooms.sort(byId), ...derived.sort(byId)], joints: numbered };
 }

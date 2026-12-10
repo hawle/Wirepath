@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   applyEdit,
+  breakerRatings,
   circuitWiring,
   createMemoryFolder,
   createProject,
   derive,
+  minCrossSection,
   type Edit,
   type Plan,
   type Warning,
@@ -147,6 +149,23 @@ describe("Breaker vs Cross-section (red)", () => {
       value: 2.5,
     });
     expect(warningsOf(plan, "breaker-vs-cross-section")).toEqual([]);
+  });
+
+  it("takes its breaker ratings from the rule's table: B10, B16, B20, B25, plus any the plan's rule set adds", () => {
+    expect(breakerRatings(base)).toEqual([10, 16, 20, 25]);
+    const rule = base.ruleSet.rules.find((r) => r.id === "breaker-vs-cross-section")!;
+    const plan: Plan = {
+      ...base,
+      ruleSet: {
+        ...base.ruleSet,
+        rules: base.ruleSet.rules.map((r) =>
+          r === rule ? { ...r, params: { ...r.params, minCrossSectionMm2ForB32: 6 } } : r,
+        ),
+      },
+    };
+    expect(breakerRatings(plan)).toEqual([10, 16, 20, 25, 32]);
+    expect(minCrossSection(plan, 32)).toBe(6);
+    expect(minCrossSection(base, 32)).toBe(Infinity);
   });
 });
 
@@ -384,7 +403,7 @@ describe("30 mA RCD (red)", () => {
     expect(warningsOf(plan, "rcd-30ma").map((w) => w.objectIds[0])).toEqual([lights, boiler].sort());
   });
 
-  it("offers a new RCD when no group may take it, and Use RCBO with RCBO per circuit on", () => {
+  it("offers a new RCD when no group may take it, and Use RCBO second with RCBO per circuit on", () => {
     let plan = light(base, 7000);
     plan = add(plan, "socket", KITCHEN, 1000);
     plan = add(plan, "socket", BATHROOM, 1000);
@@ -398,7 +417,9 @@ describe("30 mA RCD (red)", () => {
     expect(warningsOf(fix(plan, warning, /^Add to/), "rcd-30ma")).toEqual([]);
 
     const rcbo = applyEdit(plan, { type: "setRcboPerCircuit", on: true });
-    expect(labels(only(rcbo, "rcd-30ma"))).toEqual(["Use RCBO"]);
+    const [first, second] = labels(only(rcbo, "rcd-30ma"));
+    expect([first?.startsWith("Add to RCD"), second]).toEqual([true, "Use RCBO"]);
+    expect(warningsOf(fix(rcbo, only(rcbo, "rcd-30ma"), /^Add to/), "rcd-30ma")).toEqual([]);
     expect(circuitById(fix(rcbo, only(rcbo, "rcd-30ma"), "Use RCBO"), circuitId).rcd).toBe("rcbo");
   });
 

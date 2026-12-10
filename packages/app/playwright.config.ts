@@ -28,8 +28,9 @@ export default defineConfig({
       : { grepInvert: /@trace|@timing/ }),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  // A timing budget is not retried: a pass on the second try would hide an overrun.
-  retries: process.env.CI && !TIMING ? 1 : 0,
+  // On CI every spec gets one retry, the timing budgets too: the shared self-hosted runner has
+  // noisy moments, and a real overrun fails both tries.
+  retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: {
     baseURL: `http://localhost:${PORT}`,

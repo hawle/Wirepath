@@ -95,7 +95,7 @@ export {
   ruleUnverified,
   verifyRules,
 } from "./rule-numbers.ts";
-export { cableCrossSections, minCrossSection } from "./rules/protection-checks.ts";
+export { breakerRatings, cableCrossSections, minCrossSection } from "./rules/protection-checks.ts";
 export {
   ADD_SWITCH_HEIGHT_MM,
   addSwitchSpot,
@@ -120,6 +120,7 @@ export {
   RouteSummary,
   type Derived,
 } from "./derived.ts";
+export { WARNING_FIX_IDS } from "./warning-fixes.ts";
 export { bom, type Bom } from "./bom/bom.ts";
 export type { CablePiece, CableSection, CableTypeTotal } from "./bom/cables.ts";
 export type { UnroutedCable } from "./bom/routed.ts";

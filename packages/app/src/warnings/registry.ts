@@ -43,10 +43,10 @@ export const WARNING_UI: WarningUiRegistry = {
       session.setTool("device");
     },
     fix: "warningFix.no-main-board",
-    board: true,
+    board: "page",
   },
   // The row selects the boards (and pans to them).
-  "more-than-one-board": { fix: "warningFix.more-than-one-board", board: true },
+  "more-than-one-board": { fix: "warningFix.more-than-one-board", board: "page" },
   "check-measurement-off": {
     marker: (_entry, { plan, levelId, scale }) =>
       createElement(CheckMeasurementMarker, { plan, levelId, scale }),
@@ -135,20 +135,34 @@ export const WARNING_UI: WarningUiRegistry = {
   // Meter and RCD Warnings: board notes on the Meter's board strip (their `objectIds` start with
   // the Meter's id); a row goes to the Circuits page.
   "main-fuse-exceeded": {
+    board: "meter",
     marked: false,
     screen: "circuits",
     params: (w) => {
       const phase = String(w.params?.phase ?? "");
       return {
-        where: t("protection.meterTitle", { meter: meterParam(w) }) + (phase === "" ? "" : ` ${phase}`),
+        where:
+          phase === ""
+            ? t("protection.meterTitle", { meter: meterParam(w) })
+            : t("protection.meterPhaseTitle", { meter: meterParam(w), phase }),
       };
     },
   },
-  "phase-imbalance": { marked: false, screen: "circuits", params: (w) => ({ meterName: meterParam(w) }) },
-  "meter-without-rcd": { marked: false, screen: "circuits", params: (w) => ({ meterName: meterParam(w) }) },
-  "rcd-only-one": { marked: false, screen: "circuits" },
-  "rcd-too-many": { marked: false, screen: "circuits" },
-  "rcd-lights-sockets-share": { marked: false, screen: "circuits" },
+  "phase-imbalance": {
+    board: "meter",
+    marked: false,
+    screen: "circuits",
+    params: (w) => ({ meterName: meterParam(w) }),
+  },
+  "meter-without-rcd": {
+    board: "meter",
+    marked: false,
+    screen: "circuits",
+    params: (w) => ({ meterName: meterParam(w) }),
+  },
+  "rcd-only-one": { board: "meter", marked: false, screen: "circuits" },
+  "rcd-too-many": { board: "meter", marked: false, screen: "circuits" },
+  "rcd-lights-sockets-share": { board: "meter", marked: false, screen: "circuits" },
   // IP rating: a ring round the device; the row selects it on the plan.
   "ip-rating-by-room-type": { marker: deviceMarker },
 };
@@ -158,15 +172,8 @@ function meterParam(w: Warning): string {
   return meterName(String(w.params?.meter ?? "main") as MeterId);
 }
 
-/** The Warning rules about a Meter's section of the board: the board strip shows them as board notes. */
-export const BOARD_NOTE_RULES: ReadonlySet<string> = new Set([
-  "main-fuse-exceeded",
-  "phase-imbalance",
-  "meter-without-rcd",
-  "rcd-only-one",
-  "rcd-too-many",
-  "rcd-lights-sockets-share",
-]);
+/** A board note: a Warning about a Meter's section of the board, shown on that Meter's strip. */
+export const isBoardNote = (entry: WarningEntry): boolean => entry.ui?.board === "meter";
 
 /** Picks the Warning's cables (see `pickCables`). */
 function pickWarningCables(entry: WarningEntry, session: { readonly plan: Plan | null }): void {

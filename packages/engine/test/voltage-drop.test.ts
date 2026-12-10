@@ -129,10 +129,18 @@ describe("voltageDrop", () => {
     expect(drop.dropPercent).toBeCloseTo((100 * 9e-3 * 21.2 * (7200 / 690)) / 230, 6);
   });
 
-  it("is not checked while a cable on the way to a load is unrouted", () => {
+  it("skips a load whose way has an unrouted cable and computes from the routed ones", () => {
     const plan = routedAs(researchExample(), "circuit-2", (c) =>
       c.to === "device-4" ? null : SOCKET_WAY(c),
     );
+    const drop = voltageDrop(plan, "circuit-2")!;
+    // device-5: 20 m + 1.2 m slack (board, box) + 5 m + 0.4 m (box, socket).
+    expect(drop).toMatchObject({ lengthMm: 26600, farthestDeviceId: "device-5" });
+    expect(drop.dropPercent).toBeCloseTo((100 * 2 * 9e-3 * 26.6 * (3000 / 230)) / 230, 6);
+  });
+
+  it("is not checked while nothing on the Circuit is routed", () => {
+    const plan = routedAs(researchExample(), "circuit-2", () => null);
     const drop = voltageDrop(plan, "circuit-2")!;
     expect(drop).toMatchObject({
       lengthMm: null,

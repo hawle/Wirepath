@@ -88,11 +88,13 @@ function replaceCircuit(plan: Plan, circuit: Circuit, next: Circuit): Plan {
 /**
  * Circuits of a Meter that is gone or changed its phases: on a removed Meter they go back to the
  * main Meter (their Meter lock dropped) and take a phase there anew; on a Meter that changed its
- * phases their phase is proposed again, its lock dropped, as the old phase may not exist.
+ * phases their phase is proposed again, its lock dropped as L2 or L3 may not exist, but a Locked
+ * L1 stays (it is there on 1 and on 3 phases).
  */
 function refitCircuits(plan: Plan, meterId: MeterId, removed: boolean): Plan {
   const circuits = plan.circuits.map((c) => {
     if (c.meterId !== meterId) return c;
+    if (!removed && c.phase === 1 && c.lockedFields.includes("phase")) return c;
     const cleared = withoutPhase(c);
     return removed
       ? { ...withoutLock(withoutRcdGroup(cleared), "meter"), meterId: "main" as const }

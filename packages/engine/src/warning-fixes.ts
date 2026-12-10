@@ -4,15 +4,30 @@ import type { Circuit, MeterId, RcdGroup } from "./schema.ts";
 /*
  * Builders for the fixes a Warning offers (`Warning.suggestedFix`). A rule that has a fix builds
  * it here, so the same fix reads the same on every Warning that offers it. Add one: a function
- * returning `{id, label, edit}`; the app adds its `warningFix.<id>` text when the label needs it.
+ * returning `{id, label, params, edit}` and its id in WARNING_FIX_IDS; the app has its
+ * `warningFix.<id>` text, filled from `params`.
  * Each fix is one Plan edit (one undo step) that Locks only the field it changes (PRD #256 story 62).
  */
+
+/** The id of every fix built here: the app has `warningFix.<id>` text for each. */
+export const WARNING_FIX_IDS = [
+  "delete-waypoints",
+  "use-breaker",
+  "use-cross-section",
+  "split-circuit",
+  "add-to-rcd",
+  "use-rcbo",
+  "set-ip",
+  "rebalance-phases",
+  "repropose-rcd-groups",
+] as const;
 
 /** Delete the given Waypoints (one edit, one undo step). */
 export function deleteWaypointsFix(waypointIds: readonly string[]): WarningFix {
   return {
     id: "delete-waypoints",
     label: waypointIds.length === 1 ? "Delete Waypoint" : "Delete Waypoints",
+    params: { count: waypointIds.length },
     edit: { type: "removeWaypoints", waypointIds: [...waypointIds] },
   };
 }
@@ -29,6 +44,7 @@ export function useBreakerFix(
   return {
     id: "use-breaker",
     label: `Use ${breaker.curve}${ratingA}`,
+    params: { breaker: `${breaker.curve}${ratingA}` },
     edit: { type: "setCircuitBreaker", circuitId, curve: breaker.curve, ratingA },
   };
 }
@@ -38,6 +54,7 @@ export function useCrossSectionFix(circuitId: string, crossSectionMm2: number): 
   return {
     id: "use-cross-section",
     label: `Use ${mm2(crossSectionMm2)}`,
+    params: { mm2: crossSectionMm2 },
     edit: { type: "setCircuitCrossSection", circuitId, crossSectionMm2 },
   };
 }
@@ -56,6 +73,7 @@ export function addToRcdFix(circuitId: string, to: RcdGroup | { newName: string 
   return {
     id: "add-to-rcd",
     label: `Add to ${existing ? to.name : to.newName}`,
+    params: { rcd: existing ? to.name : to.newName },
     edit: { type: "setCircuitRcd", circuitId, to: existing ? to.id : "new" },
   };
 }
@@ -70,6 +88,7 @@ export function setIpFix(deviceId: string, ipRating: number): WarningFix {
   return {
     id: "set-ip",
     label: `Set IP${ipRating}`,
+    params: { ip: ipRating },
     edit: { type: "updateDevice", deviceId, changes: { overrides: { ipRating } } },
   };
 }

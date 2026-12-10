@@ -49,4 +49,20 @@ describe("the Boxes and devices section", () => {
     expect(within(devices).getByRole("row", { name: "Light outlet" })).toBeInTheDocument();
     expect(within(devices).getByRole("row", { name: "Light outlet, IP44" })).toBeInTheDocument();
   });
+
+  it("names the middle switch of a three-switch output an Intermediate switch", () => {
+    // A third switch on the two-way output (device-7, device-16), between them in traveler order.
+    const middle = { ...routed.devices.find((d) => d.id === "device-7")!, id: "device-7a" };
+    state().commitPlan({
+      ...routed,
+      devices: [...routed.devices, middle],
+      switchedOutputs: routed.switchedOutputs.map((o) =>
+        o.switches.length === 2 ? { ...o, switches: [...o.switches, { deviceId: middle.id, gang: 1 }] } : o,
+      ),
+    });
+    render(<BomPage />);
+    const devices = screen.getByRole("table", { name: "Devices" });
+    expect(within(devices).getByRole("row", { name: "Intermediate switch" })).toHaveTextContent("× 1");
+    expect(within(devices).getByRole("row", { name: "Two-way switch" })).toHaveTextContent("× 2");
+  });
 });

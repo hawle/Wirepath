@@ -38,7 +38,8 @@ export const KIND_WALL_ZONE = 2;
 export const KIND_STUB = 3;
 /** A zero-length join between a terminal and the network. */
 export const KIND_CONNECTOR = 4;
-export const SEGMENT_KINDS = ["attic", "drop", "wall-zone", "device-stub"] as const;
+/** The saved Route leg kind of each piece kind (`KIND_ATTIC`…). */
+export const ROUTE_LEG_KINDS = ["attic", "drop", "wall-zone", "device-stub"] as const;
 
 /** The strongest attic area an edge is in (`Graph.areaKind`). */
 export const AREA_NONE = 0;

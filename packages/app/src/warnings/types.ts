@@ -55,8 +55,11 @@ export interface WarningUi {
   readonly screen?: "plan" | "circuits";
   /** Where a Warning shows with its fix (the Circuits tab): the fix's label. Default "Show on plan". */
   readonly fix?: MessageKey;
-  /** A Warning about the board, on no Circuit: the Circuits tab shows it above its columns. */
-  readonly board?: true;
+  /**
+   * A Warning about the board, on no Circuit: "page", the Circuits tab shows it above its columns;
+   * "meter", a board note on the strip of the Meter it names (`objectIds[0]` is the Meter's id).
+   */
+  readonly board?: "page" | "meter";
   /** False: no marker on the plan or in 3D (a wiring Warning, shown on the Circuits tab instead). */
   readonly marked?: false;
   /** Extra values for the rule's text, worked out from its `params` (a cable kind's name). */

@@ -1,10 +1,12 @@
-import { boxesAndJoints, type BoxKind } from "../joints.ts";
+import { compareIds } from "../ids.ts";
+import type { BoxesAndJoints, BoxKind } from "../joints.ts";
 import type { Plan } from "../schema.ts";
 
 /*
  * The BOM's Boxes and devices section (PRD #256 story 19, spec "Bill of materials"): every box and
- * device to buy. Derived from the wiring (`boxesAndJoints`) and the devices, not the routes, so a
- * missing route never shrinks it.
+ * device to buy. Boxes come from the routed cables' wiring (`boxesAndJointsOf`): an unrouted cable
+ * makes no device mid-chain and a Room junction box only it reaches is not counted. Devices are
+ * counted whether routed or not.
  *
  * - Boxes by kind: Device and Deep boxes one per gang (60 mm coupled boxes), Connection and Room
  *   junction boxes one each.
@@ -26,7 +28,7 @@ export interface BoxRow {
 
 export type DeviceRowKind = "socket" | "switch" | "light";
 /** `gang` = a plain N-gang switch or socket; `outlet` = a light outlet. */
-export type DeviceRowVariant = "gang" | "two-way" | "pushbutton" | "outlet";
+export type DeviceRowVariant = "gang" | "two-way" | "intermediate" | "pushbutton" | "outlet";
 
 export interface DeviceRow {
   readonly kind: DeviceRowKind;
@@ -51,11 +53,17 @@ export interface DevicesSection {
 }
 
 const KIND_RANK: Record<DeviceRowKind, number> = { socket: 0, switch: 1, light: 2 };
-const VARIANT_RANK: Record<DeviceRowVariant, number> = { gang: 0, "two-way": 1, pushbutton: 2, outlet: 3 };
+const VARIANT_RANK: Record<DeviceRowVariant, number> = {
+  gang: 0,
+  "two-way": 1,
+  intermediate: 2,
+  pushbutton: 3,
+  outlet: 4,
+};
 
-export function devicesSection(plan: Plan): DevicesSection {
+export function devicesSection(plan: Plan, wiring: BoxesAndJoints): DevicesSection {
   const byKind = new Map<BoxKind, number>();
-  for (const box of boxesAndJoints(plan).boxes) byKind.set(box.kind, (byKind.get(box.kind) ?? 0) + box.count);
+  for (const box of wiring.boxes) byKind.set(box.kind, (byKind.get(box.kind) ?? 0) + box.count);
   const boxes = BOX_KIND_ORDER.flatMap((kind) => {
     const count = byKind.get(kind) ?? 0;
     return count === 0 ? [] : [{ kind, count }];
@@ -64,10 +72,18 @@ export function devicesSection(plan: Plan): DevicesSection {
   const types = new Map(plan.catalog.deviceTypes.map((t) => [t.id, t]));
   const pushbuttons = new Set<string>();
   const twoWay = new Set<string>();
+  const intermediate = new Set<string>();
   for (const output of plan.switchedOutputs) {
     const ids = new Set(output.switches.map((s) => s.deviceId));
     if (output.mode === "impulse-relay") for (const id of ids) pushbuttons.add(id);
-    else if (ids.size >= 2) for (const id of ids) twoWay.add(id);
+    else if (ids.size >= 2) {
+      for (const id of ids) twoWay.add(id);
+      // Traveler order (as in cable-cores): the gangs between the two ends are intermediate.
+      const order = [...output.switches].sort(
+        (a, b) => compareIds(a.deviceId, b.deviceId) || a.gang - b.gang,
+      );
+      for (const s of order.slice(1, -1)) intermediate.add(s.deviceId);
+    }
   }
 
   const rows = new Map<string, { row: Omit<DeviceRow, "count" | "deviceIds">; ids: string[] }>();
@@ -89,9 +105,11 @@ export function devicesSection(plan: Plan): DevicesSection {
         ? "outlet"
         : kind === "switch" && pushbuttons.has(device.id)
           ? "pushbutton"
-          : kind === "switch" && twoWay.has(device.id)
-            ? "two-way"
-            : "gang";
+          : kind === "switch" && intermediate.has(device.id)
+            ? "intermediate"
+            : kind === "switch" && twoWay.has(device.id)
+              ? "two-way"
+              : "gang";
     const gangs = kind === "light" ? 1 : (device.gangs ?? type.gangs);
     const ip44 = (device.ipRating ?? type.ipRating) >= 44;
     const key = `${kind}|${variant}|${gangs}|${ip44}`;
@@ -100,7 +118,7 @@ export function devicesSection(plan: Plan): DevicesSection {
     else entry.ids.push(device.id);
   }
   const devices = [...rows.values()]
-    .map(({ row, ids }) => ({ ...row, count: ids.length, deviceIds: ids.sort() }))
+    .map(({ row, ids }) => ({ ...row, count: ids.length, deviceIds: ids.sort(compareIds) }))
     .sort(
       (a, b) =>
         KIND_RANK[a.kind] - KIND_RANK[b.kind] ||

@@ -200,6 +200,7 @@ describe("Waypoint Warnings", () => {
           {
             id: "delete-waypoints",
             label: "Delete Waypoint",
+            params: { count: 1 },
             edit: { type: "removeWaypoints", waypointIds: ["waypoint-1"] },
           },
         ],
@@ -236,6 +237,7 @@ describe("Waypoint Warnings", () => {
           {
             id: "delete-waypoints",
             label: "Delete Waypoint",
+            params: { count: 1 },
             edit: { type: "removeWaypoints", waypointIds: ["waypoint-1"] },
           },
         ],

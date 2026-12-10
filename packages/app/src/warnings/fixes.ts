@@ -10,10 +10,14 @@ import type { Session } from "../session/store.ts";
  * goes when the edit makes the rule hold; nothing else here needs to know the rule.
  */
 
-/** The fix's button text: `warningFix.<fix id>` in the catalog, else the engine's English label. */
+/**
+ * The fix's button text: `warningFix.<fix id>` in the catalog, filled from the fix's `params` (a
+ * test keeps a text for every engine fix; the engine's English label only for an unknown id).
+ */
 export function fixLabel(fix: WarningFix): string {
-  const key = `warningFix.${fix.id}`;
-  return key in en ? t(key as MessageKey) : fix.label;
+  const one = fix.id === "delete-waypoints" && fix.params?.count === 1;
+  const key = one ? "warningFix.delete-waypoints.one" : `warningFix.${fix.id}`;
+  return key in en ? t(key as MessageKey, fix.params) : fix.label;
 }
 
 /** Apply the fix to the session's Plan. Returns why it was refused, or null when it applied. */

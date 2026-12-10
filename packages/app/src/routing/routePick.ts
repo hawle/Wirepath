@@ -184,15 +184,15 @@ export interface CableRow {
 export function endName(plan: Plan, id: string): string {
   const box = plan.boxes.find((b) => b.id === id);
   if (box !== undefined) {
-    const name = t("diagram.box", { room: plan.spaces.find((s) => s.id === box.spaceId)?.name ?? "" });
+    const name = t("wiring.box", { room: plan.spaces.find((s) => s.id === box.spaceId)?.name ?? "" });
     const shared = plan.boxes.some((b) => b !== box && b.spaceId === box.spaceId);
     return shared && box.crossSectionMm2 !== undefined
-      ? t("diagram.boxCrossSection", { box: name, mm2: box.crossSectionMm2 })
+      ? t("wiring.boxCrossSection", { box: name, mm2: box.crossSectionMm2 })
       : name;
   }
   const device = plan.devices.find((d) => d.id === id);
   const type = plan.catalog.deviceTypes.find((x) => x.id === device?.type);
-  if (type?.kind === "board") return t("diagram.board");
+  if (type?.kind === "board") return t("wiring.board");
   const room = plan.spaces.find((s) => s.id === device?.spaceId)?.name ?? "";
   const kind = type === undefined ? id : t(`view3d.pick.device.${type.kind}`);
   return t("view3d.pick.label", { kind, name: room });

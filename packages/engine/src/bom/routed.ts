@@ -1,5 +1,7 @@
+import { distance3 } from "../geometry.ts";
 import { compareIds } from "../ids.ts";
 import type { CableKind, Plan } from "../schema.ts";
+import { boardOrder } from "../topology.ts";
 
 type Cable = Plan["cables"][number];
 
@@ -24,33 +26,31 @@ export interface RoutedCables {
   readonly boardIds: ReadonlySet<string>;
 }
 
-const KIND_ORDER: Record<CableKind, number> = {
+/** Cable kinds from the board outwards: the order the BOM lists a Circuit's cables in. */
+export const CABLE_KIND_ORDER: Record<CableKind, number> = {
   feeder: 0,
   "hub-link": 1,
   "chain-hop": 2,
   "switch-cable": 3,
   direct: 4,
 };
-/** Board order by label: lights (L…), sockets (S…), appliances (D…), then anything else. */
-const LABEL_RANK: Record<string, number> = { L: 0, S: 1, D: 2 };
-
-/** BOM order of cables: Circuit by label in board order (L1, L2…, S1…, D1…), cable kind, id. */
+/** BOM order of cables: Circuit in board order (L1, L2…, S1…, D1…), cable kind, id. */
 export function cableOrder(plan: Plan): (a: Cable, b: Cable) => number {
   const byCircuit = circuitOrder(plan);
   return (a, b) =>
-    byCircuit(a.circuitId, b.circuitId) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || compareIds(a.id, b.id);
+    byCircuit(a.circuitId, b.circuitId) ||
+    CABLE_KIND_ORDER[a.kind] - CABLE_KIND_ORDER[b.kind] ||
+    compareIds(a.id, b.id);
 }
 
-/** Board order of Circuits by id: by label (L1, L2…, S1…, D1…), then id. */
+/** Board order of Circuits by id: the topology's `boardOrder` (L1, L2…, S1…, D1…), then id. */
 export function circuitOrder(plan: Plan): (a: string, b: string) => number {
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
-  const rank = (circuitId: string) => LABEL_RANK[(label.get(circuitId) ?? "")[0] ?? ""] ?? 3;
-  return (a, b) =>
-    rank(a) - rank(b) || compareIds(label.get(a) ?? "", label.get(b) ?? "") || compareIds(a, b);
+  const index = new Map(boardOrder(plan).map((c, i) => [c.id, i]));
+  const rank = (circuitId: string) => index.get(circuitId) ?? Infinity;
+  return (a, b) => rank(a) - rank(b) || compareIds(a, b);
 }
 
-const dist = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) =>
-  Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const dist = distance3;
 
 /** Splits the Plan's cables into routed (with the length of their saved Route legs) and unrouted. */
 export function routedCables(plan: Plan): RoutedCables {

@@ -58,6 +58,39 @@ describe("BOM page", () => {
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
+  it("has exactly the spec's totals: Cable, Conduit, Boxes, Wagos, Drill points, Segments", () => {
+    render(<BomPage />);
+    const totals = screen.getByRole("list", { name: "Totals" });
+    expect(
+      within(totals)
+        .getAllByRole("listitem")
+        .map((li) => li.getAttribute("aria-label")),
+    ).toEqual(["Cable", "Conduit", "Boxes", "Wagos", "Drill points", "Segments"]);
+  });
+
+  it("lists the sections in the spec's order on the page and in the contents rail", () => {
+    render(<BomPage />);
+    const order = [
+      "Cable",
+      "Conduit",
+      "Boxes and devices",
+      "Joints",
+      "Protection",
+      "Drill points",
+      "Segments",
+    ];
+    const rail = screen.getByRole("navigation", { name: "BOM sections" });
+    const links = within(rail)
+      .getAllByRole("link")
+      .map((a) => a.firstChild?.textContent);
+    expect(links).toEqual(order);
+    const regions = order.map((name) => screen.getByRole("region", { name }));
+    for (let i = 1; i < regions.length; i++)
+      expect(
+        regions[i - 1]!.compareDocumentPosition(regions[i]!) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+  });
+
   it("lists one row per cable type with pieces, metres and the buy hint on a lighter line", () => {
     render(<BomPage />);
     const section = screen.getByRole("region", { name: "Cable" });

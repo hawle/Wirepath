@@ -17,10 +17,10 @@ import { formatCableMetres } from "../units/length.ts";
 import type { WarningEntry } from "../warnings/types.ts";
 import type { CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { count, warningsOn, WarningNote } from "./CircuitCard.tsx";
-import { formatAmps, formatLoad, formatPercent } from "./numbers.ts";
+import { formatAmps, formatLoad, formatHundredths } from "./numbers.ts";
 import { MeterPanel, ProtectionSection, Section } from "./ProtectionPanels.tsx";
 import { OrderLock, WiringPanel, type WiringSelection } from "./wiring/BoxInspector.tsx";
-import type { DiagramTree, TreeCircuit } from "./wiring/tree.ts";
+import type { WiringTree, TreeCircuit } from "./wiring/tree.ts";
 import { CircuitWiringList } from "./wiring/Wiring.tsx";
 
 /*
@@ -49,7 +49,7 @@ export function CircuitsInspector({
   onEdit,
 }: {
   plan: Plan;
-  tree: DiagramTree;
+  tree: WiringTree;
   entries: readonly WarningEntry[];
   selection: CircuitsSelection | null;
   onSelect: (selection: CircuitsSelection | null) => void;
@@ -102,7 +102,7 @@ export function CircuitsInspector({
   }
   return (
     <aside
-      aria-label={t("diagram.inspector")}
+      aria-label={t("wiring.inspector")}
       className="flex min-h-0 flex-col overflow-y-auto border-l bg-background"
     >
       {content ?? (
@@ -140,7 +140,7 @@ function CircuitPanel({
   onClose,
 }: {
   plan: Plan;
-  tree: DiagramTree;
+  tree: WiringTree;
   c: TreeCircuit;
   entries: readonly WarningEntry[];
   onSelect: (selection: CircuitsSelection) => void;
@@ -171,7 +171,7 @@ function CircuitPanel({
           size="icon-sm"
           className="text-muted-foreground"
           onClick={onClose}
-          aria-label={t("diagram.close")}
+          aria-label={t("wiring.close")}
         >
           <HugeiconsIcon icon={Cancel01Icon} strokeWidth={1.75} />
         </Button>
@@ -217,10 +217,12 @@ function CircuitPanel({
               ) : (
                 <>
                   <span className={cn("tabular-nums", drop.over && "font-semibold text-warning-foreground")}>
-                    {t("circuits.inspector.dropValue", { percent: formatPercent(drop.totalPercent) })}
+                    {t("circuits.inspector.dropValue", { percent: formatHundredths(drop.totalPercent) })}
                   </span>
                   <Hint>
-                    {t("circuits.inspector.limit", { limit: `${formatPercent(drop.limitPercent)} %` })}
+                    {t("circuits.inspector.limit", {
+                      limit: t("units.percent", { value: formatHundredths(drop.limitPercent) }),
+                    })}
                   </Hint>
                   <p
                     aria-label={t("circuits.inspector.dropFormula")}
@@ -228,14 +230,14 @@ function CircuitPanel({
                   >
                     {t("circuits.inspector.dropNumbers", {
                       b: drop.b,
-                      resistance: formatPercent(drop.resistanceMohmPerM),
+                      resistance: formatHundredths(drop.resistanceMohmPerM),
                       length: formatCableMetres(drop.lengthMm),
                       amps: drop.currentA.toFixed(1),
                       drop: (drop.dropV ?? 0).toFixed(2),
                       volts: drop.voltageV,
-                      own: formatPercent(drop.dropPercent ?? 0),
-                      upstream: formatPercent(drop.upstreamPercent),
-                      total: formatPercent(drop.totalPercent),
+                      own: formatHundredths(drop.dropPercent ?? 0),
+                      upstream: formatHundredths(drop.upstreamPercent),
+                      total: formatHundredths(drop.totalPercent),
                     })}
                   </p>
                 </>

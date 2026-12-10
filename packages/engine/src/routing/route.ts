@@ -13,11 +13,12 @@ import {
   headOf,
   pointOf,
   tailOf,
-  SEGMENT_KINDS,
+  ROUTE_LEG_KINDS,
   type Graph,
 } from "./graph.ts";
 import type { P3, RoutingCable, RoutingInput } from "./input.ts";
 import { Searcher, trunkProposal, type Bounds, type Stage, type Usage } from "./search.ts";
+import { rootFinder } from "../union-find.ts";
 
 /*
  * The router (spec "Routing model", PRD #172 "Engine: router"): a pure function of the routing
@@ -570,15 +571,15 @@ function output(
       if (last !== undefined && last.kind === kind) last.path.push(pos(head(h)));
       else pieces.push({ kind, path: [pos(tail(h)), pos(head(h))] });
     }
-    const counts = SEGMENT_KINDS.map(() => 0);
+    const counts = ROUTE_LEG_KINDS.map(() => 0);
     const legIds: string[] = [];
     for (const piece of pieces) {
       const path = straighten(piece.path, locked);
       if (path.length < 2) continue;
-      const kindName = SEGMENT_KINDS[piece.kind]!;
-      const sid = routeLegId(id, kindName, ++counts[piece.kind]!);
-      legIds.push(sid);
-      routeLegs.push({ id: sid, routeId: id, kind: kindName, path });
+      const kindName = ROUTE_LEG_KINDS[piece.kind]!;
+      const legId = routeLegId(id, kindName, ++counts[piece.kind]!);
+      legIds.push(legId);
+      routeLegs.push({ id: legId, routeId: id, kind: kindName, path });
     }
     routes.push({ id, cableId: cable.id, legIds, waypointIds: cable.waypoints.map((w) => w.id) });
   }
@@ -661,12 +662,7 @@ function straighten(path: P3[], keep: ReadonlySet<string>): P3[] {
 function crossingsOf(graph: Graph, avoid: Map<number, Set<string>>, pos: (n: number) => P3): Crossing[] {
   // Union-find over (area, node), so pieces of different areas stay apart.
   const parent = new Map<string, string>();
-  const find = (k: string): string => {
-    let r = k;
-    while (parent.get(r) !== r) r = parent.get(r)!;
-    parent.set(k, r);
-    return r;
-  };
+  const find = rootFinder(parent);
   const keyOf = (e: number, n: number) => `${graph.area[e]}:${n}`;
   const edges = [...avoid.keys()].sort((a, b) => a - b);
   for (const e of edges) {

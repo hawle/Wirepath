@@ -41,7 +41,7 @@ export function BoxMap({
       className="block h-auto w-full"
       viewBox={`${x0} ${y0} ${w} ${h}`}
       role="img"
-      aria-label={t("diagram.map")}
+      aria-label={t("wiring.map")}
     >
       {rooms.map((r) => (
         <path

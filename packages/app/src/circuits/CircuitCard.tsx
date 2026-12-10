@@ -1,5 +1,5 @@
 import { circuitLength, circuitLoad, feedsOfDevice, type Plan } from "@wirepath/engine";
-import { Alert02Icon, LockIcon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
+import { LockIcon, MoreHorizontalIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,10 @@ import { t, type MessageKey } from "../messages/t.ts";
 import { sessionStore } from "../session/store.ts";
 import { Tip } from "../ui/Tip.tsx";
 import { activateWarning } from "../warnings/activate.ts";
+import { FixButtons, fixLinkClass } from "../warnings/FixButtons.tsx";
+import { isSafety } from "../warnings/list.ts";
+import { SeverityIcon } from "../warnings/WarningsList.tsx";
 import type { WarningEntry } from "../warnings/types.ts";
-import { layoutStore } from "../workbench/layoutStore.ts";
 import type { CardDevice, CircuitCard, RoomRow } from "./cards.ts";
 import type { CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { circuitColors } from "./colors.ts";
@@ -38,12 +40,6 @@ import { SWITCH_RULES, SwitchNote } from "./SwitchNote.tsx";
 export const count = (n: number, one: MessageKey, many: MessageKey) =>
   n === 1 ? t(one) : t(many, { count: n });
 
-/** The fix: what the Warning's row does (select and pan, or the rule's own action), on the Plan tab. */
-function runFix(entry: WarningEntry) {
-  activateWarning(entry, sessionStore);
-  layoutStore.getState().setTab("plan");
-}
-
 /** The Circuit's code (L1, S2, D3) with its colour. */
 export function CodeChip({ plan, circuitId, label }: { plan: Plan; circuitId: string; label: string }) {
   return (
@@ -67,6 +63,11 @@ export function warningsOn(
   return entries.filter((e) => e.warning.objectIds.some((id) => ids.has(id)));
 }
 
+/**
+ * A Circuit's Warnings with their fixes: each Warning's text, then the fixes it offers (each one
+ * Plan edit, one undo step) and the link that shows it (on the Plan tab, by default). A Safety
+ * Warning makes the note red.
+ */
 export function WarningNote({
   entries,
   className,
@@ -74,25 +75,42 @@ export function WarningNote({
   entries: readonly WarningEntry[];
   className?: string;
 }) {
+  const safety = entries.some(isSafety);
   return (
     <div
       role="note"
-      className={cn("flex flex-col gap-1 rounded-lg bg-warning/15 px-3 py-2 dark:bg-warning/20", className)}
+      className={cn(
+        "flex flex-col gap-1.5 rounded-lg px-3 py-2",
+        safety ? "bg-destructive/10 dark:bg-destructive/20" : "bg-warning/15 dark:bg-warning/20",
+        className,
+      )}
     >
       {entries.map((entry) => (
-        <div key={entry.key} className="flex items-center justify-between gap-3">
-          <span className="flex min-w-0 items-center gap-2 text-warning-foreground">
-            <HugeiconsIcon icon={Alert02Icon} strokeWidth={2} className="size-3.5 shrink-0 text-warning" />
-            {entry.text}
-          </span>
-          <Button
-            variant="link"
-            size="sm"
-            className="h-auto shrink-0 px-0 font-semibold text-foreground underline decoration-foreground/25 underline-offset-[3px] hover:decoration-foreground"
-            onClick={() => runFix(entry)}
+        <div key={entry.key} className="flex flex-col gap-0.5">
+          <span
+            className={cn(
+              "flex min-w-0 items-start gap-2",
+              isSafety(entry) ? "text-destructive" : "text-warning-foreground",
+            )}
           >
-            {t(entry.ui?.fix ?? "circuits.showOnPlan")}
-          </Button>
+            <SeverityIcon entry={entry} className="mt-[3px]" />
+            <span>
+              {isSafety(entry) && <span className="font-semibold">{t("warnings.safety")} · </span>}
+              {entry.text}
+            </span>
+          </span>
+          <FixButtons entry={entry} className="ml-[22px]">
+            {entry.ui?.screen !== "circuits" && (
+              <Button
+                variant="link"
+                size="sm"
+                className={fixLinkClass}
+                onClick={() => activateWarning(entry, sessionStore)}
+              >
+                {t(entry.ui?.fix ?? "circuits.showOnPlan")}
+              </Button>
+            )}
+          </FixButtons>
         </div>
       ))}
     </div>

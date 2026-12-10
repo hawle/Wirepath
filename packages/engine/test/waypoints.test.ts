@@ -196,10 +196,17 @@ describe("Waypoint Warnings", () => {
         severity: "warning",
         objectIds: ["waypoint-1"],
         message: "Waypoint has no cable",
-        suggestedFix: "Delete Waypoint",
+        suggestedFix: [
+          {
+            id: "delete-waypoints",
+            label: "Delete Waypoint",
+            edit: { type: "removeWaypoints", waypointIds: ["waypoint-1"] },
+          },
+        ],
       },
     ]);
-    const fixed = applyEdit(orphaned, { type: "removeWaypoints", waypointIds: ["waypoint-1"] });
+    const [fix] = derive(orphaned).warnings.find((w) => w.ruleId === "waypoint-has-no-cable")!.suggestedFix!;
+    const fixed = applyEdit(orphaned, fix!.edit);
     expect(derive(fixed).warnings.some((w) => w.ruleId === "waypoint-has-no-cable")).toBe(false);
   });
 
@@ -225,7 +232,13 @@ describe("Waypoint Warnings", () => {
         severity: "warning",
         objectIds: [cooktop, "waypoint-1"],
         message: "Route through keep-out",
-        suggestedFix: "Delete Waypoint",
+        suggestedFix: [
+          {
+            id: "delete-waypoints",
+            label: "Delete Waypoint",
+            edit: { type: "removeWaypoints", waypointIds: ["waypoint-1"] },
+          },
+        ],
       },
     ]);
     const out = applyEdit(inside, {

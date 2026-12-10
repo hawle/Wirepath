@@ -453,7 +453,6 @@ describe("route: Warnings", () => {
         severity: "warning",
         objectIds: [boxOf(A, 1.5)],
         message: "Box in the attic",
-        suggestedFix: "Move box into the upper wall zone",
       },
     ]);
     const chain = cableOf(raised, "chain-hop", boxOf(A, 1.5), "device-2");

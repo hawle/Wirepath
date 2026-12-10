@@ -92,6 +92,13 @@ export {
   type ConduitTotal,
   type FillLimits,
 } from "./bom/conduit.ts";
+export {
+  DRILL_KINDS,
+  type BomDrillPoint,
+  type DrillKind,
+  type DrillRow,
+  type DrillSection,
+} from "./bom/drills.ts";
 export type {
   Segment,
   SegmentCables,

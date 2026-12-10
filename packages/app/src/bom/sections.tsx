@@ -5,6 +5,7 @@ import { CableSection } from "./CableSection.tsx";
 import { ConduitSection } from "./ConduitSection.tsx";
 import { DevicesSection } from "./DevicesSection.tsx";
 import { JointsSection } from "./JointsSection.tsx";
+import { DrillSection } from "./DrillSection.tsx";
 import { metres } from "./format.ts";
 import { SegmentsSection } from "./SegmentsSection.tsx";
 
@@ -67,6 +68,14 @@ export const BOM_SECTIONS: readonly BomSection[] = [
     count: (bom) => t("bom.joints.count", { count: bom.joints.totalWagos }),
     total: { label: "bom.joints.wagos", value: (bom) => String(bom.joints.totalWagos) },
     Component: JointsSection,
+  },
+  {
+    id: "bom-drills",
+    title: "bom.drills",
+    meta: "bom.drills.meta",
+    count: (bom) => String(bom.drills.points.length),
+    total: { value: (bom) => String(bom.drills.points.length) },
+    Component: DrillSection,
   },
   {
     id: "bom-segments",

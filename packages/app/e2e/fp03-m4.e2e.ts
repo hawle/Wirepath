@@ -1,76 +1,29 @@
-import { expect, test, type Page } from "@playwright/test";
-import {
-  EAVES,
-  FIRST,
-  FIRST_IMAGE,
-  FP03_IMAGE,
-  GROUND,
-  GROUND_IMAGE,
-  LEVELS,
-  ROOF,
-  type Floor,
-  type FloorImage,
-} from "./fp03House.ts";
+import { expect, test } from "@playwright/test";
+import { EAVES, LEVELS, ROOF } from "./fp03House.ts";
 import { AREAS, FIRST_DEVICES, GROUND_DEVICES, STAIRS_LINKS, HAND_EDITS, WARNINGS } from "./fp03M4House.ts";
+import { traceFp03 } from "./houseTraces.ts";
 import { acceptance, watchLongTasks } from "./m4Acceptance.ts";
 import {
-  addOpenings,
   addOutdoorSwitch,
   attic,
-  calibrate,
-  driver,
   expected,
   linkSwitches,
-  makeRooms,
   newEmptyProject,
-  placeDevices,
   placed,
   planOf,
   saveFixture,
   summary,
-  tool,
-  traceWalls,
   warningsOf,
-  type Driver,
 } from "./m4Trace.ts";
 
 /*
  * Milestone 4 (#193): docs/fp-03.png, the two-storey house, traced again through the UI the way
- * the Milestone 3 spec (fp03.e2e.ts, unchanged) does, with the Milestone 4 devices of both floors
- * and the attic areas on the First floor (fp03M4House.ts). The topology is the tool's proposal,
- * plus the one link the device rule asks for that a proposal cannot make: the stairs' switches,
- * one per Level, switch both stair lights. The finished plan is the engine fixture
- * fixtures/m4/fp03-plan.json, which the router house tests route.
+ * the Milestone 3 spec (fp03.e2e.ts, unchanged) does (houseTraces.ts), with the Milestone 4
+ * devices of both floors and the attic areas on the First floor (fp03M4House.ts). The topology is
+ * the tool's proposal, plus the one link the device rule asks for that a proposal cannot make: the
+ * stairs' switches, one per Level, switch both stair lights. The finished plan is the engine
+ * fixture fixtures/m4/fp03-plan.json, which the router house tests route.
  */
-
-const IMAGE = new URL(`../../../${FP03_IMAGE.file}`, import.meta.url).href;
-
-async function setLevelField(page: Page, label: string, value: string) {
-  const field = page.getByRole("textbox", { name: label, exact: true });
-  await field.fill(value);
-  await field.press("Enter");
-}
-
-async function setAlignmentPoint(page: Page, d: Driver, image: FloorImage) {
-  await page.getByRole("button", { name: "Set alignment point" }).click();
-  await d.move(image.alignment);
-  await expect(page.locator("[data-loupe]")).toBeVisible();
-  await page.mouse.down();
-  await page.mouse.up();
-  await expect(page.locator("[data-alignment-marker]")).toBeVisible();
-}
-
-/** One floor's Walls, rooms (the first one before the dividers) and Openings. */
-async function traceFloor(page: Page, d: Driver, floor: Floor) {
-  const [openPlan, ...others] = floor.rooms;
-  await traceWalls(page, d, floor.walls);
-  await makeRooms(page, d, [
-    { room: openPlan!, at: openPlan!.at },
-    ...floor.dividers.map((x) => ({ divider: x.polyline, room: x.room })),
-    ...others.map((r) => ({ room: r, at: r.at })),
-  ]);
-  await addOpenings(page, d, floor.openings);
-}
 
 const levelNamed = (plan: Awaited<ReturnType<typeof planOf>>, name: string) =>
   plan.levels.find((l) => l.name === name)!;
@@ -85,28 +38,7 @@ test("fp-03, Milestone 4: trace both floors, place the devices and areas, link t
   await watchLongTasks(page);
   await newEmptyProject(page);
 
-  const ground = driver(page, FP03_IMAGE.width, 0);
-  await setLevelField(page, "Ceiling height", `${LEVELS.ground.ceilingHeightMm}mm`);
-  await calibrate(page, ground, IMAGE, GROUND_IMAGE.calibration, GROUND_IMAGE.check);
-  await setAlignmentPoint(page, ground, GROUND_IMAGE);
-  await traceFloor(page, ground, GROUND);
-  await placeDevices(page, ground, GROUND_DEVICES);
-  await expect(page.getByRole("button", { name: /^Main board/ })).toBeDisabled();
-
-  // The Level above, its image calibrated and aligned over the ground floor's before tracing.
-  await tool(page, "Select");
-  await page.getByRole("button", { name: `${LEVELS.ground.name} Level` }).click();
-  await page.getByRole("menuitem", { name: /^Add Level above/ }).click();
-  await setLevelField(page, "Name", LEVELS.first.name);
-  await setLevelField(page, "Ceiling height", `${LEVELS.first.ceilingHeightMm}mm`);
-  await setLevelField(page, "Floor thickness", `${LEVELS.first.floorThicknessMm}mm`);
-  const first = driver(page, FP03_IMAGE.width, 1);
-  await calibrate(page, first, IMAGE, FIRST_IMAGE.calibration, FIRST_IMAGE.check);
-  await tool(page, "Select");
-  await setAlignmentPoint(page, first, FIRST_IMAGE);
-  await page.getByRole("button", { name: "Align to ground Level" }).click();
-  await traceFloor(page, first, FIRST);
-  await placeDevices(page, first, FIRST_DEVICES);
+  const first = await traceFp03(page, { ground: GROUND_DEVICES, first: FIRST_DEVICES });
   await attic(page, first, ROOF, EAVES, AREAS);
 
   // Two-way across the Levels: each stairs switch turns on the other floor's stair light too.

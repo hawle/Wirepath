@@ -37,7 +37,7 @@ const boxOf = (plan: Plan, deviceId: string) =>
 type Device = Plan["devices"][number];
 type Cable = Plan["cables"][number];
 
-/** The plan with copies of a device (new ids) and cables between the given ends. */
+/** The plan with copies of a device (new ids) and cables between the given ends, each routed 1 m. */
 function withAdded(
   plan: Plan,
   copies: readonly { of: string; id: string }[],
@@ -45,10 +45,28 @@ function withAdded(
   edit: (p: Plan) => Plan = (p) => p,
 ): Plan {
   const devices: Device[] = copies.map(({ of, id }) => ({ ...plan.devices.find((d) => d.id === of)!, id }));
+  const added = cables.map((c) => ({ ...c, id: cableId(c), locked: false }));
+  const routes = added.map((c) => ({
+    id: `route:test:${c.id}`,
+    cableId: c.id,
+    legIds: [`leg:test:${c.id}`],
+    waypointIds: [],
+  }));
+  const legs = routes.map((r) => ({
+    id: r.legIds[0]!,
+    routeId: r.id,
+    kind: "wall-zone" as const,
+    path: [
+      { x: 0, y: 0, z: 2400 },
+      { x: 1000, y: 0, z: 2400 },
+    ],
+  }));
   return edit({
     ...plan,
     devices: [...plan.devices, ...devices],
-    cables: [...plan.cables, ...cables.map((c) => ({ ...c, id: cableId(c), locked: false }))],
+    cables: [...plan.cables, ...added],
+    routes: [...plan.routes, ...routes],
+    routeLegs: [...plan.routeLegs, ...legs],
   });
 }
 

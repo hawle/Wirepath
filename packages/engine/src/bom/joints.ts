@@ -1,12 +1,12 @@
 import type { Joint, WagoSize } from "../derived.ts";
-import { boxesAndJoints, type BoxKind } from "../joints.ts";
+import type { BoxesAndJoints, BoxKind } from "../joints.ts";
 import type { Plan } from "../schema.ts";
 import { cableOrder } from "./routed.ts";
 
 /*
  * The BOM's Joints section (PRD #256 story 20): the Wago Joints three ways, Totals | Per box |
- * Per Circuit. Joints come from the wiring (`boxesAndJoints`), not the routes: every cable is
- * counted, routed or not, so a missing route never shrinks a Wago.
+ * Per Circuit. Joints come from the routed cables' wiring (`boxesAndJointsOf`): like every BOM total
+ * they leave the unrouted cables out.
  */
 
 /** One Circuit's Wago Joints in one box: "L2: N 4 → Wago 5 · PE 4 → Wago 5 · L 4 → Wago 5". */
@@ -56,8 +56,8 @@ function groupBy<T>(items: readonly T[], key: (item: T) => string): T[][] {
   return [...groups.values()];
 }
 
-export function jointsSection(plan: Plan): JointsSection {
-  const { boxes, joints } = boxesAndJoints(plan);
+export function jointsSection(plan: Plan, wiring: BoxesAndJoints): JointsSection {
+  const { boxes, joints } = wiring;
   const withWagos = joints.filter((j) => j.wagos.length > 0);
 
   // Box and Circuit ranks: where the BOM's cables (board order) first reach them.

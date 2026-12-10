@@ -84,9 +84,18 @@ const cache = new WeakMap<Plan, BoxesAndJoints>();
 export function boxesAndJoints(plan: Plan): BoxesAndJoints {
   const cached = cache.get(plan);
   if (cached !== undefined) return cached;
-  const result = compute(plan);
+  const result = compute(plan, null);
   cache.set(plan, result);
   return result;
+}
+
+/**
+ * The boxes and Joints of only these cables (the BOM's routed ones): the others' conductors join
+ * nothing and make no device mid-chain, and a Room junction box none of them reaches is left out.
+ * Every wall device keeps its box. Core roles still come from the whole Plan.
+ */
+export function boxesAndJointsOf(plan: Plan, cableIds: ReadonlySet<string>): BoxesAndJoints {
+  return compute(plan, cableIds);
 }
 
 interface Ending {
@@ -96,7 +105,7 @@ interface Ending {
 
 const keyOf = (core: Core) => `${core.circuitId}|${core.role}|${core.outputId ?? ""}|${core.traveler ?? 0}`;
 
-function compute(plan: Plan): BoxesAndJoints {
+function compute(plan: Plan, only: ReadonlySet<string> | null): BoxesAndJoints {
   const types = new Map(plan.catalog.deviceTypes.map((t) => [t.id, t]));
   const devices = new Map(plan.devices.map((d) => [d.id, d]));
   const typeOf = (id: string) => types.get(devices.get(id)?.type ?? "");
@@ -108,7 +117,8 @@ function compute(plan: Plan): BoxesAndJoints {
   // each cable there (parallel overflow cables share theirs, so they do not make a device mid-chain).
   const endings = new Map<string, Ending[]>();
   const farEnds = new Map<string, Set<string>>();
-  for (const cable of [...plan.cables].sort((a, b) => compareIds(a.id, b.id))) {
+  const counted = plan.cables.filter((c) => only === null || only.has(c.id));
+  for (const cable of counted.sort((a, b) => compareIds(a.id, b.id))) {
     const roles = cores.get(cable.id)?.cores ?? [];
     const list = wires.get(cable.id) ?? [];
     for (const [end, far] of [
@@ -205,13 +215,16 @@ function compute(plan: Plan): BoxesAndJoints {
     return { id: jointId(j.location, j.circuitId, n), ...j };
   });
 
-  const rooms: WiringBox[] = plan.boxes.map((b) => ({
-    id: b.id,
-    kind: "room-junction",
-    spaceId: b.spaceId,
-    ...(b.crossSectionMm2 === undefined ? {} : { crossSectionMm2: b.crossSectionMm2 }),
-    count: 1,
-  }));
+  const reached = new Set(counted.flatMap((c) => [c.from, c.to]));
+  const rooms: WiringBox[] = plan.boxes
+    .filter((b) => only === null || reached.has(b.id))
+    .map((b) => ({
+      id: b.id,
+      kind: "room-junction",
+      spaceId: b.spaceId,
+      ...(b.crossSectionMm2 === undefined ? {} : { crossSectionMm2: b.crossSectionMm2 }),
+      count: 1,
+    }));
   const byId = (a: WiringBox, b: WiringBox) => compareIds(a.id, b.id);
   return { boxes: [...rooms.sort(byId), ...derived.sort(byId)], joints: numbered };
 }

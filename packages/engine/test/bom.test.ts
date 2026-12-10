@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyEdit, boardOrder, bom, DEFAULT_BOM_SETTINGS, type Plan } from "../src/index.ts";
+import { applyEdit, boardOrder, bom, conductors, DEFAULT_BOM_SETTINGS, type Plan } from "../src/index.ts";
 import { parseAnyPlan } from "../src/migrate.ts";
 import { deepFreeze } from "./helpers.ts";
 
@@ -176,6 +176,37 @@ describe("BOM: unrouted cables", () => {
     const sum = (b: typeof before) => b.cable.pieces.reduce((s, p) => s + p.lengthMm, 0);
     expect(sum(after)).toBe(sum(before) - lost);
     expect(before.unrouted).toEqual([]);
+  });
+
+  it("leaves an unrouted cable's conductors out of the Wagos and its ends out of the boxes", () => {
+    // S3's hop from the second socket (device-5) back to the first (device-4) loses its route: the
+    // first socket is no longer mid-chain, so its Deep box (3 × Wago-3) becomes a Device box.
+    const plan = withRoute(sample, HOP, null);
+    const before = bom(sample);
+    const after = bom(plan);
+    const hop = new Set((conductors(sample).get(HOP) ?? []).map((c) => c.id));
+    expect(hop.size).toBeGreaterThan(0);
+    const listed = (b: typeof before) =>
+      b.joints.perBox.flatMap((box) => box.lines.flatMap((l) => l.joints.flatMap((j) => j.conductorIds)));
+    expect(listed(before).some((id) => hop.has(id))).toBe(true);
+    expect(listed(after).some((id) => hop.has(id))).toBe(false);
+    expect(after.joints.wagos).toEqual({ ...before.joints.wagos, 3: before.joints.wagos[3] - 3 });
+    const boxes = (b: typeof before) => Object.fromEntries(b.devices.boxes.map((x) => [x.kind, x.count]));
+    expect(boxes(after)).toEqual({
+      ...boxes(before),
+      deep: boxes(before).deep! - 1,
+      device: boxes(before).device! + 1,
+    });
+  });
+
+  it("leaves out a Room junction box that no routed cable reaches", () => {
+    const box = "box:space-2:room-junction:1.5";
+    const plan = sample.cables
+      .filter((c) => c.from === box || c.to === box)
+      .reduce((p, c) => withRoute(p, c.id, null), sample);
+    const count = (p: Plan) => bom(p).devices.boxes.find((b) => b.kind === "room-junction")!.count;
+    expect(count(plan)).toBe(count(sample) - 1);
+    expect(bom(plan).joints.perBox.some((b) => b.boxId === box)).toBe(false);
   });
 });
 

@@ -3,6 +3,7 @@ import { cableSection, type CableSection } from "./cables.ts";
 import { conduitSection, type ConduitSection } from "./conduit.ts";
 import { devicesSection, type DevicesSection } from "./devices.ts";
 import { jointsSection, type JointsSection } from "./joints.ts";
+import { boxesAndJoints, boxesAndJointsOf } from "../joints.ts";
 import { drillSection, type DrillSection } from "./drills.ts";
 import { protectionSection, type ProtectionSection } from "./protection.ts";
 import { routedCables, type UnroutedCable } from "./routed.ts";
@@ -44,6 +45,10 @@ export function bom(plan: Plan): Bom {
   const settings = plan.bomSettings;
   const routed = routedCables(plan);
   const segments = segmentSection(plan, routed, settings);
+  const wiring =
+    routed.unrouted.length === 0
+      ? boxesAndJoints(plan)
+      : boxesAndJointsOf(plan, new Set(routed.cables.map((c) => c.cable.id)));
   const result: Bom = {
     settings,
     cableCount: plan.cables.length,
@@ -51,8 +56,8 @@ export function bom(plan: Plan): Bom {
     cable: cableSection(plan, routed, settings),
     conduit: conduitSection(plan, segments.segments, settings),
     segments,
-    devices: devicesSection(plan),
-    joints: jointsSection(plan),
+    devices: devicesSection(plan, wiring),
+    joints: jointsSection(plan, wiring),
     drills: drillSection(plan, segments.segments),
     protection: protectionSection(plan),
   };

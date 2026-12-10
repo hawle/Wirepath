@@ -29,19 +29,39 @@ beforeEach(() => {
 
 const LIVING_25 = "box:space-2:room-junction:2.5";
 
-/** Five more S3 Socket chains out of the Living box (2.5 mm²): 7 conductors per role there. */
+/** Five more S3 Socket chains out of the Living box (2.5 mm²), each routed: 7 conductors per role there. */
 function withSevenAtLiving(plan: Plan): Plan {
   const ids = [90, 91, 92, 93, 94].map((n) => `device-${n}`);
   const socket = plan.devices.find((d) => d.id === "device-4")!;
+  const cables = ids.map((to) => {
+    const ends = { circuitId: "circuit-2", kind: "chain-hop" as const, from: LIVING_25, to };
+    return { ...ends, id: cableId(ends), type: "nym-j-3x2.5", locked: false };
+  });
+  const path = [
+    { x: 0, y: 0, z: 2400 },
+    { x: 1000, y: 0, z: 2400 },
+  ];
   return {
     ...plan,
     devices: [...plan.devices, ...ids.map((id) => ({ ...socket, id }))],
-    cables: [
-      ...plan.cables,
-      ...ids.map((to) => {
-        const ends = { circuitId: "circuit-2", kind: "chain-hop" as const, from: LIVING_25, to };
-        return { ...ends, id: cableId(ends), type: "nym-j-3x2.5", locked: false };
-      }),
+    cables: [...plan.cables, ...cables],
+    routes: [
+      ...plan.routes,
+      ...cables.map((c) => ({
+        id: `route:test:${c.id}`,
+        cableId: c.id,
+        legIds: [`leg:test:${c.id}`],
+        waypointIds: [],
+      })),
+    ],
+    routeLegs: [
+      ...plan.routeLegs,
+      ...cables.map((c) => ({
+        id: `leg:test:${c.id}`,
+        routeId: `route:test:${c.id}`,
+        kind: "wall-zone" as const,
+        path,
+      })),
     ],
   };
 }

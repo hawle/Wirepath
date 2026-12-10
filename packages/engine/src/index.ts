@@ -64,7 +64,25 @@ export {
   meterLoads,
   type MeterLoad,
 } from "./protection.ts";
-export { CIRCUIT_FIELDS, METER_IDS, type CircuitField, type Meter, type MeterId } from "./schema.ts";
+export {
+  CIRCUIT_FIELDS,
+  METER_IDS,
+  type CircuitField,
+  type Meter,
+  type MeterId,
+  type RcdGroup,
+} from "./schema.ts";
+export {
+  MAIN_SWITCH_RATING_A,
+  boardProtection,
+  leastFullRcdGroup,
+  rcdClash,
+  rcdPoles,
+  rcdRules,
+  type MeterBoard,
+  type RcdBracket,
+  type RcdRules,
+} from "./rcd-groups.ts";
 export { MAIN_METER, NEW_METER } from "./defaults.ts";
 export { ruleNumber, ruleNumberDefault, ruleNumberOverridden, ruleNumberProblem } from "./rule-numbers.ts";
 export {
@@ -119,6 +137,12 @@ export type {
 export { BOX_KIND_ORDER } from "./bom/devices.ts";
 export type { BoxRow, DeviceRow, DeviceRowKind, DeviceRowVariant, DevicesSection } from "./bom/devices.ts";
 export type { JointBox, JointBoxRef, JointCircuit, JointLine, JointsSection } from "./bom/joints.ts";
+export type {
+  MeterProtection,
+  ProtectionPart,
+  ProtectionPartKind,
+  ProtectionSection,
+} from "./bom/protection.ts";
 export {
   boxesAndJoints,
   wagosFor,

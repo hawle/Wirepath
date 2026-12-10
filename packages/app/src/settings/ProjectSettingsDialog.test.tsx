@@ -215,4 +215,15 @@ describe("Project settings", () => {
     state().undo();
     expect(state().plan!.ruleSet.overrides["outlets-per-circuit.maxOutletsGeneral"]).toBe(3);
   });
+
+  it("holds RCD groups | RCBO per circuit, Circuits per RCD and the RCD rating in Rules (#271)", async () => {
+    await openAt("rules");
+    const rcds = within(screen.getByRole("region", { name: "RCDs" }));
+    expect(rcds.getByRole("textbox", { name: "Circuits per RCD" })).toHaveValue("6");
+    await type(rcds.getByRole("textbox", { name: "RCD rating (A)" }), "63");
+    expect(state().plan!.rcdGroups.every((g) => g.ratingA === 63)).toBe(true);
+    await userEvent.click(rcds.getByRole("switch", { name: "RCBO per circuit" }));
+    expect(state().plan!.ruleSet.rcboPerCircuit).toBe(true);
+    expect(state().plan!.circuits.every((c) => c.rcd === "rcbo")).toBe(true);
+  });
 });

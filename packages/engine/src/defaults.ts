@@ -324,6 +324,7 @@ const RULE_SET: RuleSet = {
     diversityLights: 1,
     diversityDedicated: 1,
     maxCircuitsPerRcd: 6,
+    rcdRatingA: 40,
     spareModulesPercent: 20,
     upstreamDropPercent: 1,
     conduitMaxFillPercent1Cable: 53,
@@ -410,6 +411,7 @@ const RULE_SET: RuleSet = {
     },
   ],
   overrides: {},
+  rcboPerCircuit: false,
 };
 
 /** Default protection (spec: "Circuits and board"): lights B10 + 1.5 mm², sockets B16 + 2.5 mm². */
@@ -483,6 +485,7 @@ export const newPlan = (name: string): Plan => ({
   walls: [],
   boxes: [],
   circuits: [],
+  rcdGroups: [],
   switchedOutputs: [],
   cables: [],
   routes: [],

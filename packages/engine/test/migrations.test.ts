@@ -419,11 +419,14 @@ describe("schema v2 to v3", () => {
     const folder = await folderWith({ "plan.json": sampleV2 });
     const project = await open(folder);
     expect(project.plan.schemaVersion).toBe(3);
-    // Only the BOM settings (#261) and the rule number overrides (#268) are new: defaults fill them in.
-    const { bomSettings, ruleSet, ...rest } = project.plan;
+    // Only the BOM settings (#261), the rule number overrides (#268), the RCD groups and the RCBO
+    // choice (#271) are new: defaults fill them in.
+    const { bomSettings, ruleSet, rcdGroups, ...rest } = project.plan;
     expect(bomSettings).toEqual(DEFAULT_BOM_SETTINGS);
-    const { overrides, ...rules } = ruleSet;
+    expect(rcdGroups).toEqual([]);
+    const { overrides, rcboPerCircuit, ...rules } = ruleSet;
     expect(overrides).toEqual({});
+    expect(rcboPerCircuit).toBe(false);
     expect({ ...rest, ruleSet: rules, schemaVersion: 2 }).toEqual(JSON.parse(sampleV2));
     await project.save();
     const [snap] = await project.listSnapshots();

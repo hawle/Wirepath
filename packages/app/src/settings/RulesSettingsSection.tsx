@@ -1,5 +1,6 @@
 import { ruleNumber, ruleNumberDefault, ruleNumberOverridden, type Plan } from "@wirepath/engine";
 import { Button } from "@/components/ui/button";
+import { RcboSwitch } from "../circuits/RcboSwitch.tsx";
 import { t, type MessageKey } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { toolStatus } from "../tools/status.ts";
@@ -42,6 +43,16 @@ const ROWS: readonly { key: string; label: MessageKey; hint: MessageKey }[] = [
     label: "ruleSettings.loadMargin",
     hint: "ruleSettings.loadMarginHint",
   },
+];
+
+/** The RCD numbers (PRD #256 story 68): Circuits per RCD and the rating a new RCD takes. */
+const RCD_ROWS: typeof ROWS = [
+  {
+    key: "maxCircuitsPerRcd",
+    label: "ruleSettings.maxCircuitsPerRcd",
+    hint: "ruleSettings.maxCircuitsPerRcdHint",
+  },
+  { key: "rcdRatingA", label: "ruleSettings.rcdRating", hint: "ruleSettings.rcdRatingHint" },
 ];
 
 function RuleRow({ row, plan }: { row: (typeof ROWS)[number]; plan: Plan }) {
@@ -106,6 +117,13 @@ export function RulesSettingsSection() {
       <section aria-label={t("ruleSettings.loads")} className="grid gap-2">
         <h3 className="text-sm font-medium">{t("ruleSettings.loads")}</h3>
         {ROWS.map((row) => (
+          <RuleRow key={row.key} row={row} plan={plan} />
+        ))}
+      </section>
+      <section aria-label={t("ruleSettings.rcds")} className="grid gap-2">
+        <h3 className="text-sm font-medium">{t("ruleSettings.rcds")}</h3>
+        <RcboSwitch on={plan.ruleSet.rcboPerCircuit} />
+        {RCD_ROWS.map((row) => (
           <RuleRow key={row.key} row={row} plan={plan} />
         ))}
       </section>

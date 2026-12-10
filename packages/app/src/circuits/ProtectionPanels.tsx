@@ -1,4 +1,11 @@
-import { meterLoads, type Circuit, type CircuitField, type MeterId, type Plan } from "@wirepath/engine";
+import {
+  boardProtection,
+  meterLoads,
+  type Circuit,
+  type CircuitField,
+  type MeterId,
+  type Plan,
+} from "@wirepath/engine";
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
@@ -15,15 +22,19 @@ import {
   breakerKey,
   formatBreaker,
   formatPhase,
+  formatRcdSpec,
   meterName,
   phaseChoosable,
+  rcdChoices,
+  rcdValue,
+  setRcd,
 } from "./protection.ts";
 
 /*
  * The docked Inspector's protection (PRD #256 story 39, prototype #233): a Circuit's Meter, Breaker
  * and Phase, each with a padlock (open: the proposal's value, a click Locks it; closed: the user's,
- * a click unlocks it), and Unlock all; a Meter's phases against its main fuse. #271 adds the
- * Circuit's 30 mA row and the Meter's BOM parts.
+ * a click unlocks it), and Unlock all; a Meter's phases against its main fuse and its BOM parts
+ * (main switch, SPD, RCDs with their ratings).
  */
 
 export function Section({
@@ -48,6 +59,7 @@ export function Section({
 
 const FIELD_NAMES: Record<CircuitField, MessageKey> = {
   meter: "protection.meter",
+  rcd: "protection.rcd",
   breaker: "protection.breaker",
   phase: "protection.phase",
 };
@@ -123,6 +135,16 @@ export function ProtectionSection({ plan, circuit }: { plan: Plan; circuit: Circ
           onChange={(v) =>
             applyOrRefuse({ type: "setCircuitMeter", circuitId: circuit.id, meterId: v as MeterId })
           }
+        />
+      </FieldRow>
+      <FieldRow circuit={circuit} field="rcd">
+        <Select
+          label={t("protection.rcd")}
+          value={rcdValue(circuit)}
+          options={rcdChoices(plan, circuit).map(
+            (c) => [c.value, c.count === undefined ? c.text : `${c.text} · ${c.count}`] as const,
+          )}
+          onChange={(v) => setRcd(circuit.id, v)}
         />
       </FieldRow>
       <FieldRow circuit={circuit} field="breaker">
@@ -210,6 +232,7 @@ export function MeterPanel({
       <Section title={t("protection.phases")}>
         <PhaseBars currents={load.phaseCurrentA} fuseA={load.mainFuseA} />
       </Section>
+      <MeterParts plan={plan} meterId={meterId} />
       <div className="px-4 py-3.5">
         <Button
           variant="outline"
@@ -220,6 +243,60 @@ export function MeterPanel({
         </Button>
       </div>
     </>
+  );
+}
+
+/** The RCD ratings an RCD's select offers (with its own when it is none of them). */
+export const RCD_RATINGS_A: readonly number[] = [25, 40, 63];
+
+/**
+ * A Meter's parts in the BOM: main switch, SPD and each RCD, whose rating is a select (setting it
+ * Locks that RCD group, so Re-optimize keeps it).
+ */
+function MeterParts({ plan, meterId }: { plan: Plan; meterId: MeterId }) {
+  const board = boardProtection(plan).find((b) => b.meter.id === meterId);
+  if (board === undefined) return null;
+  const row = "grid grid-cols-[96px_minmax(0,1fr)_auto] items-center gap-2 text-[13px] leading-5";
+  return (
+    <Section title={t("protection.meterParts")}>
+      <div className={row}>
+        <span className="text-muted-foreground">{t("protection.mainSwitch")}</span>
+        <span>
+          {t("protection.mainSwitchSpec", {
+            rating: board.mainSwitch.ratingA,
+            poles: board.mainSwitch.poles,
+          })}
+        </span>
+      </div>
+      <div className={row}>
+        <span className="text-muted-foreground">{t("protection.spd")}</span>
+        <span>{t("protection.spdSpec", { poles: board.spd.poles })}</span>
+      </div>
+      {board.rcds.map((r) => {
+        const ratings = RCD_RATINGS_A.includes(r.group.ratingA)
+          ? RCD_RATINGS_A
+          : [...RCD_RATINGS_A, r.group.ratingA].sort((a, b) => a - b);
+        const label = t("protection.rcdRating", { rcd: r.group.name });
+        return (
+          <div key={r.group.id} className={row} data-rcd-part={r.group.id}>
+            <span className="text-muted-foreground">{r.group.name}</span>
+            <Select
+              label={label}
+              value={String(r.group.ratingA)}
+              options={ratings.map((a) => [String(a), formatRcdSpec(a, r.poles)] as const)}
+              onChange={(v) =>
+                applyOrRefuse({ type: "setRcdGroupRating", groupId: r.group.id, ratingA: Number(v) })
+              }
+            />
+            {r.group.locked ? (
+              <span className="text-xs text-muted-foreground">{t("protection.rcdLocked")}</span>
+            ) : (
+              <span />
+            )}
+          </div>
+        );
+      })}
+    </Section>
   );
 }
 

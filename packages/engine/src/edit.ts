@@ -97,6 +97,8 @@ const topologyInputChanged = (before: Plan, after: Plan) =>
   before.circuits !== after.circuits ||
   // Meters and their phases.
   before.meters !== after.meters ||
+  // RCD groups: their ratings and locks.
+  before.rcdGroups !== after.rcdGroups ||
   before.catalog !== after.catalog ||
   // Boxes, order and Cables (wiring.ts) also read where things are.
   before.boxes !== after.boxes ||

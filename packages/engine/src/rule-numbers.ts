@@ -28,6 +28,8 @@ const RANGES: Readonly<Record<string, Range>> = {
   "outlets-per-circuit.maxOutletsGeneral": { min: 1, integer: true },
   "assessed-load-vs-breaker.loadFactor": { min: 0, above: true, max: 1 },
   "assessed-load-vs-breaker.voltageV": { min: 0, above: true },
+  maxCircuitsPerRcd: { min: 1, integer: true },
+  rcdRatingA: { min: 0, above: true },
 };
 
 /** The rule set's own number for a key, or undefined when it has none. */

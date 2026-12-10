@@ -455,6 +455,8 @@ export const RuleSet = z.object({
    * (`outlets-per-circuit.maxOutletsGeneral`). See rule-numbers.ts.
    */
   overrides: z.record(z.string(), z.number()).default({}),
+  /** "RCD groups | RCBO per circuit" (Project settings → Rules): true gives every Circuit its own RCBO. */
+  rcboPerCircuit: z.boolean().default(false),
 });
 
 /* Accepted-result tier: recalculated by the tool, kept as last accepted. `locked` objects survive recalculation. */
@@ -499,8 +501,8 @@ export const Box = z.object({
   moved: z.literal(true).optional(),
 });
 
-/** A Circuit's protection fields with a proposal and a lock of their own (#271 adds the RCD). */
-export const CIRCUIT_FIELDS = ["meter", "breaker", "phase"] as const;
+/** A Circuit's protection fields with a proposal and a lock of their own: Meter, 30 mA, Breaker, Phase. */
+export const CIRCUIT_FIELDS = ["meter", "rcd", "breaker", "phase"] as const;
 export const CircuitField = z.enum(CIRCUIT_FIELDS);
 
 export const Circuit = z.object({
@@ -524,6 +526,13 @@ export const Circuit = z.object({
    * breaker rating needs (2.5 mm² up to B16, 4 mm² for B20 and B25).
    */
   crossSectionMm2: z.number().positive(),
+  /**
+   * Its 30 mA protection (glossary: RCD group): under an RCD group (`rcdGroup`), its own RCBO, or
+   * none. The proposal gives RCD groups, or an RCBO each when the rule set says RCBO per circuit;
+   * any other choice is the user's, Locked (field "rcd"). See rcd-groups.ts.
+   */
+  rcd: z.enum(["group", "rcbo", "none"]).default("group"),
+  /** The RCD group it is under when `rcd` is "group": one of its own Meter. */
   rcdGroup: z.string().optional(),
   /** Its phase on its Meter (1 on a 1-phase Meter); absent on a 3-phase Circuit, which takes all three. */
   phase: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
@@ -544,6 +553,20 @@ export const Circuit = z.object({
       chains: z.array(z.object({ boxId: z.string(), deviceIds: z.array(z.string()) })),
     })
     .optional(),
+});
+
+/**
+ * A 30 mA type A RCD and the Circuits under it (glossary: RCD group), on one Meter. Proposed by
+ * rcd-groups.ts and sticky: it stays while it has Circuits or its Meter needs it. `locked`: the
+ * user set its rating, so Re-optimize keeps it. Poles follow the Meter: 2P on 1-phase, 4P on 3-phase.
+ */
+export const RcdGroup = z.object({
+  id: idOf("rcd"),
+  /** "RCD 1", "RCD 2"…: the number of its id. */
+  name: z.string(),
+  meterId: MeterId,
+  ratingA: z.number().positive(),
+  locked: z.boolean().default(false),
 });
 
 export const SwitchedOutput = z.object({
@@ -625,6 +648,7 @@ export const Plan = z.object({
   walls: z.array(Wall),
   boxes: z.array(Box),
   circuits: z.array(Circuit),
+  rcdGroups: z.array(RcdGroup).default(() => []),
   switchedOutputs: z.array(SwitchedOutput),
   cables: z.array(Cable),
   routes: z.array(Route),
@@ -654,4 +678,5 @@ export type CircuitGroup = z.infer<typeof CircuitGroup>;
 export type Circuit = z.infer<typeof Circuit>;
 export type CircuitField = z.infer<typeof CircuitField>;
 export type Meter = z.infer<typeof Meter>;
+export type RcdGroup = z.infer<typeof RcdGroup>;
 export type MeterId = z.infer<typeof MeterId>;

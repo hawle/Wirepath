@@ -1756,13 +1756,18 @@
           "additionalProperties": {
             "type": "number"
           }
+        },
+        "rcboPerCircuit": {
+          "default": false,
+          "type": "boolean"
         }
       },
       "required": [
         "name",
         "parameters",
         "rules",
-        "overrides"
+        "overrides",
+        "rcboPerCircuit"
       ],
       "additionalProperties": false
     },
@@ -2059,6 +2064,15 @@
             "type": "number",
             "exclusiveMinimum": 0
           },
+          "rcd": {
+            "default": "group",
+            "type": "string",
+            "enum": [
+              "group",
+              "rcbo",
+              "none"
+            ]
+          },
           "rcdGroup": {
             "type": "string"
           },
@@ -2097,6 +2111,7 @@
               "type": "string",
               "enum": [
                 "meter",
+                "rcd",
                 "breaker",
                 "phase"
               ]
@@ -2150,10 +2165,52 @@
           "meterId",
           "breaker",
           "crossSectionMm2",
+          "rcd",
           "deviceIds",
           "lockedDeviceIds",
           "lockedFields",
           "starWiring"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "rcdGroups": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^rcd-[1-9]\\d*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "meterId": {
+            "type": "string",
+            "enum": [
+              "main",
+              "night",
+              "h-tariff",
+              "other"
+            ]
+          },
+          "ratingA": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "locked": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "meterId",
+          "ratingA",
+          "locked"
         ],
         "additionalProperties": false
       }
@@ -2391,6 +2448,7 @@
     "walls",
     "boxes",
     "circuits",
+    "rcdGroups",
     "switchedOutputs",
     "cables",
     "routes",

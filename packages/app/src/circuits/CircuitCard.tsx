@@ -17,6 +17,7 @@ import type { CardDevice, CircuitCard, RoomRow } from "./cards.ts";
 import type { CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { circuitColors } from "./colors.ts";
 import { formatCardMetres, formatLoad } from "./numbers.ts";
+import { startCircuitDrag } from "./boardDrop.ts";
 import { ProtectionChips } from "./ProtectionChips.tsx";
 import { SWITCH_RULES, SwitchNote } from "./SwitchNote.tsx";
 
@@ -27,10 +28,11 @@ import { SWITCH_RULES, SwitchNote } from "./SwitchNote.tsx";
  * A symbol drags onto another card of its kind, which moves the device there and Locks it. The
  * header picks the Circuit for the docked Inspector.
  *
- * The MCB and phase chips (dropdowns, ProtectionChips.tsx) come before the numbers.
+ * The MCB, RCD and phase chips (dropdowns, ProtectionChips.tsx) come before the numbers.
  *
- * Slots for later tickets: the RCD chip joins the chips (#271), ΔU goes after the length (#272), and
- * in Board grouping the header becomes a drag source onto an RCD, RCBO or Meter (#271).
+ * In Board grouping the header drags onto an RCD, the RCBO group or a Meter (boardDrop.ts).
+ *
+ * Slot for a later ticket: ΔU goes after the length (#272).
  */
 
 export const count = (n: number, one: MessageKey, many: MessageKey) =>
@@ -223,6 +225,7 @@ export function CircuitCardView({
   onEdit,
   picked = false,
   onPick,
+  headerDrag = false,
 }: {
   plan: Plan;
   card: CircuitCard;
@@ -231,6 +234,8 @@ export function CircuitCardView({
   /** Its panel is in the docked Inspector. */
   picked?: boolean;
   onPick: () => void;
+  /** Board grouping: the header drags onto an RCD, the RCBO group or a Meter (boardDrop.ts). */
+  headerDrag?: boolean;
 }) {
   const all = warningsOn(card.circuit, entries);
   const warnings = all.filter((e) => !SWITCH_RULES.has(e.warning.ruleId));
@@ -283,7 +288,16 @@ export function CircuitCardView({
           .applyEdit({ type: "moveDevices", deviceIds: [device.id], circuitId: card.circuit.id });
       }}
     >
-      <div className="flex h-6 min-w-0 cursor-pointer items-center gap-2" onClick={onPick}>
+      <div
+        className={cn(
+          "flex h-6 min-w-0 cursor-pointer items-center gap-2",
+          headerDrag && "cursor-grab active:cursor-grabbing",
+        )}
+        draggable={headerDrag}
+        data-header-drag={headerDrag || undefined}
+        onDragStart={headerDrag ? (e) => startCircuitDrag(e, card.circuit.id) : undefined}
+        onClick={onPick}
+      >
         <CodeChip plan={plan} circuitId={card.circuit.id} label={card.circuit.label} />
         <button
           type="button"

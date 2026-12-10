@@ -8,9 +8,11 @@ import {
   type CircuitField,
   type MeterId,
   type Plan,
+  type RcdGroup,
 } from "../schema.ts";
+import { newRcdGroup } from "../rcd-groups.ts";
 import { formatIssues } from "../serialize.ts";
-import { circuitSummary } from "../topology.ts";
+import { circuitSummary, withTopology } from "../topology.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
 /*
@@ -48,6 +50,35 @@ function withoutPhase(circuit: Circuit): Circuit {
   return rest;
 }
 
+/**
+ * The Circuit off its RCD group, for a move to another Meter: the proposal places it in one there.
+ * A Locked RCBO or No RCD stays (it does not depend on the Meter).
+ */
+function withoutRcdGroup(circuit: Circuit): Circuit {
+  if (circuit.rcd !== "group") return circuit;
+  const unlocked = withoutLock(circuit, "rcd");
+  if (unlocked.rcdGroup === undefined) return unlocked;
+  const { rcdGroup: _old, ...rest } = unlocked;
+  return rest;
+}
+
+/**
+ * The Circuit moved onto a Meter, its Meter Locked: it takes a phase anew there (a Locked phase
+ * stays on a 3-phase Meter) and an RCD group there.
+ */
+function onMeter(circuit: Circuit, meter: Meter): Circuit {
+  let next: Circuit = {
+    ...circuit,
+    meterId: meter.id,
+    lockedFields: withLock(circuit.lockedFields, "meter"),
+  };
+  if (meter.id !== circuit.meterId) {
+    next = withoutRcdGroup(next);
+    if (meter.phases === 1 || !circuit.lockedFields.includes("phase")) next = withoutPhase(next);
+  }
+  return next;
+}
+
 function replaceCircuit(plan: Plan, circuit: Circuit, next: Circuit): Plan {
   return next === circuit
     ? plan
@@ -63,7 +94,9 @@ function refitCircuits(plan: Plan, meterId: MeterId, removed: boolean): Plan {
   const circuits = plan.circuits.map((c) => {
     if (c.meterId !== meterId) return c;
     const cleared = withoutPhase(c);
-    return removed ? { ...withoutLock(cleared, "meter"), meterId: "main" as const } : cleared;
+    return removed
+      ? { ...withoutLock(withoutRcdGroup(cleared), "meter"), meterId: "main" as const }
+      : cleared;
   });
   return circuits.every((c, i) => c === plan.circuits[i]) ? plan : { ...plan, circuits };
 }
@@ -113,10 +146,71 @@ export const protectionEdits = {
     const circuit = requireCircuit(plan, circuitId);
     const meter = requireMeter(plan, meterId);
     if (circuit.meterId === meterId && circuit.lockedFields.includes("meter")) return plan;
-    let next: Circuit = { ...circuit, meterId, lockedFields: withLock(circuit.lockedFields, "meter") };
-    if (meterId !== circuit.meterId && (meter.phases === 1 || !circuit.lockedFields.includes("phase")))
-      next = withoutPhase(next);
-    return replaceCircuit(plan, circuit, next);
+    return replaceCircuit(plan, circuit, onMeter(circuit, meter));
+  },
+
+  /**
+   * Set a Circuit's 30 mA protection, Locking it ("rcd"): an RCD group's id (on another Meter, the
+   * Circuit moves there too, Locking its Meter), "new" (a new RCD on its Meter), "rcbo" (its own
+   * RCBO) or "none" (No RCD, which the rule checks Warn about).
+   */
+  setCircuitRcd(plan: Plan, { circuitId, to }: { circuitId: string; to: string }): Plan {
+    const circuit = requireCircuit(plan, circuitId);
+    if (to === "rcbo" || to === "none") {
+      if (circuit.rcd === to && circuit.lockedFields.includes("rcd")) return plan;
+      const { rcdGroup: _old, ...rest } = circuit;
+      return replaceCircuit(plan, circuit, {
+        ...rest,
+        rcd: to,
+        lockedFields: withLock(circuit.lockedFields, "rcd"),
+      });
+    }
+    let next = circuit;
+    let rcdGroups = plan.rcdGroups;
+    let group: RcdGroup;
+    if (to === "new") {
+      group = newRcdGroup(plan, circuit.meterId);
+      rcdGroups = [...rcdGroups, group];
+    } else {
+      const found = plan.rcdGroups.find((g) => g.id === to);
+      if (found === undefined) throw new EditError(`RCD group ${to} does not exist`);
+      group = found;
+      if (group.meterId !== circuit.meterId) next = onMeter(circuit, requireMeter(plan, group.meterId));
+    }
+    if (next.rcd === "group" && next.rcdGroup === group.id && next.lockedFields.includes("rcd")) return plan;
+    next = { ...next, rcd: "group", rcdGroup: group.id, lockedFields: withLock(next.lockedFields, "rcd") };
+    return { ...replaceCircuit(plan, circuit, next), rcdGroups };
+  },
+
+  /** Set an RCD group's rating, Locking the group so Re-optimize keeps it. */
+  setRcdGroupRating(plan: Plan, { groupId, ratingA }: { groupId: string; ratingA: number }): Plan {
+    const group = plan.rcdGroups.find((g) => g.id === groupId);
+    if (group === undefined) throw new EditError(`RCD group ${groupId} does not exist`);
+    if (!Number.isFinite(ratingA) || ratingA <= 0) throw new EditError("an RCD's rating must be above 0 A");
+    if (group.ratingA === ratingA && group.locked) return plan;
+    return {
+      ...plan,
+      rcdGroups: plan.rcdGroups.map((g) => (g === group ? { ...g, ratingA, locked: true } : g)),
+    };
+  },
+
+  /** "RCD groups | RCBO per circuit" (Project settings → Rules and the Circuits page header). */
+  setRcboPerCircuit(plan: Plan, { on }: { on: boolean }): Plan {
+    if (plan.ruleSet.rcboPerCircuit === on) return plan;
+    return { ...plan, ruleSet: { ...plan.ruleSet, rcboPerCircuit: on } };
+  },
+
+  /**
+   * "Re-propose RCD groups" (the fix of the RCD Warnings, #274): unlock every RCD group and every
+   * Circuit's RCD group choice (a Locked RCBO or No RCD stays), and propose the groups again.
+   */
+  reproposeRcdGroups(plan: Plan): Plan {
+    const unlocked: Plan = {
+      ...plan,
+      rcdGroups: plan.rcdGroups.map((g) => (g.locked ? { ...g, locked: false } : g)),
+      circuits: plan.circuits.map((c) => (c.rcd === "group" ? withoutLock(c, "rcd") : c)),
+    };
+    return withTopology(unlocked, { reproposeRcds: true });
   },
 
   /** Set a Circuit's MCB curve and rating, Locking its breaker; poles follow the Circuit. */

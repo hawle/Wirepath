@@ -23,11 +23,11 @@ import { CircuitWiringList } from "./wiring/Wiring.tsx";
  * Milestone 4 Circuit edit dialog). A box or a device of its wiring: the Milestone 4 diagram's
  * panels, under a line back to the Circuit.
  *
- * The Protection section (Meter, Breaker, Phase, each with a padlock, and Unlock all) sits between
- * the Warnings and Load; a Meter picked on the page shows its phases (ProtectionPanels.tsx).
+ * The Protection section (Meter, 30 mA, Breaker, Phase, each with a padlock, and Unlock all) sits
+ * between the Warnings and Load; a Meter picked on the page shows its phases and its BOM parts
+ * (ProtectionPanels.tsx).
  *
- * Slots for later tickets: the 30 mA row joins Protection and the Meter's BOM parts its panel
- * (#271); voltage drop and its formula close the Load section (#272).
+ * Slot for a later ticket: voltage drop and its formula close the Load section (#272).
  */
 
 export type CircuitsSelection =

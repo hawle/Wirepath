@@ -2038,6 +2038,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
       "phase": 1,
       "deviceIds": [
         "device-2"
@@ -2056,6 +2058,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 3
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "deviceIds": [
         "device-3"
       ],
@@ -2073,6 +2077,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 4,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
       "phase": 2,
       "deviceIds": [
         "device-4"
@@ -2091,6 +2097,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "phase": 3,
       "deviceIds": [
         "device-5"
@@ -2110,6 +2118,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
       "phase": 3,
       "deviceIds": [
         "device-6",
@@ -2130,6 +2140,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
       "phase": 3,
       "deviceIds": [
         "device-7",
@@ -2153,6 +2165,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
       "phase": 3,
       "deviceIds": [
         "device-10",
@@ -2176,6 +2190,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
       "phase": 1,
       "deviceIds": [
         "device-13"
@@ -2195,6 +2211,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "phase": 1,
       "deviceIds": [
         "device-14"
@@ -2214,6 +2232,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "phase": 3,
       "deviceIds": [
         "device-15",
@@ -2235,6 +2255,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "phase": 1,
       "deviceIds": [
         "device-18"
@@ -2254,6 +2276,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "phase": 1,
       "deviceIds": [
         "device-19"
@@ -2273,6 +2297,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-3",
       "phase": 1,
       "deviceIds": [
         "device-20"
@@ -2292,6 +2318,8 @@ export const SAMPLE_INPUT: SampleInput = {
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-4",
       "phase": 1,
       "deviceIds": [
         "device-26"
@@ -2299,6 +2327,36 @@ export const SAMPLE_INPUT: SampleInput = {
       "lockedDeviceIds": [],
       "lockedFields": [],
       "starWiring": false
+    }
+  ],
+  "rcdGroups": [
+    {
+      "id": "rcd-1",
+      "name": "RCD 1",
+      "meterId": "main",
+      "ratingA": 40,
+      "locked": false
+    },
+    {
+      "id": "rcd-2",
+      "name": "RCD 2",
+      "meterId": "main",
+      "ratingA": 40,
+      "locked": false
+    },
+    {
+      "id": "rcd-3",
+      "name": "RCD 3",
+      "meterId": "main",
+      "ratingA": 40,
+      "locked": false
+    },
+    {
+      "id": "rcd-4",
+      "name": "RCD 4",
+      "meterId": "main",
+      "ratingA": 40,
+      "locked": false
     }
   ],
   "switchedOutputs": [

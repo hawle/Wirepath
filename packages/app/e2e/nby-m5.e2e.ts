@@ -12,7 +12,8 @@ import { planOf } from "./m4Trace.ts";
  * fixtures/houses/nby.plan.json, drawn by the user over docs/fp-04.png, opened as a .zip with no
  * trigger edit. Its list starts with the 11 IP Warnings (the Bathroom light and switch; the
  * Workshop's 3 lights, 2 switches and 4 sockets), each fixed with Set IP44; the rest is for the user
- * to review. The user adds NBY's Meters in #278 (main, H-tariff, Night), and #279 updates this list.
+ * to review. NBY has its three Meters (#278/#279): main 3 × 25 A, Night 1 × 16 A with the boiler
+ * beside the washing machine, H-tariff 3 × 25 A with an AC unit in the Living room and each Bedroom.
  */
 
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -33,8 +34,9 @@ const WARNINGS: readonly string[] = [
   IP("Switch", "Bathroom", "switch"),
   IP("Switch", "Workshop", "switch"),
   IP("Switch", "Workshop", "switch"),
-  // The default main Meter is 3 × 25 A (#270); NBY's appliances put 6.4 kW on L1 (27.7 A), with
-  // no diversity between Circuits (research §3.2). NBY's own Meters come in #278.
+  // The main Meter is 3 × 25 A (#270); NBY's appliances put 6.4 kW on L1 (27.7 A), with no
+  // diversity between Circuits (research §3.2). The AC units and the boiler are on their own Meters,
+  // which stay within their fuses (H-tariff L1 21.7 A on 25 A, Night 8.7 A on 16 A).
   "main-fuse-exceeded: Main fuse exceeded: the main Meter's L1 carries 27.7 A on 25 A",
 ];
 
@@ -70,6 +72,36 @@ test(
     // Every cable routed: no No route found, so no attic Headroom to set.
     const plan = await planOf(page);
     expect(plan.routes.map((r) => r.cableId).sort()).toEqual(plan.cables.map((c) => c.id).sort());
+
+    // Its three Meters: the AC units on H-tariff, the boiler on Night, each Meter Locked by hand.
+    expect(plan.meters).toEqual([
+      { id: "main", phases: 3, mainFuseA: 25 },
+      { id: "night", phases: 1, mainFuseA: 16 },
+      { id: "h-tariff", phases: 3, mainFuseA: 25 },
+    ]);
+    const meterOf = (type: string) =>
+      plan.devices
+        .filter((d) => d.type === type)
+        .map((d) => {
+          const room = plan.spaces.find((s) => s.id === d.spaceId)?.name;
+          const circuit = plan.circuits.find((c) => c.deviceIds.includes(d.id));
+          return `${room}: ${circuit?.meterId}${circuit?.lockedFields.includes("meter") ? " (Locked)" : ""}`;
+        })
+        .sort();
+    expect(meterOf("ac-unit")).toEqual([
+      "Bedroom #1: h-tariff (Locked)",
+      "Bedroom #2: h-tariff (Locked)",
+      "Bedroom #3: h-tariff (Locked)",
+      "Living room: h-tariff (Locked)",
+    ]);
+    expect(meterOf("boiler")).toEqual(["Bathroom: night (Locked)"]);
+    expect(plan.rcdGroups.map((g) => `${g.name}: ${g.meterId}`)).toEqual([
+      "RCD 1: main",
+      "RCD 2: main",
+      "RCD 3: main",
+      "RCD 4: night",
+      "RCD 5: h-tariff",
+    ]);
     expect(await shownWarnings(page)).toEqual(WARNINGS);
 
     await fixIpWarnings(page, { count: WARNINGS.length - FINAL_WARNINGS.length, unverified: true });

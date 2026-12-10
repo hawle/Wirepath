@@ -78,7 +78,7 @@ const EDIT_FRAME_MS = 20;
  * effects of its frame (the first task within `EDIT_FRAME_MS` of the frame that sees the run).
  * The result's fold-in and its frame count (up to a frame after the run ends).
  */
-export async function routedAfter(page: Page, since: number) {
+async function routedAfter(page: Page, since: number) {
   await routed(page);
   // The frame that closes the last run.
   await page.waitForFunction(

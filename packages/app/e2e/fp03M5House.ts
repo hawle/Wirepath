@@ -238,8 +238,8 @@ export const IP_WARNINGS = 14;
 
 /**
  * After the IP fixes and the four trigger edits (see fp03-m5.e2e.ts): an AC unit on a new H-tariff
- * Meter set to No RCD; the main fuse raised to 32 A, then the main Meter's appliances (oven,
- * dishwasher) Locked onto L1; the lights' drop limit lowered to between L3 and the next lights
+ * Meter set to No RCD; the main fuse raised to 32 A, then the main Meter's appliances (hob, oven,
+ * dishwasher) all Locked onto L1; the lights' drop limit lowered to between L3 and the next lights
  * Circuit; the stair lights and the Circuit's two other two-way lights on Impulse relays.
  */
 export const TRIGGERED_WARNINGS: readonly string[] = [

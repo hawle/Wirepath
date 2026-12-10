@@ -60,7 +60,7 @@ export async function typeInto(field: Locator, value: string) {
 
 /* ---------- IP fixes first ---------- */
 
-/** The device types that need IP44 in a room type (the IP rule's list, as the engine has it). */
+/** The room types whose devices need IP44 (the IP rule's list, as the engine has it). */
 const IP44_ROOM_TYPES = new Set(["outdoor", "bathroom", "utility", "laundry", "garage", "workshop", "shed"]);
 
 /**
@@ -132,6 +132,8 @@ export async function clickFirstFix(
   await fix.click();
   await expect(warningsDrawer(page).getByRole("listitem").filter({ hasText: text })).toHaveCount(0);
   await routed(page);
+  // Every long task since the click, the edit frame included (routedAfter leaves that frame out,
+  // but the fix's own frame is where an open BOM tab recomputes).
   await page.waitForTimeout(300);
   return page.evaluate(
     (since) => Math.max(0, ...window.__longTasks!.filter((t) => t.start >= since - 1).map((t) => t.ms)),

@@ -72,7 +72,7 @@ test(
     expect(plan.routes.map((r) => r.cableId).sort()).toEqual(plan.cables.map((c) => c.id).sort());
     expect(await shownWarnings(page)).toEqual(WARNINGS);
 
-    await fixIpWarnings(page, { count: 11, unverified: true });
+    await fixIpWarnings(page, { count: WARNINGS.length - FINAL_WARNINGS.length, unverified: true });
     expect(await shownWarnings(page)).toEqual(FINAL_WARNINGS);
   },
 );

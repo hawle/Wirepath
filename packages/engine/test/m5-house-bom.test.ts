@@ -129,6 +129,10 @@ const shuffled = (plan: Plan): Plan => ({
   routes: [...plan.routes].reverse(),
   routeLegs: [...plan.routeLegs].reverse(),
   atticAreas: [...plan.atticAreas].reverse(),
+  walls: [...plan.walls].reverse(),
+  openings: [...plan.openings].reverse(),
+  roomDividers: [...plan.roomDividers].reverse(),
+  waypoints: [...plan.waypoints].reverse(),
 });
 
 /** What must match the saved BOM exactly: the things counted. */

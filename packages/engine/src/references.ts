@@ -11,7 +11,7 @@ interface ReferenceRule {
   from: string;
   /**
    * A dot-separated path inside each item (`roof.eaveWallFaceIds`); an absent field is no reference.
-   * A key ending in `[]` steps into every element of that array (`pinnedOrder.chains[].boxId`).
+   * A key ending in `[]` steps into every element of that array (`lockedOrder.chains[].boxId`).
    */
   field: string;
   /** One collection, or several when the ID may point into any of them (a Box or a Device). */
@@ -50,10 +50,10 @@ const REFERENCE_RULES: readonly ReferenceRule[] = [
   { from: "boxes", field: "spaceId", to: "spaces" },
   { from: "circuits", field: "groupId", to: "circuitGroups", onRemove: "unset" },
   { from: "circuits", field: "deviceIds", to: "devices" },
-  { from: "circuits", field: "pinnedDeviceIds", to: "devices" },
-  { from: "circuits", field: "pinnedOrder.boxIds", to: "boxes" },
-  { from: "circuits", field: "pinnedOrder.chains[].boxId", to: "boxes" },
-  { from: "circuits", field: "pinnedOrder.chains[].deviceIds", to: "devices" },
+  { from: "circuits", field: "lockedDeviceIds", to: "devices" },
+  { from: "circuits", field: "lockedOrder.boxIds", to: "boxes" },
+  { from: "circuits", field: "lockedOrder.chains[].boxId", to: "boxes" },
+  { from: "circuits", field: "lockedOrder.chains[].deviceIds", to: "devices" },
   { from: "switchedOutputs", field: "circuitId", to: "circuits" },
   { from: "switchedOutputs", field: "lightIds", to: "devices" },
   { from: "switchedOutputs", field: "switches[].deviceId", to: "devices" },
@@ -62,9 +62,9 @@ const REFERENCE_RULES: readonly ReferenceRule[] = [
   { from: "cables", field: "from", to: ["boxes", "devices"] },
   { from: "cables", field: "to", to: ["boxes", "devices"] },
   { from: "routes", field: "cableId", to: "cables" },
-  { from: "routes", field: "segmentIds", to: "segments" },
+  { from: "routes", field: "legIds", to: "routeLegs" },
   { from: "routes", field: "waypointIds", to: "waypoints" },
-  { from: "segments", field: "routeId", to: "routes" },
+  { from: "routeLegs", field: "routeId", to: "routes" },
 ];
 
 /** The value at a dot-separated path, or undefined where the path leads nowhere. */
@@ -91,7 +91,7 @@ const stepOf = (key: string) =>
 
 /**
  * What a field holds in one item, each with its JSON path inside the item: one value for a plain
- * field, one per array element below a `[]` step (`pinnedOrder.chains[1].boxId`).
+ * field, one per array element below a `[]` step (`lockedOrder.chains[1].boxId`).
  */
 function leavesOf(node: unknown, keys: string[], at = ""): { at: string; value: unknown }[] {
   const [key, ...rest] = keys as [string, ...string[]];

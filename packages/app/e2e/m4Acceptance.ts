@@ -176,7 +176,7 @@ async function extraCircuit(page: Page, edit: M4HandEdits["circuit"], commit: Co
 /**
  * The lights Circuit's edit dialog → Switch links: two rooms whose lights share a Circuit become
  * one two-way output, each room's switch ticked for the other room's light too. (Ticking only one
- * way would take the other room's light off its own switch: a light a pinned output controls is
+ * way would take the other room's light off its own switch: a light a locked output controls is
  * the user's, so that switch would control no light.)
  */
 async function changeSwitchLink(page: Page, edit: M4HandEdits["switchLink"], commit: Commit) {
@@ -263,7 +263,7 @@ async function dragWaypoint(page: Page, commit: Commit) {
   await openInspector(page);
   const plan = await planOf(page);
   const runs: { length: number; a: { x: number; y: number }; b: { x: number; y: number } }[] = [];
-  for (const s of plan.segments) {
+  for (const s of plan.routeLegs) {
     if (s.kind !== "attic") continue;
     for (let i = 1; i < s.path.length; i++) {
       const [a, b] = [s.path[i - 1]!, s.path[i]!];
@@ -294,7 +294,7 @@ async function dragWaypoint(page: Page, commit: Commit) {
   const handle = (await page.locator("[data-pin-layer] [data-run-handle]").first().boundingBox())!;
   const from = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
   await commit(() => dragOnScreen(page, from, { x: 30, y: 30 }));
-  await expect(page.locator("[data-pin-toast]")).toContainText(/Pinned \d+ cables?/);
+  await expect(page.locator("[data-pin-toast]")).toContainText(/Locked \d+ cables?/);
   expect((await planOf(page)).waypoints.length).toBeGreaterThan(0);
   await page.keyboard.press("Escape");
 }
@@ -304,20 +304,20 @@ async function dragWaypoint(page: Page, commit: Commit) {
 const routingState = (page: Page): Promise<RoutingTestState> =>
   page.evaluate(() => window.__wirepath!.routing());
 
-/** Each cable's route as its paths, so two Plans' routes compare whatever their Segment ids. */
+/** Each cable's route as its paths, so two Plans' routes compare whatever their Route leg ids. */
 const pathsByCable = (plan: Plan) => {
-  const segments = new Map(plan.segments.map((s) => [s.id, s]));
+  const routeLegs = new Map(plan.routeLegs.map((s) => [s.id, s]));
   return new Map(
     plan.routes.map((r) => [
       r.cableId,
       JSON.stringify({
         w: r.waypointIds,
-        s: r.segmentIds.map((id) => [segments.get(id)?.kind, segments.get(id)?.path]),
+        s: r.legIds.map((id) => [routeLegs.get(id)?.kind, routeLegs.get(id)?.path]),
       }),
     ]),
   );
 };
-const routesOf = (plan: Plan) => JSON.stringify({ routes: plan.routes, segments: plan.segments });
+const routesOf = (plan: Plan) => JSON.stringify({ routes: plan.routes, routeLegs: plan.routeLegs });
 
 /**
  * Re-optimize: a full route in the Worker. Returns how long it took (ms, click to outcome), the
@@ -445,7 +445,7 @@ export async function acceptance(
   const again = route(buildRoutingInput(plan));
   expect(route(buildRoutingInput(plan))).toEqual(again);
   if (full.proposal !== null)
-    expect(JSON.stringify({ routes: again.routes, segments: again.segments })).toBe(routesOf(plan));
+    expect(JSON.stringify({ routes: again.routes, routeLegs: again.routeLegs })).toBe(routesOf(plan));
   // No main-thread task over 100 ms while routing.
   const { totalLengthMm, trunkLengthMm, drillPointCount } = state.result!.summary;
   const measured = {

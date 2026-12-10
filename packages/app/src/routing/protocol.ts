@@ -34,33 +34,33 @@ export interface RoutingWorker {
 /**
  * Drag and pin (#190): "each dragged cable's route without this Waypoint", asked when a ◆ drag
  * starts, for "Release to remove the Waypoint". `input` and `previous` are of the Plan with the
- * Waypoint removed; `cableIds` are the cables pinned there (routed incrementally). It goes to a
+ * Waypoint removed; `cableIds` are the cables locked there (routed incrementally). It goes to a
  * Worker of its own with its own `id`s, so it never meets the main runs' generations or their
  * supersede-by-terminate.
  */
-export interface UnpinnedJob {
+export interface UnlockedJob {
   readonly input: RoutingInput;
   readonly previous: PreviousRoutes;
   readonly cableIds: readonly string[];
 }
 
-export interface UnpinnedRequest {
-  readonly kind: "unpinned";
+export interface UnlockedRequest {
+  readonly kind: "unlocked";
   readonly id: number;
-  readonly job: UnpinnedJob;
+  readonly job: UnlockedJob;
 }
 
-export interface UnpinnedReply {
-  readonly kind: "unpinned";
+export interface UnlockedReply {
+  readonly kind: "unlocked";
   readonly id: number;
   /** Per cable of the job, in its order: the path it would take (empty when it has no route). */
   readonly paths: P3[][];
 }
 
-/** The part of a `Worker` the unpinned-routes client uses. */
-export interface UnpinnedWorker {
-  postMessage(request: UnpinnedRequest): void;
+/** The part of a `Worker` the unlocked-routes client uses. */
+export interface UnlockedWorker {
+  postMessage(request: UnlockedRequest): void;
   terminate(): void;
-  onmessage: ((e: MessageEvent<UnpinnedReply>) => void) | null;
+  onmessage: ((e: MessageEvent<UnlockedReply>) => void) | null;
   onerror: ((e: ErrorEvent) => void) | null;
 }

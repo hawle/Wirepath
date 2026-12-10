@@ -22,7 +22,7 @@ let result: RoutingResult;
 beforeAll(async () => {
   sample = await createProjectFromSample(createMemoryFolder());
   result = route(buildRoutingInput(sample.plan));
-  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, segments: result.segments });
+  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, routeLegs: result.routeLegs });
 }, 20_000);
 
 const state = () => sessionStore.getState();
@@ -41,18 +41,18 @@ const rows = () => within(panel()).getAllByRole("button", { name: /→/ });
 const cable = (id: string) => routed.cables.find((c) => c.id === id)!;
 const label = (circuitId: string) => routed.circuits.find((c) => c.id === circuitId)!.label;
 
-/** A run of an attic Segment, 1940 mm long (a pick keeps its own ends, as the views found them). */
+/** A run of an attic Route leg, 1940 mm long (a pick keeps its own ends, as the views found them). */
 function atticRun() {
-  const segment = routed.segments.find((s) => s.kind === "attic")!;
-  const cableId = routed.routes.find((r) => r.id === segment.routeId)!.cableId;
-  const a = segment.path[0]!;
-  return { segment, cableId, a, b: { ...a, x: a.x + 1940 } };
+  const leg = routed.routeLegs.find((s) => s.kind === "attic")!;
+  const cableId = routed.routes.find((r) => r.id === leg.routeId)!.cableId;
+  const a = leg.path[0]!;
+  return { leg, cableId, a, b: { ...a, x: a.x + 1940 } };
 }
 
 describe("the Inspector for a picked run, Drill point, Crossing or box", () => {
   it("heads a run with its kind, length and cable count, one row per cable", () => {
-    const { segment, cableId, a, b } = atticRun();
-    act(() => routing().pick({ kind: "run", segmentId: segment.id, a, b, cableIds: [cableId] }));
+    const { leg, cableId, a, b } = atticRun();
+    act(() => routing().pick({ kind: "run", legId: leg.id, a, b, cableIds: [cableId] }));
     render(<Inspector />);
     expect(screen.getByRole("heading", { name: "Attic run" })).toBeInTheDocument();
     expect(panel()).toHaveTextContent("1.9 m · 1 cable here");
@@ -64,11 +64,11 @@ describe("the Inspector for a picked run, Drill point, Crossing or box", () => {
     expect(row).toHaveTextContent(/\d m/);
   });
 
-  it("names a wall-zone run by its Segment's kind", () => {
-    const segment = routed.segments.find((s) => s.kind === "wall-zone")!;
-    const cableId = routed.routes.find((r) => r.id === segment.routeId)!.cableId;
-    const [a, b] = [segment.path[0]!, segment.path[1]!];
-    act(() => routing().pick({ kind: "run", segmentId: segment.id, a, b, cableIds: [cableId] }));
+  it("names a wall-zone run by its Route leg's kind", () => {
+    const leg = routed.routeLegs.find((s) => s.kind === "wall-zone")!;
+    const cableId = routed.routes.find((r) => r.id === leg.routeId)!.cableId;
+    const [a, b] = [leg.path[0]!, leg.path[1]!];
+    act(() => routing().pick({ kind: "run", legId: leg.id, a, b, cableIds: [cableId] }));
     render(<Inspector />);
     expect(screen.getByRole("heading", { name: "Wall-zone run" })).toBeInTheDocument();
   });

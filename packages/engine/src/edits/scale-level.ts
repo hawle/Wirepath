@@ -90,6 +90,6 @@ export function scaleLevel(plan: Plan, levelId: string, factor: number): Plan {
       (b) => ({ ...b, position: point(b.position) }),
     ),
     waypoints: plan.waypoints.map((w) => ({ ...w, position: point3(w.position) })),
-    segments: plan.segments.map((s) => ({ ...s, path: s.path.map(point3) })),
+    routeLegs: plan.routeLegs.map((s) => ({ ...s, path: s.path.map(point3) })),
   };
 }

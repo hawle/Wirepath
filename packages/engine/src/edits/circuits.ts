@@ -5,7 +5,7 @@ import { circuitSummary, feedsOfDevice } from "../topology.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
 /*
- * The user's changes to Circuits (PRD #172 stories 12-13). A device the user moves is pinned to its
+ * The user's changes to Circuits (PRD #172 stories 12-13). A device the user moves is locked to its
  * new Circuit; the topology (run by `applyEdit` after each of these) keeps it there and still
  * puts new devices on the group's first Circuit.
  */
@@ -37,15 +37,15 @@ function moveTo(plan: Plan, circuitId: string, deviceIds: readonly string[]): Pl
   }
   const moving = new Set(deviceIds);
   const touches = (c: Circuit) =>
-    c.deviceIds.some((id) => moving.has(id)) || c.pinnedDeviceIds.some((id) => moving.has(id));
+    c.deviceIds.some((id) => moving.has(id)) || c.lockedDeviceIds.some((id) => moving.has(id));
   return {
     ...plan,
     circuits: plan.circuits.map((c) => {
       const kept = c.deviceIds.filter((id) => !moving.has(id));
-      const pinned = c.pinnedDeviceIds.filter((id) => !moving.has(id));
+      const locked = c.lockedDeviceIds.filter((id) => !moving.has(id));
       if (c.id === circuitId)
-        return { ...c, deviceIds: [...kept, ...deviceIds], pinnedDeviceIds: [...pinned, ...deviceIds] };
-      return touches(c) ? { ...c, deviceIds: kept, pinnedDeviceIds: pinned } : c;
+        return { ...c, deviceIds: [...kept, ...deviceIds], lockedDeviceIds: [...locked, ...deviceIds] };
+      return touches(c) ? { ...c, deviceIds: kept, lockedDeviceIds: locked } : c;
     }),
   };
 }
@@ -53,7 +53,7 @@ function moveTo(plan: Plan, circuitId: string, deviceIds: readonly string[]): Pl
 export const circuitEdits = {
   /**
    * Add a Circuit of a kind, in the first Circuit group of that kind (or `groupId`), with the
-   * group's breaker. `deviceIds` move onto it and are pinned.
+   * group's breaker. `deviceIds` move onto it and are locked.
    */
   addCircuit(
     plan: Plan,
@@ -80,7 +80,7 @@ export const circuitEdits = {
       groupId: group.id,
       breaker: structuredClone(group.breaker),
       deviceIds: [],
-      pinnedDeviceIds: [],
+      lockedDeviceIds: [],
       starWiring: false,
     };
     const added = { ...plan, counters, circuits: [...plan.circuits, circuit] };
@@ -102,20 +102,20 @@ export const circuitEdits = {
     return removeObjects(plan, "circuits", [circuitId]);
   },
 
-  /** Move devices onto a Circuit of their kind; they are pinned there. */
+  /** Move devices onto a Circuit of their kind; they are locked there. */
   moveDevices(plan: Plan, { deviceIds, circuitId }: { deviceIds: string[]; circuitId: string }): Plan {
     if (deviceIds.length === 0) throw new EditError("no devices to move");
     return moveTo(plan, circuitId, deviceIds);
   },
 
   /** Let devices go back to the Circuit the tool suggests. */
-  unpinDevices(plan: Plan, { deviceIds }: { deviceIds: string[] }): Plan {
+  unlockDevices(plan: Plan, { deviceIds }: { deviceIds: string[] }): Plan {
     const gone = new Set(deviceIds);
     return {
       ...plan,
       circuits: plan.circuits.map((c) =>
-        c.pinnedDeviceIds.some((id) => gone.has(id))
-          ? { ...c, pinnedDeviceIds: c.pinnedDeviceIds.filter((id) => !gone.has(id)) }
+        c.lockedDeviceIds.some((id) => gone.has(id))
+          ? { ...c, lockedDeviceIds: c.lockedDeviceIds.filter((id) => !gone.has(id)) }
           : c,
       ),
     };
@@ -126,7 +126,7 @@ export const circuitEdits = {
     return {
       ...plan,
       circuits: plan.circuits.map((c) =>
-        c.pinnedDeviceIds.length === 0 ? c : { ...c, pinnedDeviceIds: [] },
+        c.lockedDeviceIds.length === 0 ? c : { ...c, lockedDeviceIds: [] },
       ),
     };
   },

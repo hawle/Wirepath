@@ -99,7 +99,7 @@ export const waypointEdits = {
     };
   },
 
-  /** Move Waypoints (every cable pinned at one spot, or one of them) to a point. */
+  /** Move Waypoints (every cable locked at one spot, or one of them) to a point. */
   moveWaypoints(plan: Plan, { waypointIds, position }: { waypointIds: string[]; position: P3 }): Plan {
     requireWaypoints(plan, waypointIds);
     const at = placeWaypoint(plan, position);

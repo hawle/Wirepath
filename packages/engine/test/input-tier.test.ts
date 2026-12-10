@@ -167,7 +167,7 @@ async function folderWithEveryInputObject(): Promise<Folder> {
         label: "D1",
         breaker: { curve: "B", ratingA: 16, poles: 1 },
         deviceIds: [],
-        pinnedDeviceIds: [],
+        lockedDeviceIds: [],
         starWiring: false,
       },
     ],

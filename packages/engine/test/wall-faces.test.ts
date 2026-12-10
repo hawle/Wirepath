@@ -74,7 +74,7 @@ describe("Wall pairing", () => {
     expect(next.walls.find((w) => w.faceIds.length === 2)).toMatchObject({
       id: wallId(["wall-face-1", "wall-face-2"]),
       heightMm: 2700,
-      pinned: true,
+      locked: true,
     });
   });
 
@@ -243,7 +243,7 @@ describe("deleting Wall faces", () => {
   });
 });
 
-describe("the Pinned rule", () => {
+describe("the Locked rule", () => {
   it("re-pairs only around the changed faces: other Walls stay, the same objects, with their material", () => {
     const two = add(base, h(0, 0, 4000), h(200, 0, 4000), v(8000, 0, 4000), v(8240, 0, 4000));
     const brick = {

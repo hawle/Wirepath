@@ -78,7 +78,7 @@ describe("wallBandPolygon", () => {
     thicknessMm: 300,
     heightMm: 2700,
     material: "",
-    pinned: true,
+    locked: true,
   });
 
   it("is the band between two faces over their spans, not twisted for antiparallel faces", () => {

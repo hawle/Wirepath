@@ -89,7 +89,7 @@ export function routePickAt3d(
           const [a, b] = runEnds(object, run);
           if (ray.distanceSqToSegment(a, b, onRay) > M(RUN_REACH_MM) ** 2) continue;
           hits.push({
-            pick: { kind: "run", segmentId: run.segmentId, a: run.a, b: run.b, cableIds: [tag.id] },
+            pick: { kind: "run", legId: run.legId, a: run.a, b: run.b, cableIds: [tag.id] },
             rank: RANK.run,
             distance: ray.origin.distanceTo(onRay),
           });

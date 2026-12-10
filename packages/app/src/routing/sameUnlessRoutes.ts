@@ -5,7 +5,7 @@ import { useSession } from "../session/store.ts";
 type PlanKey = keyof Plan;
 
 /** The parts of a Plan only the Routes layers read. */
-const ROUTE_KEYS: readonly PlanKey[] = ["routes", "segments"];
+const ROUTE_KEYS: readonly PlanKey[] = ["routes", "routeLegs"];
 
 /** What the 2D Routes layer reads. */
 export const ROUTES_LAYER_KEYS: readonly PlanKey[] = [
@@ -21,7 +21,7 @@ export const ROUTES_LAYER_KEYS: readonly PlanKey[] = [
   "catalog",
 ];
 
-/** `next` differs from `previous` in its Routes and Segments at most (each other part is the same value). */
+/** `next` differs from `previous` in its Routes and Route legs at most (each other part is the same value). */
 export function onlyRoutesChanged(previous: Plan, next: Plan): boolean {
   if (previous === next) return true;
   const keys = new Set([...Object.keys(previous), ...Object.keys(next)] as PlanKey[]);

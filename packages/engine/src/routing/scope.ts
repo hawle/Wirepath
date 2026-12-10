@@ -160,10 +160,10 @@ export function rerouteScope(
   // The affected cables.
   const oldCables = new Map(before.cables.map((c) => [c.id, c]));
   const routeOf = new Map(previous.routes.map((r) => [r.cableId, r]));
-  const segments = new Map(previous.segments.map((s) => [s.id, s]));
+  const routeLegs = new Map(previous.routeLegs.map((s) => [s.id, s]));
   const pieces = function* (cableId: string) {
-    for (const id of routeOf.get(cableId)?.segmentIds ?? []) {
-      const path = segments.get(id)?.path ?? [];
+    for (const id of routeOf.get(cableId)?.legIds ?? []) {
+      const path = routeLegs.get(id)?.path ?? [];
       for (let i = 0; i < path.length; i++) yield [path[i]!, path[i + 1] ?? path[i]!] as const;
     }
   };

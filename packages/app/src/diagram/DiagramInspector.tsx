@@ -123,15 +123,15 @@ function Head({
   );
 }
 
-function PinTag({ circuitId }: { circuitId: string }) {
+function LockTag({ circuitId }: { circuitId: string }) {
   return (
     <Button
       variant="outline"
       size="sm"
       className="h-6 text-xs"
-      onClick={() => edit({ type: "unpinOrder", circuitId })}
+      onClick={() => edit({ type: "unlockOrder", circuitId })}
     >
-      {t("diagram.orderUnpin")}
+      {t("diagram.orderUnlock")}
     </Button>
   );
 }
@@ -198,7 +198,7 @@ function BoxPanel({
           n: index + 1,
           total: circuit.boxes.length,
         })}
-        action={circuit.circuit.pinnedOrder === undefined ? undefined : <PinTag circuitId={circuitId} />}
+        action={circuit.circuit.lockedOrder === undefined ? undefined : <LockTag circuitId={circuitId} />}
         onClose={onClose}
       />
       <Section title={t("diagram.inBox")}>
@@ -347,7 +347,7 @@ function DevicePanel({
           circuit: `${circuit.circuit.label} ${circuit.summary.name}`,
           box: box.name,
         })}
-        action={circuit.circuit.pinnedOrder === undefined ? undefined : <PinTag circuitId={circuitId} />}
+        action={circuit.circuit.lockedOrder === undefined ? undefined : <LockTag circuitId={circuitId} />}
         onClose={onClose}
       />
       {chain !== undefined && (

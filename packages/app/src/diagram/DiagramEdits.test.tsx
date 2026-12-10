@@ -52,7 +52,7 @@ describe("the docked inspector", () => {
     await userEvent.click(within(inspector()).getByRole("button", { name: "Move down" }));
     expect(rows(bedrooms)).toEqual(["1, Bedroom 3 box", "2, Bedroom 1 box", "3, Bedroom 2 box"]);
     const l3 = plan().circuits.find((c) => c.label === "L3")!;
-    expect(l3.pinnedOrder?.boxIds).toHaveLength(3);
+    expect(l3.lockedOrder?.boxIds).toHaveLength(3);
     expect(within(inspector()).getByText("L3 Lighting – Bedrooms · box 2 of 3")).toBeInTheDocument();
     await userEvent.click(within(inspector()).getByRole("button", { name: "Move up" }));
     expect(rows(bedrooms)).toEqual(["1, Bedroom 1 box", "2, Bedroom 3 box", "3, Bedroom 2 box"]);
@@ -66,7 +66,7 @@ describe("the docked inspector", () => {
     await userEvent.click(within(inspector()).getByRole("button", { name: "Move down" }));
     await userEvent.click(within(inspector()).getByRole("button", { name: "Back to the suggested order" }));
     expect(rows(circuit(/^L3 /))).toEqual(["1, Bedroom 1 box", "2, Bedroom 3 box", "3, Bedroom 2 box"]);
-    expect(plan().circuits.find((c) => c.label === "L3")!.pinnedOrder).toBeUndefined();
+    expect(plan().circuits.find((c) => c.label === "L3")!.lockedOrder).toBeUndefined();
   });
 
   it("shows Remove box only for a placed box, and Remove returns its devices", async () => {
@@ -126,7 +126,7 @@ describe("the docked inspector", () => {
     expect(within(box).queryAllByRole("img", { name: "then" })).toEqual([]);
     expect(within(box).getByText("2 chains from this box")).toBeInTheDocument();
     const l = plan().circuits.find((c) => c.label === "S3")!;
-    expect(l.pinnedOrder?.chains.filter((c) => c.deviceIds.length === 1).length).toBeGreaterThanOrEqual(2);
+    expect(l.lockedOrder?.chains.filter((c) => c.deviceIds.length === 1).length).toBeGreaterThanOrEqual(2);
   });
 
   it("drags a box row onto another to reorder the Circuit, one undo step", () => {
@@ -167,6 +167,6 @@ describe("the docked inspector", () => {
     fireEvent.dragOver(a!);
     fireEvent.drop(a!);
     expect(order()).toEqual([...before].reverse());
-    expect(plan().circuits.find((c) => c.label === "S3")!.pinnedOrder).toBeDefined();
+    expect(plan().circuits.find((c) => c.label === "S3")!.lockedOrder).toBeDefined();
   });
 });

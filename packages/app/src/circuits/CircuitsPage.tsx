@@ -4,7 +4,7 @@ import {
   Alert02Icon,
   ArrowTurnBackwardIcon,
   MoreHorizontalIcon,
-  Pin02Icon,
+  LockIcon,
   Search01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -88,7 +88,7 @@ export function CircuitsPage() {
               onChange={(e) => setQuery(e.target.value)}
             />
           </InputGroup>
-          {cards.pinnedCount > 0 && (
+          {cards.lockedCount > 0 && (
             <Button
               variant="ghost"
               size="sm"
@@ -98,7 +98,7 @@ export function CircuitsPage() {
               <HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} />
               {t("circuits.back")}
               <span className="rounded-full bg-muted px-2 text-xs leading-5 font-medium">
-                {t("circuits.pinned", { count: cards.pinnedCount })}
+                {t("circuits.locked", { count: cards.lockedCount })}
               </span>
             </Button>
           )}
@@ -278,9 +278,9 @@ function DeviceIcon({
         }
       >
         <DeviceGlyph type={d.type} gangs={d.device.gangs} className="size-[22px]" />
-        {d.pinned && (
+        {d.locked && (
           <HugeiconsIcon
-            icon={Pin02Icon}
+            icon={LockIcon}
             strokeWidth={2}
             aria-hidden="true"
             className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-foreground p-0.5 text-background"
@@ -288,8 +288,8 @@ function DeviceIcon({
         )}
       </TooltipTrigger>
       <TooltipContent>
-        {d.pinned
-          ? t("circuits.pinnedTooltip", {
+        {d.locked
+          ? t("circuits.lockedTooltip", {
               device: t("circuits.device", { device: d.type.name, room: d.roomName }),
             })
           : t("circuits.device", { device: d.type.name, room: d.roomName })}

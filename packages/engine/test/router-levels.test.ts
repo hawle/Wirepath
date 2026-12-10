@@ -77,12 +77,12 @@ const cableOf = (plan: Plan, kind: string, from: string, to: string) => {
 };
 const boxOf = (space: string, crossSection: number) => `box:${space}:room-junction:${crossSection}`;
 
-/** A cable's Segments as `kind x,y,z → x,y,z …`. */
-function segmentsOf(result: RoutingResult, cableId: string): string[] {
+/** A cable's Route legs as `kind x,y,z → x,y,z …`. */
+function routeLegsOf(result: RoutingResult, cableId: string): string[] {
   const routeOf = result.routes.find((r) => r.cableId === cableId);
   if (routeOf === undefined) return [];
-  return routeOf.segmentIds.map((id) => {
-    const s = result.segments.find((x) => x.id === id)!;
+  return routeOf.legIds.map((id) => {
+    const s = result.routeLegs.find((x) => x.id === id)!;
     return `${s.kind} ${s.path.map((p) => `${p.x},${p.y},${p.z}`).join(" → ")}`;
   });
 }
@@ -98,7 +98,7 @@ describe("route: stacked-wall Drops", () => {
     expect(result.warnings).toEqual([]);
     // Up the board's stub, along A's upper zone to the vertical zone 20 cm from the corner, up
     // through the floor and C's Wall to C's upper zone (5200), along it to C's box.
-    expect(segmentsOf(result, feeder)).toEqual([
+    expect(routeLegsOf(result, feeder)).toEqual([
       "device-stub 0,2500,1400 → 0,2500,2400",
       "wall-zone 0,2500,2400 → 0,2800,2400",
       "drop 0,2800,2400 → 0,2800,5200",
@@ -113,7 +113,7 @@ describe("route: stacked-wall Drops", () => {
     const feeder = cableOf(plan, "feeder", "device-1", boxOf("space-2", 2.5));
     const result = routed(plan);
     expect(result.warnings).toEqual([]);
-    expect(segmentsOf(result, feeder)).toEqual([
+    expect(routeLegsOf(result, feeder)).toEqual([
       "device-stub 0,2500,4400 → 0,2500,5200",
       "wall-zone 0,2500,5200 → 0,2800,5200",
       "drop 0,2800,5200 → 0,2800,2400",
@@ -242,7 +242,7 @@ describe("route: boxes on a Level under another one", () => {
     const feeder = cableOf(plan, "feeder", "device-1", "box-1");
     const result = routed(plan);
     expect(result.warnings).toEqual([]);
-    expect(segmentsOf(result, feeder)).toEqual([
+    expect(routeLegsOf(result, feeder)).toEqual([
       "device-stub 0,2500,1400 → 0,2500,2400",
       "wall-zone 0,2500,2400 → 0,1000,2400",
       "device-stub 0,1000,2400 → 160,1000,2400",
@@ -279,7 +279,7 @@ describe("route: fp-03, two Levels", () => {
     expect(unrouted).toEqual(["box:space-17:room-junction:1.5 → device-36"]);
     // With its own result as the previous routes, every Route is kept as it is.
     const again = route(input, result);
-    expect([again.routes, again.segments]).toEqual([result.routes, result.segments]);
+    expect([again.routes, again.routeLegs]).toEqual([result.routes, result.routeLegs]);
     // Feeders rise from the ground-floor board to the first floor's boxes through floor Drill points.
     const levelOf = new Map(input.terminals.map((t) => [t.id, t.levelId]));
     const upstairs = plan.cables.filter((c) => c.kind === "feeder" && levelOf.get(c.to) === "level-2");
@@ -289,7 +289,7 @@ describe("route: fp-03, two Levels", () => {
     // Ground-floor ceiling lights are reached by Ceiling runs, straight out from a face, with no
     // ceiling Drill point.
     const light = plan.cables.find((c) => c.to === "device-21")!.id; // at (-3783, -1093)
-    expect(segmentsOf(result, light).at(-1)).toMatch(
+    expect(routeLegsOf(result, light).at(-1)).toMatch(
       /^wall-zone .* → -3783,615,2400 → -3783,615,2700 → -3783,-1093,2700$/,
     );
     expect(holesOf(result, light)).not.toContain("drill:ceiling:level-1:-3783:-1093");
@@ -324,7 +324,7 @@ describe("route: Ceiling runs", () => {
     const chain = cableOf(plan, "chain-hop", boxOf("space-2", 1.5), "device-2");
     const result = routed(plan);
     expect(result.warnings).toEqual([]);
-    expect(segmentsOf(result, chain)).toEqual(["wall-zone 0,1500,2400 → 0,1500,2700 → 1000,1500,2700"]);
+    expect(routeLegsOf(result, chain)).toEqual(["wall-zone 0,1500,2400 → 0,1500,2700 → 1000,1500,2700"]);
     expect(holesOf(result, chain)).toEqual([]);
   });
 
@@ -333,7 +333,7 @@ describe("route: Ceiling runs", () => {
     plan = ceiling(plan, "level-1", { x: 1000, y: 1500 });
     plan = deepFreeze(ceiling(plan, "level-1", { x: 2000, y: 2200 }));
     const hop = cableOf(plan, "chain-hop", "device-2", "device-3");
-    const [only, ...rest] = segmentsOf(routed(plan), hop);
+    const [only, ...rest] = routeLegsOf(routed(plan), hop);
     expect(rest).toEqual([]);
     expect([
       "wall-zone 1000,1500,2700 → 2000,1500,2700 → 2000,2200,2700",

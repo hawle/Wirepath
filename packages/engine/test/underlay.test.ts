@@ -3,7 +3,7 @@ import { applyEdit, EditError, wallId } from "../src/index.ts";
 import { deepFreeze, openMilestone1Sample } from "./helpers.ts";
 
 /**
- * The Milestone 1 sample house on frozen data (the shipped sample has no Boxes or Segments to scale):
+ * The Milestone 1 sample house on frozen data (the shipped sample has no Boxes or Route legs to scale):
  * its Underlay is 14.7 m over 630 px (23.33 mm per pixel), point A at (148, 165) px.
  */
 const sample = async () => {
@@ -101,7 +101,7 @@ describe("calibrateUnderlay: scale plan with image", () => {
     expect(next.devices.map((d) => (d.mount === "ceiling" ? d.position : d.offsetMm))).toEqual(
       plan.devices.map((d) => (d.mount === "ceiling" ? halfPoint(d.position) : half(d.offsetMm))),
     );
-    // The boxes the topology keeps (pinned, so they stay where the scale put them).
+    // The boxes the topology keeps (locked, so they stay where the scale put them).
     const kept = next.boxes.flatMap((b) => {
       const before = plan.boxes.find((o) => o.id === b.id);
       return before === undefined ? [] : [{ b, before }];
@@ -110,14 +110,14 @@ describe("calibrateUnderlay: scale plan with image", () => {
     expect(kept.map(({ b }) => [b.position.x, b.position.y])).toEqual(
       kept.map(({ before }) => [half(before.position.x), half(before.position.y)]),
     );
-    // The Segments of the Cables the topology keeps.
-    const segments = next.segments.flatMap((s) => {
-      const before = plan.segments.find((o) => o.id === s.id);
+    // The Route legs of the Cables the topology keeps.
+    const routeLegs = next.routeLegs.flatMap((s) => {
+      const before = plan.routeLegs.find((o) => o.id === s.id);
       return before === undefined ? [] : [{ s, before }];
     });
-    expect(segments.length).toBeGreaterThan(0);
-    expect(segments.map(({ s }) => s.path.map((p) => [p.x, p.y]))).toEqual(
-      segments.map(({ before }) => before.path.map((p) => [half(p.x), half(p.y)])),
+    expect(routeLegs.length).toBeGreaterThan(0);
+    expect(routeLegs.map(({ s }) => s.path.map((p) => [p.x, p.y]))).toEqual(
+      routeLegs.map(({ before }) => before.path.map((p) => [half(p.x), half(p.y)])),
     );
     // The image moves with the plan: its offset halves too, and the scale follows the calibration.
     expect(next.underlays[0]!.offset).toEqual(halfPoint(plan.underlays[0]!.offset));
@@ -138,9 +138,9 @@ describe("calibrateUnderlay: scale plan with image", () => {
       const before = plan.boxes.find((o) => o.id === box.id);
       if (before !== undefined) expect(box.position.z).toBe(before.position.z);
     }
-    for (const segment of next.segments) {
-      const before = plan.segments.find((o) => o.id === segment.id);
-      if (before !== undefined) expect(segment.path.map((p) => p.z)).toEqual(before.path.map((p) => p.z));
+    for (const leg of next.routeLegs) {
+      const before = plan.routeLegs.find((o) => o.id === leg.id);
+      if (before !== undefined) expect(leg.path.map((p) => p.z)).toEqual(before.path.map((p) => p.z));
     }
   });
 
@@ -192,7 +192,7 @@ describe("calibrateUnderlay: scale plan with image", () => {
       thicknessMm: 300,
       heightMm: 2700,
       material: "brick",
-      pinned: true,
+      locked: true,
     };
 
     const next = applyEdit(

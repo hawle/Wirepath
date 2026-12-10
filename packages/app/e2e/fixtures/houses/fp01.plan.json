@@ -1381,7 +1381,7 @@
       "thicknessMm": 172,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-3:wall-face-8",
@@ -1393,7 +1393,7 @@
       "thicknessMm": 179,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-11:wall-face-6",
@@ -1405,7 +1405,7 @@
       "thicknessMm": 179,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-12:wall-face-13",
@@ -1417,7 +1417,7 @@
       "thicknessMm": 172,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-14:wall-face-9",
@@ -1429,7 +1429,7 @@
       "thicknessMm": 179,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-15:wall-face-16",
@@ -1441,7 +1441,7 @@
       "thicknessMm": 127,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-17:wall-face-18",
@@ -1453,7 +1453,7 @@
       "thicknessMm": 127,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-19:wall-face-20",
@@ -1465,7 +1465,7 @@
       "thicknessMm": 127,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-21:wall-face-22",
@@ -1477,7 +1477,7 @@
       "thicknessMm": 127,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-23:wall-face-24",
@@ -1489,7 +1489,7 @@
       "thicknessMm": 127,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-25:wall-face-26",
@@ -1501,7 +1501,7 @@
       "thicknessMm": 127,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-27:wall-face-28",
@@ -1513,7 +1513,7 @@
       "thicknessMm": 127,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-29:wall-face-30",
@@ -1525,7 +1525,7 @@
       "thicknessMm": 119,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-31:wall-face-32",
@@ -1537,7 +1537,7 @@
       "thicknessMm": 127,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     }
   ],
   "boxes": [],
@@ -1545,5 +1545,5 @@
   "switchedOutputs": [],
   "cables": [],
   "routes": [],
-  "segments": []
+  "routeLegs": []
 }

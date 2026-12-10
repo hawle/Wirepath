@@ -6,6 +6,7 @@ import { useSession } from "../session/store.ts";
 import { projectSettingsStore } from "../settings/projectSettingsStore.ts";
 import { bomUiStore } from "./bomUiStore.ts";
 import { NoRouteBanner } from "./NoRouteBanner.tsx";
+import { PrintButton } from "./PrintButton.tsx";
 import { BOM_SECTIONS } from "./sections.tsx";
 
 /**
@@ -56,7 +57,10 @@ export function BomPage() {
       <div ref={scroller} data-bom-scroll="" className="min-h-0 overflow-auto">
         <div className="mx-auto flex max-w-4xl flex-col gap-8 px-8 pt-5 pb-32">
           <header className="flex flex-col gap-1">
-            <h1 className="text-lg leading-6 font-semibold tracking-tight">{t("bom.title")}</h1>
+            <div className="flex items-center justify-between gap-2">
+              <h1 className="text-lg leading-6 font-semibold tracking-tight">{t("bom.title")}</h1>
+              <PrintButton plan={plan} bom={bom} />
+            </div>
             <p className="text-muted-foreground">
               {unrouted === 0
                 ? t("bom.subtitle", { cables: bom.cableCount })

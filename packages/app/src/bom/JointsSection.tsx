@@ -110,7 +110,7 @@ function amountText(j: Joint): string {
 /** "N 4 → Wago 5". */
 const jointText = (j: Joint) => t("bom.joints.joint", { role: roleName(j), amount: amountText(j) });
 
-const jointsText = (joints: readonly Joint[]) => joints.map(jointText).join(t("bom.joints.separator"));
+export const jointsText = (joints: readonly Joint[]) => joints.map(jointText).join(t("bom.joints.separator"));
 
 /** A group's Wagos at a glance: "2× Wago 5 · 1× Wago 3 · 1 jumper". */
 function summary(joints: readonly Joint[]): string {
@@ -138,7 +138,7 @@ const KIND: Record<BoxKind, MessageKey> = {
 };
 
 /** A box's name: the Room junction box's, or the device a derived box sits behind. */
-const boxName = (plan: Plan, box: JointBoxRef) => endName(plan, box.deviceId ?? box.boxId);
+export const boxName = (plan: Plan, box: JointBoxRef) => endName(plan, box.deviceId ?? box.boxId);
 
 function PerBox({ bom, plan }: BomSectionProps) {
   const colors = circuitColors(plan);

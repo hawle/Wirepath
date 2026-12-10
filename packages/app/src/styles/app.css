@@ -152,3 +152,38 @@
     height: 100%;
   }
 }
+
+/* BOM → Print (#276): paper is always light; only the preview's sheets print, one per A4 page. */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body > *:not(#bom-print) {
+    display: none !important;
+  }
+  #bom-print {
+    position: static !important;
+    inset: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  #bom-print .no-print {
+    display: none !important;
+  }
+  #bom-print .sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    height: 296mm !important;
+    break-after: page;
+  }
+  #bom-print .sheet:last-of-type {
+    break-after: auto;
+  }
+}

@@ -20,6 +20,9 @@ import { circuitSummary, type CircuitFeeds } from "./topology.ts";
 type Device = Plan["devices"][number];
 
 /** What one device adds to its Circuit. */
+/** Watts as kW with one decimal, for Warning params: 2900 → "2.9". */
+export const kW = (w: number): string => (w / 1000).toFixed(1);
+
 export interface DeviceLoad {
   readonly designLoadW: number;
   readonly continuous: boolean;

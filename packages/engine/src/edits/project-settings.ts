@@ -1,5 +1,6 @@
 import { BomSettings, Preferences, type Plan } from "../schema.ts";
 import { ruleNumberDefault, ruleNumberProblem, verifyRules } from "../rule-numbers.ts";
+import { sameJson } from "../same-json.ts";
 import { formatIssues } from "../serialize.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
@@ -35,7 +36,7 @@ export const projectSettingsEdits = {
     if (problem !== null) throw new EditError(`${key} ${problem}`);
     const { [key]: _old, ...rest } = plan.ruleSet.overrides;
     const overrides = value === null || value === fallback ? rest : { ...rest, [key]: value };
-    if (JSON.stringify(overrides) === JSON.stringify(plan.ruleSet.overrides)) return plan;
+    if (sameJson(overrides, plan.ruleSet.overrides)) return plan;
     return { ...plan, ruleSet: { ...plan.ruleSet, overrides } };
   },
   /**

@@ -2,6 +2,7 @@ import type { Warning } from "./derived.ts";
 import { compareIds, nextId } from "./ids.ts";
 import { distanceAlongFace, faceLength, openingAt, openingPlacement, pointAlongFace } from "./openings.ts";
 import { outerWallFaceIds, roomAt } from "./rooms.ts";
+import { sameJson } from "./same-json.ts";
 import type { Plan } from "./schema.ts";
 
 /*
@@ -114,7 +115,7 @@ export function withOutputCircuits(
     if (circuitId === undefined) return [];
     const next = circuitId === o.circuitId ? o : { ...o, circuitId };
     const before = plan.switchedOutputs.find((x) => x.id === o.id);
-    return [before !== undefined && JSON.stringify(before) === JSON.stringify(next) ? before : next];
+    return [before !== undefined && sameJson(before, next) ? before : next];
   });
 }
 

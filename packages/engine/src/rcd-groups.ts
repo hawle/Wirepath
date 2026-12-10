@@ -1,6 +1,7 @@
 import { compareIds, nextId } from "./ids.ts";
 import { isLocked } from "./protection.ts";
 import { ruleNumber } from "./rule-numbers.ts";
+import { sameJson } from "./same-json.ts";
 import type { Circuit, Meter, MeterId, Plan, RcdGroup } from "./schema.ts";
 import { boardOrder, circuitSummary } from "./topology.ts";
 
@@ -246,7 +247,7 @@ export function proposeRcdGroups(
   const previous = new Map(plan.rcdGroups.map((g) => [g.id, g]));
   const rcdGroups = groups.map((g) => {
     const before = previous.get(g.id);
-    return before !== undefined && JSON.stringify(before) === JSON.stringify(g) ? before : g;
+    return before !== undefined && sameJson(before, g) ? before : g;
   });
   return { circuits, rcdGroups };
 }

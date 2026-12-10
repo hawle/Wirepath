@@ -18,6 +18,7 @@ import {
 } from "./graph.ts";
 import type { P3, RoutingCable, RoutingInput } from "./input.ts";
 import { Searcher, trunkProposal, type Bounds, type Stage, type Usage } from "./search.ts";
+import { rootFinder } from "../union-find.ts";
 
 /*
  * The router (spec "Routing model", PRD #172 "Engine: router"): a pure function of the routing
@@ -661,12 +662,7 @@ function straighten(path: P3[], keep: ReadonlySet<string>): P3[] {
 function crossingsOf(graph: Graph, avoid: Map<number, Set<string>>, pos: (n: number) => P3): Crossing[] {
   // Union-find over (area, node), so pieces of different areas stay apart.
   const parent = new Map<string, string>();
-  const find = (k: string): string => {
-    let r = k;
-    while (parent.get(r) !== r) r = parent.get(r)!;
-    parent.set(k, r);
-    return r;
-  };
+  const find = rootFinder(parent);
   const keyOf = (e: number, n: number) => `${graph.area[e]}:${n}`;
   const edges = [...avoid.keys()].sort((a, b) => a - b);
   for (const e of edges) {

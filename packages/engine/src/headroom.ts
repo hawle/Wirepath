@@ -1,4 +1,7 @@
+import { distanceToSegment } from "./geometry.ts";
 import type { Plan } from "./schema.ts";
+
+export { distanceToSegment };
 
 type Point = { x: number; y: number };
 
@@ -13,15 +16,6 @@ export type HeadroomBand = "none" | "crawl" | "walk";
 export function headroomBand(headroomMm: number): HeadroomBand {
   if (headroomMm < NO_ACCESS_BELOW_MM) return "none";
   return headroomMm < CRAWL_BELOW_MM ? "crawl" : "walk";
-}
-
-/** Distance from `p` to the segment `a`-`b`, in mm. */
-export function distanceToSegment(p: Point, a: Point, b: Point): number {
-  const dx = b.x - a.x;
-  const dy = b.y - a.y;
-  const length2 = dx * dx + dy * dy;
-  const t = length2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / length2));
-  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
 /** The Eave faces of a Level that exist as Wall faces of it, as segments. */

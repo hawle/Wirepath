@@ -1,10 +1,10 @@
-import { circuitLoads, loadRules } from "../circuit-load.ts";
+import { circuitLoads, kW, loadRules } from "../circuit-load.ts";
 import type { Warning, WarningFix } from "../derived.ts";
 import { meterLoads, overCatalog, rebalancedPhaseLoads } from "../protection.ts";
 import { boardProtection, leastFullRcdGroup, nextRcdName, rcdClash, rcdRules } from "../rcd-groups.ts";
 import { ruleNumber, ruleOf } from "../rule-numbers.ts";
 import type { Circuit, MeterId, Plan } from "../schema.ts";
-import { circuitSummary } from "../topology.ts";
+import { circuitSummary, feedsOneDevice } from "../topology.ts";
 import { voltageDrops } from "../voltage-drop.ts";
 import {
   addToRcdFix,
@@ -28,7 +28,6 @@ import {
  * name the RCD group.
  */
 
-const kW = (w: number) => (w / 1000).toFixed(1);
 const round = (n: number, decimals: number) => Math.round(n * 10 ** decimals) / 10 ** decimals;
 
 /** A Meter's name in an English message: "main", "Night", "H-tariff", "Other". */
@@ -155,7 +154,7 @@ export function assessedLoadVsBreaker(plan: Plan): Warning[] {
   return plan.circuits.flatMap((circuit): Warning[] => {
     const load = loads.get(circuit.id);
     if (load === undefined || !load.overLoad || circuit.lockedOrder !== undefined) return [];
-    const dedicated = load.feeds === "dedicated" || load.feeds === "direct";
+    const dedicated = feedsOneDevice(load.feeds);
     if (dedicated && overCatalog(rules, load.assessedLoadW, load.phases)) return [];
     const fixes = splitFixes(circuit);
     return [

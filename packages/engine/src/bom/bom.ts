@@ -1,5 +1,6 @@
 import type { BomSettings, Plan } from "../schema.ts";
 import { cableSection, type CableSection } from "./cables.ts";
+import { jointsSection, type JointsSection } from "./joints.ts";
 import { routedCables, type UnroutedCable } from "./routed.ts";
 
 /*
@@ -20,6 +21,7 @@ export interface Bom {
   /** Cables with no route, in BOM order: left out of every total. */
   readonly unrouted: readonly UnroutedCable[];
   readonly cable: CableSection;
+  readonly joints: JointsSection;
 }
 
 const cache = new WeakMap<Plan, Bom>();
@@ -35,6 +37,7 @@ export function bom(plan: Plan): Bom {
     cableCount: plan.cables.length,
     unrouted: routed.unrouted,
     cable: cableSection(plan, routed, settings),
+    joints: jointsSection(plan),
   };
   cache.set(plan, result);
   return result;

@@ -33,15 +33,35 @@ export const Conductor = z.object({
   crossSectionMm2: z.number().positive(),
 });
 
-const Connector = z.enum(["wago-2", "wago-3", "wago-5", "terminal"]);
+/** A Wago lever connector by its number of slots: 221-412, 221-413, 221-415. */
+export const WagoSize = z.union([z.literal(2), z.literal(3), z.literal(5)]);
 
-/** Where Conductors are joined. ID: `joint:<location>:<circuit>:<n>`. */
+/**
+ * Where the conductors of one Circuit and one role meet in a box (PRD #256 stories 11–13). ID:
+ * `joint:<location>:<circuit>:<n>`. Derived by `boxesAndJoints(plan)` (joints.ts), never saved.
+ */
 export const Joint = z.object({
   id: z.string(),
-  /** A Box ID, or a Device ID for a joint at device terminals. */
+  /** The box it is in (a Room junction box or a derived box ID), or a ceiling light's Device ID. */
   location: z.string(),
+  circuitId: z.string(),
+  role: ConductorRole,
+  /** The Switched output of an Ls, Lp or Traveler joint. */
+  outputId: z.string().optional(),
+  /** A Traveler's number within its output: Traveler 1 of one switch meets Traveler 1 of the next. */
+  traveler: z.int().positive().optional(),
+  /** The cable conductors that meet here (Spare cores are never joined). */
   conductorIds: z.array(z.string()),
-  connector: Connector,
+  /** A short lead from the connector to the device's own terminal (a Deep box's third conductor). */
+  lead: z.boolean(),
+  /** What the connector holds: the cable conductors plus the lead. */
+  conductors: z.int().positive(),
+  /**
+   * The Wagos: none when the conductor goes straight onto the device's terminal (or a ceiling
+   * light's), one Wago-2 for a conductor capped alone, two or more linked by jumpers past 5.
+   */
+  wagos: z.array(WagoSize),
+  jumpers: z.int().nonnegative(),
 });
 
 export const Warning = z.object({
@@ -66,6 +86,7 @@ export type ConductorColour = z.infer<typeof ConductorColour>;
 export type ConductorRole = z.infer<typeof ConductorRole>;
 export type Conductor = z.infer<typeof Conductor>;
 export type Joint = z.infer<typeof Joint>;
+export type WagoSize = z.infer<typeof WagoSize>;
 export type Warning = z.infer<typeof Warning>;
 export type RouteSummary = z.infer<typeof RouteSummary>;
 

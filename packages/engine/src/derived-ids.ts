@@ -43,8 +43,8 @@ export const wallId = (faceIds: string[], span?: { fromMm: number; toMm: number 
 /** A Box is identified by where it stands and what it is for. `crossSectionMm2` is null when cross-sections may mix. */
 export const roomJunctionBoxId = (spaceId: string, crossSectionMm2: number | null): string =>
   deriveId("box", spaceId, "room-junction", crossSectionMm2 ?? "any");
-/** A device box or deep box belongs to one Device. */
-export const deviceBoxId = (deviceId: string, type: "device" | "deep"): string =>
+/** A derived Device, Deep or Connection box belongs to one Device. */
+export const deviceBoxId = (deviceId: string, type: "device" | "deep" | "connection"): string =>
   deriveId("box", deviceId, type);
 
 export const cableId = ({ circuitId, kind, from, to, parallel = 1 }: CableEnds): string =>

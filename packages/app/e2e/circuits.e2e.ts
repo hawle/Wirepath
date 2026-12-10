@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { newSampleProject } from "./helpers.ts";
 
-test("Circuits tab: drag a symbol to another card, edit a Circuit in the dialog, Back to suggestions", async ({
+test("Circuits page: drag a symbol to another card, edit a Circuit in the dialog, Back to suggestions", async ({
   page,
 }) => {
   await newSampleProject(page);

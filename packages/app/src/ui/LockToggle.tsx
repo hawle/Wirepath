@@ -7,6 +7,7 @@ import { Tip } from "./Tip.tsx";
 /**
  * The padlock beside a proposed value (PRD #256): closed when the user set it, so the proposal
  * keeps it (a click unlocks); open when the proposal may change it (a click locks it as it is).
+ * Hovering shows the other padlock.
  */
 export function LockToggle({
   locked,
@@ -33,13 +34,20 @@ export function LockToggle({
         aria-label={locked ? unlockLabel : lockLabel}
         aria-pressed={locked}
         data-locked={locked}
-        className={cn("shrink-0", !locked && "text-muted-foreground/60 hover:text-foreground")}
+        className={cn("group/lock shrink-0", !locked && "text-muted-foreground/60 hover:text-foreground")}
         onClick={locked ? onUnlock : onLock}
       >
+        {/* Hovering shows the other state: what a click makes of it. */}
         <HugeiconsIcon
           icon={locked ? SquareLock02Icon : SquareUnlock02Icon}
           strokeWidth={locked ? 2.5 : 2}
-          className="size-3.5"
+          className="size-3.5 group-hover/lock:hidden"
+        />
+        <HugeiconsIcon
+          icon={locked ? SquareUnlock02Icon : SquareLock02Icon}
+          strokeWidth={locked ? 2 : 2.5}
+          aria-hidden="true"
+          className="hidden size-3.5 group-hover/lock:block"
         />
       </Button>
     </Tip>

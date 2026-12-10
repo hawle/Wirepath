@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { newSampleProject } from "./helpers.ts";
 
-test("Switch links: Add switch from a card, link a switch to another room's light, Add switch on the diagram tag", async ({
+test("Switch links: Add switch from a card, link a switch to another room's light, Add switch on the wiring tag in the Inspector", async ({
   page,
 }) => {
   await newSampleProject(page);
@@ -33,8 +33,13 @@ test("Switch links: Add switch from a card, link a switch to another room's ligh
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect.poll(unswitched).toBe(3);
 
-  await page.getByRole("tab", { name: "Circuit diagram" }).click();
-  await page.getByRole("button", { name: /^Add a switch for Light, Kitchen/ }).click();
+  // The Kitchen light's "no switch" tag in L1's wiring, in the docked Inspector.
+  await page.getByRole("button", { name: /^Show L1 .* in the Inspector$/ }).click();
+  await page
+    .getByRole("complementary", { name: "Inspector" })
+    .getByRole("region", { name: "Wiring" })
+    .getByRole("button", { name: /^Add a switch for Light, Kitchen/ })
+    .click();
   await expect.poll(unswitched).toBe(2);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/diagram.png` });
 });

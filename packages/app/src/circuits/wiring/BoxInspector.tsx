@@ -3,78 +3,64 @@ import { ArrowDown02Icon, ArrowRight02Icon, ArrowUp02Icon, Cancel01Icon } from "
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
-import { AddSwitchButton } from "../circuits/AddSwitch.tsx";
-import { DeviceGlyph } from "../devices/DeviceGlyph.tsx";
-import { t } from "../messages/t.ts";
-import { sessionStore } from "../session/store.ts";
+import { AddSwitchButton } from "../AddSwitch.tsx";
+import { DeviceGlyph } from "../../devices/DeviceGlyph.tsx";
+import { t } from "../../messages/t.ts";
+import { sessionStore } from "../../session/store.ts";
+import { LockToggle } from "../../ui/LockToggle.tsx";
 import { BoxMap } from "./BoxMap.tsx";
 import { BoxGlyph } from "./parts.tsx";
 import { nameUnder, type DiagramTree, type TreeBox, type TreeCircuit, type TreeDevice } from "./tree.ts";
 
 /*
- * The Circuit diagram's docked inspector (PRD #172 story 25). A box: what is in it, its Switch
- * links, where it is on the plan, Move up / down, and Remove box for one the user placed. A
- * device in a chain: Move earlier / later and Start a new chain here. Every button is one Plan edit.
+ * The Circuits page's Inspector for a box or a device of a Circuit's wiring (PRD #256 story 39, from
+ * the Milestone 4 Circuit diagram, PRD #172 story 25). A box: what is in it, its Switch links,
+ * where it is on the plan, Move up / down, and Remove box for one the user placed. A device in a
+ * chain: Move earlier / later and Start a new chain here. The padlock in the head is the Circuit's
+ * wiring order. Every button is one Plan edit.
  */
 
-export type DiagramSelection =
+export type WiringSelection =
   | { kind: "box"; circuitId: string; boxId: string }
   | { kind: "device"; circuitId: string; boxId: string; deviceId: string };
 
 const edit = (e: Parameters<ReturnType<typeof sessionStore.getState>["applyEdit"]>[0]) =>
   sessionStore.getState().applyEdit(e);
 
-export function DiagramInspector({
+/** The picked box's or device's panel; null when it is gone (an Undo, a re-split). */
+export function WiringPanel({
   plan,
   tree,
   selection,
   onSelect,
   onEditLinks,
+  onClose,
 }: {
   plan: Plan;
   tree: DiagramTree;
-  selection: DiagramSelection | null;
-  onSelect: (selection: DiagramSelection | null) => void;
+  selection: WiringSelection;
+  onSelect: (selection: WiringSelection | null) => void;
   onEditLinks: (circuitId: string) => void;
+  onClose: () => void;
 }) {
-  const circuit = tree.circuits.find((c) => c.circuit.id === selection?.circuitId);
-  const index = circuit?.boxes.findIndex((b) => b.boxId === selection?.boxId) ?? -1;
+  const circuit = tree.circuits.find((c) => c.circuit.id === selection.circuitId);
+  const index = circuit?.boxes.findIndex((b) => b.boxId === selection.boxId) ?? -1;
   const box = circuit === undefined || index < 0 ? undefined : circuit.boxes[index];
-  const close = () => onSelect(null);
-  let content: ReactNode = null;
-  if (selection !== null && circuit !== undefined && box !== undefined) {
-    content =
-      selection.kind === "box" ? (
-        <BoxPanel
-          plan={plan}
-          tree={tree}
-          circuit={circuit}
-          box={box}
-          index={index}
-          onSelect={onSelect}
-          onEditLinks={onEditLinks}
-          onClose={close}
-        />
-      ) : (
-        <DevicePanel plan={plan} circuit={circuit} box={box} deviceId={selection.deviceId} onClose={close} />
-      );
-  }
-  return (
-    <aside
-      aria-label={t("diagram.inspector")}
-      className="flex min-h-0 flex-col overflow-y-auto border-l bg-background"
-    >
-      {content ?? (
-        <Empty className="m-4 flex-none border border-dashed">
-          <EmptyHeader>
-            <EmptyTitle>{t("diagram.inspectorEmptyTitle")}</EmptyTitle>
-            <EmptyDescription>{t("diagram.inspectorEmpty")}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )}
-    </aside>
+  if (circuit === undefined || box === undefined) return null;
+  return selection.kind === "box" ? (
+    <BoxPanel
+      plan={plan}
+      tree={tree}
+      circuit={circuit}
+      box={box}
+      index={index}
+      onSelect={onSelect}
+      onEditLinks={onEditLinks}
+      onClose={onClose}
+    />
+  ) : (
+    <DevicePanel plan={plan} circuit={circuit} box={box} deviceId={selection.deviceId} onClose={onClose} />
   );
 }
 
@@ -123,16 +109,19 @@ function Head({
   );
 }
 
-function LockTag({ circuitId }: { circuitId: string }) {
+/** The Circuit's wiring order: closed padlock when the user set it, open when it is proposed. */
+export function OrderLock({ circuit }: { circuit: TreeCircuit }) {
+  const circuitId = circuit.circuit.id;
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      className="h-6 text-xs"
-      onClick={() => edit({ type: "unlockOrder", circuitId })}
-    >
-      {t("diagram.orderUnlock")}
-    </Button>
+    <LockToggle
+      locked={circuit.circuit.lockedOrder !== undefined}
+      onLock={() => edit({ type: "lockOrder", circuitId })}
+      onUnlock={() => edit({ type: "unlockOrder", circuitId })}
+      lockLabel={t("diagram.orderLock")}
+      unlockLabel={t("diagram.orderUnlock")}
+      lockedTip={t("diagram.orderLockedTip")}
+      unlockedTip={t("diagram.orderUnlockedTip")}
+    />
   );
 }
 
@@ -153,7 +142,7 @@ function BoxPanel({
   circuit: TreeCircuit;
   box: TreeBox;
   index: number;
-  onSelect: (selection: DiagramSelection | null) => void;
+  onSelect: (selection: WiringSelection | null) => void;
   onEditLinks: (circuitId: string) => void;
   onClose: () => void;
 }) {
@@ -198,7 +187,7 @@ function BoxPanel({
           n: index + 1,
           total: circuit.boxes.length,
         })}
-        action={circuit.circuit.lockedOrder === undefined ? undefined : <LockTag circuitId={circuitId} />}
+        action={<OrderLock circuit={circuit} />}
         onClose={onClose}
       />
       <Section title={t("diagram.inBox")}>
@@ -347,7 +336,7 @@ function DevicePanel({
           circuit: `${circuit.circuit.label} ${circuit.summary.name}`,
           box: box.name,
         })}
-        action={circuit.circuit.lockedOrder === undefined ? undefined : <LockTag circuitId={circuitId} />}
+        action={<OrderLock circuit={circuit} />}
         onClose={onClose}
       />
       {chain !== undefined && (

@@ -103,6 +103,11 @@ export const wiringOrderEdits = {
     return pin(plan, circuitId, order);
   },
 
+  /** Lock a Circuit's order as the Cables have it now (the Inspector's open padlock). */
+  lockOrder(plan: Plan, { circuitId }: { circuitId: string }): Plan {
+    return pin(plan, circuitId, orderOf(plan, circuitId));
+  },
+
   /** Let a Circuit's order go back to the tool's proposal. */
   unlockOrder(plan: Plan, { circuitId }: { circuitId: string }): Plan {
     if (!plan.circuits.some((c) => c.id === circuitId))

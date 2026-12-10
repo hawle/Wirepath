@@ -1,8 +1,8 @@
 import type { Plan } from "@wirepath/engine";
 import { cn } from "@/lib/utils";
-import { labelPoint } from "../canvas/geometry.ts";
-import { devicePosition } from "../devices/geometry.ts";
-import { t } from "../messages/t.ts";
+import { labelPoint } from "../../canvas/geometry.ts";
+import { devicePosition } from "../../devices/geometry.ts";
+import { t } from "../../messages/t.ts";
 
 /**
  * The docked inspector's locator map: the Level's rooms outlined, the focused room darker and

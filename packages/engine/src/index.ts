@@ -56,6 +56,7 @@ export {
   type DeviceLoad,
   type LoadRules,
 } from "./circuit-load.ts";
+export { circuitLength, circuitLengths, type CircuitLength } from "./circuit-length.ts";
 export { ruleNumber, ruleNumberDefault, ruleNumberOverridden, ruleNumberProblem } from "./rule-numbers.ts";
 export {
   ADD_SWITCH_HEIGHT_MM,

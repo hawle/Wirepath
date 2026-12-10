@@ -384,7 +384,7 @@ describe("30 mA RCD (red)", () => {
     expect(warningsOf(plan, "rcd-30ma").map((w) => w.objectIds[0])).toEqual([lights, boiler].sort());
   });
 
-  it("offers a new RCD when no group may take it, and Use RCBO with RCBO per circuit on", () => {
+  it("offers a new RCD when no group may take it, and Use RCBO second with RCBO per circuit on", () => {
     let plan = light(base, 7000);
     plan = add(plan, "socket", KITCHEN, 1000);
     plan = add(plan, "socket", BATHROOM, 1000);
@@ -398,7 +398,9 @@ describe("30 mA RCD (red)", () => {
     expect(warningsOf(fix(plan, warning, /^Add to/), "rcd-30ma")).toEqual([]);
 
     const rcbo = applyEdit(plan, { type: "setRcboPerCircuit", on: true });
-    expect(labels(only(rcbo, "rcd-30ma"))).toEqual(["Use RCBO"]);
+    const [first, second] = labels(only(rcbo, "rcd-30ma"));
+    expect([first?.startsWith("Add to RCD"), second]).toEqual([true, "Use RCBO"]);
+    expect(warningsOf(fix(rcbo, only(rcbo, "rcd-30ma"), /^Add to/), "rcd-30ma")).toEqual([]);
     expect(circuitById(fix(rcbo, only(rcbo, "rcd-30ma"), "Use RCBO"), circuitId).rcd).toBe("rcbo");
   });
 

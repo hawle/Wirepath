@@ -255,10 +255,10 @@ function needs30mA(plan: Plan, circuit: Circuit): boolean {
   });
 }
 
-/** "Add to RCD n" (the least-full allowed group, else a new RCD), or "Use RCBO" with RCBO per circuit on. */
-function rcdFix(plan: Plan, circuitId: string): WarningFix {
-  if (rcdRules(plan).rcboPerCircuit) return useRcboFix(circuitId);
-  return addToRcdFix(circuitId, leastFullRcdGroup(plan, circuitId) ?? { newName: nextRcdName(plan) });
+/** "Add to RCD n" (the least-full allowed group, else a new RCD), then "Use RCBO" with RCBO per circuit on. */
+function rcdFixes(plan: Plan, circuitId: string): WarningFix[] {
+  const add = addToRcdFix(circuitId, leastFullRcdGroup(plan, circuitId) ?? { newName: nextRcdName(plan) });
+  return rcdRules(plan).rcboPerCircuit ? [add, useRcboFix(circuitId)] : [add];
 }
 
 /** A Circuit that needs 30 mA protection set to No RCD (red). */
@@ -272,7 +272,7 @@ export function missing30mA(plan: Plan): Warning[] {
         objectIds: [circuit.id],
         params: { circuit: circuit.label },
         message: `No 30 mA RCD: ${circuit.label} needs one`,
-        suggestedFix: [rcdFix(plan, circuit.id)],
+        suggestedFix: rcdFixes(plan, circuit.id),
       },
     ];
   });
@@ -291,7 +291,7 @@ export function meterWithoutRcd(plan: Plan): Warning[] {
         objectIds: [board.meter.id, ...board.noRcd],
         params: { meter: board.meter.id },
         message: `The ${METER_NAME[board.meter.id]} Meter has no RCD`,
-        ...(first === undefined ? {} : { suggestedFix: [rcdFix(plan, first)] }),
+        ...(first === undefined ? {} : { suggestedFix: rcdFixes(plan, first) }),
       },
     ];
   });

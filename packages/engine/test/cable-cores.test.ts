@@ -431,6 +431,28 @@ describe("Determinism", () => {
     expect(summary(withTopology(plan))).toEqual(summary(plan));
     expect(summary(withTopology(shuffled))).toEqual(summary(plan));
   });
+
+  it("gives the same roles, types and overflow Warning whatever order the Plan lists cables and types in", () => {
+    const fp03 = parseAnyPlan(
+      JSON.parse(readFileSync(new URL("./fixtures/m5/fp03-plan.json", import.meta.url), "utf8")),
+    ).plan;
+    // Two 7-core 1.5 mm² types: the tie goes to the lower id, not the catalog's order.
+    const twin = { ...fp03.catalog.cableTypes.find((t) => t.cores === 7 && t.crossSectionMm2 === 1.5)! };
+    const plan: Plan = {
+      ...fp03,
+      catalog: { ...fp03.catalog, cableTypes: [...fp03.catalog.cableTypes, { ...twin, id: `${twin.id}-b` }] },
+    };
+    const shuffled: Plan = {
+      ...plan,
+      cables: [...plan.cables].reverse(),
+      catalog: { ...plan.catalog, cableTypes: [...plan.catalog.cableTypes].reverse() },
+    };
+    const sorted = (p: Plan) => [...cableCores(p)].sort(([a], [b]) => (a < b ? -1 : 1));
+    expect(sorted(shuffled)).toEqual(sorted(plan));
+    const overflow = (p: Plan) => warnings(p, "cable-core-overflow");
+    expect(overflow(plan).length).toBeGreaterThan(0);
+    expect(overflow(shuffled)).toEqual(overflow(plan));
+  });
 });
 
 describe("the committed plan files", () => {

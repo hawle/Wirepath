@@ -110,13 +110,14 @@ export function singleCoreTypeId(plan: Plan, circuitId: string): string | undefi
   return candidates(plan, crossSection, "single-core")[0]?.id;
 }
 
-/** The type with the fewest cores that carries `count` roles (catalog order on a tie); else the largest. */
+/** Fewest cores first, the lower id on a tie. */
+const byCores = (a: CableType, b: CableType) => a.cores - b.cores || compareIds(a.id, b.id);
+
+/** The type with the fewest cores that carries `count` roles (the lower id on a tie); else the largest. */
 function fewestCores(types: readonly CableType[], count: number): CableType | undefined {
-  let best: CableType | undefined;
-  for (const t of types) if (t.cores >= count && (best === undefined || t.cores < best.cores)) best = t;
-  if (best !== undefined) return best;
-  for (const t of types) if (best === undefined || t.cores > best.cores) best = t;
-  return best;
+  const sorted = [...types].sort(byCores);
+  const most = Math.max(...sorted.map((t) => t.cores));
+  return sorted.find((t) => t.cores >= count) ?? sorted.find((t) => t.cores === most);
 }
 
 /**
@@ -228,9 +229,10 @@ export function rolesByEnds(plan: Plan, cables: readonly Ends[]): Map<string, Co
   const typeOf = (id: string) => kindOf.get(devices.get(id)?.type ?? "");
   const neutralAtSwitch = plan.preferences.neutralAtSwitch;
 
+  // In ends order, so the shapes (and which box a device hangs off) never follow the Plan's order.
   const byCircuit = new Map<string, Ends[]>();
   const seen = new Set<string>();
-  for (const c of cables) {
+  for (const c of [...cables].sort((a, b) => compareIds(endsKey(a), endsKey(b)))) {
     if (seen.has(endsKey(c))) continue;
     seen.add(endsKey(c));
     byCircuit.set(c.circuitId, [...(byCircuit.get(c.circuitId) ?? []), c]);
@@ -390,7 +392,7 @@ export interface ProposedCable {
   readonly cores: Core[];
   /** Undefined when the catalog has no Sheathed cable at all. */
   readonly typeId: string | undefined;
-  /** Every Sheathed type that carries the roles, fewest cores first (catalog order on a tie). */
+  /** Every Sheathed type that carries the roles, fewest cores first (the lower id on a tie). */
   readonly fittingTypeIds: string[];
 }
 
@@ -409,7 +411,7 @@ export function cablesForRoles(plan: Plan, ends: Ends, cores: readonly Core[]): 
     typeId: fewestCores(types, part.length)?.id,
     fittingTypeIds: types
       .filter((t) => t.cores >= part.length)
-      .sort((a, b) => a.cores - b.cores)
+      .sort(byCores)
       .map((t) => t.id),
   }));
 }

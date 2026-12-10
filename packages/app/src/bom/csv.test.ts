@@ -31,6 +31,8 @@ describe("csvFiles", () => {
     expect(cable.map((r) => r[1])).toEqual(b.cable.types.map((x) => x.name));
     expect(cable[0]![1]).toMatch(/^MBCu \(NYM-J\)/);
     expect(cable.map((r) => r[3])).toEqual(b.cable.types.map((x) => x.metres));
+    // Wagos by size, with no article numbers (out of scope).
+    expect(rows.filter((r) => r[0] === "Joints").map((r) => r[1])).toEqual(["Wago 5", "Wago 3", "Wago 2"]);
     const wagos = rows.filter((r) => r[0] === "Joints").reduce((n, r) => n + Number(r[3]), 0);
     expect(wagos).toBe(b.joints.totalWagos);
     const holes = rows.filter((r) => r[0] === "Drill points").reduce((n, r) => n + Number(r[3]), 0);

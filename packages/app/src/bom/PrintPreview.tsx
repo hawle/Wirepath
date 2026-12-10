@@ -10,7 +10,7 @@ import { meterName } from "../circuits/protection.ts";
 import { t } from "../messages/t.ts";
 import { endName } from "../routing/routePick.ts";
 import { deviceName } from "./DevicesSection.tsx";
-import { boxName, jointsText } from "./JointsSection.tsx";
+import { boxName, jointsText, WAGO_SIZES, wagoName } from "./JointsSection.tsx";
 import { inLayer, PrintPlan, type PlanLayer } from "./PrintPlan.tsx";
 import { partName } from "./ProtectionSection.tsx";
 import { buyHint, metres, tenths } from "./format.ts";
@@ -191,13 +191,13 @@ function parts(bom: Bom): ReactNode {
       )}
       {group(
         t("bom.joints.wagos"),
-        ([5, 3, 2] as const).flatMap((size) =>
+        WAGO_SIZES.flatMap((size) =>
           w[size] === 0
             ? []
             : [
                 {
                   key: String(size),
-                  name: t("bom.joints.wago", { size }),
+                  name: wagoName(size),
                   qty: t("bom.joints.qty", { count: w[size] }),
                 },
               ],

@@ -85,9 +85,9 @@ describe("BOM Joints section", () => {
     expect(within(views).getByRole("button", { name: "Totals" })).toHaveAttribute("aria-pressed", "true");
 
     // The sample house hand count (#263): 8 Wago-5, 36 Wago-3, 42 Wago-2.
-    expect(within(joints).getByRole("row", { name: /Wago 221-415/ })).toHaveTextContent("× 8");
-    expect(within(joints).getByRole("row", { name: /Wago 221-413/ })).toHaveTextContent("× 36");
-    expect(within(joints).getByRole("row", { name: /Wago 221-412/ })).toHaveTextContent("× 42");
+    expect(within(joints).getByRole("row", { name: "Wago 5" })).toHaveTextContent("× 8");
+    expect(within(joints).getByRole("row", { name: "Wago 3" })).toHaveTextContent("× 36");
+    expect(within(joints).getByRole("row", { name: "Wago 2" })).toHaveTextContent("× 42");
 
     const totals = screen.getByRole("list", { name: "Totals" });
     expect(within(totals).getByRole("listitem", { name: "Wagos" })).toHaveTextContent("Wagos86");
@@ -118,7 +118,7 @@ describe("BOM Joints section", () => {
     state().commitPlan(withSevenAtLiving(routed));
     render(<BomPage />);
     expect(within(section()).getByRole("table")).not.toHaveTextContent(/jumper/i);
-    expect(within(section()).getByRole("row", { name: /Wago 221-415/ })).toHaveTextContent("× 14");
+    expect(within(section()).getByRole("row", { name: "Wago 5" })).toHaveTextContent("× 14");
     await userEvent.click(within(section()).getByRole("button", { name: "Per box" }));
     const living = within(section()).getByRole("group", { name: "Living box (2.5 mm²)" });
     expect(lines(living)[0]).toBe(

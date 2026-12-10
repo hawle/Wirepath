@@ -5,7 +5,7 @@ import { t } from "../messages/t.ts";
 import { endName } from "../routing/routePick.ts";
 import { colourText, roleText } from "../ui/conductorText.ts";
 import { deviceName } from "./DevicesSection.tsx";
-import { amountText, boxName, roleName } from "./JointsSection.tsx";
+import { amountText, boxName, roleName, WAGO_SIZES, wagoName } from "./JointsSection.tsx";
 import { labels, partName } from "./ProtectionSection.tsx";
 import { buyHint, tenths } from "./format.ts";
 import { cablesText, conduitText, gradeText, kindText, placeText, segmentNo } from "./segmentText.ts";
@@ -70,11 +70,11 @@ function shoppingList(bom: Bom, plan: Plan): CsvCell[][] {
     rows.push([devices, deviceName(d), t(`bom.devices.note.${d.kind}`), d.count, pcs, ""]);
 
   const joints = t("bom.joints");
-  for (const size of [5, 3, 2] as const)
+  for (const size of WAGO_SIZES)
     if (bom.joints.wagos[size] > 0)
       rows.push([
         joints,
-        t(`bom.joints.wago${size}`),
+        wagoName(size),
         t("bom.joints.slots", { n: size }),
         bom.joints.wagos[size],
         pcs,

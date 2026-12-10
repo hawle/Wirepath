@@ -65,7 +65,7 @@ export function partName(part: ProtectionPart): string {
 }
 
 /** The Circuits' codes in board order: "L1, L2, S3". */
-function labels(plan: Plan, ids: readonly string[]): string {
+export function labels(plan: Plan, ids: readonly string[]): string {
   return boardOrder(plan)
     .filter((c) => ids.includes(c.id))
     .map((c) => c.label)

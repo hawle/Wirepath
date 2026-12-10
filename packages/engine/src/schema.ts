@@ -51,6 +51,12 @@ export const Defaults = z.object({
 });
 
 /**
+ * A Conduit type's mechanical duty (EN 61386 compression class), which names its HU grade:
+ * `medium` is MÜ I (750 N), `light` MÜ II (320 N), `very-light` MÜ III (125 N).
+ */
+export const ConduitDuty = z.enum(["very-light", "light", "medium"]);
+
+/**
  * The project's BOM defaults (Project settings → BOM): slack added at each end of a cable piece
  * and the waste on top. Lengths in mm, waste in percent.
  */
@@ -61,12 +67,28 @@ export const BomSettings = z.object({
   boardSlackMm: mm.nonnegative(),
   /** Added on top of route + slack for every cable piece. */
   cableWastePercent: z.number().nonnegative(),
+  /** Added on top of the Conduit metres per diameter. */
+  conduitWastePercent: z.number().nonnegative(),
+  /** Fill ratio limits (docs/reference/conduit-fill.md): one round item, two, three or more. */
+  fillLimitOnePercent: z.number().positive().max(100),
+  fillLimitTwoPercent: z.number().positive().max(100),
+  fillLimitThreePlusPercent: z.number().positive().max(100),
+  /** The Conduit grade (by duty) in the attic, on Crossings and on Ceiling runs. */
+  atticConduitDuty: ConduitDuty,
+  /** The Conduit grade (by duty) in Drops, Wall zones and Device stubs. */
+  wallConduitDuty: ConduitDuty,
 });
 
 export const DEFAULT_BOM_SETTINGS: z.infer<typeof BomSettings> = {
   boxSlackMm: 200,
   boardSlackMm: 1000,
   cableWastePercent: 10,
+  conduitWastePercent: 10,
+  fillLimitOnePercent: 53,
+  fillLimitTwoPercent: 31,
+  fillLimitThreePlusPercent: 40,
+  atticConduitDuty: "medium",
+  wallConduitDuty: "light",
 };
 
 /** How a room's walls carry cables: vertical zones only, or with the upper or the lower horizontal zone. */
@@ -349,12 +371,21 @@ export const CableType = z.object({
   verify: z.boolean().optional(),
 });
 
+/**
+ * A rigid PVC Conduit size the shop sells (docs/research/mu-conduit-sizes.md). MÜ I and MÜ II are
+ * named by their outer Ø, MÜ III by its inner Ø, so `nominalMm` is never compared across grades:
+ * fill uses `innerDiameterMm`, the drill size `outerDiameterMm`.
+ */
 export const ConduitType = z.object({
   id: z.string().min(1),
+  /** "MÜ II 20". */
   name: z.string(),
-  nominalMm: z.int().positive(),
+  duty: ConduitDuty,
+  nominalMm: z.number().positive(),
   innerDiameterMm: z.number().positive(),
-  kind: z.enum(["rigid", "corrugated"]),
+  outerDiameterMm: z.number().positive(),
+  /** One stick's length, in metres; the BOM counts sticks of it. */
+  soldLengthM: z.number().positive(),
 });
 
 const openingTypeFields = {
@@ -569,6 +600,8 @@ export type Underlay = z.infer<typeof Underlay>;
 export type AtticArea = z.infer<typeof AtticArea>;
 export type Catalog = z.infer<typeof Catalog>;
 export type CableType = z.infer<typeof CableType>;
+export type ConduitType = z.infer<typeof ConduitType>;
+export type ConduitDuty = z.infer<typeof ConduitDuty>;
 export type OpeningType = z.infer<typeof OpeningType>;
 export type RuleSet = z.infer<typeof RuleSet>;
 export type Plan = z.infer<typeof Plan>;

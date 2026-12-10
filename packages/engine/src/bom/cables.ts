@@ -64,7 +64,7 @@ function buy(metres: number, soldLengthM: number) {
   return { soldLengthM, rings, cutM: metres - rings * soldLengthM };
 }
 
-const typeOrder = (a: CableType, b: CableType) =>
+export const typeOrder = (a: CableType, b: CableType) =>
   Number(a.kind !== "sheathed") - Number(b.kind !== "sheathed") ||
   a.crossSectionMm2 - b.crossSectionMm2 ||
   a.cores - b.cores ||

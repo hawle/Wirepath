@@ -48,3 +48,37 @@ test("the BOM counts the routed cables, follows Project settings → BOM, and sh
   await banner.getByRole("button", { name: "Show on plan" }).click();
   await expect(page.getByRole("tab", { name: "Plan" })).toHaveAttribute("aria-selected", "true");
 });
+
+test("a Segment row shows its Conduit fill, Show on plan draws it with its number, Back to BOM returns", async ({
+  page,
+}) => {
+  await newSampleProject(page);
+  await routed(page);
+  await page.getByRole("tab", { name: "BOM" }).click();
+  const totals = page.getByRole("list", { name: "Totals" });
+  await expect(totals.getByRole("listitem", { name: "Conduit" })).toContainText(/\d+ m/);
+  await expect(totals.getByRole("listitem", { name: "Segments" })).toContainText(/\d+/);
+  await expect(
+    page
+      .getByRole("region", { name: "Conduit" })
+      .getByRole("row", { name: /^MÜ I / })
+      .first(),
+  ).toBeVisible();
+
+  const segments = page.getByRole("table", { name: "Segments" });
+  await segments.getByRole("button", { name: "Segment #3", exact: true }).click();
+  await expect(segments.getByText(/ mm² \(limit \d+ %\)$/)).toBeVisible();
+  const scroller = page.locator("[data-bom-scroll]");
+  const scrolled = await scroller.evaluate((el) => el.scrollTop);
+  await segments.getByRole("button", { name: "Show on plan (2D + 3D)" }).click();
+
+  await expect(page.getByRole("tab", { name: "Plan" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('[data-segment-mark="3"]')).toBeVisible();
+  const pill = page.locator("[data-back-to-bom]");
+  await expect(pill).toContainText("#3");
+  await page.screenshot({ path: "test-results/bom-segment.png" });
+  await pill.getByRole("button", { name: "Back to BOM" }).click();
+  await expect(page.getByRole("tab", { name: "BOM" })).toHaveAttribute("aria-selected", "true");
+  await expect(segments.getByText(/ mm² \(limit \d+ %\)$/)).toBeVisible();
+  expect(await scroller.evaluate((el) => el.scrollTop)).toBe(scrolled);
+});

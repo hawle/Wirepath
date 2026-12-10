@@ -4,6 +4,7 @@ import {
   SCHEMA_VERSION,
   type CableType,
   type Catalog,
+  type ConduitType,
   type CircuitGroup,
   type RoomType,
   type OpeningType,
@@ -64,6 +65,28 @@ const singleCore = (crossSectionMm2: number, outerDiameterMm: number): CableType
   crossSectionMm2,
   outerDiameterMm,
   soldLengthM: 100,
+});
+
+/** A default MÜ III Conduit (very light, named by its inner Ø, 2.5 m sticks), e.g. `MÜ III 13.5`. */
+const mu3 = (nominalMm: number, outerDiameterMm: number): ConduitType => ({
+  id: `mu3-${nominalMm}`,
+  name: `MÜ III ${nominalMm}`,
+  duty: "very-light",
+  nominalMm,
+  innerDiameterMm: nominalMm,
+  outerDiameterMm,
+  soldLengthM: 2.5,
+});
+
+/** A default MÜ II (light) or MÜ I (medium) Conduit, named by its outer Ø, 3 m sticks: `MÜ II 20`. */
+const metric = (duty: "light" | "medium", nominalMm: number, innerDiameterMm: number): ConduitType => ({
+  id: `${duty === "medium" ? "mu1" : "mu2"}-${nominalMm}`,
+  name: `${duty === "medium" ? "MÜ I" : "MÜ II"} ${nominalMm}`,
+  duty,
+  nominalMm,
+  innerDiameterMm,
+  outerDiameterMm: nominalMm,
+  soldLengthM: 3,
 });
 
 const CATALOG: Catalog = {
@@ -235,41 +258,26 @@ const CATALOG: Catalog = {
     singleCore(2.5, 3.4),
     { ...singleCore(4, 3.9), verify: true },
   ],
+  // Rigid PVC only (docs/research/mu-conduit-sizes.md): MÜ III by inner Ø in 2.5 m sticks, MÜ II and
+  // MÜ I by outer Ø in 3 m sticks; inner Ø from the smallest-bore maker, so fill errs on the safe side.
   conduitTypes: [
-    {
-      id: "m20-corrugated",
-      name: "M20 corrugated",
-      nominalMm: 20,
-      innerDiameterMm: 14.1,
-      kind: "corrugated",
-    },
-    {
-      id: "m25-corrugated",
-      name: "M25 corrugated",
-      nominalMm: 25,
-      innerDiameterMm: 18.3,
-      kind: "corrugated",
-    },
-    {
-      id: "m32-corrugated",
-      name: "M32 corrugated",
-      nominalMm: 32,
-      innerDiameterMm: 24.3,
-      kind: "corrugated",
-    },
-    { id: "m40-corrugated", name: "M40 corrugated", nominalMm: 40, innerDiameterMm: 32, kind: "corrugated" },
-    {
-      id: "m50-corrugated",
-      name: "M50 corrugated",
-      nominalMm: 50,
-      innerDiameterMm: 39.6,
-      kind: "corrugated",
-    },
-    { id: "m20-rigid", name: "M20 rigid", nominalMm: 20, innerDiameterMm: 16.9, kind: "rigid" },
-    { id: "m25-rigid", name: "M25 rigid", nominalMm: 25, innerDiameterMm: 20.4, kind: "rigid" },
-    { id: "m32-rigid", name: "M32 rigid", nominalMm: 32, innerDiameterMm: 28.4, kind: "rigid" },
-    { id: "m40-rigid", name: "M40 rigid", nominalMm: 40, innerDiameterMm: 36.4, kind: "rigid" },
-    { id: "m50-rigid", name: "M50 rigid", nominalMm: 50, innerDiameterMm: 46.4, kind: "rigid" },
+    mu3(13.5, 14.6),
+    mu3(16, 17.2),
+    mu3(23, 24.4),
+    mu3(29, 30.8),
+    mu3(36, 38.2),
+    metric("light", 16, 13.7),
+    metric("light", 20, 17.4),
+    metric("light", 25, 22.1),
+    metric("light", 32, 28.6),
+    metric("light", 40, 35.8),
+    metric("light", 50, 45.1),
+    metric("medium", 16, 13.0),
+    metric("medium", 20, 16.8),
+    metric("medium", 25, 21.4),
+    metric("medium", 32, 27.8),
+    metric("medium", 40, 35.4),
+    metric("medium", 50, 44.3),
   ],
 };
 

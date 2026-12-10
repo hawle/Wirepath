@@ -67,7 +67,13 @@
       "default": {
         "boxSlackMm": 200,
         "boardSlackMm": 1000,
-        "cableWastePercent": 10
+        "cableWastePercent": 10,
+        "conduitWastePercent": 10,
+        "fillLimitOnePercent": 53,
+        "fillLimitTwoPercent": 31,
+        "fillLimitThreePlusPercent": 40,
+        "atticConduitDuty": "medium",
+        "wallConduitDuty": "light"
       },
       "type": "object",
       "properties": {
@@ -84,12 +90,53 @@
         "cableWastePercent": {
           "type": "number",
           "minimum": 0
+        },
+        "conduitWastePercent": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fillLimitOnePercent": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "fillLimitTwoPercent": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "fillLimitThreePlusPercent": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100
+        },
+        "atticConduitDuty": {
+          "type": "string",
+          "enum": [
+            "very-light",
+            "light",
+            "medium"
+          ]
+        },
+        "wallConduitDuty": {
+          "type": "string",
+          "enum": [
+            "very-light",
+            "light",
+            "medium"
+          ]
         }
       },
       "required": [
         "boxSlackMm",
         "boardSlackMm",
-        "cableWastePercent"
+        "cableWastePercent",
+        "conduitWastePercent",
+        "fillLimitOnePercent",
+        "fillLimitTwoPercent",
+        "fillLimitThreePlusPercent",
+        "atticConduitDuty",
+        "wallConduitDuty"
       ],
       "additionalProperties": false
     },
@@ -1557,29 +1604,39 @@
               "name": {
                 "type": "string"
               },
+              "duty": {
+                "type": "string",
+                "enum": [
+                  "very-light",
+                  "light",
+                  "medium"
+                ]
+              },
               "nominalMm": {
-                "type": "integer",
-                "exclusiveMinimum": 0,
-                "maximum": 9007199254740991
+                "type": "number",
+                "exclusiveMinimum": 0
               },
               "innerDiameterMm": {
                 "type": "number",
                 "exclusiveMinimum": 0
               },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "rigid",
-                  "corrugated"
-                ]
+              "outerDiameterMm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "soldLengthM": {
+                "type": "number",
+                "exclusiveMinimum": 0
               }
             },
             "required": [
               "id",
               "name",
+              "duty",
               "nominalMm",
               "innerDiameterMm",
-              "kind"
+              "outerDiameterMm",
+              "soldLengthM"
             ],
             "additionalProperties": false
           }

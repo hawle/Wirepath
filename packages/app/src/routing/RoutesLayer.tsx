@@ -9,6 +9,7 @@ import { routeLines, type RouteLine } from "./routeLines.ts";
 import { useSupplyPath } from "./useSupplyPath.ts";
 import { cablesAtBox, litCables, PICK_FADE, type RoutePick } from "./routePick.ts";
 import { useRouting } from "./routingStore.ts";
+import { SegmentMark } from "../bom/SegmentMark.tsx";
 
 const ATTIC_WIDTH_PX = 2.2;
 const WALL_WIDTH_PX = 1.6;
@@ -204,6 +205,7 @@ function Routes({
           />
         )),
       )}
+      {!preview && <SegmentMark levelId={levelId} scale={scale} />}
       {pickedRun !== null && (
         <line
           data-picked-run=""

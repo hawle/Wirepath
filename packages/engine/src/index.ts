@@ -73,6 +73,8 @@ export {
 export { bom, type Bom } from "./bom/bom.ts";
 export type { CablePiece, CableSection, CableTypeTotal } from "./bom/cables.ts";
 export type { UnroutedCable } from "./bom/routed.ts";
+export { BOX_KIND_ORDER } from "./bom/devices.ts";
+export type { BoxRow, DeviceRow, DeviceRowKind, DeviceRowVariant, DevicesSection } from "./bom/devices.ts";
 export type { JointBox, JointBoxRef, JointCircuit, JointLine, JointsSection } from "./bom/joints.ts";
 export {
   boxesAndJoints,

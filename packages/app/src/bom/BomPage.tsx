@@ -1,10 +1,11 @@
 import { bom as computeBom } from "@wirepath/engine";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { projectSettingsStore } from "../settings/projectSettingsStore.ts";
 import { bomUiStore } from "./bomUiStore.ts";
+import { ExportCsvDialog } from "./ExportCsvDialog.tsx";
 import { NoRouteBanner } from "./NoRouteBanner.tsx";
 import { PrintButton } from "./PrintButton.tsx";
 import { BOM_SECTIONS } from "./sections.tsx";
@@ -17,6 +18,7 @@ import { BOM_SECTIONS } from "./sections.tsx";
 export function BomPage() {
   const plan = useSession((s) => s.plan);
   const scroller = useRef<HTMLDivElement>(null);
+  const [csvOpen, setCsvOpen] = useState(false);
   // Back to BOM (and any return to the tab) comes back to where the page was.
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -59,7 +61,12 @@ export function BomPage() {
           <header className="flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2">
               <h1 className="text-lg leading-6 font-semibold tracking-tight">{t("bom.title")}</h1>
-              <PrintButton plan={plan} bom={bom} />
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => setCsvOpen(true)}>
+                  {t("bom.csv.button")}
+                </Button>
+                <PrintButton plan={plan} bom={bom} />
+              </div>
             </div>
             <p className="text-muted-foreground">
               {unrouted === 0
@@ -106,6 +113,7 @@ export function BomPage() {
           ))}
         </div>
       </div>
+      <ExportCsvDialog bom={bom} plan={plan} open={csvOpen} onOpenChange={setCsvOpen} />
     </div>
   );
 }

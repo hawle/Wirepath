@@ -61,7 +61,16 @@ describe("a picked cable's type in the Plan Inspector", () => {
         .map((o) => o.textContent),
     ).toEqual(["MBCu (NYM-J) 5×1.5", "MBCu (NYM-J) 7×1.5"]);
     expect(screen.getByText("L · N · PE · Ls + 1 Spare core")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Unlock/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "Lock cable type" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("locks the proposed type as it is with the open padlock", async () => {
+    const user = userEvent.setup();
+    const cable = pickCable("switch-cable", "nym-j-5x1.5");
+    render(<Inspector />);
+    await user.click(screen.getByRole("button", { name: "Lock cable type" }));
+    expect(current(cable.id)).toMatchObject({ type: "nym-j-5x1.5", locked: true });
+    expect(screen.getByRole("button", { name: "Unlock cable type" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("locks a bigger type picked by hand, shows its Spare cores, and Unlock gives it back", async () => {
@@ -71,9 +80,9 @@ describe("a picked cable's type in the Plan Inspector", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "Cable type" }), "nym-j-5x1.5");
     expect(current(cable.id)).toMatchObject({ type: "nym-j-5x1.5", locked: true });
     expect(screen.getByText(/\+ 2 Spare cores/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /Unlock/ }));
+    await user.click(screen.getByRole("button", { name: "Unlock cable type" }));
     expect(current(cable.id)).toMatchObject({ type: "nym-j-3x1.5", locked: false });
-    expect(screen.queryByRole("button", { name: /Unlock/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Unlock cable type" })).toBeNull();
   });
 
   it("keeps a locked type with too few cores in the list and says so", () => {

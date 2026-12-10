@@ -230,6 +230,19 @@ describe("Riding cores", () => {
     expect(numbers(box(HALL), box(MID))).toEqual(numbers(box(MID), box(LANDING)));
   });
 
+  it("keeps the Travelers of two switches on one box in that box; only the Ls rides", () => {
+    let plan = wall(base, "wall-face-1", 500, "switch"); // device-2 in the Hall
+    plan = wall(plan, "wall-face-3", 500, "switch"); // device-3 in the Hall
+    plan = light(plan, 7900); // device-4 on the Landing
+    plan = link(plan, "device-2", 1, ["device-4"]);
+    plan = link(plan, "device-3", 1, ["device-4"]);
+    expect(coresOf(plan, "hub-link", box(HALL), box(LANDING))).toMatchObject({
+      roles: "L N PE Ls",
+      type: "nym-j-5x1.5",
+    });
+    expect(coresOf(plan, "switch-cable", box(HALL), "device-3").roles).toBe("N PE Ls traveler traveler");
+  });
+
   it("gives the two-way switch in the lights' box the Ls, so no Ls rides", () => {
     let plan = light(base, 1500); // device-2 in the Hall
     plan = wall(plan, "wall-face-1", 500, "switch"); // device-3 in the Hall
@@ -362,6 +375,28 @@ describe("Switch on two Circuits", () => {
     expect(warnings(plan, "switch-on-two-circuits")).toEqual([
       expect.objectContaining({ objectIds: ["device-4", ...circuits] }),
     ]);
+  });
+
+  it("warns for the far switch of a two-way pair whose other gang lights another Circuit", () => {
+    let plan = applyEdit(base, {
+      type: "setRoomTypeAndName",
+      spaceId: LANDING,
+      roomType: "bedroom",
+      name: "Bedroom",
+    });
+    plan = light(plan, 1500); // device-2 in the Hall
+    plan = light(plan, 7900); // device-3 in the Bedroom
+    plan = wall(plan, "wall-face-1", 500, "switch"); // device-4 in the Hall
+    plan = wall(plan, "wall-face-3", 500, "switch", 2); // device-5 in the Hall: two-way with device-4
+    plan = link(plan, "device-5", 2, ["device-3"]);
+    const sw = cable(plan, "switch-cable", box(HALL), "device-5");
+    // The Ls common of the Hall's lights, and an L for the Bedroom's.
+    expect(
+      cableCores(plan)
+        .get(sw.id)!
+        .cores.filter((c) => c.role === "L"),
+    ).toHaveLength(1);
+    expect(warnings(plan, "switch-on-two-circuits").map((w) => w.objectIds[0])).toEqual(["device-5"]);
   });
 });
 

@@ -54,6 +54,8 @@ export interface WarningUi {
   readonly board?: true;
   /** False: no marker on the plan or in 3D (a wiring Warning, shown on the Circuits tab instead). */
   readonly marked?: false;
+  /** Extra values for the rule's text, worked out from its `params` (a cable kind's name). */
+  readonly params?: (warning: Warning) => Record<string, string | number>;
 }
 
 export type WarningUiRegistry = Readonly<Record<string, WarningUi>>;

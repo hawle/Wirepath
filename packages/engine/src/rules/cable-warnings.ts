@@ -28,12 +28,7 @@ export function cableCoreOverflow(plan: Plan): Warning[] {
         ruleId: "cable-core-overflow",
         severity: "warning",
         objectIds: parallel.map((c) => c.id),
-        params: {
-          kind: cable.kind,
-          kindName: CABLE_KIND_NAME[cable.kind],
-          cores: total,
-          cables: parallel.length,
-        },
+        params: { kind: cable.kind, cores: total, cables: parallel.length },
         message: `Cable core overflow: the ${CABLE_KIND_NAME[cable.kind]} needs ${total} cores, laid as ${parallel.length} parallel cables`,
       },
     ];
@@ -53,19 +48,26 @@ export function cableTooFewCores(plan: Plan): Warning[] {
         severity: "warning",
         objectIds: [cable.id],
         params: { cores: count, typeCores: count - own.missingCores },
-        message: "Cable has too few cores",
+        message: `Cable has too few cores: ${count} roles on a ${count - own.missingCores}-core cable`,
       },
     ];
   });
 }
 
-/** A switch whose gangs light lights on two Circuits: its cable carries an L of each. */
+/**
+ * A switch whose gangs work lights on two Circuits: its cable carries an L of each (or, at the
+ * far end of a two-way pair, one Circuit's Ls common beside the other's L).
+ */
 export function switchOnTwoCircuits(plan: Plan): Warning[] {
   const cores = cableCores(plan);
   return plan.cables.flatMap((cable): Warning[] => {
     if (cable.kind !== "switch-cable") return [];
     const circuits = [
-      ...new Set((cores.get(cable.id)?.cores ?? []).filter((c) => c.role === "L").map((c) => c.circuitId)),
+      ...new Set(
+        (cores.get(cable.id)?.cores ?? [])
+          .filter((c) => c.role !== "N" && c.role !== "PE")
+          .map((c) => c.circuitId),
+      ),
     ];
     if (circuits.length < 2) return [];
     return [

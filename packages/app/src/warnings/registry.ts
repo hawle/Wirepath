@@ -1,4 +1,5 @@
-import type { Plan } from "@wirepath/engine";
+import type { CableKind, Plan } from "@wirepath/engine";
+import { t } from "../messages/t.ts";
 import { createElement } from "react";
 import { pickRoute } from "../routing/pickRoute.ts";
 import { routingStore } from "../routing/routingStore.ts";
@@ -82,7 +83,11 @@ export const WARNING_UI: WarningUiRegistry = {
   "waypoint-has-no-cable": { marked: false, action: pickWaypoints },
   // Cable types (#260): the row picks the cable, whose Inspector row shows its type and lock. The
   // switch on two Circuits selects the switch.
-  "cable-core-overflow": { marked: false, action: pickCables },
+  "cable-core-overflow": {
+    marked: false,
+    action: pickCables,
+    params: (w) => ({ kindName: t(`cableKind.${w.params?.kind as CableKind}`) }),
+  },
   "cable-too-few-cores": { marked: false, action: pickCables },
   "switch-on-two-circuits": { marked: false },
 };

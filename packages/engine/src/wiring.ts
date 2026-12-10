@@ -1,7 +1,7 @@
 import { cableId, roomJunctionBoxId } from "./derived-ids.ts";
 import { compareIds } from "./ids.ts";
 import { distanceAlongFace, faceLength, pointAlongFace } from "./openings.ts";
-import { cablesForRoles, rolesByEnds } from "./cable-cores.ts";
+import { cablesForRoles, endsKey, rolesByEnds } from "./cable-cores.ts";
 import type { CableKind, Plan } from "./schema.ts";
 import type { CircuitSummary } from "./topology.ts";
 
@@ -396,7 +396,7 @@ export function proposeWiring(
   const roles = rolesByEnds(plan, ends);
   const cables: Cable[] = [];
   for (const e of ends) {
-    const cores = roles.get(`${e.circuitId}|${e.kind}|${e.from}|${e.to}`) ?? [];
+    const cores = roles.get(endsKey(e)) ?? [];
     for (const { id, typeId } of cablesForRoles(plan, e, cores)) {
       const before = old.get(id);
       // A type the user picked is kept.

@@ -72,7 +72,8 @@ const RANK: Record<ConductorRole, number> = {
 const BASE: ReadonlySet<ConductorRole> = new Set(["L", "L1", "L2", "L3", "N", "PE"]);
 
 const keyOf = (core: Core) => `${core.role}|${core.circuitId}|${core.outputId ?? ""}|${core.traveler ?? 0}`;
-const endsKey = (c: Ends) => `${c.circuitId}|${c.kind}|${c.from}|${c.to}`;
+/** The key `rolesByEnds` gives a cable's ends (parallel cables share it). */
+export const endsKey = (c: Ends): string => `${c.circuitId}|${c.kind}|${c.from}|${c.to}`;
 
 /** Roles in core order; an L of the cable's own Circuit before another Circuit's. */
 function inCoreOrder(cores: Iterable<Core>, circuitId: string): Core[] {
@@ -242,9 +243,12 @@ export function rolesByEnds(plan: Plan, cables: readonly Ends[]): Map<string, Co
   for (const o of outputs) for (const id of o.lightIds) if (!outputOfLight.has(id)) outputOfLight.set(id, o);
   const outputOfGang = new Map<string, Output>();
   for (const o of outputs) for (const s of o.switches) outputOfGang.set(`${s.deviceId}:${s.gang}`, o);
-  // Per output: its lights' boxes (board first), and its switches in traveler order. Travelers
-  // meet in the lights' box, so a two-way end switch there takes the Ls common (no Ls rides).
+  // Per output: its lights' boxes (board first), the box its Travelers meet in, and its switches
+  // in traveler order. Travelers meet in the lights' box, unless every switch hangs off one box
+  // (then nothing has to reach another box). A two-way end switch in the meeting box takes the Ls
+  // common, so its Ls needs no ride to get there.
   const lightBoxesOf = new Map<string, string[]>();
+  const meetOf = new Map<string, string | undefined>();
   const orderOf = new Map<string, Output["switches"]>();
   for (const o of outputs) {
     const shape = shapes.get(o.circuitId);
@@ -253,9 +257,13 @@ export function rolesByEnds(plan: Plan, cables: readonly Ends[]): Map<string, Co
       (a, b) => at(a) - at(b) || compareIds(a, b),
     );
     lightBoxesOf.set(o.id, boxes);
+    const switchBoxes = new Set(o.switches.map((s) => hostBox.get(s.deviceId)));
+    const shared = switchBoxes.size === 1 ? [...switchBoxes][0] : undefined;
+    const meet = shared ?? boxes[0];
+    meetOf.set(o.id, meet);
     const order = [...o.switches].sort((a, b) => compareIds(a.deviceId, b.deviceId) || a.gang - b.gang);
     const inMeet = (s: Output["switches"][number] | undefined) =>
-      s !== undefined && boxes[0] !== undefined && hostBox.get(s.deviceId) === boxes[0];
+      s !== undefined && meet !== undefined && hostBox.get(s.deviceId) === meet;
     if (order.length > 1 && inMeet(order[0]) && !inMeet(order.at(-1))) order.reverse();
     orderOf.set(o.id, order);
   }
@@ -265,8 +273,11 @@ export function rolesByEnds(plan: Plan, cables: readonly Ends[]): Map<string, Co
   ];
 
   const roles = new Map<string, Core[]>();
-  const add = (c: Ends, cores: readonly Core[]) =>
+  const circuitOfKey = new Map<string, string>();
+  const add = (c: Ends, cores: readonly Core[]) => {
+    circuitOfKey.set(endsKey(c), c.circuitId);
     roles.set(endsKey(c), [...(roles.get(endsKey(c)) ?? []), ...cores]);
+  };
 
   // Each cable's own roles.
   for (const [circuitId, list] of byCircuit) {
@@ -343,15 +354,14 @@ export function rolesByEnds(plan: Plan, cables: readonly Ends[]): Map<string, Co
     const lsFrom = last === undefined ? undefined : hostBox.get(last.deviceId);
     for (const box of lightBoxes) ride(lsFrom, box, [ls]);
     if (order.length < 2) continue;
-    // Travelers meet in the lights' box (the one nearest the board when there are several).
-    const meet = lightBoxes[0];
+    const meet = meetOf.get(o.id);
     order.forEach((s, k) => {
       const cores = [...(k > 0 ? travelers(o, k) : []), ...(k < order.length - 1 ? travelers(o, k + 1) : [])];
       ride(hostBox.get(s.deviceId), meet, cores);
     });
   }
 
-  for (const [key, list] of roles) roles.set(key, inCoreOrder(list, key.slice(0, key.indexOf("|"))));
+  for (const [key, list] of roles) roles.set(key, inCoreOrder(list, circuitOfKey.get(key)!));
   return roles;
 }
 
@@ -412,8 +422,8 @@ export function cableCores(plan: Plan): ReadonlyMap<string, CableCores> {
     const key = endsKey(cable);
     if (done.has(key)) continue;
     done.add(key);
-    const split = cablesForRoles(plan, cable, roles.get(key) ?? []);
-    for (const p of split) parts.set(p.id, { ...p, count: split.length });
+    const proposed = cablesForRoles(plan, cable, roles.get(key) ?? []);
+    for (const p of proposed) parts.set(p.id, { ...p, count: proposed.length });
   }
   const out = new Map<string, CableCores>();
   for (const cable of plan.cables) {

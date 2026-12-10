@@ -6,7 +6,7 @@ import {
   type Warning,
 } from "@wirepath/engine";
 import { beforeAll, describe, expect, it } from "vitest";
-import { countsFor, groupEntries, warningEntries, type WarningUiRegistry } from "./entries.ts";
+import { countsFor, groupEntries, warningEntries, warningText, type WarningUiRegistry } from "./entries.ts";
 
 let sample: Plan;
 beforeAll(async () => {
@@ -141,5 +141,17 @@ describe("groupEntries and countsFor", () => {
     expect(countsFor(entries(), { levelId: "level-1", mode: "floor" })).toEqual({ warnings: 2, notes: 0 });
     expect(countsFor(entries(), { levelId: "level-1", mode: "attic" })).toEqual({ warnings: 0, notes: 0 });
     expect(countsFor(entries(), { levelId: "level-2", mode: "attic" })).toEqual({ warnings: 1, notes: 0 });
+  });
+});
+
+describe("the wiring Warnings' text (#260)", () => {
+  it("names the cable kind that overflows", () => {
+    const overflow: Warning = {
+      ...warning("cable-core-overflow", []),
+      params: { kind: "hub-link", cores: 11, cables: 2 },
+    };
+    expect(warningText(overflow)).toBe(
+      "Cable core overflow: the Hub link needs 11 cores, laid as 2 parallel cables",
+    );
   });
 });

@@ -25,7 +25,7 @@ export { PlanInvalidError, serializePlan } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, CableType, RuleSet, SCHEMA_VERSION } from "./schema.ts";
 export type { AtticArea } from "./schema.ts";
 export { DEFAULT_ROUTING_WEIGHTS, Preferences, RoutingWeights, WallZoneMode, Waypoint } from "./schema.ts";
-export { cableCores, CABLE_KIND_NAME, type CableCores, type Core } from "./cable-cores.ts";
+export { cableCores, type CableCores, type Core } from "./cable-cores.ts";
 export {
   boardOrder,
   circuitSummary,

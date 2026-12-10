@@ -77,7 +77,7 @@ function SegmentRow({
         data-segment-row={s.number}
         className={cn(
           "cursor-pointer border-b hover:bg-muted/40",
-          open && "bg-amber-300/15 hover:bg-amber-300/20",
+          open && "bg-highlight/15 hover:bg-highlight/20",
         )}
         onClick={toggle}
       >
@@ -113,7 +113,7 @@ function SegmentRow({
         </td>
       </tr>
       {open && (
-        <tr className="border-b bg-amber-300/10">
+        <tr className="border-b bg-highlight/10">
           <td />
           <td colSpan={5} className="px-2 pt-0.5 pb-2.5">
             <p data-segment-calc="" className="text-xs leading-5 text-muted-foreground">

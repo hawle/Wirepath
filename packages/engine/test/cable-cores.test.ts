@@ -1,4 +1,7 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
+import { defaultCatalog } from "../src/defaults.ts";
+import { parseAnyPlan } from "../src/migrate.ts";
 import {
   applyEdit,
   cableCores,
@@ -8,7 +11,7 @@ import {
   withTopology,
   type Plan,
 } from "../src/index.ts";
-import { deepFreeze } from "./helpers.ts";
+import { deepFreeze, planErrors } from "./helpers.ts";
 
 /**
  * A frozen plan with one Level (level-1, ceiling 2700) and three rooms of type "other" in a row,
@@ -427,6 +430,69 @@ describe("Determinism", () => {
         );
     expect(summary(withTopology(plan))).toEqual(summary(plan));
     expect(summary(withTopology(shuffled))).toEqual(summary(plan));
+  });
+});
+
+describe("the committed plan files", () => {
+  const dirs = ["./fixtures/", "./fixtures/m4/", "./fixtures/m5/", "../../app/e2e/fixtures/houses/"];
+  const files = dirs.flatMap((dir) =>
+    readdirSync(new URL(dir, import.meta.url))
+      // plan-v7.json is the plan from a newer Wirepath, refused on purpose.
+      .filter((f) => f.endsWith(".json") && f !== "plan-v7.json")
+      .map((f) => new URL(dir + f, import.meta.url)),
+  );
+  const known = new Set(defaultCatalog().cableTypes.map((t) => t.id));
+
+  it.each(files.map((url) => [url.pathname.split("/test/").pop() ?? url.pathname, url]))(
+    "%s loads, with the default cable types and every cable on one of them",
+    (_name, url) => {
+      const { plan, upgraded } = parseAnyPlan(JSON.parse(readFileSync(url, "utf8")));
+      const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+      expect([...plan.catalog.cableTypes].sort(byId)).toEqual(defaultCatalog().cableTypes.sort(byId));
+      for (const cable of plan.cables) expect(known.has(cable.type), cable.type).toBe(true);
+      // A current file's saved cable types hold their cores (an older file's saved cables are an
+      // old topology, proposed again on the first edit).
+      if (!upgraded) for (const c of cableCores(plan).values()) expect(c.missingCores, c.cableId).toBe(0);
+    },
+  );
+});
+
+describe("a plan with a stale cable type", () => {
+  const sample = () =>
+    JSON.parse(readFileSync(new URL("./fixtures/m5/sample-plan.json", import.meta.url), "utf8"));
+  const open = (json: unknown) => planErrors(Promise.resolve().then(() => parseAnyPlan(json)));
+
+  it("is refused as invalid, naming the fields, when saved before cable kinds (no crash)", async () => {
+    const json = sample();
+    for (const t of json.catalog.cableTypes) delete t.kind;
+    expect(await open(json)).toContain(
+      'catalog.cableTypes[0].kind: Invalid option: expected one of "sheathed"|"single-core"',
+    );
+  });
+
+  it("is refused as invalid when a cable names a type its catalog does not have", async () => {
+    const json = sample();
+    json.cables[0].type = "nym-j-4x1.5";
+    expect(await open(json)).toContain("cables[0].type: nym-j-4x1.5 does not exist");
+  });
+
+  it("keeps a locked cable on a type the default catalog dropped, when the plan's catalog has it", () => {
+    const json = sample();
+    json.catalog.cableTypes.push({
+      id: "nym-j-4x1.5",
+      name: "4×1.5",
+      cores: 4,
+      crossSectionMm2: 1.5,
+      outerDiameterMm: 9.2,
+      kind: "sheathed",
+      soldLengthM: 100,
+    });
+    const cable = json.cables.find((c: { kind: string }) => c.kind === "feeder");
+    Object.assign(cable, { type: "nym-j-4x1.5", locked: true });
+    const { plan } = parseAnyPlan(json);
+    const cores = cableCores(withTopology(plan)).get(cable.id)!;
+    expect(cores.typeId).toBe("nym-j-4x1.5");
+    expect(cores.spareCores + cores.cores.length - cores.missingCores).toBe(4);
   });
 });
 

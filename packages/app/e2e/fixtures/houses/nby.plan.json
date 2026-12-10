@@ -2527,46 +2527,104 @@
     ],
     "cableTypes": [
       {
+        "id": "h07v-u-1.5",
+        "name": "MCu (H07V-U) 1.5",
+        "kind": "single-core",
+        "cores": 1,
+        "crossSectionMm2": 1.5,
+        "outerDiameterMm": 2.8,
+        "soldLengthM": 100
+      },
+      {
+        "id": "h07v-u-2.5",
+        "name": "MCu (H07V-U) 2.5",
+        "kind": "single-core",
+        "cores": 1,
+        "crossSectionMm2": 2.5,
+        "outerDiameterMm": 3.4,
+        "soldLengthM": 100
+      },
+      {
+        "id": "h07v-u-4",
+        "name": "MCu (H07V-U) 4",
+        "kind": "single-core",
+        "cores": 1,
+        "crossSectionMm2": 4,
+        "outerDiameterMm": 3.9,
+        "soldLengthM": 100,
+        "verify": true
+      },
+      {
         "id": "nym-j-3x1.5",
-        "name": "NYM-J 3x1.5",
+        "name": "MBCu (NYM-J) 3×1.5",
+        "kind": "sheathed",
         "cores": 3,
         "crossSectionMm2": 1.5,
-        "outerDiameterMm": 9
+        "outerDiameterMm": 8.5,
+        "soldLengthM": 100
       },
       {
         "id": "nym-j-3x2.5",
-        "name": "NYM-J 3x2.5",
+        "name": "MBCu (NYM-J) 3×2.5",
+        "kind": "sheathed",
         "cores": 3,
         "crossSectionMm2": 2.5,
-        "outerDiameterMm": 10
+        "outerDiameterMm": 9.7,
+        "soldLengthM": 100
       },
       {
-        "id": "nym-j-4x1.5",
-        "name": "NYM-J 4x1.5",
-        "cores": 4,
-        "crossSectionMm2": 1.5,
-        "outerDiameterMm": 10
+        "id": "nym-j-3x4",
+        "name": "MBCu (NYM-J) 3×4",
+        "kind": "sheathed",
+        "cores": 3,
+        "crossSectionMm2": 4,
+        "outerDiameterMm": 11.8,
+        "soldLengthM": 100
       },
       {
         "id": "nym-j-5x1.5",
-        "name": "NYM-J 5x1.5",
+        "name": "MBCu (NYM-J) 5×1.5",
+        "kind": "sheathed",
         "cores": 5,
         "crossSectionMm2": 1.5,
-        "outerDiameterMm": 10.5
+        "outerDiameterMm": 9.9,
+        "soldLengthM": 100
       },
       {
         "id": "nym-j-5x2.5",
-        "name": "NYM-J 5x2.5",
+        "name": "MBCu (NYM-J) 5×2.5",
+        "kind": "sheathed",
         "cores": 5,
         "crossSectionMm2": 2.5,
-        "outerDiameterMm": 12
+        "outerDiameterMm": 11.4,
+        "soldLengthM": 100
+      },
+      {
+        "id": "nym-j-5x4",
+        "name": "MBCu (NYM-J) 5×4",
+        "kind": "sheathed",
+        "cores": 5,
+        "crossSectionMm2": 4,
+        "outerDiameterMm": 14.3,
+        "soldLengthM": 100
       },
       {
         "id": "nym-j-7x1.5",
-        "name": "NYM-J 7x1.5",
+        "name": "MBCu (NYM-J) 7×1.5",
+        "kind": "sheathed",
         "cores": 7,
         "crossSectionMm2": 1.5,
-        "outerDiameterMm": 12
+        "outerDiameterMm": 11.6,
+        "soldLengthM": 100
+      },
+      {
+        "id": "nym-j-7x2.5",
+        "name": "MBCu (NYM-J) 7×2.5",
+        "kind": "sheathed",
+        "cores": 7,
+        "crossSectionMm2": 2.5,
+        "outerDiameterMm": 13.9,
+        "soldLengthM": 100
       }
     ],
     "conduitTypes": [
@@ -3405,6 +3463,7 @@
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
       "deviceIds": ["device-1", "device-5", "device-13", "device-26", "device-27", "device-30"],
       "lockedDeviceIds": [],
       "starWiring": false
@@ -3418,6 +3477,7 @@
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
       "deviceIds": [
         "device-2",
         "device-3",
@@ -3442,6 +3502,7 @@
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
       "deviceIds": ["device-6", "device-7", "device-8", "device-12", "device-28", "device-31", "device-66"],
       "lockedDeviceIds": [],
       "starWiring": false
@@ -3455,6 +3516,7 @@
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
       "deviceIds": ["device-14", "device-15", "device-16", "device-33"],
       "lockedDeviceIds": [],
       "starWiring": false
@@ -3468,6 +3530,7 @@
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
       "deviceIds": [
         "device-17",
         "device-18",
@@ -3493,6 +3556,7 @@
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": [
         "device-37",
         "device-38",
@@ -3516,6 +3580,7 @@
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": ["device-43", "device-44", "device-45", "device-46", "device-47", "device-48"],
       "lockedDeviceIds": [],
       "starWiring": false
@@ -3529,6 +3594,7 @@
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": ["device-49", "device-50", "device-51"],
       "lockedDeviceIds": [],
       "starWiring": false
@@ -3541,6 +3607,7 @@
         "ratingA": 16,
         "poles": 3
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": ["device-52"],
       "lockedDeviceIds": [],
       "starWiring": false
@@ -3553,6 +3620,7 @@
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": ["device-53"],
       "lockedDeviceIds": [],
       "starWiring": false
@@ -3565,6 +3633,7 @@
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": ["device-54"],
       "lockedDeviceIds": [],
       "starWiring": false
@@ -3578,6 +3647,7 @@
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": ["device-55"],
       "lockedDeviceIds": [],
       "starWiring": false
@@ -3590,6 +3660,7 @@
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": ["device-56"],
       "lockedDeviceIds": [],
       "starWiring": false
@@ -3603,6 +3674,7 @@
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": ["device-60", "device-61", "device-62", "device-63", "device-64", "device-65"],
       "lockedDeviceIds": [],
       "starWiring": false
@@ -3822,7 +3894,7 @@
     },
     {
       "id": "cable:circuit-1:switch-cable:box%3Aspace-4%3Aroom-junction%3A1.5:device-27:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-1",
       "kind": "switch-cable",
       "from": "box:space-4:room-junction:1.5",
@@ -3831,7 +3903,7 @@
     },
     {
       "id": "cable:circuit-1:switch-cable:box%3Aspace-8%3Aroom-junction%3A1.5:device-30:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-1",
       "kind": "switch-cable",
       "from": "box:space-8:room-junction:1.5",
@@ -3840,7 +3912,7 @@
     },
     {
       "id": "cable:circuit-1:switch-cable:box-1:device-26:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-1",
       "kind": "switch-cable",
       "from": "box-1",
@@ -3921,7 +3993,7 @@
     },
     {
       "id": "cable:circuit-2:switch-cable:box%3Aspace-7%3Aroom-junction%3A1.5:device-32:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-2",
       "kind": "switch-cable",
       "from": "box:space-7:room-junction:1.5",
@@ -3930,7 +4002,7 @@
     },
     {
       "id": "cable:circuit-2:switch-cable:box%3Aspace-10%3Aroom-junction%3A1.5:device-29:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-2",
       "kind": "switch-cable",
       "from": "box:space-10:room-junction:1.5",
@@ -3939,7 +4011,7 @@
     },
     {
       "id": "cable:circuit-2:switch-cable:box%3Aspace-10%3Aroom-junction%3A1.5:device-35:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-7x1.5",
       "circuitId": "circuit-2",
       "kind": "switch-cable",
       "from": "box:space-10:room-junction:1.5",
@@ -3948,7 +4020,7 @@
     },
     {
       "id": "cable:circuit-2:switch-cable:box%3Aspace-10%3Aroom-junction%3A1.5:device-36:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-2",
       "kind": "switch-cable",
       "from": "box:space-10:room-junction:1.5",
@@ -4011,7 +4083,7 @@
     },
     {
       "id": "cable:circuit-3:switch-cable:box%3Aspace-5%3Aroom-junction%3A1.5:device-28:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-3",
       "kind": "switch-cable",
       "from": "box:space-5:room-junction:1.5",
@@ -4020,7 +4092,7 @@
     },
     {
       "id": "cable:circuit-3:switch-cable:box%3Aspace-5%3Aroom-junction%3A1.5:device-31:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-3",
       "kind": "switch-cable",
       "from": "box:space-5:room-junction:1.5",
@@ -4029,7 +4101,7 @@
     },
     {
       "id": "cable:circuit-3:switch-cable:box%3Aspace-6%3Aroom-junction%3A1.5:device-66:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-3",
       "kind": "switch-cable",
       "from": "box:space-6:room-junction:1.5",
@@ -4074,7 +4146,7 @@
     },
     {
       "id": "cable:circuit-4:switch-cable:box%3Aspace-9%3Aroom-junction%3A1.5:device-33:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-4",
       "kind": "switch-cable",
       "from": "box:space-9:room-junction:1.5",
@@ -4164,7 +4236,7 @@
     },
     {
       "id": "cable:circuit-5:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-5",
       "kind": "hub-link",
       "from": "box:space-7:room-junction:1.5",
@@ -4173,7 +4245,7 @@
     },
     {
       "id": "cable:circuit-5:hub-link:box%3Aspace-8%3Aroom-junction%3A1.5:box%3Aspace-9%3Aroom-junction%3A1.5:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-5",
       "kind": "hub-link",
       "from": "box:space-8:room-junction:1.5",
@@ -4182,7 +4254,7 @@
     },
     {
       "id": "cable:circuit-5:hub-link:box%3Aspace-10%3Aroom-junction%3A1.5:box-1:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-5",
       "kind": "hub-link",
       "from": "box:space-10:room-junction:1.5",
@@ -4200,7 +4272,7 @@
     },
     {
       "id": "cable:circuit-5:switch-cable:box%3Aspace-7%3Aroom-junction%3A1.5:device-68:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-5",
       "kind": "switch-cable",
       "from": "box:space-7:room-junction:1.5",
@@ -4209,7 +4281,7 @@
     },
     {
       "id": "cable:circuit-5:switch-cable:box%3Aspace-9%3Aroom-junction%3A1.5:device-69:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-5",
       "kind": "switch-cable",
       "from": "box:space-9:room-junction:1.5",
@@ -4218,7 +4290,7 @@
     },
     {
       "id": "cable:circuit-5:switch-cable:box%3Aspace-10%3Aroom-junction%3A1.5:device-67:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-5",
       "kind": "switch-cable",
       "from": "box:space-10:room-junction:1.5",

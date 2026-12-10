@@ -6,7 +6,7 @@ import { Point3 } from "./schema.ts";
  * The types live here; `derive` (derive.ts) computes them.
  */
 
-export const ConductorRole = z.enum(["L", "N", "PE", "Ls", "Lp", "traveler"]);
+export const ConductorRole = z.enum(["L", "L1", "L2", "L3", "N", "PE", "Ls", "Lp", "traveler"]);
 
 /** One per core of a Cable. ID: `conductor:<cable body>:<role>:<n>`. */
 export const Conductor = z.object({
@@ -52,6 +52,7 @@ export const Bom = z.object({
   drillPointCount: z.int().nonnegative(),
 });
 
+export type ConductorRole = z.infer<typeof ConductorRole>;
 export type Conductor = z.infer<typeof Conductor>;
 export type Joint = z.infer<typeof Joint>;
 export type Warning = z.infer<typeof Warning>;

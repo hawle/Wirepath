@@ -63,7 +63,7 @@ describe("Circuit diagram tab", () => {
     expect(rows(bedrooms)).toEqual(["1, Bedroom 1 box", "2, Bedroom 3 box", "3, Bedroom 2 box"]);
     expect(within(bedrooms).getAllByText("feeder from the board")).toHaveLength(1);
     expect(within(row(bedrooms, "1, Bedroom 1 box")).getByText("feeder from the board")).toBeInTheDocument();
-    expect(within(bedrooms).getByText("NYM-J 3x1.5 · 3 boxes")).toBeInTheDocument();
+    expect(within(bedrooms).getByText("MBCu (NYM-J) 3×1.5 · 3 boxes")).toBeInTheDocument();
     // Devices as icon and name.
     expect(row(bedrooms, "1, Bedroom 1 box")).toHaveTextContent(/Light.*Switch/);
   });

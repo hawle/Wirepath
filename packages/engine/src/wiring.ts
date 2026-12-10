@@ -1,7 +1,7 @@
 import { cableId, roomJunctionBoxId } from "./derived-ids.ts";
 import { compareIds } from "./ids.ts";
 import { distanceAlongFace, faceLength, pointAlongFace } from "./openings.ts";
-import { placeholderCableType } from "./cable-type.ts";
+import { cablesForRoles, rolesByEnds } from "./cable-cores.ts";
 import type { CableKind, Plan } from "./schema.ts";
 import type { CircuitSummary } from "./topology.ts";
 
@@ -229,15 +229,6 @@ function aroundTheWalls<T extends { id: string }>(
   return offsets.sort((p, q) => p[key] - q[key] || compareIds(p.item.id, q.item.id)).map((o) => o.item);
 }
 
-/** The cable type of a Circuit's Cables: the placeholder, else any of its cross-section, else the first. */
-function cableTypeOf(plan: Plan, summary: CircuitSummary): string | undefined {
-  return (
-    placeholderCableType(plan.catalog, summary) ??
-    plan.catalog.cableTypes.find((t) => t.crossSectionMm2 === summary.crossSectionMm2)?.id ??
-    plan.catalog.cableTypes[0]?.id
-  );
-}
-
 const sameJson = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 /**
@@ -270,21 +261,19 @@ export function proposeWiring(
   interface Feed {
     circuitId: string;
     summary: CircuitSummary;
-    type: string;
     perBox: Map<string, Device[]>;
   }
   const feeds: Feed[] = [];
-  const direct: { circuitId: string; type: string; device: Device }[] = [];
+  const direct: { circuitId: string; device: Device }[] = [];
   for (const circuit of plan.circuits) {
     const summary = summaryOf(circuit.id);
-    const type = summary === undefined ? undefined : cableTypeOf(plan, summary);
-    if (summary === undefined || type === undefined) continue;
+    if (summary === undefined) continue;
     const on = circuit.deviceIds.flatMap((id) => {
       const d = devices.get(id);
       return d === undefined || kindOf(d) === undefined || kindOf(d) === "board" ? [] : [d];
     });
     if (summary.feeds === "direct") {
-      for (const device of on) direct.push({ circuitId: circuit.id, type, device });
+      for (const device of on) direct.push({ circuitId: circuit.id, device });
       continue;
     }
     const cs = noMixing ? summary.crossSectionMm2 : null;
@@ -305,7 +294,7 @@ export function proposeWiring(
       }
       perBox.set(boxId, [...(perBox.get(boxId) ?? []), device]);
     }
-    feeds.push({ circuitId: circuit.id, summary, type, perBox });
+    feeds.push({ circuitId: circuit.id, summary, perBox });
   }
 
   // The proposed boxes: a kept locked box stays put; the others go to the room's spot.
@@ -358,18 +347,13 @@ export function proposeWiring(
   );
   const boxAt = new Map(boxes.map((b) => [b.id, b.position]));
 
-  // The Cables.
-  const old = new Map(plan.cables.map((c) => [c.id, c]));
-  const cables: Cable[] = [];
-  const cable = (circuitId: string, type: string, kind: CableKind, from: string, to: string) => {
-    const id = cableId({ circuitId, kind, from, to });
-    const next: Cable = { id, type, circuitId, kind, from, to, locked: old.get(id)?.locked ?? false };
-    const before = old.get(id);
-    cables.push(before !== undefined && sameJson(before, next) ? before : next);
-  };
-  for (const { circuitId, type, device } of direct)
-    if (board !== undefined) cable(circuitId, type, "direct", board.id, device.id);
-  for (const { circuitId, type, perBox } of feeds) {
+  // The Cables, by kind and ends; their types follow from the roles they carry.
+  const ends: { circuitId: string; kind: CableKind; from: string; to: string }[] = [];
+  const cable = (circuitId: string, kind: CableKind, from: string, to: string) =>
+    ends.push({ circuitId, kind, from, to });
+  for (const { circuitId, device } of direct)
+    if (board !== undefined) cable(circuitId, "direct", board.id, device.id);
+  for (const { circuitId, perBox } of feeds) {
     const circuit = plan.circuits.find((c) => c.id === circuitId)!;
     const used = [...perBox.keys()].filter((id) => boxAt.has(id));
     const locked = (circuit.lockedOrder?.boxIds ?? []).filter((id) => used.includes(id));
@@ -386,14 +370,14 @@ export function proposeWiring(
     const order = [...locked, ...rest];
     order.forEach((boxId, i) => {
       if (i === 0) {
-        if (board !== undefined) cable(circuitId, type, "feeder", board.id, boxId);
-      } else cable(circuitId, type, "hub-link", order[i - 1]!, boxId);
+        if (board !== undefined) cable(circuitId, "feeder", board.id, boxId);
+      } else cable(circuitId, "hub-link", order[i - 1]!, boxId);
     });
     for (const boxId of order) {
       const here = perBox.get(boxId)!;
       const box = boxes.find((b) => b.id === boxId)!;
       const switches = here.filter((d) => kindOf(d) === "switch").sort((a, b) => compareIds(a.id, b.id));
-      for (const sw of switches) cable(circuitId, type, "switch-cable", boxId, sw.id);
+      for (const sw of switches) cable(circuitId, "switch-cable", boxId, sw.id);
       for (const chain of chainsOf(
         plan,
         circuit,
@@ -403,9 +387,23 @@ export function proposeWiring(
         points,
       ))
         chain.reduce((from, d) => {
-          cable(circuitId, type, "chain-hop", from, d.id);
+          cable(circuitId, "chain-hop", from, d.id);
           return d.id;
         }, boxId);
+    }
+  }
+  const old = new Map(plan.cables.map((c) => [c.id, c]));
+  const roles = rolesByEnds(plan, ends);
+  const cables: Cable[] = [];
+  for (const e of ends) {
+    const cores = roles.get(`${e.circuitId}|${e.kind}|${e.from}|${e.to}`) ?? [];
+    for (const { id, typeId } of cablesForRoles(plan, e, cores)) {
+      const before = old.get(id);
+      // A type the user picked is kept.
+      const type = before?.locked === true ? before.type : typeId;
+      if (type === undefined) continue;
+      const next: Cable = { id, type, ...e, locked: before?.locked ?? false };
+      cables.push(before !== undefined && sameJson(before, next) ? before : next);
     }
   }
   return { boxes, cables: cables.sort((a, b) => compareIds(a.id, b.id)) };

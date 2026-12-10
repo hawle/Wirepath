@@ -1194,45 +1194,103 @@
     "cableTypes": [
       {
         "id": "nym-j-3x1.5",
-        "name": "NYM-J 3x1.5",
+        "name": "MBCu (NYM-J) 3×1.5",
+        "kind": "sheathed",
         "cores": 3,
         "crossSectionMm2": 1.5,
-        "outerDiameterMm": 9
-      },
-      {
-        "id": "nym-j-4x1.5",
-        "name": "NYM-J 4x1.5",
-        "cores": 4,
-        "crossSectionMm2": 1.5,
-        "outerDiameterMm": 10
+        "outerDiameterMm": 8.5,
+        "soldLengthM": 100
       },
       {
         "id": "nym-j-5x1.5",
-        "name": "NYM-J 5x1.5",
+        "name": "MBCu (NYM-J) 5×1.5",
+        "kind": "sheathed",
         "cores": 5,
         "crossSectionMm2": 1.5,
-        "outerDiameterMm": 10.5
+        "outerDiameterMm": 9.9,
+        "soldLengthM": 100
       },
       {
         "id": "nym-j-7x1.5",
-        "name": "NYM-J 7x1.5",
+        "name": "MBCu (NYM-J) 7×1.5",
+        "kind": "sheathed",
         "cores": 7,
         "crossSectionMm2": 1.5,
-        "outerDiameterMm": 12
+        "outerDiameterMm": 11.6,
+        "soldLengthM": 100
       },
       {
         "id": "nym-j-3x2.5",
-        "name": "NYM-J 3x2.5",
+        "name": "MBCu (NYM-J) 3×2.5",
+        "kind": "sheathed",
         "cores": 3,
         "crossSectionMm2": 2.5,
-        "outerDiameterMm": 10
+        "outerDiameterMm": 9.7,
+        "soldLengthM": 100
       },
       {
         "id": "nym-j-5x2.5",
-        "name": "NYM-J 5x2.5",
+        "name": "MBCu (NYM-J) 5×2.5",
+        "kind": "sheathed",
         "cores": 5,
         "crossSectionMm2": 2.5,
-        "outerDiameterMm": 12
+        "outerDiameterMm": 11.4,
+        "soldLengthM": 100
+      },
+      {
+        "id": "nym-j-7x2.5",
+        "name": "MBCu (NYM-J) 7×2.5",
+        "kind": "sheathed",
+        "cores": 7,
+        "crossSectionMm2": 2.5,
+        "outerDiameterMm": 13.9,
+        "soldLengthM": 100
+      },
+      {
+        "id": "nym-j-3x4",
+        "name": "MBCu (NYM-J) 3×4",
+        "kind": "sheathed",
+        "cores": 3,
+        "crossSectionMm2": 4,
+        "outerDiameterMm": 11.8,
+        "soldLengthM": 100
+      },
+      {
+        "id": "nym-j-5x4",
+        "name": "MBCu (NYM-J) 5×4",
+        "kind": "sheathed",
+        "cores": 5,
+        "crossSectionMm2": 4,
+        "outerDiameterMm": 14.3,
+        "soldLengthM": 100
+      },
+      {
+        "id": "h07v-u-1.5",
+        "name": "MCu (H07V-U) 1.5",
+        "kind": "single-core",
+        "cores": 1,
+        "crossSectionMm2": 1.5,
+        "outerDiameterMm": 2.8,
+        "soldLengthM": 100
+      },
+      {
+        "id": "h07v-u-2.5",
+        "name": "MCu (H07V-U) 2.5",
+        "kind": "single-core",
+        "cores": 1,
+        "crossSectionMm2": 2.5,
+        "outerDiameterMm": 3.4,
+        "soldLengthM": 100
+      },
+      {
+        "id": "h07v-u-4",
+        "name": "MCu (H07V-U) 4",
+        "kind": "single-core",
+        "cores": 1,
+        "crossSectionMm2": 4,
+        "outerDiameterMm": 3.9,
+        "soldLengthM": 100,
+        "verify": true
       }
     ],
     "conduitTypes": [

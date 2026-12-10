@@ -1,6 +1,7 @@
 import {
   DEFAULT_ROUTING_WEIGHTS,
   SCHEMA_VERSION,
+  type CableType,
   type Catalog,
   type CircuitGroup,
   type RoomType,
@@ -42,6 +43,28 @@ const window = (
  * Built-in generic catalog (spec: "Catalog"). Copied into every new project;
  * all values are editable there. Diameters vary by manufacturer.
  */
+/** A default MBCu (NYM-J) Sheathed cable, e.g. `MBCu (NYM-J) 3×1.5`. */
+const sheathed = (cores: number, crossSectionMm2: number, outerDiameterMm: number): CableType => ({
+  id: `nym-j-${cores}x${crossSectionMm2}`,
+  name: `MBCu (NYM-J) ${cores}×${crossSectionMm2}`,
+  kind: "sheathed",
+  cores,
+  crossSectionMm2,
+  outerDiameterMm,
+  soldLengthM: 100,
+});
+
+/** A default MCu (H07V-U) single core wire, e.g. `MCu (H07V-U) 1.5`. */
+const singleCore = (crossSectionMm2: number, outerDiameterMm: number): CableType => ({
+  id: `h07v-u-${crossSectionMm2}`,
+  name: `MCu (H07V-U) ${crossSectionMm2}`,
+  kind: "single-core",
+  cores: 1,
+  crossSectionMm2,
+  outerDiameterMm,
+  soldLengthM: 100,
+});
+
 const CATALOG: Catalog = {
   deviceTypes: [
     {
@@ -196,13 +219,20 @@ const CATALOG: Catalog = {
       hinge: "none",
     },
   ],
+  // MBCu (NYM-J) with Prysmian HU outer diameters, no 4-core (it has no blue core), and MCu
+  // (H07V-U) single cores (docs/research/hu-cable-types.md). Sold in 100 m rings.
   cableTypes: [
-    { id: "nym-j-3x1.5", name: "NYM-J 3x1.5", cores: 3, crossSectionMm2: 1.5, outerDiameterMm: 9 },
-    { id: "nym-j-4x1.5", name: "NYM-J 4x1.5", cores: 4, crossSectionMm2: 1.5, outerDiameterMm: 10 },
-    { id: "nym-j-5x1.5", name: "NYM-J 5x1.5", cores: 5, crossSectionMm2: 1.5, outerDiameterMm: 10.5 },
-    { id: "nym-j-7x1.5", name: "NYM-J 7x1.5", cores: 7, crossSectionMm2: 1.5, outerDiameterMm: 12 },
-    { id: "nym-j-3x2.5", name: "NYM-J 3x2.5", cores: 3, crossSectionMm2: 2.5, outerDiameterMm: 10 },
-    { id: "nym-j-5x2.5", name: "NYM-J 5x2.5", cores: 5, crossSectionMm2: 2.5, outerDiameterMm: 12 },
+    sheathed(3, 1.5, 8.5),
+    sheathed(5, 1.5, 9.9),
+    sheathed(7, 1.5, 11.6),
+    sheathed(3, 2.5, 9.7),
+    sheathed(5, 2.5, 11.4),
+    sheathed(7, 2.5, 13.9),
+    sheathed(3, 4, 11.8),
+    sheathed(5, 4, 14.3),
+    singleCore(1.5, 2.8),
+    singleCore(2.5, 3.4),
+    { ...singleCore(4, 3.9), verify: true },
   ],
   conduitTypes: [
     {

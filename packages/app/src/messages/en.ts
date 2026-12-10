@@ -885,6 +885,20 @@ export const en = {
   "warning.route-through-keep-out": "Route through keep-out",
   "warning.waypoint-has-no-cable": "Waypoint has no cable",
 
+  // Cable types and core roles (#260)
+  "cableType.label": "Cable type",
+  "cableType.unlock": "Unlock cable type",
+  "cableType.unlockShort": "Unlock",
+  "cableType.lockedTip":
+    "You picked this type, so it is locked. Unlock to let the tool pick the fewest cores again.",
+  "cableType.rolesSpare": "{roles} + 1 Spare core",
+  "cableType.rolesSpares": "{roles} + {count} Spare cores",
+  "cableType.tooFew": "Too few cores: {cores} roles on a {typeCores}-core cable",
+  "warning.cable-core-overflow":
+    "Cable core overflow: the {kindName} needs {cores} cores, laid as {cables} parallel cables",
+  "warning.cable-too-few-cores": "Cable has too few cores: {cores} roles on a {typeCores}-core cable",
+  "warning.switch-on-two-circuits": "Switch on two Circuits: switch both off before working on it",
+
   // Incremental re-route (#188)
   "status.routing": "Routing…",
 

@@ -310,13 +310,24 @@ export const DeviceType = z.object({
   wallHeightMm: mm.nonnegative().optional(),
 });
 
+/**
+ * A cable or wire the shop sells. `sheathed` is a multi-core cable (MBCu / NYM-J), the only kind
+ * the tool proposes; `single-core` is one insulated wire (MCu / H07V-U) per core, laid in conduit,
+ * which the user may choose for a cable. Milestone 7 adds a data kind (Ethernet) beside them.
+ */
 export const CableType = z.object({
   id: z.string().min(1),
+  /** Hungarian trade name first, e.g. "MBCu (NYM-J) 3×1.5". */
   name: z.string(),
+  kind: z.enum(["sheathed", "single-core"]),
   cores: z.int().positive(),
   crossSectionMm2: z.number().positive(),
   /** Manufacturer-specific; drives conduit fill. */
   outerDiameterMm: z.number().positive(),
+  /** What one ring (or drum) holds, in metres; the BOM rounds to it. */
+  soldLengthM: z.number().positive(),
+  /** True for a value not yet checked against a datasheet. */
+  verify: z.boolean().optional(),
 });
 
 export const ConduitType = z.object({
@@ -418,6 +429,8 @@ export const Circuit = z.object({
   user: z.boolean().optional(),
   groupId: z.string().optional(),
   breaker: Breaker,
+  /** The Cross-section of its cables: its Circuit group's (2.5 mm² for a dedicated device). */
+  crossSectionMm2: z.number().positive(),
   rcdGroup: z.string().optional(),
   phase: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   deviceIds: z.array(z.string()),
@@ -451,8 +464,11 @@ export const SwitchedOutput = z.object({
 export const CableKind = z.enum(["feeder", "hub-link", "chain-hop", "switch-cable", "direct"]);
 
 /**
- * A Proposal unless locked. Core count is derived from the type, never saved. Until core counts
- * are worked out the type is a placeholder (see placeholderCableType); routing ignores it.
+ * A Proposal: the type is the catalog Sheathed cable with the fewest cores that carries the
+ * cable's roles (cable-cores.ts), in its Circuit's Cross-section. `locked` means the user picked
+ * the type, which the proposal then keeps. Cores past the largest catalog cable go on parallel
+ * Cables of their own, with the same ends and ids derived from the first (`parallel` 2, 3…).
+ * Roles and core count are derived, never saved; routing ignores the type.
  */
 export const Cable = z.object({
   id: derivedId("cable"),
@@ -525,6 +541,7 @@ export type Level = z.infer<typeof Level>;
 export type Underlay = z.infer<typeof Underlay>;
 export type AtticArea = z.infer<typeof AtticArea>;
 export type Catalog = z.infer<typeof Catalog>;
+export type CableType = z.infer<typeof CableType>;
 export type OpeningType = z.infer<typeof OpeningType>;
 export type RuleSet = z.infer<typeof RuleSet>;
 export type Plan = z.infer<typeof Plan>;

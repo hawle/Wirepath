@@ -1,6 +1,7 @@
 import type { Plan } from "@wirepath/engine";
 import { createElement } from "react";
 import { pickRoute } from "../routing/pickRoute.ts";
+import { routingStore } from "../routing/routingStore.ts";
 import { sameSpot } from "../routing/pins.ts";
 import type { WarningEntry } from "./types.ts";
 import { areaOutsideMarker } from "../attic/areaOutsideMarker.tsx";
@@ -79,7 +80,35 @@ export const WARNING_UI: WarningUiRegistry = {
   // whose Inspector shows the Warning with its fix, Delete Waypoint.
   "route-through-keep-out": { marked: false, action: pickWaypoints },
   "waypoint-has-no-cable": { marked: false, action: pickWaypoints },
+  // Cable types (#260): the row picks the cable, whose Inspector row shows its type and lock. The
+  // switch on two Circuits selects the switch.
+  "cable-core-overflow": { marked: false, action: pickCables },
+  "cable-too-few-cores": { marked: false, action: pickCables },
+  "switch-on-two-circuits": { marked: false },
 };
+
+/**
+ * Picks the Warning's cables on their first Route leg (unrouted: at their box) and isolates the
+ * first, so the Inspector shows its type. Turns Routes on.
+ */
+function pickCables(entry: WarningEntry, session: { readonly plan: Plan | null }): void {
+  const plan = session.plan;
+  if (plan === null) return;
+  const ids = entry.warning.objectIds.filter((id) => plan.cables.some((c) => c.id === id));
+  const cable = plan.cables.find((c) => c.id === ids[0]);
+  if (cable === undefined) return;
+  const legId = plan.routes.find((r) => r.cableId === cable.id)?.legIds[0];
+  const leg = plan.routeLegs.find((l) => l.id === legId);
+  const boxId = [cable.from, cable.to].find((id) => plan.boxes.some((b) => b.id === id));
+  if (leg === undefined && boxId === undefined) return;
+  routingStore.getState().setRoutesOn(true);
+  pickRoute(
+    leg === undefined
+      ? { kind: "box", id: boxId! }
+      : { kind: "run", legId: leg.id, a: leg.path[0]!, b: leg.path[1]!, cableIds: ids },
+  );
+  routingStore.getState().toggleIsolatedCable(cable.id);
+}
 
 /** Picks the Waypoints a Warning names, at the spot of the first. */
 function pickWaypoints(entry: WarningEntry, session: { readonly plan: Plan | null }): void {

@@ -11,6 +11,7 @@ import { useSession } from "../session/store.ts";
 import { Tip } from "../ui/Tip.tsx";
 import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { useWarningEntries } from "../warnings/useWarnings.ts";
+import { CableTypeSection } from "./CableTypeSection.tsx";
 import { removeWaypoints, unlockBox } from "./pinDrag.ts";
 import { cableRows, cablesHere, pickHeading, type CableRow, type RoutePick } from "./routePick.ts";
 import { routingStore, useRouting } from "./routingStore.ts";
@@ -19,11 +20,14 @@ export function Row({
   row,
   isolated,
   waypointIds = [],
+  detail = false,
 }: {
   row: CableRow;
   isolated: boolean;
   /** The cable's Waypoints (#190): a pin badge and Remove all when there are any. */
   waypointIds?: readonly string[];
+  /** Show its type, lock and roles below (#260): the isolated cable, or the only one. */
+  detail?: boolean;
 }) {
   const store = routingStore.getState();
   return (
@@ -97,6 +101,7 @@ export function Row({
           </Tip>
         </span>
       )}
+      {detail && <CableTypeSection cableId={row.cableId} />}
     </li>
   );
 }
@@ -143,6 +148,7 @@ export function RoutePickSection() {
             row={row}
             isolated={isolated === row.cableId}
             waypointIds={plan.waypoints.filter((w) => w.cableId === row.cableId).map((w) => w.id)}
+            detail={rows.length === 1 || isolated === row.cableId}
           />
         ))}
       </ul>

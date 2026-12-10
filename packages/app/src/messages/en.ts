@@ -885,6 +885,34 @@ export const en = {
   "warning.route-through-keep-out": "Route through keep-out",
   "warning.waypoint-has-no-cable": "Waypoint has no cable",
 
+  // Cable types and core roles (#260)
+  "cableType.label": "Cable type",
+  "cableType.unlock": "Unlock cable type",
+  "cableType.lock": "Lock cable type",
+  "cableType.lockedTip": "Locked: you picked this type, so the proposal keeps it. Click to unlock.",
+  "cableType.unlockedTip": "Unlocked: the proposal picks the fewest cores. Click to lock this type as it is.",
+  "cableKind.feeder": "Feeder",
+  "cableKind.hub-link": "Hub link",
+  "cableKind.chain-hop": "Chain hop",
+  "cableKind.switch-cable": "Switch cable",
+  "cableKind.direct": "Direct connection",
+  "cableRole.L": "L",
+  "cableRole.L1": "L1",
+  "cableRole.L2": "L2",
+  "cableRole.L3": "L3",
+  "cableRole.N": "N",
+  "cableRole.PE": "PE",
+  "cableRole.Ls": "Ls",
+  "cableRole.Lp": "Lp",
+  "cableRole.traveler": "Traveler",
+  "cableType.rolesSpare": "{roles} + 1 Spare core",
+  "cableType.rolesSpares": "{roles} + {count} Spare cores",
+  "cableType.tooFew": "Too few cores: {cores} roles on a {typeCores}-core cable",
+  "warning.cable-core-overflow":
+    "Cable core overflow: the {kindName} needs {cores} cores, laid as {cables} parallel cables",
+  "warning.cable-too-few-cores": "Cable has too few cores: {cores} roles on a {typeCores}-core cable",
+  "warning.switch-on-two-circuits": "Switch on two Circuits: switch both off before working on it",
+
   // Incremental re-route (#188)
   "status.routing": "Routing…",
 

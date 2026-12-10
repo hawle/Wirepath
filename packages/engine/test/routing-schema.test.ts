@@ -5,7 +5,6 @@ import {
   createMemoryFolder,
   createProject,
   openProject,
-  placeholderCableType,
   roomJunctionBoxId,
   routeId,
   routeLegId,
@@ -89,6 +88,7 @@ async function folderWith(break_: (plan: any) => void = () => {}): Promise<Folde
         id: "circuit-1",
         label: "S1",
         breaker: { curve: "B", ratingA: 16, poles: 1 },
+        crossSectionMm2: 2.5,
         deviceIds: ["device-1", "device-2"],
         lockedDeviceIds: [],
         starWiring: false,
@@ -393,19 +393,5 @@ describe("routing schema: Preferences", () => {
   it("keeps a room's own wallZoneMode as the override", async () => {
     const plan = await opened((p) => (p.spaces[0].wallZoneMode = "vertical+lower"));
     expect(plan.spaces[0]).toMatchObject({ wallZoneMode: "vertical+lower" });
-  });
-});
-
-describe("placeholder cable type", () => {
-  it("is a 3-core of the Circuit's cross-section, or a 5-core for a 3-phase device", async () => {
-    const { catalog } = await opened();
-    expect(placeholderCableType(catalog, { crossSectionMm2: 1.5, phases: 1 })).toBe("nym-j-3x1.5");
-    expect(placeholderCableType(catalog, { crossSectionMm2: 2.5, phases: 1 })).toBe("nym-j-3x2.5");
-    expect(placeholderCableType(catalog, { crossSectionMm2: 2.5, phases: 3 })).toBe("nym-j-5x2.5");
-  });
-
-  it("is undefined when the catalog has no such cable", async () => {
-    const { catalog } = await opened();
-    expect(placeholderCableType(catalog, { crossSectionMm2: 6, phases: 1 })).toBeUndefined();
   });
 });

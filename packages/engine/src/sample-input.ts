@@ -2023,6 +2023,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": [
         "device-2"
       ],
@@ -2037,6 +2038,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 16,
         "poles": 3
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": [
         "device-3"
       ],
@@ -2051,6 +2053,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": [
         "device-4"
       ],
@@ -2065,6 +2068,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": [
         "device-5"
       ],
@@ -2080,6 +2084,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
       "deviceIds": [
         "device-6",
         "device-8"
@@ -2096,6 +2101,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
       "deviceIds": [
         "device-7",
         "device-9",
@@ -2115,6 +2121,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
       "deviceIds": [
         "device-10",
         "device-11",
@@ -2134,6 +2141,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
       "deviceIds": [
         "device-13"
       ],
@@ -2149,6 +2157,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": [
         "device-14"
       ],
@@ -2164,6 +2173,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": [
         "device-15",
         "device-16",
@@ -2181,6 +2191,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": [
         "device-18"
       ],
@@ -2196,6 +2207,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": [
         "device-19"
       ],
@@ -2211,6 +2223,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
       "deviceIds": [
         "device-20"
       ],
@@ -2226,6 +2239,7 @@ export const SAMPLE_INPUT: SampleInput = {
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
       "deviceIds": [
         "device-26"
       ],
@@ -2425,7 +2439,7 @@ export const SAMPLE_INPUT: SampleInput = {
     },
     {
       "id": "cable:circuit-6:switch-cable:box%3Aspace-2%3Aroom-junction%3A1.5:device-21:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-6",
       "kind": "switch-cable",
       "from": "box:space-2:room-junction:1.5",
@@ -2434,7 +2448,7 @@ export const SAMPLE_INPUT: SampleInput = {
     },
     {
       "id": "cable:circuit-6:switch-cable:box%3Aspace-4%3Aroom-junction%3A1.5:device-24:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-6",
       "kind": "switch-cable",
       "from": "box:space-4:room-junction:1.5",
@@ -2497,7 +2511,7 @@ export const SAMPLE_INPUT: SampleInput = {
     },
     {
       "id": "cable:circuit-7:switch-cable:box%3Aspace-5%3Aroom-junction%3A1.5:device-22:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-7",
       "kind": "switch-cable",
       "from": "box:space-5:room-junction:1.5",
@@ -2506,7 +2520,7 @@ export const SAMPLE_INPUT: SampleInput = {
     },
     {
       "id": "cable:circuit-7:switch-cable:box%3Aspace-7%3Aroom-junction%3A1.5:device-23:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-7",
       "kind": "switch-cable",
       "from": "box:space-7:room-junction:1.5",

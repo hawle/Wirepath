@@ -129,6 +129,7 @@ async function folderWithResults(): Promise<Folder> {
         id: "circuit-3",
         label: "L3",
         breaker: { curve: "B", ratingA: 10, poles: 1 },
+        crossSectionMm2: 1.5,
         deviceIds: ["device-1"],
         lockedDeviceIds: [],
         starWiring: false,

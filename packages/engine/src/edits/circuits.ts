@@ -79,6 +79,7 @@ export const circuitEdits = {
       user: true,
       groupId: group.id,
       breaker: structuredClone(group.breaker),
+      crossSectionMm2: group.crossSectionMm2,
       deviceIds: [],
       lockedDeviceIds: [],
       starWiring: false,

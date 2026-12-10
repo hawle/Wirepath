@@ -1475,6 +1475,13 @@
               "name": {
                 "type": "string"
               },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "sheathed",
+                  "single-core"
+                ]
+              },
               "cores": {
                 "type": "integer",
                 "exclusiveMinimum": 0,
@@ -1487,14 +1494,23 @@
               "outerDiameterMm": {
                 "type": "number",
                 "exclusiveMinimum": 0
+              },
+              "soldLengthM": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "verify": {
+                "type": "boolean"
               }
             },
             "required": [
               "id",
               "name",
+              "kind",
               "cores",
               "crossSectionMm2",
-              "outerDiameterMm"
+              "outerDiameterMm",
+              "soldLengthM"
             ],
             "additionalProperties": false
           }
@@ -1919,6 +1935,10 @@
             ],
             "additionalProperties": false
           },
+          "crossSectionMm2": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
           "rcdGroup": {
             "type": "string"
           },
@@ -1996,6 +2016,7 @@
           "id",
           "label",
           "breaker",
+          "crossSectionMm2",
           "deviceIds",
           "lockedDeviceIds",
           "starWiring"

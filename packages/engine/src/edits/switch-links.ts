@@ -71,6 +71,21 @@ export const switchLinkEdits = {
   },
 
   /**
+   * Switch an output's lights by Impulse relay (its switches become pushbuttons) or back to
+   * Travelers. No UI sets it in Milestone 5; the test hook does.
+   */
+  setSwitchedOutputMode(
+    plan: Plan,
+    { outputId, mode }: { outputId: string; mode: SwitchedOutput["mode"] },
+  ): Plan {
+    const output = plan.switchedOutputs.find((o) => o.id === outputId);
+    if (output === undefined) throw new EditError(`switched output ${outputId} does not exist`);
+    if (output.mode === mode) return plan;
+    const next = { ...output, mode };
+    return { ...plan, switchedOutputs: plan.switchedOutputs.map((o) => (o === output ? next : o)) };
+  },
+
+  /**
    * Add switch: a wall switch for a light, 1050 mm high, where `addSwitchSpot` says (beside the
    * room's door, else the wall nearest the entrance; an outdoor light's goes inside beside the
    * entrance). In the light's room gang 1 links to the room's lights by itself; in another room

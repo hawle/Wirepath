@@ -94,6 +94,7 @@ export function proposeTopology(plan: Plan): Topology {
         id: nextId(counters, "circuit"),
         label: "",
         breaker: { curve: "B", ratingA: DEDICATED_RATING_A, poles: type.phases },
+        crossSectionMm2: DEDICATED_CROSS_SECTION_MM2,
         deviceIds: [],
         lockedDeviceIds: [],
         starWiring: false,
@@ -116,6 +117,7 @@ export function proposeTopology(plan: Plan): Topology {
         label: "",
         groupId: group.id,
         breaker: structuredClone(group.breaker),
+        crossSectionMm2: group.crossSectionMm2,
         deviceIds: [],
         lockedDeviceIds: [],
         starWiring: false,
@@ -159,7 +161,10 @@ export function proposeTopology(plan: Plan): Topology {
     const userCircuit = circuit.user === true || (circuit.groupId !== undefined && !groupCircuit);
     const locked = circuit.lockedDeviceIds.length > 0 || circuit.lockedOrder !== undefined;
     if (deviceIds.length === 0 && !locked && !userCircuit) return [];
-    return [{ ...circuit, deviceIds }];
+    // The Cross-section follows the Circuit group (a dedicated Circuit keeps 2.5 mm²).
+    const group = plan.circuitGroups.find((g) => g.id === circuit.groupId);
+    const crossSectionMm2 = group?.crossSectionMm2 ?? circuit.crossSectionMm2;
+    return [{ ...circuit, crossSectionMm2, deviceIds }];
   });
 
   // Labels in board order: L1…, S1…, D1… (dedicated and direct share D). The Plan keeps
@@ -305,21 +310,10 @@ export function circuitSummary(plan: Plan, circuitId: string): CircuitSummary | 
     ),
   );
   const phases = types.some((t) => t?.phases === 3) ? 3 : 1;
-  if (circuit.groupId !== undefined) {
-    const group = plan.circuitGroups.find((g) => g.id === circuit.groupId);
-    return {
-      feeds,
-      name: circuit.name ?? group?.name ?? circuit.label,
-      crossSectionMm2: group?.crossSectionMm2 ?? DEDICATED_CROSS_SECTION_MM2,
-      phases,
-    };
-  }
-  return {
-    feeds,
-    name: circuit.name ?? types[0]?.name ?? circuit.label,
-    crossSectionMm2: DEDICATED_CROSS_SECTION_MM2,
-    phases,
-  };
+  const group = plan.circuitGroups.find((g) => g.id === circuit.groupId);
+  const name =
+    circuit.name ?? (circuit.groupId !== undefined ? group?.name : types[0]?.name) ?? circuit.label;
+  return { feeds, name, crossSectionMm2: circuit.crossSectionMm2, phases };
 }
 
 /**

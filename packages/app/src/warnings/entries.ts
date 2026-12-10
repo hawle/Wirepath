@@ -13,7 +13,8 @@ export type { WarningEntry, WarningUiRegistry } from "./types.ts";
 /** The message catalog's text for a Warning (`warning.<ruleId>` with its `params`), else the engine's message. */
 export function warningText(warning: Warning): string {
   const key = `warning.${warning.ruleId}`;
-  return key in en ? t(key as MessageKey, warning.params) : warning.message;
+  const extra = WARNING_UI[warning.ruleId]?.params?.(warning);
+  return key in en ? t(key as MessageKey, { ...warning.params, ...extra }) : warning.message;
 }
 
 /**

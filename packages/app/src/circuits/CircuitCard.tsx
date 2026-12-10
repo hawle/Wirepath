@@ -12,7 +12,7 @@ import { sessionStore } from "../session/store.ts";
 import { Tip } from "../ui/Tip.tsx";
 import { activateWarning } from "../warnings/activate.ts";
 import { FixButtons, fixLinkClass } from "../warnings/FixButtons.tsx";
-import { BOARD_NOTE_RULES } from "../warnings/registry.ts";
+import { isBoardNote } from "../warnings/registry.ts";
 import { isSafety } from "../warnings/list.ts";
 import { SeverityIcon } from "../warnings/WarningsList.tsx";
 import type { WarningEntry } from "../warnings/types.ts";
@@ -66,9 +66,7 @@ export function warningsOn(
   entries: readonly WarningEntry[],
 ): WarningEntry[] {
   const ids = new Set([circuit.id, ...circuit.deviceIds]);
-  return entries.filter(
-    (e) => !BOARD_NOTE_RULES.has(e.warning.ruleId) && e.warning.objectIds.some((id) => ids.has(id)),
-  );
+  return entries.filter((e) => !isBoardNote(e) && e.warning.objectIds.some((id) => ids.has(id)));
 }
 
 /**

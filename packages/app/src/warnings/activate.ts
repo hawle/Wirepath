@@ -2,7 +2,7 @@ import type { StoreApi } from "zustand";
 import { layoutStore } from "../workbench/layoutStore.ts";
 import { view3dStore } from "../view3d/view3dStore.ts";
 import type { Session } from "../session/store.ts";
-import { BOARD_NOTE_RULES } from "./registry.ts";
+import { isBoardNote } from "./registry.ts";
 import type { WarningEntry } from "./types.ts";
 
 /**
@@ -15,7 +15,7 @@ export function activateWarning(entry: WarningEntry, store: StoreApi<Session>): 
   const at = () => store.getState();
   if (entry.ui?.screen === "circuits") {
     // A Meter's or RCD's Warning is a board note on the page, even when it names Circuits too.
-    const circuit = BOARD_NOTE_RULES.has(entry.warning.ruleId)
+    const circuit = isBoardNote(entry)
       ? undefined
       : (at().plan?.circuits ?? []).find((c) => entry.warning.objectIds.includes(c.id));
     if (circuit !== undefined) layoutStore.getState().showCircuit(circuit.id);

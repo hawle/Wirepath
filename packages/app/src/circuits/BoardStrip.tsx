@@ -12,7 +12,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { t } from "../messages/t.ts";
-import { BOARD_NOTE_RULES } from "../warnings/registry.ts";
+import { isBoardNote } from "../warnings/registry.ts";
 import type { WarningEntry } from "../warnings/types.ts";
 import { startCircuitDrag, useCircuitDrop, type BoardTarget } from "./boardDrop.ts";
 import { warningsOn, WarningNote } from "./CircuitCard.tsx";
@@ -160,9 +160,7 @@ function MeterStrip({
   const { maxCircuits } = rcdRules(plan);
   const name = t("protection.meterTitle", { meter: meterName(meterId) });
   // Board notes (PRD #256 story 66): this Meter's balance, main fuse and RCD Warnings.
-  const notes = entries.filter(
-    (e) => BOARD_NOTE_RULES.has(e.warning.ruleId) && e.warning.objectIds[0] === meterId,
-  );
+  const notes = entries.filter((e) => isBoardNote(e) && e.warning.objectIds[0] === meterId);
   const chips = (ids: readonly string[]) =>
     ids.map((id) => (
       <StripChip

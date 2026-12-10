@@ -62,7 +62,7 @@ export function CircuitsPage() {
   });
   const none = needle !== "" && groups.every((g) => g.cards.length === 0);
   const total = all.lights.length + all.sockets.length + all.appliances.length;
-  const boardWarnings = entries.filter((e) => e.ui?.board === true);
+  const boardWarnings = entries.filter((e) => e.ui?.board === "page");
   const pickedId = selection?.kind === "circuit" ? selection.circuitId : null;
   const pickCircuit = (circuitId: string) => {
     setSelection({ kind: "circuit", circuitId });

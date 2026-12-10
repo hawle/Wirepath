@@ -6,7 +6,8 @@ import { PlanCanvas } from "../canvas/PlanCanvas.tsx";
 import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
 import { sessionStore } from "../session/store.ts";
 import { Inspector } from "../workbench/Inspector.tsx";
-import { WarningsStatus } from "../warnings/WarningsStatus.tsx";
+import { WarningsButton } from "../warnings/WarningsButton.tsx";
+import { WarningsDrawer } from "../warnings/WarningsDrawer.tsx";
 import { atticView } from "./atticStore.ts";
 
 let sample: Awaited<ReturnType<typeof createProjectFromSample>>;
@@ -31,7 +32,8 @@ function Editor() {
     <>
       <PlanCanvas />
       <Inspector />
-      <WarningsStatus />
+      <WarningsButton />
+      <WarningsDrawer />
     </>
   );
 }
@@ -255,13 +257,13 @@ describe("Roof and attic inspector section", () => {
 });
 
 describe("roof has no eaves Warning", () => {
-  it("lists in the attic group, and its row opens Attic mode with the Eave face tool armed", async () => {
+  it("lists as its own kind with the attic named, and its row opens Attic mode with the Eave face tool armed", async () => {
     act(() => state().commitPlan(withoutEaves(plan())));
     render(<Editor />);
     // The attic Warning counts on the Floor / Attic toggle of the other view.
-    await userEvent.click(screen.getByRole("button", { name: /warnings?$/ }));
-    const list = screen.getByRole("dialog", { name: "Warnings" });
-    expect(within(list).getByRole("region", { name: /attic/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^Warnings \(\d+\)$/ }));
+    const list = screen.getByRole("dialog", { name: /^Warnings/ });
+    expect(within(list).getByRole("region", { name: "Roof has no eaves" })).toHaveTextContent(/attic/);
     await userEvent.click(within(list).getByRole("button", { name: /Roof has no eaves/ }));
     expect(state().mode).toBe("attic");
     expect(state().tool).toBe("eave");

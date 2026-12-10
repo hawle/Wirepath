@@ -135,7 +135,7 @@ Separate insulated wires (MCu, sold as H07V-U), one per role, pulled together in
 _Avoid_: wires, strands, singles
 
 **Conduit**:
-The rigid PVC pipe every cable runs in, in the attic (medium duty, MÜ I) and in the walls (MÜ II); it follows the routes, so cables that share a run share one conduit, sized by its inner diameter.
+The rigid PVC pipe every cable runs in, in the attic (medium duty, MÜ I) and in the walls (MÜ II, or MÜ III if the project says so); it follows the routes, so cables that share a run share one conduit, sized by its inner diameter.
 _Avoid_: tube, corrugated pipe, gégecső, duct
 
 **Socket**:
@@ -189,6 +189,22 @@ _Avoid_: control wire, signal wire
 **Switch cable**:
 The cable from a room junction box to a switch.
 _Avoid_: switch drop, switch loop (drop is a **Route leg** kind)
+
+**Conductor**:
+One core of a cable, with its role (L, L1–L3, N, PE, Ls, Lp, Traveler) and colour; derived from the cable's type, never saved. A **Spare core** is a Conductor with no role.
+_Avoid_: wire (alone), strand, lead
+
+**BOM**:
+The bill of materials, derived from the plan and shown on its own tab as one page that reads like the printout: cable pieces, **Conduit** per **Segment**, boxes and devices, **Joints**, protection, **Drill points**, **Segments**.
+_Avoid_: parts list, shopping list (that is page 1 of the print), materials list
+
+**Circuits page**:
+The one page, a main tab, that shows every **Circuit** with its protection: a board strip per **Meter** on top, **Circuit** cards below, and a docked Inspector.
+_Avoid_: Circuit list, Circuit diagram, board view
+
+**Board strip**:
+The top of the **Circuits page**, one per **Meter**: its main switch and SPD, each RCD as a bracket of **Circuit** chips, and phase bars against the main fuse.
+_Avoid_: board layout, DIN rail view
 
 **Joint**:
 A point where conductors of one role on one **Circuit** are connected, either by Wago connectors in a box or at a device's terminals.
@@ -279,7 +295,7 @@ A rule violation the tool reports without blocking the change.
 _Avoid_: error, violation, issue
 
 **Suggested fix**:
-A single-click change attached to a **Warning** that resolves it; applying it makes the changed value **Locked**. A **Warning** offers at most two.
+A single-click change attached to a **Warning** that resolves it; applying it makes the changed value **Locked**. Three fixes re-run a proposal instead: "Rebalance phases" locks nothing, "Split circuit" unlocks that **Circuit**'s devices and order, "Re-propose RCD groups" unlocks the groups. A **Warning** offers at most two.
 _Avoid_: auto-fix, quick fix, correction
 
 **Safety Warning**:
@@ -361,7 +377,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - Lights on one switched output form a **Light chain** by default; star wiring (one cable per light) is a per-circuit preference
 - A **Switch cable** always carries L, PE, and one **Switched line** per gang; it also carries N when the project's neutral-at-switch preference is on (default: on)
 - A **Switched output** with several switch points uses **Travelers** joined in the **Room junction box** by default (every switch has its own **Switch cable** to the box); an **Impulse relay** is the per-output alternative
-- An **Impulse relay** sits on the main board's DIN rail and appears in the board layout
+- An **Impulse relay** sits on the main board's DIN rail and is counted in the BOM's protection section (there is no board layout)
 - The **Feeder** and the **Hub links** on the way to the box that serves an **Impulse relay**'s lights carry one extra **Switched line** and one **Pushbutton line** for it
 - A **Switched line** or **Travelers** that must reach another box of the same **Circuit** ride the **Feeder** and **Hub links** between the two boxes; two-way **Travelers** meet in the box of the lights they switch
 - The core count of every cable is derived from the conductors it must carry, never entered by the user; the cable type is the catalog cable with the fewest cores that fits, in the **Circuit**'s **Cross-section**, and any extra cores are **Spare cores**

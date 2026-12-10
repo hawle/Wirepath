@@ -5,9 +5,9 @@ import { routeLines } from "./routeLines.ts";
 type P3 = { x: number; y: number; z: number };
 const at = (x: number, y: number, z = 2950): P3 => ({ x, y, z });
 
-/** A Plan with just what the Routes layer reads: two Levels, cables, their Routes and Segments. */
+/** A Plan with just what the Routes layer reads: two Levels, cables, their Routes and Route legs. */
 function planWith(
-  routes: { cable: string; circuit: string; segments: { kind: string; path: P3[] }[] }[],
+  routes: { cable: string; circuit: string; routeLegs: { kind: string; path: P3[] }[] }[],
 ): Plan {
   return {
     levels: [
@@ -19,11 +19,11 @@ function planWith(
     routes: routes.map((r) => ({
       id: `route:${r.cable}`,
       cableId: r.cable,
-      segmentIds: r.segments.map((_, i) => `segment:${r.cable}:${i}`),
+      legIds: r.routeLegs.map((_, i) => `leg:${r.cable}:${i}`),
       waypointIds: [],
     })),
-    segments: routes.flatMap((r) =>
-      r.segments.map((s, i) => ({ id: `segment:${r.cable}:${i}`, routeId: `route:${r.cable}`, ...s })),
+    routeLegs: routes.flatMap((r) =>
+      r.routeLegs.map((s, i) => ({ id: `leg:${r.cable}:${i}`, routeId: `route:${r.cable}`, ...s })),
     ),
   } as unknown as Plan;
 }
@@ -37,12 +37,12 @@ describe("the Routes layer's lines", () => {
       {
         cable: "cable-a",
         circuit: "circuit-1",
-        segments: [{ kind: "attic", path: [at(0, 0), at(2000, 0)] }],
+        routeLegs: [{ kind: "attic", path: [at(0, 0), at(2000, 0)] }],
       },
       {
         cable: "cable-b",
         circuit: "circuit-2",
-        segments: [{ kind: "attic", path: [at(0, 0), at(1000, 0), at(1000, 500)] }],
+        routeLegs: [{ kind: "attic", path: [at(0, 0), at(1000, 0), at(1000, 500)] }],
       },
     ]);
     expect(simple(routeLines(plan, "level-1"))).toEqual([
@@ -58,7 +58,7 @@ describe("the Routes layer's lines", () => {
       {
         cable: "cable-a",
         circuit: "circuit-1",
-        segments: [
+        routeLegs: [
           { kind: "drop", path: [at(0, 0), at(0, 0, 2400)] },
           { kind: "wall-zone", path: [at(0, 0, 2400), at(0, 800, 2400)] },
           { kind: "device-stub", path: [at(0, 800, 2400), at(0, 800, 300)] },
@@ -70,11 +70,15 @@ describe("the Routes layer's lines", () => {
 
   it("draws only the runs on the shown Level", () => {
     const plan = planWith([
-      { cable: "cable-a", circuit: "circuit-1", segments: [{ kind: "attic", path: [at(0, 0), at(900, 0)] }] },
+      {
+        cable: "cable-a",
+        circuit: "circuit-1",
+        routeLegs: [{ kind: "attic", path: [at(0, 0), at(900, 0)] }],
+      },
       {
         cable: "cable-b",
         circuit: "circuit-1",
-        segments: [{ kind: "attic", path: [at(0, 0, 5950), at(900, 0, 5950)] }],
+        routeLegs: [{ kind: "attic", path: [at(0, 0, 5950), at(900, 0, 5950)] }],
       },
     ]);
     expect(simple(routeLines(plan, "level-1"))).toEqual(["attic cable-a 0,0-900,0 0/1"]);

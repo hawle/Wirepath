@@ -2,7 +2,6 @@ import type { Plan, Warning } from "@wirepath/engine";
 import type { Mode } from "../keymap/registry.ts";
 import { en } from "../messages/en.ts";
 import { t, type MessageKey } from "../messages/t.ts";
-import { sortedLevels } from "../session/levels.ts";
 import type { SelectionItem } from "../session/selection.ts";
 import { createLocator } from "./locate.ts";
 import { WARNING_UI } from "./registry.ts";
@@ -13,7 +12,8 @@ export type { WarningEntry, WarningUiRegistry } from "./types.ts";
 /** The message catalog's text for a Warning (`warning.<ruleId>` with its `params`), else the engine's message. */
 export function warningText(warning: Warning): string {
   const key = `warning.${warning.ruleId}`;
-  return key in en ? t(key as MessageKey, warning.params) : warning.message;
+  const extra = WARNING_UI[warning.ruleId]?.params?.(warning);
+  return key in en ? t(key as MessageKey, { ...warning.params, ...extra }) : warning.message;
 }
 
 /**
@@ -49,28 +49,6 @@ export function warningEntries(
       ui: rule,
     };
   });
-}
-
-export interface WarningGroup {
-  readonly levelId: string | null;
-  readonly mode: Mode;
-  readonly title: string;
-  readonly entries: WarningEntry[];
-}
-
-/** Project-wide Warnings first, then each Level from the lowest, its floor before its attic. */
-export function groupEntries(plan: Plan, entries: readonly WarningEntry[]): WarningGroup[] {
-  const groups: WarningGroup[] = [];
-  const add = (levelId: string | null, mode: Mode, title: string) => {
-    const matching = entries.filter((e) => e.levelId === levelId && e.mode === mode);
-    if (matching.length > 0) groups.push({ levelId, mode, title, entries: matching });
-  };
-  add(null, "floor", t("warnings.project"));
-  for (const level of sortedLevels(plan)) {
-    add(level.id, "floor", level.name);
-    add(level.id, "attic", t("bar.levelAttic", { level: level.name }));
-  }
-  return groups;
 }
 
 export interface Counts {

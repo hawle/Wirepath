@@ -24,6 +24,7 @@ pnpm dev               # the app, on http://localhost:5173
 pnpm test              # unit tests (vitest)
 pnpm e2e:install       # once: the Chromium that the end-to-end tests use
 pnpm e2e               # end-to-end tests (Playwright, packages/app/e2e)
+pnpm e2e:trace         # redo the house mouse traces (@trace specs) and rewrite their saved plans; on CI: the "e2e trace" workflow
 pnpm typecheck
 pnpm format            # prettier
 pnpm generate:schema   # regenerate the JSON Schema after schema changes

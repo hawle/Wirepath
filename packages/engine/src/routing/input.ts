@@ -307,6 +307,18 @@ function headroomOf(plan: Plan, level: Plan["levels"][number]): RoutingHeadroom 
   };
 }
 
+const inputs = new WeakMap<Plan, RoutingInput>();
+
+/**
+ * `buildRoutingInput(plan)`, built once per Plan value and shared (the routing run, the BOM's
+ * Segments and Drill points read the same one): treat it as read-only.
+ */
+export function routingInputOf(plan: Plan): RoutingInput {
+  let input = inputs.get(plan);
+  if (input === undefined) inputs.set(plan, (input = buildRoutingInput(plan)));
+  return input;
+}
+
 /**
  * The routing input for a Plan: Levels, the attic over the top Level, every room face, the cable
  * ends and the Cables, all sorted by id. Pure; the same Plan gives the same input, whatever order

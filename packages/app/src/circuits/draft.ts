@@ -75,7 +75,7 @@ function deviceEdits(plan: Plan, draft: Draft): Edit[] {
   if (name !== "" && name !== current)
     edits.push({ type: "renameCircuit", circuitId: draft.circuitId, name });
   if (added.length > 0) edits.push({ type: "moveDevices", deviceIds: added, circuitId: draft.circuitId });
-  if (removed.length > 0) edits.push({ type: "unpinDevices", deviceIds: removed });
+  if (removed.length > 0) edits.push({ type: "unlockDevices", deviceIds: removed });
   return edits;
 }
 
@@ -152,7 +152,7 @@ export function saveSentence(plan: Plan, draft: Draft): string | undefined {
   if (back.length > 0)
     parts.push(
       home.has(draft.circuitId ?? undefined)
-        ? t("circuits.edit.unpins", { what: what(plan, back, draft.kind) })
+        ? t("circuits.edit.unlocks", { what: what(plan, back, draft.kind) })
         : t("circuits.edit.takesOff", {
             what: what(plan, back, draft.kind),
             to: andList([...home].map((id) => labelIn(preview, id))),

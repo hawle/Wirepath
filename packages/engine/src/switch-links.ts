@@ -2,13 +2,14 @@ import type { Warning } from "./derived.ts";
 import { compareIds, nextId } from "./ids.ts";
 import { distanceAlongFace, faceLength, openingAt, openingPlacement, pointAlongFace } from "./openings.ts";
 import { outerWallFaceIds, roomAt } from "./rooms.ts";
+import { sameJson } from "./same-json.ts";
 import type { Plan } from "./schema.ts";
 
 /*
  * Switch links (Milestone 4, PRD #172 stories 15–18): which switch gang turns on which lights.
  * The topology proposes them (gang 1 of every switch controls all lights in its room; two
  * switches in one room are two-way on one output; gangs 2 and up start unlinked) and keeps every
- * pinned output as the user left it. Add switch places a switch where one belongs.
+ * locked output as the user left it. Add switch places a switch where one belongs.
  */
 
 type Output = Plan["switchedOutputs"][number];
@@ -31,9 +32,9 @@ const gangKey = (deviceId: string, gang: number) => `${deviceId}:${gang}`;
 
 /**
  * The Switched outputs the tool proposes, in id order, before they get their Circuit (see
- * `withOutputCircuits`). Pinned outputs stay as they are (less any switch, gang or light that is
- * gone; one left with no switch is dropped). Every unpinned gang 1 of the switches in a room forms
- * one output with the room's lights that no pinned output controls, keeping the id of the output
+ * `withOutputCircuits`). Locked outputs stay as they are (less any switch, gang or light that is
+ * gone; one left with no switch is dropped). Every unlocked gang 1 of the switches in a room forms
+ * one output with the room's lights that no locked output controls, keeping the id of the output
  * one of those switches was on. A room with no such light gets no output.
  */
 export function proposeSwitchedOutputs(plan: Plan, counters: Plan["counters"]): Output[] {
@@ -51,7 +52,7 @@ export function proposeSwitchedOutputs(plan: Plan, counters: Plan["counters"]): 
   const keep = (o: Output) => out.push(o);
 
   for (const output of plan.switchedOutputs) {
-    if (!output.pinned) continue;
+    if (!output.locked) continue;
     const switches = output.switches.filter(
       (s) => validGang(s.deviceId, s.gang) && !claimed.has(gangKey(s.deviceId, s.gang)),
     );
@@ -62,24 +63,24 @@ export function proposeSwitchedOutputs(plan: Plan, counters: Plan["counters"]): 
     keep(same ? output : { ...output, switches, lightIds });
   }
 
-  // Unpinned gang 1s, by room.
+  // Unlocked gang 1s, by room.
   const byRoom = new Map<string, Device[]>();
   for (const device of plan.devices) {
     if (kindOf(plan, device) !== "switch" || claimed.has(gangKey(device.id, 1))) continue;
     byRoom.set(device.spaceId, [...(byRoom.get(device.spaceId) ?? []), device]);
   }
-  // A light a pinned output controls is the user's: a room's proposal leaves it out.
-  const pinnedLights = new Set(out.flatMap((o) => o.lightIds));
+  // A light a locked output controls is the user's: a room's proposal leaves it out.
+  const lockedLights = new Set(out.flatMap((o) => o.lightIds));
   for (const [spaceId, switchDevices] of byRoom) {
     const lightIds = plan.devices
-      .filter((d) => d.spaceId === spaceId && isLight(d.id) && !pinnedLights.has(d.id))
+      .filter((d) => d.spaceId === spaceId && isLight(d.id) && !lockedLights.has(d.id))
       .map((d) => d.id);
     if (lightIds.length === 0) continue;
     const switches = switchDevices.map((d) => ({ deviceId: d.id, gang: 1 }));
     const ids = new Set(switchDevices.map((d) => d.id));
     const previous = plan.switchedOutputs.find(
       (o) =>
-        !o.pinned &&
+        !o.locked &&
         o.switches.some((s) => s.gang === 1 && ids.has(s.deviceId)) &&
         !out.some((x) => x.id === o.id),
     );
@@ -89,7 +90,7 @@ export function proposeSwitchedOutputs(plan: Plan, counters: Plan["counters"]): 
       lightIds,
       switches,
       mode: previous?.mode ?? "travelers",
-      pinned: false,
+      locked: false,
     };
     keep(proposal);
   }
@@ -114,7 +115,7 @@ export function withOutputCircuits(
     if (circuitId === undefined) return [];
     const next = circuitId === o.circuitId ? o : { ...o, circuitId };
     const before = plan.switchedOutputs.find((x) => x.id === o.id);
-    return [before !== undefined && JSON.stringify(before) === JSON.stringify(next) ? before : next];
+    return [before !== undefined && sameJson(before, next) ? before : next];
   });
 }
 
@@ -160,16 +161,16 @@ export function switchGangUnlinked(plan: Plan): Warning[] {
   });
 }
 
-/** The lights each gang of the Plan's switches turns on, by `deviceId:gang`; also whether it is pinned. */
-export function switchLinks(plan: Plan): Map<string, { lightIds: readonly string[]; pinned: boolean }> {
-  const links = new Map<string, { lightIds: readonly string[]; pinned: boolean }>();
+/** The lights each gang of the Plan's switches turns on, by `deviceId:gang`; also whether it is locked. */
+export function switchLinks(plan: Plan): Map<string, { lightIds: readonly string[]; locked: boolean }> {
+  const links = new Map<string, { lightIds: readonly string[]; locked: boolean }>();
   for (const d of plan.devices) {
     if (kindOf(plan, d) !== "switch") continue;
     for (let gang = 1; gang <= switchGangs(plan, d); gang++) {
       const output = plan.switchedOutputs.find((o) =>
         o.switches.some((s) => s.deviceId === d.id && s.gang === gang),
       );
-      links.set(gangKey(d.id, gang), { lightIds: output?.lightIds ?? [], pinned: output?.pinned ?? false });
+      links.set(gangKey(d.id, gang), { lightIds: output?.lightIds ?? [], locked: output?.locked ?? false });
     }
   }
   return links;

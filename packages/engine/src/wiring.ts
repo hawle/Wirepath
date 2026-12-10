@@ -1,7 +1,9 @@
 import { cableId, roomJunctionBoxId } from "./derived-ids.ts";
+import { distance3 } from "./geometry.ts";
 import { compareIds } from "./ids.ts";
 import { distanceAlongFace, faceLength, pointAlongFace } from "./openings.ts";
-import { placeholderCableType } from "./cable-type.ts";
+import { cablesForRoles, endsKey, rolesByEnds } from "./cable-cores.ts";
+import { sameJson } from "./same-json.ts";
 import type { CableKind, Plan } from "./schema.ts";
 import type { CircuitSummary } from "./topology.ts";
 
@@ -12,13 +14,13 @@ import type { CircuitSummary } from "./topology.ts";
  *
  * - Boxes: one per room and cross-section (one per room when mixing is allowed), 300 mm below the
  *   ceiling above the room's widest door, on the room's side (a tie goes nearer the board); with no
- *   door, above the middle of the longest Wall face. A proposed box is pinned, so it stays where it
- *   was first proposed; an unpinned one follows the proposal. A box the user placed (`box-<n>`)
+ *   door, above the middle of the longest Wall face. A proposed box is locked, so it stays where it
+ *   was first proposed; an unlocked one follows the proposal. A box the user placed (`box-<n>`)
  *   takes the devices of its Space and cross-section. Outdoor devices hang off the box of the room
  *   behind their Wall.
  * - Order: straight-line nearest-neighbour from the board (Feeder, then Hub links). Socket chains
  *   run around the room's Wall faces from the box; each Switched output's lights are one Light
- *   chain, nearest-neighbour from the box; every switch gets a switch cable from its box. A pinned
+ *   chain, nearest-neighbour from the box; every switch gets a switch cable from its box. A locked
  *   order is kept: its boxes and chains first, anything new after them.
  */
 
@@ -44,7 +46,7 @@ export interface Wiring {
 }
 
 const isRoom = (s: Space | undefined): s is Room => s !== undefined && s.kind !== "outdoor";
-const dist = (a: P3, b: P3) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const dist = distance3;
 const planDistance = (a: P2, b: P2) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /** Where a device is in 3D (absolute z), and on which Level. */
@@ -229,16 +231,24 @@ function aroundTheWalls<T extends { id: string }>(
   return offsets.sort((p, q) => p[key] - q[key] || compareIds(p.item.id, q.item.id)).map((o) => o.item);
 }
 
-/** The cable type of a Circuit's Cables: the placeholder, else any of its cross-section, else the first. */
-function cableTypeOf(plan: Plan, summary: CircuitSummary): string | undefined {
-  return (
-    placeholderCableType(plan.catalog, summary) ??
-    plan.catalog.cableTypes.find((t) => t.crossSectionMm2 === summary.crossSectionMm2)?.id ??
-    plan.catalog.cableTypes[0]?.id
-  );
+/**
+ * The box a device of a Circuit joins: a box the user placed in its Space (or in the room behind an
+ * outdoor device), else the room's proposed box, with the room it must be proposed in.
+ */
+function boxFor(
+  plan: Plan,
+  device: Device,
+  where: { at: P3; levelId: string },
+  cs: number | null,
+  userBox: (spaceId: string, cs: number | null) => Box | undefined,
+): { boxId: string; room?: Room } | undefined {
+  const own = userBox(device.spaceId, cs);
+  if (own !== undefined) return { boxId: own.id };
+  const room = roomFor(plan, device, where.at, where.levelId);
+  if (room === undefined) return undefined;
+  const placed = userBox(room.id, cs);
+  return placed !== undefined ? { boxId: placed.id } : { boxId: roomJunctionBoxId(room.id, cs), room };
 }
-
-const sameJson = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * The Plan's boxes and Cables, from its (already proposed) Circuits. Boxes other than proposed
@@ -253,16 +263,8 @@ export function proposeWiring(
   const devices = new Map(plan.devices.map((d) => [d.id, d]));
   const spaces = new Map(plan.spaces.map((s) => [s.id, s]));
   const noMixing = plan.preferences.noMixingCrossSections;
-  const board = [...plan.devices]
-    .filter((d) => kindOf(d) === "board")
-    .sort((a, b) => compareIds(a.id, b.id))[0];
-  const boardAt = board === undefined ? undefined : devicePoint(plan, board)?.at;
-
-  const isProposed = (box: Box) =>
-    box.type === "room-junction" && box.id === roomJunctionBoxId(box.spaceId, box.crossSectionMm2 ?? null);
-  const userBoxes = plan.boxes.filter((b) => b.type === "room-junction" && !isProposed(b));
-  const userBox = (spaceId: string, cs: number | null) =>
-    userBoxes.find((b) => b.spaceId === spaceId && (cs === null || b.crossSectionMm2 === cs));
+  const { board, boardAt } = mainBoard(plan, kindOf);
+  const userBox = userBoxLookup(plan);
 
   // Which box each device of each Circuit joins, and the proposed boxes that needs.
   const needed = new Map<string, { room: Room; cs: number | null }>();
@@ -270,21 +272,19 @@ export function proposeWiring(
   interface Feed {
     circuitId: string;
     summary: CircuitSummary;
-    type: string;
     perBox: Map<string, Device[]>;
   }
   const feeds: Feed[] = [];
-  const direct: { circuitId: string; type: string; device: Device }[] = [];
+  const direct: { circuitId: string; device: Device }[] = [];
   for (const circuit of plan.circuits) {
     const summary = summaryOf(circuit.id);
-    const type = summary === undefined ? undefined : cableTypeOf(plan, summary);
-    if (summary === undefined || type === undefined) continue;
+    if (summary === undefined) continue;
     const on = circuit.deviceIds.flatMap((id) => {
       const d = devices.get(id);
       return d === undefined || kindOf(d) === undefined || kindOf(d) === "board" ? [] : [d];
     });
     if (summary.feeds === "direct") {
-      for (const device of on) direct.push({ circuitId: circuit.id, type, device });
+      for (const device of on) direct.push({ circuitId: circuit.id, device });
       continue;
     }
     const cs = noMixing ? summary.crossSectionMm2 : null;
@@ -293,22 +293,15 @@ export function proposeWiring(
       const where = devicePoint(plan, device);
       if (where === undefined) continue;
       points.set(device.id, where.at);
-      let boxId = userBox(device.spaceId, cs)?.id;
-      if (boxId === undefined) {
-        const room = roomFor(plan, device, where.at, where.levelId);
-        if (room === undefined) continue;
-        boxId = userBox(room.id, cs)?.id;
-        if (boxId === undefined) {
-          boxId = roomJunctionBoxId(room.id, cs);
-          needed.set(boxId, { room, cs });
-        }
-      }
-      perBox.set(boxId, [...(perBox.get(boxId) ?? []), device]);
+      const at = boxFor(plan, device, where, cs, userBox);
+      if (at === undefined) continue;
+      if (at.room !== undefined) needed.set(at.boxId, { room: at.room, cs });
+      perBox.set(at.boxId, [...(perBox.get(at.boxId) ?? []), device]);
     }
-    feeds.push({ circuitId: circuit.id, summary, type, perBox });
+    feeds.push({ circuitId: circuit.id, summary, perBox });
   }
 
-  // The proposed boxes: a kept pinned box stays put; the others go to the room's spot.
+  // The proposed boxes: a kept locked box stays put; the others go to the room's spot.
   const proposed: Box[] = [];
   const byRoom = new Map<string, { id: string; cs: number | null }[]>();
   for (const [id, { room, cs }] of needed) byRoom.set(room.id, [...(byRoom.get(room.id) ?? []), { id, cs }]);
@@ -317,18 +310,18 @@ export function proposeWiring(
     const level = plan.levels.find((l) => l.id === room.levelId);
     const spot = level === undefined ? undefined : boxSpot(plan, room, boardAt);
     // A room's second box (a second cross-section) goes beside the first, along the face: in the
-    // first slot no kept (pinned) box of the room holds.
-    const pinnedHere = (id: string) => plan.boxes.find((b) => b.id === id && b.pinned === true);
+    // first slot no kept (locked) box of the room holds.
+    const lockedHere = (id: string) => plan.boxes.find((b) => b.id === id && b.locked === true);
     const taken = new Set(
       list.flatMap(({ id }) => {
-        const b = pinnedHere(id);
+        const b = lockedHere(id);
         return b === undefined ? [] : [`${b.position.x},${b.position.y}`];
       }),
     );
     list.sort((a, b) => (a.cs ?? 0) - (b.cs ?? 0));
     list.forEach(({ id, cs }) => {
       const existing = plan.boxes.find((b) => b.id === id);
-      if (existing?.pinned === true) {
+      if (existing?.locked === true) {
         proposed.push(existing);
         return;
       }
@@ -347,7 +340,7 @@ export function proposeWiring(
         position,
         spaceId: roomId,
         ...(cs === null ? {} : { crossSectionMm2: cs }),
-        pinned: existing?.pinned ?? true,
+        locked: existing?.locked ?? true,
       };
       proposed.push(existing !== undefined && sameJson(existing, box) ? existing : box);
     });
@@ -358,66 +351,161 @@ export function proposeWiring(
   );
   const boxAt = new Map(boxes.map((b) => [b.id, b.position]));
 
-  // The Cables.
-  const old = new Map(plan.cables.map((c) => [c.id, c]));
-  const cables: Cable[] = [];
-  const cable = (circuitId: string, type: string, kind: CableKind, from: string, to: string) => {
-    const id = cableId({ circuitId, kind, from, to });
-    const next: Cable = { id, type, circuitId, kind, from, to, pinned: old.get(id)?.pinned ?? false };
-    const before = old.get(id);
-    cables.push(before !== undefined && sameJson(before, next) ? before : next);
-  };
-  for (const { circuitId, type, device } of direct)
-    if (board !== undefined) cable(circuitId, type, "direct", board.id, device.id);
-  for (const { circuitId, type, perBox } of feeds) {
+  // The Cables, by kind and ends; their types follow from the roles they carry.
+  const ends: { circuitId: string; kind: CableKind; from: string; to: string }[] = [];
+  const cable = (circuitId: string, kind: CableKind, from: string, to: string) =>
+    ends.push({ circuitId, kind, from, to });
+  for (const { circuitId, device } of direct)
+    if (board !== undefined) cable(circuitId, "direct", board.id, device.id);
+  for (const { circuitId, perBox } of feeds) {
     const circuit = plan.circuits.find((c) => c.id === circuitId)!;
     const used = [...perBox.keys()].filter((id) => boxAt.has(id));
-    const pinned = (circuit.pinnedOrder?.boxIds ?? []).filter((id) => used.includes(id));
+    const locked = (circuit.lockedOrder?.boxIds ?? []).filter((id) => used.includes(id));
     const start =
-      pinned.length > 0 ? boxAt.get(pinned.at(-1)!)! : (boardAt ?? boxAt.get([...used].sort(compareIds)[0]!));
+      locked.length > 0 ? boxAt.get(locked.at(-1)!)! : (boardAt ?? boxAt.get([...used].sort(compareIds)[0]!));
     const rest =
       start === undefined
         ? []
         : nearestNeighbour(
             start,
-            used.filter((id) => !pinned.includes(id)).map((id) => ({ id })),
+            used.filter((id) => !locked.includes(id)).map((id) => ({ id })),
             ({ id }) => boxAt.get(id)!,
           ).map(({ id }) => id);
-    const order = [...pinned, ...rest];
+    const order = [...locked, ...rest];
     order.forEach((boxId, i) => {
       if (i === 0) {
-        if (board !== undefined) cable(circuitId, type, "feeder", board.id, boxId);
-      } else cable(circuitId, type, "hub-link", order[i - 1]!, boxId);
+        if (board !== undefined) cable(circuitId, "feeder", board.id, boxId);
+      } else cable(circuitId, "hub-link", order[i - 1]!, boxId);
     });
     for (const boxId of order) {
       const here = perBox.get(boxId)!;
       const box = boxes.find((b) => b.id === boxId)!;
       const switches = here.filter((d) => kindOf(d) === "switch").sort((a, b) => compareIds(a.id, b.id));
-      for (const sw of switches) cable(circuitId, type, "switch-cable", boxId, sw.id);
+      for (const sw of switches) cable(circuitId, "switch-cable", boxId, sw.id);
       for (const chain of chainsOf(
         plan,
-        circuit,
+        circuit.lockedOrder,
         box,
         here.filter((d) => kindOf(d) !== "switch"),
         kindOf,
         points,
       ))
         chain.reduce((from, d) => {
-          cable(circuitId, type, "chain-hop", from, d.id);
+          cable(circuitId, "chain-hop", from, d.id);
           return d.id;
         }, boxId);
+    }
+  }
+  const old = new Map(plan.cables.map((c) => [c.id, c]));
+  const roles = rolesByEnds(plan, ends);
+  const cables: Cable[] = [];
+  for (const e of ends) {
+    const cores = roles.get(endsKey(e)) ?? [];
+    for (const { id, typeId } of cablesForRoles(plan, e, cores)) {
+      const before = old.get(id);
+      // A type the user picked is kept.
+      const type = before?.locked === true ? before.type : typeId;
+      if (type === undefined) continue;
+      const next: Cable = { id, type, ...e, locked: before?.locked ?? false };
+      cables.push(before !== undefined && sameJson(before, next) ? before : next);
     }
   }
   return { boxes, cables: cables.sort((a, b) => compareIds(a.id, b.id)) };
 }
 
+/** One room of a Circuit group's walk: its box, and its devices in chain order. */
+/** The main board (the lowest-numbered board) and where it is. */
+function mainBoard(plan: Plan, kindOf: (d: Device) => string | undefined) {
+  const board = [...plan.devices]
+    .filter((d) => kindOf(d) === "board")
+    .sort((a, b) => compareIds(a.id, b.id))[0];
+  return { board, boardAt: board === undefined ? undefined : devicePoint(plan, board)?.at };
+}
+
+/** A Room junction box the tool proposed (its id is the one the tool gives it), not one the user placed. */
+const isProposed = (box: Box) =>
+  box.type === "room-junction" && box.id === roomJunctionBoxId(box.spaceId, box.crossSectionMm2 ?? null);
+
+/** The Room junction box the user placed in a space, for a Cross-section (any when null). */
+function userBoxLookup(plan: Plan) {
+  const userBoxes = plan.boxes.filter((b) => b.type === "room-junction" && !isProposed(b));
+  return (spaceId: string, cs: number | null) =>
+    userBoxes.find((b) => b.spaceId === spaceId && (cs === null || b.crossSectionMm2 === cs));
+}
+
+export interface WalkRoom {
+  /** The box the room's devices join (a placed box, or the room's proposed one); null for the devices with no room. */
+  readonly boxId: string | null;
+  readonly deviceIds: readonly string[];
+}
+
 /**
- * The chains from one box of a Circuit: the pinned ones (with any new device at the end of the
+ * A Circuit group's rooms as one Circuit's Feeder and Hub links would reach them from the board
+ * (nearest-neighbour), each room's devices in its chain order (each Switched output's Light chain,
+ * then the others round the walls), with no locked order. Splitting (splitting.ts) fills Circuits in
+ * this order. A box not proposed yet stands at the spot it would be proposed at; devices with no
+ * room come last, by id.
+ */
+export function groupWalk(plan: Plan, deviceIds: readonly string[], crossSectionMm2: number): WalkRoom[] {
+  const types = new Map(plan.catalog.deviceTypes.map((t) => [t.id, t]));
+  const kindOf = (d: Device) => types.get(d.type)?.kind;
+  const wanted = new Set(deviceIds);
+  const devices = plan.devices.filter((d) => wanted.has(d.id)).sort((a, b) => compareIds(a.id, b.id));
+  const { boardAt } = mainBoard(plan, kindOf);
+  const cs = plan.preferences.noMixingCrossSections ? crossSectionMm2 : null;
+  const userBox = userBoxLookup(plan);
+
+  const points = new Map<string, P3>();
+  const boxes = new Map<string, Box>();
+  const perBox = new Map<string, Device[]>();
+  const loose: string[] = [];
+  for (const device of devices) {
+    const where = devicePoint(plan, device);
+    const at = where === undefined ? undefined : boxFor(plan, device, where, cs, userBox);
+    if (where === undefined || at === undefined) {
+      loose.push(device.id);
+      continue;
+    }
+    points.set(device.id, where.at);
+    if (!boxes.has(at.boxId)) {
+      const saved = plan.boxes.find((b) => b.id === at.boxId);
+      const room = at.room;
+      const level = plan.levels.find((l) => l.id === room?.levelId);
+      const spot = room === undefined ? undefined : boxSpot(plan, room, boardAt);
+      const position =
+        saved?.position ??
+        (spot === undefined || level === undefined
+          ? where.at
+          : { ...spot.at, z: level.elevationMm + level.ceilingHeightMm - BOX_BELOW_CEILING_MM });
+      boxes.set(at.boxId, {
+        id: at.boxId,
+        type: "room-junction",
+        position,
+        spaceId: saved?.spaceId ?? room?.id ?? device.spaceId,
+        locked: true,
+      });
+    }
+    perBox.set(at.boxId, [...(perBox.get(at.boxId) ?? []), device]);
+  }
+  const all = [...boxes.values()];
+  const start = boardAt ?? [...all].sort((a, b) => compareIds(a.id, b.id))[0]?.position;
+  const order = start === undefined ? [] : nearestNeighbour(start, all, (b) => b.position);
+  const rooms: WalkRoom[] = order.map((box) => ({
+    boxId: box.id,
+    deviceIds: chainsOf(plan, undefined, box, perBox.get(box.id)!, kindOf, points)
+      .flat()
+      .map((d) => d.id),
+  }));
+  return loose.length === 0 ? rooms : [...rooms, { boxId: null, deviceIds: loose }];
+}
+
+/**
+ * The chains from one box of a Circuit: the locked ones (with any new device at the end of the
  * last), else one Light chain per Switched output and one chain of the other devices round the walls.
  */
 function chainsOf(
   plan: Plan,
-  circuit: Plan["circuits"][number],
+  lockedOrder: Plan["circuits"][number]["lockedOrder"],
   box: Box,
   devices: readonly Device[],
   kindOf: (d: Device) => string | undefined,
@@ -440,21 +528,21 @@ function chainsOf(
       : nearestNeighbour(box.position, others, at),
   ].filter((chain) => chain.length > 0);
 
-  const pinned = (circuit.pinnedOrder?.chains ?? [])
+  const locked = (lockedOrder?.chains ?? [])
     .filter((c) => c.boxId === box.id)
     .map((c) => c.deviceIds.flatMap((id) => devices.filter((d) => d.id === id)))
     .filter((chain) => chain.length > 0);
-  if (pinned.length === 0) return proposed;
-  const placed = new Set(pinned.flat().map((d) => d.id));
-  pinned.at(-1)!.push(...proposed.flat().filter((d) => !placed.has(d.id)));
-  return pinned;
+  if (locked.length === 0) return proposed;
+  const placed = new Set(locked.flat().map((d) => d.id));
+  locked.at(-1)!.push(...proposed.flat().filter((d) => !placed.has(d.id)));
+  return locked;
 }
 
-/** A Circuit's wiring as its Cables have it: a pinned order's shape, plus switches and direct devices. */
+/** A Circuit's wiring as its Cables have it: a locked order's shape, plus switches and direct devices. */
 export interface CircuitWiring {
   /** The boxes in Feeder / Hub link order from the board. */
   readonly boxIds: string[];
-  /** Each chain from its box, devices in cable order; a box's chains as the pinned order has them, else by first device. */
+  /** Each chain from its box, devices in cable order; a box's chains as the locked order has them, else by first device. */
   readonly chains: { boxId: string; deviceIds: string[] }[];
   /** The switches each box has a switch cable to. */
   readonly switches: { boxId: string; deviceId: string }[];
@@ -494,10 +582,10 @@ export function circuitWiring(plan: Plan, circuitId: string): CircuitWiring | un
     }
     return { boxId, deviceIds };
   };
-  const pinned = plan.circuits.find((c) => c.id === circuitId)?.pinnedOrder?.chains ?? [];
+  const locked = plan.circuits.find((c) => c.id === circuitId)?.lockedOrder?.chains ?? [];
   const rank = (boxId: string, deviceId: string) => {
-    const i = pinned.findIndex((c) => c.boxId === boxId && c.deviceIds[0] === deviceId);
-    return i < 0 ? pinned.length : i;
+    const i = locked.findIndex((c) => c.boxId === boxId && c.deviceIds[0] === deviceId);
+    return i < 0 ? locked.length : i;
   };
   const chainsFrom = (boxId: string) =>
     hops

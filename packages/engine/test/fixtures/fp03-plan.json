@@ -1,19 +1,51 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "name": "FP-03 two-storey (prototype)",
-  "supply": {
-    "phases": 3,
-    "voltageV": 230,
-    "mainFuseA": 25
-  },
+  "meters": [
+    {
+      "id": "main",
+      "phases": 3,
+      "mainFuseA": 25
+    }
+  ],
   "defaults": {
     "ceilingHeightMm": 2700,
     "wallThicknessMm": 100
   },
+  "bomSettings": {
+    "boxSlackMm": 200,
+    "boardSlackMm": 1000,
+    "cableWastePercent": 10,
+    "conduitWastePercent": 10,
+    "fillLimitOnePercent": 53,
+    "fillLimitTwoPercent": 31,
+    "fillLimitThreePlusPercent": 40,
+    "atticConduitDuty": "medium",
+    "wallConduitDuty": "light"
+  },
   "preferences": {
     "noMixingCrossSections": true,
     "neutralAtSwitch": true,
-    "lengthUnit": "mm"
+    "lengthUnit": "mm",
+    "routingWeights": {
+      "attic": {
+        "sharedEdgePercent": 40,
+        "drillPoint": 3000,
+        "bend45": 150,
+        "bend90": 300,
+        "trunkAreaPercent": 50,
+        "avoidAreaPercent": 1000,
+        "headroomBelow500Percent": 150,
+        "headroomBelow1200Percent": 120
+      },
+      "room": {
+        "sharedEdgePercent": 90,
+        "drillPoint": 1500,
+        "bend45": 150,
+        "bend90": 300
+      }
+    },
+    "wallZoneDefault": "vertical+upper"
   },
   "counters": {
     "attic-area": 3,
@@ -106,7 +138,12 @@
         "kind": "gable",
         "pitchDegrees": 25,
         "kneeWallMm": 300,
-        "eaveWallFaceIds": ["wall-face-65", "wall-face-71", "wall-face-77", "wall-face-79"]
+        "eaveWallFaceIds": [
+          "wall-face-65",
+          "wall-face-71",
+          "wall-face-77",
+          "wall-face-79"
+        ]
       },
       "atticCablePlaneMm": 2800
     }
@@ -2757,7 +2794,6 @@
   ],
   "circuitGroups": [],
   "waypoints": [],
-  "dismissedCrossings": [],
   "catalog": {
     "deviceTypes": [
       {
@@ -2772,7 +2808,9 @@
         "direct": false,
         "ending": "hardwired",
         "phases": 3,
-        "mounts": ["wall"],
+        "mounts": [
+          "wall"
+        ],
         "wallHeightMm": 1400
       },
       {
@@ -2787,7 +2825,9 @@
         "direct": true,
         "ending": "hardwired",
         "phases": 3,
-        "mounts": ["wall"],
+        "mounts": [
+          "wall"
+        ],
         "wallHeightMm": 800
       },
       {
@@ -2802,7 +2842,9 @@
         "direct": true,
         "ending": "socket",
         "phases": 1,
-        "mounts": ["wall"],
+        "mounts": [
+          "wall"
+        ],
         "wallHeightMm": 300
       },
       {
@@ -2817,7 +2859,9 @@
         "direct": false,
         "ending": "hardwired",
         "phases": 1,
-        "mounts": ["ceiling"]
+        "mounts": [
+          "ceiling"
+        ]
       },
       {
         "id": "light-wall",
@@ -2831,7 +2875,10 @@
         "direct": false,
         "ending": "hardwired",
         "phases": 1,
-        "mounts": ["wall", "exterior-wall"],
+        "mounts": [
+          "wall",
+          "exterior-wall"
+        ],
         "wallHeightMm": 2000
       },
       {
@@ -2846,7 +2893,9 @@
         "direct": true,
         "ending": "hardwired",
         "phases": 1,
-        "mounts": ["wall"],
+        "mounts": [
+          "wall"
+        ],
         "wallHeightMm": 600
       },
       {
@@ -2861,7 +2910,10 @@
         "direct": false,
         "ending": "socket",
         "phases": 1,
-        "mounts": ["wall", "exterior-wall"],
+        "mounts": [
+          "wall",
+          "exterior-wall"
+        ],
         "wallHeightMm": 300
       },
       {
@@ -2876,7 +2928,9 @@
         "direct": false,
         "ending": "hardwired",
         "phases": 1,
-        "mounts": ["wall"],
+        "mounts": [
+          "wall"
+        ],
         "wallHeightMm": 1050
       },
       {
@@ -2891,7 +2945,9 @@
         "direct": true,
         "ending": "socket",
         "phases": 1,
-        "mounts": ["wall"],
+        "mounts": [
+          "wall"
+        ],
         "wallHeightMm": 500
       }
     ],
@@ -2967,118 +3023,259 @@
     ],
     "cableTypes": [
       {
+        "id": "h07v-u-1.5",
+        "name": "MCu (H07V-U) 1.5",
+        "kind": "single-core",
+        "cores": 1,
+        "crossSectionMm2": 1.5,
+        "outerDiameterMm": 2.8,
+        "soldLengthM": 100
+      },
+      {
+        "id": "h07v-u-2.5",
+        "name": "MCu (H07V-U) 2.5",
+        "kind": "single-core",
+        "cores": 1,
+        "crossSectionMm2": 2.5,
+        "outerDiameterMm": 3.4,
+        "soldLengthM": 100
+      },
+      {
+        "id": "h07v-u-4",
+        "name": "MCu (H07V-U) 4",
+        "kind": "single-core",
+        "cores": 1,
+        "crossSectionMm2": 4,
+        "outerDiameterMm": 3.9,
+        "soldLengthM": 100,
+        "verify": true
+      },
+      {
         "id": "nym-j-3x1.5",
-        "name": "NYM-J 3x1.5",
+        "name": "MBCu (NYM-J) 3×1.5",
+        "kind": "sheathed",
         "cores": 3,
         "crossSectionMm2": 1.5,
-        "outerDiameterMm": 9
+        "outerDiameterMm": 8.5,
+        "soldLengthM": 100
       },
       {
         "id": "nym-j-3x2.5",
-        "name": "NYM-J 3x2.5",
+        "name": "MBCu (NYM-J) 3×2.5",
+        "kind": "sheathed",
         "cores": 3,
         "crossSectionMm2": 2.5,
-        "outerDiameterMm": 10
+        "outerDiameterMm": 9.7,
+        "soldLengthM": 100
       },
       {
-        "id": "nym-j-4x1.5",
-        "name": "NYM-J 4x1.5",
-        "cores": 4,
-        "crossSectionMm2": 1.5,
-        "outerDiameterMm": 10
+        "id": "nym-j-3x4",
+        "name": "MBCu (NYM-J) 3×4",
+        "kind": "sheathed",
+        "cores": 3,
+        "crossSectionMm2": 4,
+        "outerDiameterMm": 11.8,
+        "soldLengthM": 100
       },
       {
         "id": "nym-j-5x1.5",
-        "name": "NYM-J 5x1.5",
+        "name": "MBCu (NYM-J) 5×1.5",
+        "kind": "sheathed",
         "cores": 5,
         "crossSectionMm2": 1.5,
-        "outerDiameterMm": 10.5
+        "outerDiameterMm": 9.9,
+        "soldLengthM": 100
       },
       {
         "id": "nym-j-5x2.5",
-        "name": "NYM-J 5x2.5",
+        "name": "MBCu (NYM-J) 5×2.5",
+        "kind": "sheathed",
         "cores": 5,
         "crossSectionMm2": 2.5,
-        "outerDiameterMm": 12
+        "outerDiameterMm": 11.4,
+        "soldLengthM": 100
+      },
+      {
+        "id": "nym-j-5x4",
+        "name": "MBCu (NYM-J) 5×4",
+        "kind": "sheathed",
+        "cores": 5,
+        "crossSectionMm2": 4,
+        "outerDiameterMm": 14.3,
+        "soldLengthM": 100
       },
       {
         "id": "nym-j-7x1.5",
-        "name": "NYM-J 7x1.5",
+        "name": "MBCu (NYM-J) 7×1.5",
+        "kind": "sheathed",
         "cores": 7,
         "crossSectionMm2": 1.5,
-        "outerDiameterMm": 12
+        "outerDiameterMm": 11.6,
+        "soldLengthM": 100
+      },
+      {
+        "id": "nym-j-7x2.5",
+        "name": "MBCu (NYM-J) 7×2.5",
+        "kind": "sheathed",
+        "cores": 7,
+        "crossSectionMm2": 2.5,
+        "outerDiameterMm": 13.9,
+        "soldLengthM": 100
       }
     ],
     "conduitTypes": [
       {
-        "id": "m20-corrugated",
-        "name": "M20 corrugated",
+        "id": "mu1-16",
+        "name": "MÜ I 16",
+        "duty": "medium",
+        "nominalMm": 16,
+        "innerDiameterMm": 13,
+        "outerDiameterMm": 16,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu1-20",
+        "name": "MÜ I 20",
+        "duty": "medium",
         "nominalMm": 20,
-        "innerDiameterMm": 14.1,
-        "kind": "corrugated"
+        "innerDiameterMm": 16.8,
+        "outerDiameterMm": 20,
+        "soldLengthM": 3
       },
       {
-        "id": "m20-rigid",
-        "name": "M20 rigid",
+        "id": "mu1-25",
+        "name": "MÜ I 25",
+        "duty": "medium",
+        "nominalMm": 25,
+        "innerDiameterMm": 21.4,
+        "outerDiameterMm": 25,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu1-32",
+        "name": "MÜ I 32",
+        "duty": "medium",
+        "nominalMm": 32,
+        "innerDiameterMm": 27.8,
+        "outerDiameterMm": 32,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu1-40",
+        "name": "MÜ I 40",
+        "duty": "medium",
+        "nominalMm": 40,
+        "innerDiameterMm": 35.4,
+        "outerDiameterMm": 40,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu1-50",
+        "name": "MÜ I 50",
+        "duty": "medium",
+        "nominalMm": 50,
+        "innerDiameterMm": 44.3,
+        "outerDiameterMm": 50,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu2-16",
+        "name": "MÜ II 16",
+        "duty": "light",
+        "nominalMm": 16,
+        "innerDiameterMm": 13.7,
+        "outerDiameterMm": 16,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu2-20",
+        "name": "MÜ II 20",
+        "duty": "light",
         "nominalMm": 20,
-        "innerDiameterMm": 16.9,
-        "kind": "rigid"
+        "innerDiameterMm": 17.4,
+        "outerDiameterMm": 20,
+        "soldLengthM": 3
       },
       {
-        "id": "m25-corrugated",
-        "name": "M25 corrugated",
+        "id": "mu2-25",
+        "name": "MÜ II 25",
+        "duty": "light",
         "nominalMm": 25,
-        "innerDiameterMm": 18.3,
-        "kind": "corrugated"
+        "innerDiameterMm": 22.1,
+        "outerDiameterMm": 25,
+        "soldLengthM": 3
       },
       {
-        "id": "m25-rigid",
-        "name": "M25 rigid",
-        "nominalMm": 25,
-        "innerDiameterMm": 20.4,
-        "kind": "rigid"
-      },
-      {
-        "id": "m32-corrugated",
-        "name": "M32 corrugated",
+        "id": "mu2-32",
+        "name": "MÜ II 32",
+        "duty": "light",
         "nominalMm": 32,
-        "innerDiameterMm": 24.3,
-        "kind": "corrugated"
+        "innerDiameterMm": 28.6,
+        "outerDiameterMm": 32,
+        "soldLengthM": 3
       },
       {
-        "id": "m32-rigid",
-        "name": "M32 rigid",
-        "nominalMm": 32,
-        "innerDiameterMm": 28.4,
-        "kind": "rigid"
-      },
-      {
-        "id": "m40-corrugated",
-        "name": "M40 corrugated",
+        "id": "mu2-40",
+        "name": "MÜ II 40",
+        "duty": "light",
         "nominalMm": 40,
-        "innerDiameterMm": 32,
-        "kind": "corrugated"
+        "innerDiameterMm": 35.8,
+        "outerDiameterMm": 40,
+        "soldLengthM": 3
       },
       {
-        "id": "m40-rigid",
-        "name": "M40 rigid",
-        "nominalMm": 40,
-        "innerDiameterMm": 36.4,
-        "kind": "rigid"
-      },
-      {
-        "id": "m50-corrugated",
-        "name": "M50 corrugated",
+        "id": "mu2-50",
+        "name": "MÜ II 50",
+        "duty": "light",
         "nominalMm": 50,
-        "innerDiameterMm": 39.6,
-        "kind": "corrugated"
+        "innerDiameterMm": 45.1,
+        "outerDiameterMm": 50,
+        "soldLengthM": 3
       },
       {
-        "id": "m50-rigid",
-        "name": "M50 rigid",
-        "nominalMm": 50,
-        "innerDiameterMm": 46.4,
-        "kind": "rigid"
+        "id": "mu3-13.5",
+        "name": "MÜ III 13.5",
+        "duty": "very-light",
+        "nominalMm": 13.5,
+        "innerDiameterMm": 13.5,
+        "outerDiameterMm": 14.6,
+        "soldLengthM": 2.5
+      },
+      {
+        "id": "mu3-16",
+        "name": "MÜ III 16",
+        "duty": "very-light",
+        "nominalMm": 16,
+        "innerDiameterMm": 16,
+        "outerDiameterMm": 17.2,
+        "soldLengthM": 2.5
+      },
+      {
+        "id": "mu3-23",
+        "name": "MÜ III 23",
+        "duty": "very-light",
+        "nominalMm": 23,
+        "innerDiameterMm": 23,
+        "outerDiameterMm": 24.4,
+        "soldLengthM": 2.5
+      },
+      {
+        "id": "mu3-29",
+        "name": "MÜ III 29",
+        "duty": "very-light",
+        "nominalMm": 29,
+        "innerDiameterMm": 29,
+        "outerDiameterMm": 30.8,
+        "soldLengthM": 2.5
+      },
+      {
+        "id": "mu3-36",
+        "name": "MÜ III 36",
+        "duty": "very-light",
+        "nominalMm": 36,
+        "innerDiameterMm": 36,
+        "outerDiameterMm": 38.2,
+        "soldLengthM": 2.5
       }
     ]
   },
@@ -3093,7 +3290,8 @@
       "upstreamDropPercent": 1,
       "conduitMaxFillPercent1Cable": 53,
       "conduitMaxFillPercent2Cables": 31,
-      "conduitMaxFillPercent3PlusCables": 40
+      "conduitMaxFillPercent3PlusCables": 40,
+      "rcdRatingA": 40
     },
     "rules": [
       {
@@ -3114,7 +3312,9 @@
         "check": "breakerVsCrossSection",
         "params": {
           "minCrossSectionMm2ForB16": 2.5,
-          "minCrossSectionMm2ForB10": 1.5
+          "minCrossSectionMm2ForB10": 1.5,
+          "minCrossSectionMm2ForB20": 4,
+          "minCrossSectionMm2ForB25": 4
         },
         "message": "Breaker rating is too high for the cable cross-section",
         "source": "MSZ HD 60364-4-43",
@@ -3125,13 +3325,29 @@
         "scope": "device",
         "check": "ipRatingByRoomType",
         "params": {
-          "ip44RoomTypes": ["outdoor", "bathroom", "utility", "garage", "workshop", "shed"],
+          "ip44RoomTypes": [
+            "outdoor",
+            "bathroom",
+            "utility",
+            "garage",
+            "workshop",
+            "shed"
+          ],
           "ipOther": 20,
           "ipWet": 44
         },
         "message": "Device IP rating is below the minimum for its room type",
         "source": "Common practice",
         "verify": true
+      },
+      {
+        "id": "main-fuse",
+        "scope": "project",
+        "check": "mainFuse",
+        "params": {},
+        "message": "A phase's current exceeds the Meter's main fuse",
+        "source": "Spec v0.2",
+        "verify": false
       },
       {
         "id": "outlets-per-circuit",
@@ -3149,7 +3365,9 @@
         "id": "phase-balance",
         "scope": "project",
         "check": "phaseBalance",
-        "params": {},
+        "params": {
+          "maxImbalanceKva": 4.6
+        },
         "message": "Phase load is unbalanced or exceeds the main fuse",
         "source": "Spec v0.2",
         "verify": false
@@ -3187,12 +3405,18 @@
         "source": "MSZ HD 60364-5-52 Annex G",
         "verify": true
       }
-    ]
+    ],
+    "overrides": {},
+    "rcboPerCircuit": false,
+    "confirmed": []
   },
   "walls": [
     {
       "id": "wall:wall-face-1:wall-face-5",
-      "faceIds": ["wall-face-1", "wall-face-5"],
+      "faceIds": [
+        "wall-face-1",
+        "wall-face-5"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3206,11 +3430,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-3:wall-face-8",
-      "faceIds": ["wall-face-3", "wall-face-8"],
+      "faceIds": [
+        "wall-face-3",
+        "wall-face-8"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3224,11 +3451,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-11:wall-face-6",
-      "faceIds": ["wall-face-11", "wall-face-6"],
+      "faceIds": [
+        "wall-face-11",
+        "wall-face-6"
+      ],
       "spans": [
         {
           "fromMm": 240,
@@ -3242,11 +3472,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-12:wall-face-17",
-      "faceIds": ["wall-face-12", "wall-face-17"],
+      "faceIds": [
+        "wall-face-12",
+        "wall-face-17"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3260,11 +3493,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-14:wall-face-9",
-      "faceIds": ["wall-face-14", "wall-face-9"],
+      "faceIds": [
+        "wall-face-14",
+        "wall-face-9"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3278,11 +3514,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-15:wall-face-20",
-      "faceIds": ["wall-face-15", "wall-face-20"],
+      "faceIds": [
+        "wall-face-15",
+        "wall-face-20"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3296,11 +3535,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-18:wall-face-23",
-      "faceIds": ["wall-face-18", "wall-face-23"],
+      "faceIds": [
+        "wall-face-18",
+        "wall-face-23"
+      ],
       "spans": [
         {
           "fromMm": 240,
@@ -3314,11 +3556,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-21:wall-face-26",
-      "faceIds": ["wall-face-21", "wall-face-26"],
+      "faceIds": [
+        "wall-face-21",
+        "wall-face-26"
+      ],
       "spans": [
         {
           "fromMm": 240,
@@ -3332,11 +3577,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-24:wall-face-29",
-      "faceIds": ["wall-face-24", "wall-face-29"],
+      "faceIds": [
+        "wall-face-24",
+        "wall-face-29"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3350,11 +3598,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-27:wall-face-32",
-      "faceIds": ["wall-face-27", "wall-face-32"],
+      "faceIds": [
+        "wall-face-27",
+        "wall-face-32"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3368,11 +3619,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-30:wall-face-35",
-      "faceIds": ["wall-face-30", "wall-face-35"],
+      "faceIds": [
+        "wall-face-30",
+        "wall-face-35"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3386,11 +3640,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-33:wall-face-38",
-      "faceIds": ["wall-face-33", "wall-face-38"],
+      "faceIds": [
+        "wall-face-33",
+        "wall-face-38"
+      ],
       "spans": [
         {
           "fromMm": 240,
@@ -3404,11 +3661,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-36:wall-face-37",
-      "faceIds": ["wall-face-36", "wall-face-37"],
+      "faceIds": [
+        "wall-face-36",
+        "wall-face-37"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3422,11 +3682,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-39:wall-face-40",
-      "faceIds": ["wall-face-39", "wall-face-40"],
+      "faceIds": [
+        "wall-face-39",
+        "wall-face-40"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3440,11 +3703,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-41:wall-face-42",
-      "faceIds": ["wall-face-41", "wall-face-42"],
+      "faceIds": [
+        "wall-face-41",
+        "wall-face-42"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3458,11 +3724,14 @@
       "thicknessMm": 240,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-43:wall-face-44",
-      "faceIds": ["wall-face-43", "wall-face-44"],
+      "faceIds": [
+        "wall-face-43",
+        "wall-face-44"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3476,11 +3745,14 @@
       "thicknessMm": 90,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-45:wall-face-46",
-      "faceIds": ["wall-face-45", "wall-face-46"],
+      "faceIds": [
+        "wall-face-45",
+        "wall-face-46"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3494,11 +3766,14 @@
       "thicknessMm": 90,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-47:wall-face-48",
-      "faceIds": ["wall-face-47", "wall-face-48"],
+      "faceIds": [
+        "wall-face-47",
+        "wall-face-48"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3512,11 +3787,14 @@
       "thicknessMm": 90,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-49:wall-face-50",
-      "faceIds": ["wall-face-49", "wall-face-50"],
+      "faceIds": [
+        "wall-face-49",
+        "wall-face-50"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3530,11 +3808,14 @@
       "thicknessMm": 90,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-51:wall-face-52",
-      "faceIds": ["wall-face-51", "wall-face-52"],
+      "faceIds": [
+        "wall-face-51",
+        "wall-face-52"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3548,11 +3829,14 @@
       "thicknessMm": 90,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-53:wall-face-54",
-      "faceIds": ["wall-face-53", "wall-face-54"],
+      "faceIds": [
+        "wall-face-53",
+        "wall-face-54"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3566,11 +3850,14 @@
       "thicknessMm": 90,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-55:wall-face-56",
-      "faceIds": ["wall-face-55", "wall-face-56"],
+      "faceIds": [
+        "wall-face-55",
+        "wall-face-56"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3584,11 +3871,14 @@
       "thicknessMm": 90,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-57:wall-face-58",
-      "faceIds": ["wall-face-57", "wall-face-58"],
+      "faceIds": [
+        "wall-face-57",
+        "wall-face-58"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3602,11 +3892,14 @@
       "thicknessMm": 90,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-59:wall-face-60",
-      "faceIds": ["wall-face-59", "wall-face-60"],
+      "faceIds": [
+        "wall-face-59",
+        "wall-face-60"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3620,11 +3913,14 @@
       "thicknessMm": 90,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-61:wall-face-65",
-      "faceIds": ["wall-face-61", "wall-face-65"],
+      "faceIds": [
+        "wall-face-61",
+        "wall-face-65"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3638,11 +3934,14 @@
       "thicknessMm": 240,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-63:wall-face-68",
-      "faceIds": ["wall-face-63", "wall-face-68"],
+      "faceIds": [
+        "wall-face-63",
+        "wall-face-68"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3656,11 +3955,14 @@
       "thicknessMm": 240,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-66:wall-face-71",
-      "faceIds": ["wall-face-66", "wall-face-71"],
+      "faceIds": [
+        "wall-face-66",
+        "wall-face-71"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3674,11 +3976,14 @@
       "thicknessMm": 240,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-66:wall-face-77",
-      "faceIds": ["wall-face-66", "wall-face-77"],
+      "faceIds": [
+        "wall-face-66",
+        "wall-face-77"
+      ],
       "spans": [
         {
           "fromMm": 5388,
@@ -3692,11 +3997,14 @@
       "thicknessMm": 649,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-69:wall-face-74",
-      "faceIds": ["wall-face-69", "wall-face-74"],
+      "faceIds": [
+        "wall-face-69",
+        "wall-face-74"
+      ],
       "spans": [
         {
           "fromMm": 240,
@@ -3710,11 +4018,14 @@
       "thicknessMm": 240,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-72:wall-face-77",
-      "faceIds": ["wall-face-72", "wall-face-77"],
+      "faceIds": [
+        "wall-face-72",
+        "wall-face-77"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3728,11 +4039,14 @@
       "thicknessMm": 240,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-75:wall-face-80",
-      "faceIds": ["wall-face-75", "wall-face-80"],
+      "faceIds": [
+        "wall-face-75",
+        "wall-face-80"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3746,11 +4060,14 @@
       "thicknessMm": 240,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-78:wall-face-79",
-      "faceIds": ["wall-face-78", "wall-face-79"],
+      "faceIds": [
+        "wall-face-78",
+        "wall-face-79"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3764,11 +4081,14 @@
       "thicknessMm": 240,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-81:wall-face-82",
-      "faceIds": ["wall-face-81", "wall-face-82"],
+      "faceIds": [
+        "wall-face-81",
+        "wall-face-82"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3782,11 +4102,14 @@
       "thicknessMm": 90,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-83:wall-face-84",
-      "faceIds": ["wall-face-83", "wall-face-84"],
+      "faceIds": [
+        "wall-face-83",
+        "wall-face-84"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3800,11 +4123,14 @@
       "thicknessMm": 90,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-85:wall-face-86",
-      "faceIds": ["wall-face-85", "wall-face-86"],
+      "faceIds": [
+        "wall-face-85",
+        "wall-face-86"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3818,11 +4144,14 @@
       "thicknessMm": 90,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-87:wall-face-88",
-      "faceIds": ["wall-face-87", "wall-face-88"],
+      "faceIds": [
+        "wall-face-87",
+        "wall-face-88"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3836,11 +4165,14 @@
       "thicknessMm": 90,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-89:wall-face-90",
-      "faceIds": ["wall-face-89", "wall-face-90"],
+      "faceIds": [
+        "wall-face-89",
+        "wall-face-90"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3854,11 +4186,14 @@
       "thicknessMm": 90,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-91:wall-face-92",
-      "faceIds": ["wall-face-91", "wall-face-92"],
+      "faceIds": [
+        "wall-face-91",
+        "wall-face-92"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3872,11 +4207,14 @@
       "thicknessMm": 90,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-93:wall-face-94",
-      "faceIds": ["wall-face-93", "wall-face-94"],
+      "faceIds": [
+        "wall-face-93",
+        "wall-face-94"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3890,11 +4228,14 @@
       "thicknessMm": 90,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-95:wall-face-96",
-      "faceIds": ["wall-face-95", "wall-face-96"],
+      "faceIds": [
+        "wall-face-95",
+        "wall-face-96"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3908,11 +4249,14 @@
       "thicknessMm": 90,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-97:wall-face-98",
-      "faceIds": ["wall-face-97", "wall-face-98"],
+      "faceIds": [
+        "wall-face-97",
+        "wall-face-98"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3926,11 +4270,14 @@
       "thicknessMm": 90,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-100:wall-face-99",
-      "faceIds": ["wall-face-100", "wall-face-99"],
+      "faceIds": [
+        "wall-face-100",
+        "wall-face-99"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3944,11 +4291,14 @@
       "thicknessMm": 90,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-101:wall-face-102",
-      "faceIds": ["wall-face-101", "wall-face-102"],
+      "faceIds": [
+        "wall-face-101",
+        "wall-face-102"
+      ],
       "spans": [
         {
           "fromMm": 0,
@@ -3962,13 +4312,14 @@
       "thicknessMm": 90,
       "heightMm": 2550,
       "material": "",
-      "pinned": true
+      "locked": true
     }
   ],
   "boxes": [],
   "circuits": [],
+  "rcdGroups": [],
   "switchedOutputs": [],
   "cables": [],
   "routes": [],
-  "segments": []
+  "routeLegs": []
 }

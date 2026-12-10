@@ -1,6 +1,10 @@
-import type { Plan } from "@wirepath/engine";
+import type { CableKind, MeterId, Plan, Warning } from "@wirepath/engine";
+import { meterName } from "../circuits/protection.ts";
+import { t } from "../messages/t.ts";
 import { createElement } from "react";
+import { pickCables } from "../routing/pickCables.ts";
 import { pickRoute } from "../routing/pickRoute.ts";
+import { routingStore } from "../routing/routingStore.ts";
 import { sameSpot } from "../routing/pins.ts";
 import type { WarningEntry } from "./types.ts";
 import { areaOutsideMarker } from "../attic/areaOutsideMarker.tsx";
@@ -27,6 +31,9 @@ import { unpairedMarker } from "./unpairedMarker.tsx";
  *
  * The text goes in `messages/en.ts` as `warning.<ruleId>`, filled from the Warning's `params`.
  */
+/** Watts as kW with one decimal, for Warning texts: 2900 → "2.9". */
+const kW = (watts: unknown) => (Number(watts) / 1000).toFixed(1);
+
 export const WARNING_UI: WarningUiRegistry = {
   "no-main-board": {
     // Arms the Device tool with the catalog's main board type.
@@ -36,10 +43,10 @@ export const WARNING_UI: WarningUiRegistry = {
       session.setTool("device");
     },
     fix: "warningFix.no-main-board",
-    board: true,
+    board: "page",
   },
   // The row selects the boards (and pans to them).
-  "more-than-one-board": { fix: "warningFix.more-than-one-board", board: true },
+  "more-than-one-board": { fix: "warningFix.more-than-one-board", board: "page" },
   "check-measurement-off": {
     marker: (_entry, { plan, levelId, scale }) =>
       createElement(CheckMeasurementMarker, { plan, levelId, scale }),
@@ -79,7 +86,99 @@ export const WARNING_UI: WarningUiRegistry = {
   // whose Inspector shows the Warning with its fix, Delete Waypoint.
   "route-through-keep-out": { marked: false, action: pickWaypoints },
   "waypoint-has-no-cable": { marked: false, action: pickWaypoints },
+  // Cable types (#260): the row picks the cable, whose Inspector row shows its type and lock. The
+  // switch on two Circuits selects the switch.
+  "cable-core-overflow": {
+    marked: false,
+    action: pickWarningCables,
+    params: (w) => ({ kindName: t(`cableKind.${w.params?.kind as CableKind}`) }),
+  },
+  "cable-too-few-cores": { marked: false, action: pickWarningCables },
+  "switch-on-two-circuits": { marked: false },
+  // Splitting (#268): a Circuit Warning, shown on its card; its "Split circuit" fix comes with #274.
+  "locked-order-over-limit": {
+    marked: false,
+    screen: "circuits",
+    params: (w) => {
+      const p = w.params ?? {};
+      return {
+        over:
+          p.limit === "outlets"
+            ? t("warning.locked-order-over-limit.outlets", {
+                outlets: p.outlets ?? 0,
+                maxOutlets: p.maxOutlets ?? 0,
+              })
+            : t("warning.locked-order-over-limit.load", { loadKW: kW(p.loadW), limitKW: kW(p.limitW) }),
+      };
+    },
+  },
+  // Protection (#270): a dedicated Circuit whose load needs more than B25 (red, Safety); on its card.
+  "no-catalog-cable": {
+    marked: false,
+    screen: "circuits",
+    params: (w) => {
+      const p = w.params ?? {};
+      return { loadKW: kW(p.loadW), limitKW: kW(p.limitW) };
+    },
+  },
+  // Rule checks (#274). Circuit Warnings show on their card and in the Circuit's Inspector; a row
+  // goes to the Circuits page with the Circuit picked.
+  "breaker-vs-cross-section": { marked: false, screen: "circuits" },
+  "voltage-drop": { marked: false, screen: "circuits" },
+  "assessed-load-vs-breaker": {
+    marked: false,
+    screen: "circuits",
+    params: (w) => ({ loadKW: kW(w.params?.loadW), limitKW: kW(w.params?.limitW) }),
+  },
+  "outlets-per-circuit": { marked: false, screen: "circuits" },
+  "rcd-30ma": { marked: false, screen: "circuits" },
+  // Meter and RCD Warnings: board notes on the Meter's board strip (their `objectIds` start with
+  // the Meter's id); a row goes to the Circuits page.
+  "main-fuse-exceeded": {
+    board: "meter",
+    marked: false,
+    screen: "circuits",
+    params: (w) => {
+      const phase = String(w.params?.phase ?? "");
+      return {
+        where:
+          phase === ""
+            ? t("protection.meterTitle", { meter: meterParam(w) })
+            : t("protection.meterPhaseTitle", { meter: meterParam(w), phase }),
+      };
+    },
+  },
+  "phase-imbalance": {
+    board: "meter",
+    marked: false,
+    screen: "circuits",
+    params: (w) => ({ meterName: meterParam(w) }),
+  },
+  "meter-without-rcd": {
+    board: "meter",
+    marked: false,
+    screen: "circuits",
+    params: (w) => ({ meterName: meterParam(w) }),
+  },
+  "rcd-only-one": { board: "meter", marked: false, screen: "circuits" },
+  "rcd-too-many": { board: "meter", marked: false, screen: "circuits" },
+  "rcd-lights-sockets-share": { board: "meter", marked: false, screen: "circuits" },
+  // IP rating: a ring round the device; the row selects it on the plan.
+  "ip-rating-by-room-type": { marker: deviceMarker },
 };
+
+/** A Meter Warning's Meter, by name ("Main", "H-tariff"). */
+function meterParam(w: Warning): string {
+  return meterName(String(w.params?.meter ?? "main") as MeterId);
+}
+
+/** A board note: a Warning about a Meter's section of the board, shown on that Meter's strip. */
+export const isBoardNote = (entry: WarningEntry): boolean => entry.ui?.board === "meter";
+
+/** Picks the Warning's cables (see `pickCables`). */
+function pickWarningCables(entry: WarningEntry, session: { readonly plan: Plan | null }): void {
+  if (session.plan !== null) pickCables(session.plan, entry.warning.objectIds);
+}
 
 /** Picks the Waypoints a Warning names, at the spot of the first. */
 function pickWaypoints(entry: WarningEntry, session: { readonly plan: Plan | null }): void {

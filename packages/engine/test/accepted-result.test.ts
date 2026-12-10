@@ -12,7 +12,7 @@ import {
   openProject,
   roomJunctionBoxId,
   routeId,
-  segmentId,
+  routeLegId,
   wallId,
   type Folder,
 } from "../src/index.ts";
@@ -93,7 +93,7 @@ async function folderWithResults(): Promise<Folder> {
         thicknessMm: 100,
         heightMm: 2700,
         material: "drywall",
-        pinned: false,
+        locked: false,
       },
       {
         id: wallId(["wall-face-2", "wall-face-1"]),
@@ -121,7 +121,7 @@ async function folderWithResults(): Promise<Folder> {
         position: p(100, 100, 2400),
         spaceId: "space-1",
         crossSectionMm2: 1.5,
-        pinned: false,
+        locked: false,
       },
     ],
     circuits: [
@@ -129,8 +129,9 @@ async function folderWithResults(): Promise<Folder> {
         id: "circuit-3",
         label: "L3",
         breaker: { curve: "B", ratingA: 10, poles: 1 },
+        crossSectionMm2: 1.5,
         deviceIds: ["device-1"],
-        pinnedDeviceIds: [],
+        lockedDeviceIds: [],
         starWiring: false,
       },
     ],
@@ -150,19 +151,19 @@ async function folderWithResults(): Promise<Folder> {
       {
         id: route,
         cableId: cable,
-        segmentIds: [segmentId(route, "attic", 1), segmentId(route, "attic", 2)],
+        legIds: [routeLegId(route, "attic", 1), routeLegId(route, "attic", 2)],
         waypointIds: [],
       },
     ],
-    segments: [
+    routeLegs: [
       {
-        id: segmentId(route, "attic", 2),
+        id: routeLegId(route, "attic", 2),
         routeId: route,
         kind: "attic",
         path: [p(0, 0, 2950), p(1000, 0, 2950)],
       },
       {
-        id: segmentId(route, "attic", 1),
+        id: routeLegId(route, "attic", 1),
         routeId: route,
         kind: "attic",
         path: [p(0, 0, 2950), p(0, 500, 2950)],
@@ -182,14 +183,14 @@ describe("accepted-result tier", () => {
     expect(await text(folder, "plan.json")).toBe(saved);
 
     const json = JSON.parse(saved);
-    for (const key of ["walls", "boxes", "circuits", "switchedOutputs", "cables", "routes", "segments"]) {
+    for (const key of ["walls", "boxes", "circuits", "switchedOutputs", "cables", "routes", "routeLegs"]) {
       expect(json[key].length, key).toBeGreaterThan(0);
     }
     expect(json.walls.map((w: { id: string }) => w.id)).toEqual([
       "wall:wall-face-1:wall-face-2",
       "wall:wall-face-3",
     ]);
-    expect(json.segments.map((s: { id: string }) => s.id.split(":").slice(-1)[0])).toEqual(["1", "2"]);
+    expect(json.routeLegs.map((s: { id: string }) => s.id.split(":").slice(-1)[0])).toEqual(["1", "2"]);
     expect(json.boxes.map((b: { id: string }) => b.id)).toEqual([box1, box2]);
     const keys = Object.keys(json);
     expect(keys.indexOf("walls")).toBeGreaterThan(keys.indexOf("ruleSet"));
@@ -198,24 +199,24 @@ describe("accepted-result tier", () => {
   it("pins Walls by default, Boxes once proposed, and leaves cable runs as Proposals", async () => {
     const project = await openProject(await folderWithResults());
     const { walls, boxes, cables, switchedOutputs } = project.plan;
-    expect(walls.find((w) => w.id === "wall:wall-face-1:wall-face-2")!.pinned).toBe(true);
-    expect(walls.find((w) => w.id === "wall:wall-face-3")!.pinned).toBe(false);
-    expect(boxes.find((b) => b.id === box2)!.pinned).toBe(true);
-    expect(cables[0]!.pinned).toBe(false);
-    expect(switchedOutputs[0]!.pinned).toBe(false);
+    expect(walls.find((w) => w.id === "wall:wall-face-1:wall-face-2")!.locked).toBe(true);
+    expect(walls.find((w) => w.id === "wall:wall-face-3")!.locked).toBe(false);
+    expect(boxes.find((b) => b.id === box2)!.locked).toBe(true);
+    expect(cables[0]!.locked).toBe(false);
+    expect(switchedOutputs[0]!.locked).toBe(false);
   });
 
-  it("keeps an unpinned Room junction box and the runs as last routed across save, open and Snapshot restore", async () => {
+  it("keeps an unlocked Room junction box and the runs as last routed across save, open and Snapshot restore", async () => {
     const folder = await folderWithResults();
     const project = await openProject(folder);
     const before = project.plan;
     const snapshot = await project.createSnapshot("Routed");
     await project.restoreSnapshot(snapshot);
     const reopened = await openProject(folder);
-    expect(reopened.plan.boxes.find((b) => b.id === box1)!.pinned).toBe(false);
-    const paths = (plan: Plan) => Object.fromEntries(plan.segments.map((s) => [s.id, s.path]));
+    expect(reopened.plan.boxes.find((b) => b.id === box1)!.locked).toBe(false);
+    const paths = (plan: Plan) => Object.fromEntries(plan.routeLegs.map((s) => [s.id, s.path]));
     expect(paths(reopened.plan)).toEqual(paths(before));
-    expect(reopened.plan.walls.find((w) => w.id === wallId(["wall-face-3"]))!.pinned).toBe(false);
+    expect(reopened.plan.walls.find((w) => w.id === wallId(["wall-face-3"]))!.locked).toBe(false);
   });
 
   it("never writes derived data (Conductors, Joints, Warnings, Route summary, BOM) to plan.json", async () => {
@@ -281,15 +282,11 @@ describe("accepted-result tier", () => {
     ],
     ["cables.to", (plan: any) => (plan.cables[0].to = "box:nowhere"), "cables[0].to: box:nowhere"],
     ["cables.type", (plan: any) => (plan.cables[0].type = "nym-none"), "cables[0].type: nym-none"],
+    ["routes", (plan: any) => plan.routes[0].legIds.push("leg:ghost"), "routes[0].legIds[2]: leg:ghost"],
     [
-      "routes",
-      (plan: any) => plan.routes[0].segmentIds.push("segment:ghost"),
-      "routes[0].segmentIds[2]: segment:ghost",
-    ],
-    [
-      "segments",
-      (plan: any) => (plan.segments[0].routeId = "route:ghost"),
-      "segments[0].routeId: route:ghost",
+      "routeLegs",
+      (plan: any) => (plan.routeLegs[0].routeId = "route:ghost"),
+      "routeLegs[0].routeId: route:ghost",
     ],
   ])("refuses a dangling reference in %s", async (_name, break_, expected) => {
     const folder = await folderWithResults();
@@ -328,20 +325,20 @@ describe("derived IDs", () => {
     expect(deriveId("x", "a%3Ab", "c")).not.toBe(deriveId("x", "a:b", "c"));
   });
 
-  it("builds readable IDs for Walls, Routes, Segments, Conductors and Joints", () => {
+  it("builds readable IDs for Walls, Routes, Route legs, Conductors and Joints", () => {
     expect(wallId(["wall-face-9", "wall-face-2"])).toBe("wall:wall-face-2:wall-face-9");
     expect(routeId("cable:circuit-3:feeder:device-1:box-1:1")).toBe(
       "route:circuit-3:feeder:device-1:box-1:1",
     );
-    expect(segmentId("route:abc:1", "wall-zone", 2)).toBe("segment:abc:1:wall-zone:2");
+    expect(routeLegId("route:abc:1", "wall-zone", 2)).toBe("leg:abc:1:wall-zone:2");
     expect(conductorId("cable:abc:1", "traveler", 2)).toBe("conductor:abc:1:traveler:2");
     expect(jointId(box1, "circuit-3")).toBe("joint:box%3Aspace-1%3Aroom-junction%3A1.5:circuit-3:1");
   });
 
   it("sorts derived IDs naturally and deterministically", () => {
     const ids = [
-      "segment:r:trunk:10",
-      "segment:r:trunk:2",
+      "leg:r:trunk:10",
+      "leg:r:trunk:2",
       "box:space-10:room-junction:1.5",
       "box:space-2:room-junction:1.5",
       "level-2",
@@ -351,10 +348,10 @@ describe("derived IDs", () => {
     expect(sorted).toEqual([
       "box:space-2:room-junction:1.5",
       "box:space-10:room-junction:1.5",
+      "leg:r:trunk:2",
+      "leg:r:trunk:10",
       "level-2",
       "level-10",
-      "segment:r:trunk:2",
-      "segment:r:trunk:10",
     ]);
     expect([...ids].reverse().sort(compareIds)).toEqual(sorted);
   });

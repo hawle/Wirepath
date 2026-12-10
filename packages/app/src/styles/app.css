@@ -30,6 +30,7 @@
   --color-destructive: var(--destructive);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-highlight: var(--highlight);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -72,6 +73,8 @@
   --destructive: oklch(0.577 0.245 27.325);
   --warning: oklch(0.769 0.165 70.08);
   --warning-foreground: oklch(0.52 0.13 58);
+  /* The Segment the BOM is showing: its chip and its open row. */
+  --highlight: oklch(0.879 0.169 91.6);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -110,6 +113,7 @@
   --destructive: oklch(0.704 0.191 22.216);
   --warning: oklch(0.8 0.15 75);
   --warning-foreground: oklch(0.86 0.13 82);
+  --highlight: oklch(0.666 0.179 58.3);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
@@ -150,5 +154,40 @@
   body,
   #root {
     height: 100%;
+  }
+}
+
+/* BOM → Print (#276): paper is always light; only the preview's sheets print, one per A4 page. */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body > *:not(:has(#bom-print)) {
+    display: none !important;
+  }
+  #bom-print {
+    position: static !important;
+    inset: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  #bom-print .no-print {
+    display: none !important;
+  }
+  #bom-print .sheet {
+    box-shadow: none !important;
+    margin: 0 !important;
+    height: 296mm !important;
+    break-after: page;
+  }
+  #bom-print .sheet:last-of-type {
+    break-after: auto;
   }
 }

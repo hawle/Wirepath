@@ -5,23 +5,23 @@ import { formatCableMetres } from "../units/length.ts";
 import { planeOf } from "./pins.ts";
 
 type P3 = { readonly x: number; readonly y: number; readonly z: number };
-type Segment = Plan["segments"][number];
+type RouteLeg = Plan["routeLegs"][number];
 
 /**
  * What the Select tool picked on the Routes layer (#186), in 2D or 3D:
  *
  * - a **run**: one straight stretch between two points where cables join or part, with the cables
- *   on it (kept with the pick, as the views found them); `segmentId` is the Segment of one of them,
+ *   on it (kept with the pick, as the views found them); `legId` is the Route leg of one of them,
  *   which gives the run's kind;
  * - a **Drill point** or a **Crossing** of the last routing result, by id;
  * - a **Room junction box**, by id (its cables are the ones that start or end there);
- * - a **Waypoint** ◆ (#190): every Waypoint at one spot (`ids`, one per cable pinned there; `id`
+ * - a **Waypoint** ◆ (#190): every Waypoint at one spot (`ids`, one per cable locked there; `id`
  *   is the first).
  */
 export type RoutePick =
   | {
       readonly kind: "run";
-      readonly segmentId: string;
+      readonly legId: string;
       readonly a: P3;
       readonly b: P3;
       readonly cableIds: readonly string[];
@@ -90,7 +90,7 @@ export function litCables(plan: Plan, result: Marks | null, light: PickLight): R
   return new Set(pickedCableIds(plan, result, light.picked) ?? []);
 }
 
-const RUN_TITLE: Record<Segment["kind"], MessageKey> = {
+const RUN_TITLE: Record<RouteLeg["kind"], MessageKey> = {
   attic: "routePick.atticRun",
   "wall-zone": "routePick.wallZoneRun",
   drop: "routePick.drop",
@@ -110,7 +110,7 @@ export function pickHeading(plan: Plan, result: Marks | null, pick: RoutePick): 
   // pickedCableIds found the Drill point, Crossing or box, so the lookups below cannot miss.
   switch (pick.kind) {
     case "run": {
-      const kind = plan.segments.find((s) => s.id === pick.segmentId)?.kind ?? "attic";
+      const kind = plan.routeLegs.find((s) => s.id === pick.legId)?.kind ?? "attic";
       const length = Math.hypot(pick.b.x - pick.a.x, pick.b.y - pick.a.y, pick.b.z - pick.a.z);
       return { title: t(RUN_TITLE[kind]), detail: formatCableMetres(length), cableIds };
     }
@@ -177,14 +177,22 @@ export interface CableRow {
   readonly length: string;
 }
 
-/** A cable end's name: "Main board", "Socket · Kitchen", "Kitchen box". */
+/**
+ * A cable end's name: "Main board", "Socket · Kitchen", "Kitchen box". Two Room junction boxes in
+ * one room add their Cross-section: "Living box (1.5 mm²)".
+ */
 export function endName(plan: Plan, id: string): string {
   const box = plan.boxes.find((b) => b.id === id);
-  if (box !== undefined)
-    return t("diagram.box", { room: plan.spaces.find((s) => s.id === box.spaceId)?.name ?? "" });
+  if (box !== undefined) {
+    const name = t("wiring.box", { room: plan.spaces.find((s) => s.id === box.spaceId)?.name ?? "" });
+    const shared = plan.boxes.some((b) => b !== box && b.spaceId === box.spaceId);
+    return shared && box.crossSectionMm2 !== undefined
+      ? t("wiring.boxCrossSection", { box: name, mm2: box.crossSectionMm2 })
+      : name;
+  }
   const device = plan.devices.find((d) => d.id === id);
   const type = plan.catalog.deviceTypes.find((x) => x.id === device?.type);
-  if (type?.kind === "board") return t("diagram.board");
+  if (type?.kind === "board") return t("wiring.board");
   const room = plan.spaces.find((s) => s.id === device?.spaceId)?.name ?? "";
   const kind = type === undefined ? id : t(`view3d.pick.device.${type.kind}`);
   return t("view3d.pick.label", { kind, name: room });

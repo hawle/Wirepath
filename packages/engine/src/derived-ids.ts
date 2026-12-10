@@ -43,8 +43,8 @@ export const wallId = (faceIds: string[], span?: { fromMm: number; toMm: number 
 /** A Box is identified by where it stands and what it is for. `crossSectionMm2` is null when cross-sections may mix. */
 export const roomJunctionBoxId = (spaceId: string, crossSectionMm2: number | null): string =>
   deriveId("box", spaceId, "room-junction", crossSectionMm2 ?? "any");
-/** A device box or deep box belongs to one Device. */
-export const deviceBoxId = (deviceId: string, type: "device" | "deep"): string =>
+/** A derived Device, Deep or Connection box belongs to one Device. */
+export const deviceBoxId = (deviceId: string, type: "device" | "deep" | "connection"): string =>
   deriveId("box", deviceId, type);
 
 export const cableId = ({ circuitId, kind, from, to, parallel = 1 }: CableEnds): string =>
@@ -58,9 +58,9 @@ const bodyOf = (id: string, type: string): string => {
 /** A Route is owned by one Cable and shares its identity: `cable:<body>` gives `route:<body>`. */
 export const routeId = (cable: string): string => `route:${bodyOf(cable, "cable")}`;
 
-/** The nth (1-based) Segment of a given kind in a Route. */
-export const segmentId = (route: string, kind: string, n: number): string =>
-  `segment:${bodyOf(route, "route")}:${escapePart(kind)}:${n}`;
+/** The nth (1-based) Route leg of a given kind in a Route. */
+export const routeLegId = (route: string, kind: string, n: number): string =>
+  `leg:${bodyOf(route, "route")}:${escapePart(kind)}:${n}`;
 
 /** One Conductor per core of a Cable: its role, and the nth conductor of that role (travelers repeat). */
 export const conductorId = (cable: string, role: string, n = 1): string =>

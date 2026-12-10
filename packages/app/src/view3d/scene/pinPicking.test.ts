@@ -30,7 +30,7 @@ let build: SceneBuild;
 beforeAll(async () => {
   const sample = await createProjectFromSample(createMemoryFolder());
   result = route(buildRoutingInput(sample.plan));
-  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, segments: result.segments });
+  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, routeLegs: result.routeLegs });
   build = buildScene(routed, materialsFor(palette), { routing: result });
   applyVisibility(build, { upTo: null, roof: false });
 }, 20_000);
@@ -53,17 +53,17 @@ function longAtticRun() {
 describe("drag and pin in 3D: what a press takes", () => {
   it("takes the picked run's handle, then a Waypoint", () => {
     const { run, cableId } = longAtticRun();
-    const pick = { kind: "run" as const, segmentId: run.segmentId, a: run.a, b: run.b, cableIds: [cableId] };
+    const pick = { kind: "run" as const, legId: run.legId, a: run.a, b: run.b, cableIds: [cableId] };
     const handles = runHandles(routed, pick, null, []);
     expect(handles).toHaveLength(1);
     const h = handles[0]!;
     expect(pinHitAt3d(handles, [], down(V(h.at.x, h.at.y, h.at.z)))).toEqual({ handle: h });
-    const pinned = applyEdit(routed, {
+    const locked = applyEdit(routed, {
       type: "addWaypoints",
       cableIds: [routed.cables[0]!.id],
       position: { x: 0, y: 0, z: 2950 },
     });
-    const spots = waypointSpots(pinned, []);
+    const spots = waypointSpots(locked, []);
     expect(pinHitAt3d([], spots, down(V(0, 0, 2950)))).toEqual({ spot: spots[0] });
     expect(pinHitAt3d([], spots, down(V(1000, 0, 2950)))).toBeNull();
   });

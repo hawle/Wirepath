@@ -7,6 +7,8 @@
     "typecheck": "pnpm -r typecheck",
     "dev": "pnpm --filter @wirepath/app dev",
     "e2e": "pnpm --filter @wirepath/app e2e",
+    "e2e:trace": "pnpm --filter @wirepath/app e2e:trace",
+    "e2e:timing": "pnpm --filter @wirepath/app e2e:timing",
     "e2e:install": "pnpm --filter @wirepath/app e2e:install",
     "build": "pnpm -r build",
     "format": "prettier --write .",

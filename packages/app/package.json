@@ -10,6 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
+    "e2e:trace": "E2E_TRACE=1 playwright test",
+    "e2e:timing": "E2E_TIMING=1 playwright test --workers=1",
     "e2e:install": "playwright install chromium"
   },
   "dependencies": {

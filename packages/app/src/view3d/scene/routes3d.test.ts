@@ -45,7 +45,7 @@ let result: RoutingResult;
 beforeAll(async () => {
   const sample = await createProjectFromSample(createMemoryFolder());
   result = route(buildRoutingInput(sample.plan));
-  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, segments: result.segments });
+  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, routeLegs: result.routeLegs });
 }, 20_000);
 
 /** Every drawn object in the build with a tag of `kind`. */
@@ -169,13 +169,13 @@ describe("route parts are reused", () => {
       changes: { offsetMm: (device.mount === "wall" ? device.offsetMm : 0) + 400 },
     });
     const next = route(buildRoutingInput(moved));
-    const rerouted = applyEdit(moved, { type: "setRoutes", routes: next.routes, segments: next.segments });
+    const rerouted = applyEdit(moved, { type: "setRoutes", routes: next.routes, routeLegs: next.routeLegs });
     const build = buildScene(rerouted, materials, { previous: first, routing: next });
 
     const pathsOf = (plan: Plan) => {
       const cableOf = new Map(plan.routes.map((r) => [r.id, r.cableId]));
       const out = new Map<string, string>();
-      for (const s of plan.segments) {
+      for (const s of plan.routeLegs) {
         const cable = cableOf.get(s.routeId)!;
         out.set(cable, (out.get(cable) ?? "") + JSON.stringify(s.path));
       }

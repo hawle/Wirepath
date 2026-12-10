@@ -1,7 +1,8 @@
 import {
-  buildRoutingInput,
+  applyEdit,
   compareIds,
   rerouteScope,
+  routingInputOf,
   type Plan,
   type PreviousRoutes,
   type RoutingInput,
@@ -33,16 +34,16 @@ interface Basis {
  * `route()` with previous Routes may route a kept one again when it cannot walk it back onto the
  * graph; that must not change a project just by opening it.
  */
-function keepSaved(plan: Plan, result: RoutingResult): Pick<RoutingResult, "routes" | "segments"> {
+function keepSaved(plan: Plan, result: RoutingResult): Pick<RoutingResult, "routes" | "routeLegs"> {
   const savedCables = new Set(plan.routes.map((r) => r.cableId));
   const added = result.routes.filter((r) => !savedCables.has(r.cableId));
   const addedIds = new Set(added.map((r) => r.id));
   const routes = [...plan.routes, ...added].sort((a, b) => compareIds(a.cableId, b.cableId));
   const order = new Map(routes.map((r, i) => [r.id, i]));
-  const segments = [...plan.segments, ...result.segments.filter((s) => addedIds.has(s.routeId))].sort(
+  const routeLegs = [...plan.routeLegs, ...result.routeLegs.filter((s) => addedIds.has(s.routeId))].sort(
     (a, b) => order.get(a.routeId)! - order.get(b.routeId)!,
   );
-  return { routes, segments };
+  return { routes, routeLegs };
 }
 
 /**
@@ -76,16 +77,9 @@ export function connectRouting(
    * its own result arrives; so a superseded edit's changes count for the next edit too.
    */
   const bases = new WeakMap<Plan, Basis>();
-  /** Each Plan's routing input, built once. */
-  const inputs = new WeakMap<Plan, RoutingInput>();
-  const inputOf = (plan: Plan) => {
-    let input = inputs.get(plan);
-    if (input === undefined) inputs.set(plan, (input = buildRoutingInput(plan)));
-    return input;
-  };
   const savedBasis = (plan: Plan): Basis => ({
-    input: inputOf(plan),
-    previous: { routes: plan.routes, segments: plan.segments },
+    input: routingInputOf(plan),
+    previous: { routes: plan.routes, routeLegs: plan.routeLegs },
   });
   /** The run under way, and the Plan it routes. */
   let pending: { readonly plan: Plan } | null = null;
@@ -93,8 +87,8 @@ export function connectRouting(
   let folding = false;
 
   const jobFor = (plan: Plan, kind: RunKind): RoutingJob => {
-    const input = inputOf(plan);
-    const previous = { routes: plan.routes, segments: plan.segments };
+    const input = routingInputOf(plan);
+    const previous = { routes: plan.routes, routeLegs: plan.routeLegs };
     if (kind === "missing") return { input, previous };
     const basis = bases.get(plan);
     if (basis === undefined) return { input };
@@ -164,7 +158,7 @@ export function connectRouting(
     shareDerivedWarnings(saved, plan);
     unrouted.delete(plan);
     results.set(saved, result);
-    bases.set(saved, { input: job.input, previous: { routes: saved.routes, segments: saved.segments } });
+    bases.set(saved, { input: job.input, previous: { routes: saved.routes, routeLegs: saved.routeLegs } });
     publish(result, saved, { running: false, affected: [] });
   };
 
@@ -198,21 +192,27 @@ export function connectRouting(
     publish(known, plan);
   });
 
-  /** Re-optimize: a full route keeping Waypoints and boxes (they are in the routing input); a proposal only if cheaper. */
+  /**
+   * Re-optimize: every Circuit group split again from scratch (the engine's `resplitCircuits`),
+   * then a full route keeping Waypoints and boxes (they are in the routing input). A proposal when
+   * the split changed the Cables, or else when the routes are cheaper.
+   */
   const reoptimize = async () => {
     const plan = session.getState().plan;
     const { running, optimizing, result: current, resultPlan } = routing.getState();
     if (plan === null || running || optimizing || current === null || resultPlan !== plan) return;
     routing.setState({ optimizing: true, noBetter: false, proposal: null });
-    const result = await client.run({ input: inputOf(plan) });
+    const resplit = applyEdit(plan, { type: "resplitCircuits" });
+    const split = resplit === plan ? null : resplit;
+    const result = await client.run({ input: routingInputOf(split ?? plan) });
     // An edit (or Undo) meanwhile superseded the run and discarded the preview.
     if (session.getState().plan !== plan || !routing.getState().optimizing) return;
     routing.setState({ optimizing: false });
     if (result === null) return;
-    if (result.cost < current.cost) routing.setState({ proposal: { result, plan } });
+    if (split !== null || result.cost < current.cost) routing.setState({ proposal: { result, plan, split } });
     else routing.setState({ noBetter: true });
   };
-  /** Accept: the proposal's Routes become the Plan's, as one undo step of their own. */
+  /** Accept: the proposal's split and Routes become the Plan's, as one undo step of their own. */
   const acceptProposal = () => {
     const { proposal } = routing.getState();
     const plan = session.getState().plan;
@@ -220,12 +220,20 @@ export function connectRouting(
     if (plan !== proposal.plan) return dropPreview();
     folding = true;
     let failed: string | null;
+    const setRoutes = {
+      type: "setRoutes",
+      routes: proposal.result.routes,
+      routeLegs: proposal.result.routeLegs,
+    } as const;
     try {
-      failed = session.getState().applyEdit({
-        type: "setRoutes",
-        routes: proposal.result.routes,
-        segments: proposal.result.segments,
-      });
+      // The split and its routes are one undo step.
+      failed = session
+        .getState()
+        .applyEdit(
+          proposal.split === null
+            ? setRoutes
+            : { type: "batch", edits: [{ type: "resplitCircuits" }, setRoutes] },
+        );
     } finally {
       folding = false;
     }
@@ -234,8 +242,8 @@ export function connectRouting(
     shareDerivedWarnings(saved, plan);
     results.set(saved, proposal.result);
     bases.set(saved, {
-      input: inputOf(plan),
-      previous: { routes: saved.routes, segments: saved.segments },
+      input: routingInputOf(proposal.split ?? plan),
+      previous: { routes: saved.routes, routeLegs: saved.routeLegs },
     });
     publish(proposal.result, saved, { proposal: null, noBetter: false, optimizing: false });
   };

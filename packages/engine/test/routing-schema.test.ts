@@ -5,10 +5,9 @@ import {
   createMemoryFolder,
   createProject,
   openProject,
-  placeholderCableType,
   roomJunctionBoxId,
   routeId,
-  segmentId,
+  routeLegId,
   type Folder,
 } from "../src/index.ts";
 import { dec, enc, planErrors, region, text } from "./helpers.ts";
@@ -20,7 +19,7 @@ const route = routeId(cable);
 
 /**
  * A valid plan.json holding one of each routing object (a Room junction box and a user-placed box,
- * a Circuit with a pinned order, a pinned Switched output, a Cable with its Route, Segments and a
+ * a Circuit with a locked order, a locked Switched output, a Cable with its Route, Route legs and a
  * ceiling Waypoint), handed to `break_` to change.
  */
 async function folderWith(break_: (plan: any) => void = () => {}): Promise<Folder> {
@@ -82,17 +81,18 @@ async function folderWith(break_: (plan: any) => void = () => {}): Promise<Folde
         spaceId: "space-1",
         crossSectionMm2: 1.5,
       },
-      { id: "box-1", type: "room-junction", position: p3(900, 100, 2400), spaceId: "space-1", pinned: true },
+      { id: "box-1", type: "room-junction", position: p3(900, 100, 2400), spaceId: "space-1", locked: true },
     ],
     circuits: [
       {
         id: "circuit-1",
         label: "S1",
         breaker: { curve: "B", ratingA: 16, poles: 1 },
+        crossSectionMm2: 2.5,
         deviceIds: ["device-1", "device-2"],
-        pinnedDeviceIds: [],
+        lockedDeviceIds: [],
         starWiring: false,
-        pinnedOrder: {
+        lockedOrder: {
           boxIds: [box, "box-1"],
           chains: [
             { boxId: box, deviceIds: ["device-1"] },
@@ -108,7 +108,7 @@ async function folderWith(break_: (plan: any) => void = () => {}): Promise<Folde
         lightIds: ["device-3"],
         switches: [{ deviceId: "device-4", gang: 2 }],
         mode: "travelers",
-        pinned: true,
+        locked: true,
       },
     ],
     cables: [
@@ -126,19 +126,19 @@ async function folderWith(break_: (plan: any) => void = () => {}): Promise<Folde
       {
         id: route,
         cableId: cable,
-        segmentIds: [segmentId(route, "attic", 1), segmentId(route, "drop", 1)],
+        legIds: [routeLegId(route, "attic", 1), routeLegId(route, "drop", 1)],
         waypointIds: ["waypoint-1"],
       },
     ],
-    segments: [
+    routeLegs: [
       {
-        id: segmentId(route, "attic", 1),
+        id: routeLegId(route, "attic", 1),
         routeId: route,
         kind: "attic",
         path: [p3(100, 100, 2950), p3(100, 600, 2950)],
       },
       {
-        id: segmentId(route, "drop", 1),
+        id: routeLegId(route, "drop", 1),
         routeId: route,
         kind: "drop",
         path: [p3(100, 600, 2950), p3(100, 600, 300)],
@@ -158,51 +158,51 @@ const saved = async (break_?: (plan: any) => void) => {
   return JSON.parse(await text(folder, "plan.json"));
 };
 
-describe("routing schema: Route and Segment", () => {
-  it("a Route holds its cable, Segments and Waypoints only, and round-trips unchanged", async () => {
+describe("routing schema: Route and Route leg", () => {
+  it("a Route holds its cable, Route legs and Waypoints only, and round-trips unchanged", async () => {
     const json = await saved();
     expect(json.routes).toEqual([
       {
         id: route,
         cableId: cable,
-        segmentIds: [segmentId(route, "attic", 1), segmentId(route, "drop", 1)],
+        legIds: [routeLegId(route, "attic", 1), routeLegId(route, "drop", 1)],
         waypointIds: ["waypoint-1"],
       },
     ]);
-    expect(json.segments[0]).toEqual({
-      id: segmentId(route, "attic", 1),
+    expect(json.routeLegs[0]).toEqual({
+      id: routeLegId(route, "attic", 1),
       routeId: route,
       kind: "attic",
       path: [p3(100, 100, 2950), p3(100, 600, 2950)],
     });
   });
 
-  it("drops a Route's pinned Trunks and pin, and a Segment's Trunk, Drill points and pin", async () => {
+  it("drops a Route's locked Trunks and pin, and a Route leg's Trunk, Drill points and pin", async () => {
     const json = await saved((plan) => {
-      Object.assign(plan.routes[0], { pinnedTrunkIds: ["attic-area-1"], pinned: true });
-      Object.assign(plan.segments[0], { trunkId: "attic-area-1", drillPoints: [p3(1, 1, 1)], pinned: true });
+      Object.assign(plan.routes[0], { lockedTrunkIds: ["attic-area-1"], locked: true });
+      Object.assign(plan.routeLegs[0], { trunkId: "attic-area-1", drillPoints: [p3(1, 1, 1)], locked: true });
     });
-    expect(Object.keys(json.routes[0]).sort()).toEqual(["cableId", "id", "segmentIds", "waypointIds"]);
-    expect(Object.keys(json.segments[0]).sort()).toEqual(["id", "kind", "path", "routeId"]);
+    expect(Object.keys(json.routes[0]).sort()).toEqual(["cableId", "id", "legIds", "waypointIds"]);
+    expect(Object.keys(json.routeLegs[0]).sort()).toEqual(["id", "kind", "path", "routeId"]);
   });
 
-  it("knows the Segment kinds attic, drop, wall-zone and device-stub, and no Trunk or Crossing", async () => {
+  it("knows the Route leg kinds attic, drop, wall-zone and device-stub, and no Trunk or Crossing", async () => {
     for (const kind of ["attic", "drop", "wall-zone", "device-stub"]) {
-      expect((await opened((plan) => (plan.segments[0].kind = kind))).segments[0]!.kind).toBe(kind);
+      expect((await opened((plan) => (plan.routeLegs[0].kind = kind))).routeLegs[0]!.kind).toBe(kind);
     }
     for (const kind of ["trunk", "crossing"]) {
-      expect(await refusal((plan) => (plan.segments[0].kind = kind))).toEqual([
-        expect.stringMatching(/^segments\[0\]\.kind: /),
+      expect(await refusal((plan) => (plan.routeLegs[0].kind = kind))).toEqual([
+        expect.stringMatching(/^routeLegs\[0\]\.kind: /),
       ]);
     }
   });
 
-  it("stores a Segment path as an integer-mm 3D polyline", async () => {
-    expect(await refusal((plan) => (plan.segments[0].path[0].z = 2950.5))).toEqual([
-      expect.stringMatching(/^segments\[0\]\.path\[0\]\.z: /),
+  it("stores a Route leg path as an integer-mm 3D polyline", async () => {
+    expect(await refusal((plan) => (plan.routeLegs[0].path[0].z = 2950.5))).toEqual([
+      expect.stringMatching(/^routeLegs\[0\]\.path\[0\]\.z: /),
     ]);
-    expect(await refusal((plan) => (plan.segments[0].path = [p3(0, 0, 0)]))).toEqual([
-      expect.stringMatching(/^segments\[0\]\.path: /),
+    expect(await refusal((plan) => (plan.routeLegs[0].path = [p3(0, 0, 0)]))).toEqual([
+      expect.stringMatching(/^routeLegs\[0\]\.path: /),
     ]);
   });
 });
@@ -249,20 +249,20 @@ describe("routing schema: Box ids", () => {
     ]);
   });
 
-  it("keeps pinned, which defaults to true and can be cleared", async () => {
-    const plan = await opened((p) => (p.boxes[1].pinned = false));
-    expect(plan.boxes.map((b) => b.pinned)).toEqual([true, false]);
+  it("keeps locked, which defaults to true and can be cleared", async () => {
+    const plan = await opened((p) => (p.boxes[1].locked = false));
+    expect(plan.boxes.map((b) => b.locked)).toEqual([true, false]);
   });
 });
 
-describe("routing schema: a Circuit's pinned order", () => {
-  it("is absent until pinned", async () => {
-    const json = await saved((plan) => delete plan.circuits[0].pinnedOrder);
-    expect(json.circuits[0]).not.toHaveProperty("pinnedOrder");
+describe("routing schema: a Circuit's locked order", () => {
+  it("is absent until locked", async () => {
+    const json = await saved((plan) => delete plan.circuits[0].lockedOrder);
+    expect(json.circuits[0]).not.toHaveProperty("lockedOrder");
   });
 
   it("holds the Feeder / Hub link box order and each chain from its box, a split being two chains", async () => {
-    expect((await opened()).circuits[0]!.pinnedOrder).toEqual({
+    expect((await opened()).circuits[0]!.lockedOrder).toEqual({
       boxIds: [box, "box-1"],
       chains: [
         { boxId: box, deviceIds: ["device-1"] },
@@ -273,39 +273,39 @@ describe("routing schema: a Circuit's pinned order", () => {
 
   it("refuses boxes and devices that do not exist, with their JSON paths", async () => {
     const errors = await refusal((plan) => {
-      plan.circuits[0].pinnedOrder.boxIds[1] = "box-7";
-      plan.circuits[0].pinnedOrder.chains[1].boxId = "box-8";
-      plan.circuits[0].pinnedOrder.chains[1].deviceIds = ["device-2", "device-9"];
+      plan.circuits[0].lockedOrder.boxIds[1] = "box-7";
+      plan.circuits[0].lockedOrder.chains[1].boxId = "box-8";
+      plan.circuits[0].lockedOrder.chains[1].deviceIds = ["device-2", "device-9"];
     });
     expect(errors).toEqual([
-      "circuits[0].pinnedOrder.boxIds[1]: box-7 does not exist",
-      "circuits[0].pinnedOrder.chains[1].boxId: box-8 does not exist",
-      "circuits[0].pinnedOrder.chains[1].deviceIds[1]: device-9 does not exist",
-      "circuits[0].pinnedOrder.chains[1].boxId: box-8 is not in the box order",
+      "circuits[0].lockedOrder.boxIds[1]: box-7 does not exist",
+      "circuits[0].lockedOrder.chains[1].boxId: box-8 does not exist",
+      "circuits[0].lockedOrder.chains[1].deviceIds[1]: device-9 does not exist",
+      "circuits[0].lockedOrder.chains[1].boxId: box-8 is not in the box order",
     ]);
   });
 
   it("refuses a chain off a box outside the Feeder / Hub link order", async () => {
-    expect(await refusal((plan) => (plan.circuits[0].pinnedOrder.boxIds = ["box-1"]))).toEqual([
-      `circuits[0].pinnedOrder.chains[0].boxId: ${box} is not in the box order`,
-      `circuits[0].pinnedOrder.chains[1].boxId: ${box} is not in the box order`,
+    expect(await refusal((plan) => (plan.circuits[0].lockedOrder.boxIds = ["box-1"]))).toEqual([
+      `circuits[0].lockedOrder.chains[0].boxId: ${box} is not in the box order`,
+      `circuits[0].lockedOrder.chains[1].boxId: ${box} is not in the box order`,
     ]);
   });
 
   it("refuses a device in two chains and a box listed twice", async () => {
     const errors = await refusal((plan) => {
-      plan.circuits[0].pinnedOrder.boxIds = [box, box];
-      plan.circuits[0].pinnedOrder.chains[1].deviceIds = ["device-2", "device-1"];
+      plan.circuits[0].lockedOrder.boxIds = [box, box];
+      plan.circuits[0].lockedOrder.chains[1].deviceIds = ["device-2", "device-1"];
     });
     expect(errors).toEqual([
-      `circuits[0].pinnedOrder.boxIds: ${box} is listed twice`,
-      "circuits[0].pinnedOrder.chains: device-1 is in the chains twice",
+      `circuits[0].lockedOrder.boxIds: ${box} is listed twice`,
+      "circuits[0].lockedOrder.chains: device-1 is in the chains twice",
     ]);
   });
 
   it("loses a deleted device from its chain and keeps the rest of the order", async () => {
     const plan = applyEdit(await opened(), { type: "deleteDevices", deviceIds: ["device-2"] });
-    expect(plan.circuits[0]!.pinnedOrder).toEqual({
+    expect(plan.circuits[0]!.lockedOrder).toEqual({
       boxIds: [box, "box-1"],
       chains: [
         { boxId: box, deviceIds: ["device-1"] },
@@ -316,15 +316,15 @@ describe("routing schema: a Circuit's pinned order", () => {
 });
 
 describe("routing schema: Switched output switch links", () => {
-  it("names each switch with its gang, and can be pinned", async () => {
+  it("names each switch with its gang, and can be locked", async () => {
     const output = (await opened()).switchedOutputs[0]!;
     expect(output.switches).toEqual([{ deviceId: "device-4", gang: 2 }]);
-    expect(output.pinned).toBe(true);
-    const unpinned = await opened((p) => delete p.switchedOutputs[0].pinned);
-    expect(unpinned.switchedOutputs[0]!.pinned).toBe(false);
+    expect(output.locked).toBe(true);
+    const unlocked = await opened((p) => delete p.switchedOutputs[0].locked);
+    expect(unlocked.switchedOutputs[0]!.locked).toBe(false);
   });
 
-  it("a pinned link may control no light", async () => {
+  it("a locked link may control no light", async () => {
     const plan = await opened((p) => (p.switchedOutputs[0].lightIds = []));
     expect(plan.switchedOutputs[0]!.lightIds).toEqual([]);
   });
@@ -393,19 +393,5 @@ describe("routing schema: Preferences", () => {
   it("keeps a room's own wallZoneMode as the override", async () => {
     const plan = await opened((p) => (p.spaces[0].wallZoneMode = "vertical+lower"));
     expect(plan.spaces[0]).toMatchObject({ wallZoneMode: "vertical+lower" });
-  });
-});
-
-describe("placeholder cable type", () => {
-  it("is a 3-core of the Circuit's cross-section, or a 5-core for a 3-phase device", async () => {
-    const { catalog } = await opened();
-    expect(placeholderCableType(catalog, { crossSectionMm2: 1.5, phases: 1 })).toBe("nym-j-3x1.5");
-    expect(placeholderCableType(catalog, { crossSectionMm2: 2.5, phases: 1 })).toBe("nym-j-3x2.5");
-    expect(placeholderCableType(catalog, { crossSectionMm2: 2.5, phases: 3 })).toBe("nym-j-5x2.5");
-  });
-
-  it("is undefined when the catalog has no such cable", async () => {
-    const { catalog } = await opened();
-    expect(placeholderCableType(catalog, { crossSectionMm2: 6, phases: 1 })).toBeUndefined();
   });
 });

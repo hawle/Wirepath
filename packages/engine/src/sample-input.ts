@@ -8,14 +8,27 @@ export type SampleInput = Omit<Plan, "catalog" | "ruleSet">;
 export const SAMPLE_INPUT: SampleInput = {
   "schemaVersion": 3,
   "name": "Sample house",
-  "supply": {
-    "phases": 3,
-    "voltageV": 230,
-    "mainFuseA": 25
-  },
+  "meters": [
+    {
+      "id": "main",
+      "phases": 3,
+      "mainFuseA": 25
+    }
+  ],
   "defaults": {
     "ceilingHeightMm": 2700,
     "wallThicknessMm": 100
+  },
+  "bomSettings": {
+    "boxSlackMm": 200,
+    "boardSlackMm": 1000,
+    "cableWastePercent": 10,
+    "conduitWastePercent": 10,
+    "fillLimitOnePercent": 53,
+    "fillLimitTwoPercent": 31,
+    "fillLimitThreePlusPercent": 40,
+    "atticConduitDuty": "medium",
+    "wallConduitDuty": "light"
   },
   "preferences": {
     "noMixingCrossSections": true,
@@ -52,6 +65,7 @@ export const SAMPLE_INPUT: SampleInput = {
     "opening": 16,
     "device": 26,
     "circuit": 14,
+    "rcd": 4,
     "switched-output": 4,
     "attic-area": 3
   },
@@ -1377,7 +1391,7 @@ export const SAMPLE_INPUT: SampleInput = {
     },
     {
       "id": "circuit-group-6",
-      "name": "Sockets – Kitchen counter",
+      "name": "Sockets – Kitchen",
       "kind": "sockets",
       "roomTypes": [
         "kitchen"
@@ -1493,7 +1507,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 280,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-3:wall-face-8",
@@ -1514,7 +1528,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 280,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-11:wall-face-6",
@@ -1535,7 +1549,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 280,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-12:wall-face-13",
@@ -1556,7 +1570,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 280,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-14:wall-face-9",
@@ -1577,7 +1591,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 280,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-15:wall-face-19",
@@ -1598,7 +1612,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 160,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-17:wall-face-18",
@@ -1619,7 +1633,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 100,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-20:wall-face-21",
@@ -1640,7 +1654,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 100,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-22:wall-face-26",
@@ -1661,7 +1675,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 140,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-24:wall-face-25",
@@ -1682,7 +1696,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 120,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-27:wall-face-28",
@@ -1703,7 +1717,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 160,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-29:wall-face-33",
@@ -1724,7 +1738,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 90,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-31:wall-face-32",
@@ -1745,7 +1759,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 160,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-34:wall-face-38",
@@ -1766,7 +1780,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 120,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-35:wall-face-39",
@@ -1787,7 +1801,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 120,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-36:wall-face-40",
@@ -1808,7 +1822,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 120,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     },
     {
       "id": "wall:wall-face-37:wall-face-41",
@@ -1829,7 +1843,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "thicknessMm": 120,
       "heightMm": 2700,
       "material": "",
-      "pinned": true
+      "locked": true
     }
   ],
   "boxes": [
@@ -1843,7 +1857,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-2",
       "crossSectionMm2": 1.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-2:room-junction:2.5",
@@ -1855,7 +1869,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-2",
       "crossSectionMm2": 2.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-3:room-junction:1.5",
@@ -1867,7 +1881,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-3",
       "crossSectionMm2": 1.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-3:room-junction:2.5",
@@ -1879,7 +1893,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-3",
       "crossSectionMm2": 2.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-4:room-junction:1.5",
@@ -1891,7 +1905,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-4",
       "crossSectionMm2": 1.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-4:room-junction:2.5",
@@ -1903,7 +1917,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-4",
       "crossSectionMm2": 2.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-5:room-junction:1.5",
@@ -1915,7 +1929,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-5",
       "crossSectionMm2": 1.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-5:room-junction:2.5",
@@ -1927,7 +1941,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-5",
       "crossSectionMm2": 2.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-6:room-junction:1.5",
@@ -1939,7 +1953,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-6",
       "crossSectionMm2": 1.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-6:room-junction:2.5",
@@ -1951,7 +1965,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-6",
       "crossSectionMm2": 2.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-7:room-junction:1.5",
@@ -1963,7 +1977,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-7",
       "crossSectionMm2": 1.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-7:room-junction:2.5",
@@ -1975,7 +1989,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-7",
       "crossSectionMm2": 2.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-8:room-junction:1.5",
@@ -1987,7 +2001,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-8",
       "crossSectionMm2": 1.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-8:room-junction:2.5",
@@ -1999,7 +2013,7 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-8",
       "crossSectionMm2": 2.5,
-      "pinned": true
+      "locked": true
     },
     {
       "id": "box:space-9:room-junction:1.5",
@@ -2011,91 +2025,125 @@ export const SAMPLE_INPUT: SampleInput = {
       },
       "spaceId": "space-9",
       "crossSectionMm2": 1.5,
-      "pinned": true
+      "locked": true
     }
   ],
   "circuits": [
     {
       "id": "circuit-1",
       "label": "D1",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
+      "phase": 1,
       "deviceIds": [
         "device-2"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-2",
       "label": "D2",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 3
       },
+      "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "deviceIds": [
         "device-3"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-3",
       "label": "D3",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
-        "ratingA": 16,
+        "ratingA": 20,
         "poles": 1
       },
+      "crossSectionMm2": 4,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
+      "phase": 2,
       "deviceIds": [
         "device-4"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-4",
       "label": "D4",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
+      "phase": 3,
       "deviceIds": [
         "device-5"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-5",
       "label": "L1",
       "groupId": "circuit-group-1",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
+      "phase": 3,
       "deviceIds": [
         "device-6",
         "device-8"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-6",
       "label": "L2",
       "groupId": "circuit-group-2",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
+      "phase": 3,
       "deviceIds": [
         "device-7",
         "device-9",
@@ -2103,18 +2151,24 @@ export const SAMPLE_INPUT: SampleInput = {
         "device-24",
         "device-25"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-7",
       "label": "L3",
       "groupId": "circuit-group-3",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
+      "phase": 3,
       "deviceIds": [
         "device-10",
         "device-11",
@@ -2122,115 +2176,188 @@ export const SAMPLE_INPUT: SampleInput = {
         "device-22",
         "device-23"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-8",
       "label": "L5",
       "groupId": "circuit-group-5",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
+      "phase": 1,
       "deviceIds": [
         "device-13"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-9",
       "label": "S2",
       "groupId": "circuit-group-7",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
+      "phase": 1,
       "deviceIds": [
         "device-14"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-10",
       "label": "S3",
       "groupId": "circuit-group-8",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
+      "phase": 3,
       "deviceIds": [
         "device-15",
         "device-16",
         "device-17"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-11",
       "label": "S1",
       "groupId": "circuit-group-6",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
+      "phase": 1,
       "deviceIds": [
         "device-18"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-12",
       "label": "S4",
       "groupId": "circuit-group-9",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
+      "phase": 1,
       "deviceIds": [
         "device-19"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-13",
       "label": "S5",
       "groupId": "circuit-group-11",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
+      "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-3",
+      "phase": 1,
       "deviceIds": [
         "device-20"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-14",
       "label": "L4",
       "groupId": "circuit-group-4",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
+      "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-4",
+      "phase": 1,
       "deviceIds": [
         "device-26"
       ],
-      "pinnedDeviceIds": [],
+      "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
+    }
+  ],
+  "rcdGroups": [
+    {
+      "id": "rcd-1",
+      "name": "RCD 1",
+      "meterId": "main",
+      "ratingA": 40,
+      "locked": false
+    },
+    {
+      "id": "rcd-2",
+      "name": "RCD 2",
+      "meterId": "main",
+      "ratingA": 40,
+      "locked": false
+    },
+    {
+      "id": "rcd-3",
+      "name": "RCD 3",
+      "meterId": "main",
+      "ratingA": 40,
+      "locked": false
+    },
+    {
+      "id": "rcd-4",
+      "name": "RCD 4",
+      "meterId": "main",
+      "ratingA": 40,
+      "locked": false
     }
   ],
   "switchedOutputs": [
@@ -2248,7 +2375,7 @@ export const SAMPLE_INPUT: SampleInput = {
         }
       ],
       "mode": "travelers",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "switched-output-2",
@@ -2263,7 +2390,7 @@ export const SAMPLE_INPUT: SampleInput = {
         }
       ],
       "mode": "travelers",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "switched-output-3",
@@ -2278,7 +2405,7 @@ export const SAMPLE_INPUT: SampleInput = {
         }
       ],
       "mode": "travelers",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "switched-output-4",
@@ -2293,7 +2420,7 @@ export const SAMPLE_INPUT: SampleInput = {
         }
       ],
       "mode": "travelers",
-      "pinned": false
+      "locked": false
     }
   ],
   "cables": [
@@ -2304,7 +2431,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-3:room-junction:2.5",
       "to": "device-2",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-1:feeder:device-1:box%3Aspace-3%3Aroom-junction%3A2.5:1",
@@ -2313,7 +2440,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-3:room-junction:2.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-2:direct:device-1:device-3:1",
@@ -2322,16 +2449,16 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "direct",
       "from": "device-1",
       "to": "device-3",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-3:direct:device-1:device-4:1",
-      "type": "nym-j-3x2.5",
+      "type": "nym-j-3x4",
       "circuitId": "circuit-3",
       "kind": "direct",
       "from": "device-1",
       "to": "device-4",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-4:direct:device-1:device-5:1",
@@ -2340,7 +2467,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "direct",
       "from": "device-1",
       "to": "device-5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-5:chain-hop:box%3Aspace-3%3Aroom-junction%3A1.5:device-8:1",
@@ -2349,7 +2476,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-3:room-junction:1.5",
       "to": "device-8",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-5:chain-hop:box%3Aspace-8%3Aroom-junction%3A1.5:device-6:1",
@@ -2358,7 +2485,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-8:room-junction:1.5",
       "to": "device-6",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-5:feeder:device-1:box%3Aspace-3%3Aroom-junction%3A1.5:1",
@@ -2367,7 +2494,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-3:room-junction:1.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-5:hub-link:box%3Aspace-3%3Aroom-junction%3A1.5:box%3Aspace-8%3Aroom-junction%3A1.5:1",
@@ -2376,7 +2503,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "hub-link",
       "from": "box:space-3:room-junction:1.5",
       "to": "box:space-8:room-junction:1.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-6:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-7:1",
@@ -2385,7 +2512,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-2:room-junction:1.5",
       "to": "device-7",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-6:chain-hop:box%3Aspace-4%3Aroom-junction%3A1.5:device-9:1",
@@ -2394,7 +2521,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-4:room-junction:1.5",
       "to": "device-9",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-6:chain-hop:device-7:device-25:1",
@@ -2403,7 +2530,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "device-7",
       "to": "device-25",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-6:feeder:device-1:box%3Aspace-2%3Aroom-junction%3A1.5:1",
@@ -2412,7 +2539,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-2:room-junction:1.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-6:hub-link:box%3Aspace-2%3Aroom-junction%3A1.5:box%3Aspace-4%3Aroom-junction%3A1.5:1",
@@ -2421,25 +2548,25 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "hub-link",
       "from": "box:space-2:room-junction:1.5",
       "to": "box:space-4:room-junction:1.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-6:switch-cable:box%3Aspace-2%3Aroom-junction%3A1.5:device-21:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-6",
       "kind": "switch-cable",
       "from": "box:space-2:room-junction:1.5",
       "to": "device-21",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-6:switch-cable:box%3Aspace-4%3Aroom-junction%3A1.5:device-24:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-6",
       "kind": "switch-cable",
       "from": "box:space-4:room-junction:1.5",
       "to": "device-24",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-7:chain-hop:box%3Aspace-5%3Aroom-junction%3A1.5:device-10:1",
@@ -2448,7 +2575,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-5:room-junction:1.5",
       "to": "device-10",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-7:chain-hop:box%3Aspace-6%3Aroom-junction%3A1.5:device-11:1",
@@ -2457,7 +2584,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-6:room-junction:1.5",
       "to": "device-11",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-7:chain-hop:box%3Aspace-7%3Aroom-junction%3A1.5:device-12:1",
@@ -2466,7 +2593,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-7:room-junction:1.5",
       "to": "device-12",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-7:feeder:device-1:box%3Aspace-5%3Aroom-junction%3A1.5:1",
@@ -2475,7 +2602,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-5:room-junction:1.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-7:hub-link:box%3Aspace-5%3Aroom-junction%3A1.5:box%3Aspace-7%3Aroom-junction%3A1.5:1",
@@ -2484,7 +2611,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "hub-link",
       "from": "box:space-5:room-junction:1.5",
       "to": "box:space-7:room-junction:1.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-7:hub-link:box%3Aspace-7%3Aroom-junction%3A1.5:box%3Aspace-6%3Aroom-junction%3A1.5:1",
@@ -2493,25 +2620,25 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "hub-link",
       "from": "box:space-7:room-junction:1.5",
       "to": "box:space-6:room-junction:1.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-7:switch-cable:box%3Aspace-5%3Aroom-junction%3A1.5:device-22:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-7",
       "kind": "switch-cable",
       "from": "box:space-5:room-junction:1.5",
       "to": "device-22",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-7:switch-cable:box%3Aspace-7%3Aroom-junction%3A1.5:device-23:1",
-      "type": "nym-j-3x1.5",
+      "type": "nym-j-5x1.5",
       "circuitId": "circuit-7",
       "kind": "switch-cable",
       "from": "box:space-7:room-junction:1.5",
       "to": "device-23",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-8:chain-hop:box%3Aspace-9%3Aroom-junction%3A1.5:device-13:1",
@@ -2520,7 +2647,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-9:room-junction:1.5",
       "to": "device-13",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-8:feeder:device-1:box%3Aspace-9%3Aroom-junction%3A1.5:1",
@@ -2529,7 +2656,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-9:room-junction:1.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-9:chain-hop:box%3Aspace-2%3Aroom-junction%3A2.5:device-14:1",
@@ -2538,7 +2665,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-2:room-junction:2.5",
       "to": "device-14",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-9:feeder:device-1:box%3Aspace-2%3Aroom-junction%3A2.5:1",
@@ -2547,7 +2674,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-2:room-junction:2.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-10:chain-hop:box%3Aspace-5%3Aroom-junction%3A2.5:device-15:1",
@@ -2556,7 +2683,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-5:room-junction:2.5",
       "to": "device-15",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-10:chain-hop:box%3Aspace-6%3Aroom-junction%3A2.5:device-16:1",
@@ -2565,7 +2692,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-6:room-junction:2.5",
       "to": "device-16",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-10:chain-hop:box%3Aspace-7%3Aroom-junction%3A2.5:device-17:1",
@@ -2574,7 +2701,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-7:room-junction:2.5",
       "to": "device-17",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-10:feeder:device-1:box%3Aspace-5%3Aroom-junction%3A2.5:1",
@@ -2583,7 +2710,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-5:room-junction:2.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-10:hub-link:box%3Aspace-5%3Aroom-junction%3A2.5:box%3Aspace-7%3Aroom-junction%3A2.5:1",
@@ -2592,7 +2719,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "hub-link",
       "from": "box:space-5:room-junction:2.5",
       "to": "box:space-7:room-junction:2.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-10:hub-link:box%3Aspace-7%3Aroom-junction%3A2.5:box%3Aspace-6%3Aroom-junction%3A2.5:1",
@@ -2601,7 +2728,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "hub-link",
       "from": "box:space-7:room-junction:2.5",
       "to": "box:space-6:room-junction:2.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-11:chain-hop:box%3Aspace-8%3Aroom-junction%3A2.5:device-18:1",
@@ -2610,7 +2737,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-8:room-junction:2.5",
       "to": "device-18",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-11:feeder:device-1:box%3Aspace-8%3Aroom-junction%3A2.5:1",
@@ -2619,7 +2746,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-8:room-junction:2.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-12:chain-hop:box%3Aspace-4%3Aroom-junction%3A2.5:device-19:1",
@@ -2628,7 +2755,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-4:room-junction:2.5",
       "to": "device-19",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-12:feeder:device-1:box%3Aspace-4%3Aroom-junction%3A2.5:1",
@@ -2637,7 +2764,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-4:room-junction:2.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-13:chain-hop:box%3Aspace-2%3Aroom-junction%3A2.5:device-20:1",
@@ -2646,7 +2773,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-2:room-junction:2.5",
       "to": "device-20",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-13:feeder:device-1:box%3Aspace-2%3Aroom-junction%3A2.5:1",
@@ -2655,7 +2782,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-2:room-junction:2.5",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-14:chain-hop:box%3Aspace-2%3Aroom-junction%3A1.5:device-26:1",
@@ -2664,7 +2791,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "chain-hop",
       "from": "box:space-2:room-junction:1.5",
       "to": "device-26",
-      "pinned": false
+      "locked": false
     },
     {
       "id": "cable:circuit-14:feeder:device-1:box%3Aspace-2%3Aroom-junction%3A1.5:1",
@@ -2673,9 +2800,9 @@ export const SAMPLE_INPUT: SampleInput = {
       "kind": "feeder",
       "from": "device-1",
       "to": "box:space-2:room-junction:1.5",
-      "pinned": false
+      "locked": false
     }
   ],
   "routes": [],
-  "segments": []
+  "routeLegs": []
 };

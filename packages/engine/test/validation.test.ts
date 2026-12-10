@@ -78,8 +78,9 @@ async function folderWith(break_: (plan: any) => void): Promise<Folder> {
         id: "circuit-1",
         label: "D1",
         breaker: { curve: "B", ratingA: 16, poles: 1 },
+        crossSectionMm2: 2.5,
         deviceIds: [],
-        pinnedDeviceIds: [],
+        lockedDeviceIds: [],
         starWiring: false,
       },
     ],
@@ -160,13 +161,13 @@ describe("validation on open", () => {
       p.devices[0].spaceId = "space-40";
       p.spaces[0].roomType = "dungeon";
       p.devices[0].offsetMm = 1.5;
-      p.supply.phases = 2;
+      p.meters[0].phases = 2;
     });
     const errors = await refusal(folder);
     expect(errors.map((e) => e.split(":")[0]).sort()).toEqual([
       "devices[0].offsetMm",
+      "meters[0].phases",
       "spaces[0].roomType",
-      "supply.phases",
     ]);
   });
 

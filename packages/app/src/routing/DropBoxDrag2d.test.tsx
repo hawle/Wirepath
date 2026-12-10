@@ -18,9 +18,9 @@ import { planToScreen } from "../view/matrix.ts";
 import { InspectorDrawer } from "../workbench/InspectorDrawer.tsx";
 import { resetLayout } from "../workbench/layoutStore.ts";
 import { dropHandles } from "./drops.ts";
-import { dismissPinToast, pinDragStore, setUnpinnedSource } from "./pinDrag.ts";
-import type { UnpinnedJob } from "./protocol.ts";
-import { unpinnedPaths } from "./unpinned.ts";
+import { dismissPinToast, pinDragStore, setUnlockedSource } from "./pinDrag.ts";
+import type { UnlockedJob } from "./protocol.ts";
+import { unlockedPaths } from "./unlocked.ts";
 import { PinToast } from "./PinToast.tsx";
 import { routingStore } from "./routingStore.ts";
 
@@ -35,7 +35,7 @@ let result: RoutingResult;
 beforeAll(async () => {
   sample = await createProjectFromSample(createMemoryFolder());
   result = route(buildRoutingInput(sample.plan));
-  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, segments: result.segments });
+  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, routeLegs: result.routeLegs });
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -185,18 +185,18 @@ describe("drag a Drop's Drill point in 2D", () => {
     );
     const spot = moved[0]!.position;
 
-    const asked: { job: UnpinnedJob; answer: (paths: ReturnType<typeof unpinnedPaths>) => void }[] = [];
-    setUnpinnedSource((job) => new Promise((answer) => asked.push({ job, answer })));
+    const asked: { job: UnlockedJob; answer: (paths: ReturnType<typeof unlockedPaths>) => void }[] = [];
+    setUnlockedSource((job) => new Promise((answer) => asked.push({ job, answer })));
     try {
       act(() => down(spot));
       act(() => moveTo(drill.position));
       expect(screen.getByText(/release to move the Drill point/)).toBeInTheDocument();
-      await act(async () => asked[0]!.answer(unpinnedPaths(asked[0]!.job)));
+      await act(async () => asked[0]!.answer(unlockedPaths(asked[0]!.job)));
       expect(screen.getByText("Release to put the Drill point back")).toBeInTheDocument();
       act(() => up(drill.position));
       expect(state().plan!.waypoints).toEqual([]);
     } finally {
-      setUnpinnedSource(null);
+      setUnlockedSource(null);
     }
   });
 
@@ -213,7 +213,7 @@ describe("drag a Drop's Drill point in 2D", () => {
 });
 
 describe("drag a Room junction box in 2D", () => {
-  it("drags a picked box: pinned with a pin dot, the Inspector says so with Unpin, and Undo restores", () => {
+  it("drags a picked box: locked with a pin dot, the Inspector says so with Unlock, and Undo restores", () => {
     const { container } = render(<Editor />);
     const { box } = boxWithDrop();
     act(() => click(box.position));
@@ -234,18 +234,18 @@ describe("drag a Room junction box in 2D", () => {
         y: Math.round(target.y / 100) * 100,
         z: box.position.z,
       },
-      pinned: true,
+      locked: true,
       moved: true,
     });
     expect(routing().picked).toEqual({ kind: "box", id: box.id });
     expect(container.querySelector(`[data-box-pin="${box.id}"]`)).not.toBeNull();
-    expect(screen.getByText("Moved by you, so pinned here")).toBeInTheDocument();
+    expect(screen.getByText("Moved by you, so locked here")).toBeInTheDocument();
 
-    toastUndo("Moved the box, pinned here");
+    toastUndo("Moved the box, locked here");
     expect(state().plan!.boxes.find((b) => b.id === box.id)).toEqual(box);
   });
 
-  it("Unpin sends the moved box back to the proposal and takes its pin dot away", () => {
+  it("Unlock sends the moved box back to the proposal and takes its pin dot away", () => {
     const { box } = boxWithDrop();
     open(
       applyEdit(routed, {
@@ -257,11 +257,11 @@ describe("drag a Room junction box in 2D", () => {
     const { container } = render(<Editor />);
     act(() => routing().pick({ kind: "box", id: box.id }));
     expect(container.querySelector(`[data-box-pin="${box.id}"]`)).not.toBeNull();
-    act(() => fireEvent.click(screen.getByRole("button", { name: "Unpin" })));
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Unlock" })));
     const after = state().plan!.boxes.find((b) => b.id === box.id)!;
     expect(after.position).toEqual(box.position);
     expect(after.moved).toBeUndefined();
     expect(container.querySelector("[data-box-pin]")).toBeNull();
-    expect(screen.queryByText("Moved by you, so pinned here")).toBeNull();
+    expect(screen.queryByText("Moved by you, so locked here")).toBeNull();
   });
 });

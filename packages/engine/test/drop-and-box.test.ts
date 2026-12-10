@@ -14,7 +14,7 @@ import { deepFreeze } from "./helpers.ts";
 
 /*
  * Drag Drops, Drill points and Room junction boxes (PRD #172 stories 45 and 46): a moved Drop is
- * a ceiling Waypoint tied to one end of its cable; a moved box is pinned, and Unpin lets it
+ * a ceiling Waypoint tied to one end of its cable; a moved box is locked, and Unlock lets it
  * follow the proposal again.
  */
 
@@ -30,7 +30,7 @@ const onFace = (plan: Plan, wallFaceId: string, offsetMm: number, deviceType: st
 function routed(plan: Plan): { plan: Plan; result: RoutingResult } {
   const result = route(buildRoutingInput(plan));
   return {
-    plan: applyEdit(plan, { type: "setRoutes", routes: result.routes, segments: result.segments }),
+    plan: applyEdit(plan, { type: "setRoutes", routes: result.routes, routeLegs: result.routeLegs }),
     result,
   };
 }
@@ -67,9 +67,9 @@ beforeAll(async () => {
   feeder = hall.cables.find((c) => c.kind === "feeder")!.id;
 }, 20_000);
 
-const segmentsOf = (result: RoutingResult, cableId: string) => {
+const routeLegsOf = (result: RoutingResult, cableId: string) => {
   const r = result.routes.find((x) => x.cableId === cableId)!;
-  return result.segments.filter((s) => s.routeId === r.id);
+  return result.routeLegs.filter((s) => s.routeId === r.id);
 };
 const drillsOf = (result: RoutingResult, cableId: string) =>
   result.drillPoints.filter((d) => d.cableIds.includes(cableId)).map((d) => d.position);
@@ -89,14 +89,14 @@ describe("moveDrop: a ceiling Waypoint tied to a cable end", () => {
     const drills = drillsOf(result, cooktop);
     expect(drills).toContainEqual({ x: 10000, y: 4500, z: CEILING });
     expect(drills).not.toContainEqual({ x: 10000, y: 2500, z: CEILING });
-    const segments = segmentsOf(result, cooktop);
+    const routeLegs = routeLegsOf(result, cooktop);
     // Down the new hole, then along the upper zone to the cooktop's stub.
-    expect(segments.find((s) => s.kind === "drop" && s.path[0]!.y === 4500)!.path.at(0)).toEqual({
+    expect(routeLegs.find((s) => s.kind === "drop" && s.path[0]!.y === 4500)!.path.at(0)).toEqual({
       x: 10000,
       y: 4500,
       z: PLANE,
     });
-    expect(segments.filter((s) => s.kind === "wall-zone").map((s) => s.path)).toEqual([
+    expect(routeLegs.filter((s) => s.kind === "wall-zone").map((s) => s.path)).toEqual([
       [
         { x: 10000, y: 4500, z: 2400 },
         { x: 10000, y: 2500, z: 2400 },
@@ -173,7 +173,7 @@ describe("moveDrop: a ceiling Waypoint tied to a cable end", () => {
     });
     const back = applyEdit(moved, { type: "removeWaypoints", waypointIds: ["waypoint-1"] });
     expect(back.waypoints).toEqual([]);
-    expect(routed(back).result.segments).toEqual(routed(hall).result.segments);
+    expect(routed(back).result.routeLegs).toEqual(routed(hall).result.routeLegs);
   });
 
   it("refuses a cable the Plan does not have", () => {
@@ -187,11 +187,11 @@ describe("moveDrop: a ceiling Waypoint tied to a cable end", () => {
   });
 });
 
-describe("moveBoxTo and unpinBox", () => {
-  it("moves a proposed box, which stays pinned there as moved by the user, and its cables re-route to it", () => {
+describe("moveBoxTo and unlockBox", () => {
+  it("moves a proposed box, which stays locked there as moved by the user, and its cables re-route to it", () => {
     const plan = applyEdit(hall, { type: "moveBoxTo", boxId: BOX, position: { x: 7040, y: 20 } });
     const box = plan.boxes.find((b) => b.id === BOX)!;
-    expect(box).toMatchObject({ position: { x: 7000, y: 0, z: 2400 }, pinned: true, moved: true });
+    expect(box).toMatchObject({ position: { x: 7000, y: 0, z: 2400 }, locked: true, moved: true });
     const { result } = routed(plan);
     expect(drillsOf(result, feeder)).toContainEqual({ x: 7000, y: 0, z: CEILING });
     // Another edit keeps it where it was moved.
@@ -205,16 +205,16 @@ describe("moveBoxTo and unpinBox", () => {
     expect(later.boxes.find((b) => b.id === BOX)!.position).toEqual({ x: 7000, y: 0, z: 2400 });
   });
 
-  it("Unpin sends a moved box back to the proposal", () => {
+  it("Unlock sends a moved box back to the proposal", () => {
     const moved = applyEdit(hall, { type: "moveBoxTo", boxId: BOX, position: { x: 7000, y: 0 } });
-    const plan = applyEdit(moved, { type: "unpinBox", boxId: BOX });
+    const plan = applyEdit(moved, { type: "unlockBox", boxId: BOX });
     const box = plan.boxes.find((b) => b.id === BOX)!;
     expect(box.position).toEqual(hall.boxes.find((b) => b.id === BOX)!.position);
-    expect(box.pinned).toBe(false);
+    expect(box.locked).toBe(false);
     expect(box.moved).toBeUndefined();
   });
 
-  it("Unpin gives a room's second box its own slot back, beside the box still pinned", async () => {
+  it("Unlock gives a room's second box its own slot back, beside the box still locked", async () => {
     const sample = (await createProjectFromSample(createMemoryFolder())).plan;
     const byRoom = new Map<string, string[]>();
     for (const b of sample.boxes) byRoom.set(b.spaceId, [...(byRoom.get(b.spaceId) ?? []), b.id]);
@@ -226,12 +226,12 @@ describe("moveBoxTo and unpinBox", () => {
         boxId: id,
         position: { x: before.x + 1000, y: before.y },
       });
-      const back = applyEdit(moved, { type: "unpinBox", boxId: id });
+      const back = applyEdit(moved, { type: "unlockBox", boxId: id });
       expect(back.boxes.find((b) => b.id === id)!.position).toEqual(before);
     }
   });
 
-  it("moves a box you placed without marking it moved, and refuses Unpin on it", () => {
+  it("moves a box you placed without marking it moved, and refuses Unlock on it", () => {
     const placed = applyEdit(hall, {
       type: "addBox",
       spaceId: "space-2",
@@ -242,13 +242,13 @@ describe("moveBoxTo and unpinBox", () => {
     const box = plan.boxes.find((b) => b.id === id)!;
     expect(box.position).toEqual({ x: 3000, y: 200, z: 2400 });
     expect(box.moved).toBeUndefined();
-    expect(() => applyEdit(plan, { type: "unpinBox", boxId: id })).toThrow(EditError);
+    expect(() => applyEdit(plan, { type: "unlockBox", boxId: id })).toThrow(EditError);
   });
 
   it("refuses a box the Plan does not have", () => {
     expect(() => applyEdit(hall, { type: "moveBoxTo", boxId: "box-9", position: { x: 0, y: 0 } })).toThrow(
       EditError,
     );
-    expect(() => applyEdit(hall, { type: "unpinBox", boxId: "box-9" })).toThrow(EditError);
+    expect(() => applyEdit(hall, { type: "unlockBox", boxId: "box-9" })).toThrow(EditError);
   });
 });

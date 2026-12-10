@@ -70,7 +70,7 @@ describe("Room junction boxes", () => {
       position: { x: 3000, y: 1500, z: 2400 },
       spaceId: A,
       crossSectionMm2: 1.5,
-      pinned: true,
+      locked: true,
     });
   });
 
@@ -102,16 +102,16 @@ describe("Room junction boxes", () => {
     expect(boxesOf(plan)).toEqual([`${boxOf(B, 1.5)} 5200,3000,2400`]);
   });
 
-  it("keeps a proposed box where it was proposed; an unpinned box follows its door", () => {
+  it("keeps a proposed box where it was proposed; an unlocked box follows its door", () => {
     let plan = door(base, "wall-face-2", 1500);
     plan = ceiling(plan, { x: 1500, y: 1500 });
     const moveDoor = { type: "updateOpening", openingId: "opening-1", changes: { offsetMm: 300 } } as const;
     expect(boxesOf(applyEdit(plan, moveDoor))).toEqual([`${boxOf(A, 1.5)} 3000,1500,2400`]);
 
-    const unpinned: Plan = { ...plan, boxes: plan.boxes.map((b) => ({ ...b, pinned: false })) };
-    const follows = applyEdit(unpinned, moveDoor);
+    const unlocked: Plan = { ...plan, boxes: plan.boxes.map((b) => ({ ...b, locked: false })) };
+    const follows = applyEdit(unlocked, moveDoor);
     expect(boxesOf(follows)).toEqual([`${boxOf(A, 1.5)} 3000,750,2400`]);
-    expect(follows.boxes[0]!.pinned).toBe(false);
+    expect(follows.boxes[0]!.locked).toBe(false);
   });
 
   it("gives a room one box per cross-section, or one in all when mixing is allowed", () => {
@@ -180,7 +180,7 @@ describe("Wiring order and Cables", () => {
       kind: "feeder",
       from: "device-1",
       to: boxOf(B, 1.5),
-      pinned: false,
+      locked: false,
     });
   });
 
@@ -225,7 +225,7 @@ describe("Wiring order and Cables", () => {
       lightIds: ["device-1"],
       switches: [{ deviceId: "device-3", gang: 1 }],
       mode: "travelers" as const,
-      pinned: true,
+      locked: true,
     };
     plan = applyEdit({ ...plan, switchedOutputs: [output] }, { type: "setPreferences", preferences: {} });
     expect(cablesOf(plan)).toEqual(
@@ -249,22 +249,22 @@ describe("Wiring order and Cables", () => {
     );
   });
 
-  it("keeps a pinned order: its boxes and chains first, anything new after them", () => {
+  it("keeps a locked order: its boxes and chains first, anything new after them", () => {
     let plan = door(base, "wall-face-2", 1500);
     plan = onFace(plan, "wall-face-6", 1500, "board"); // device-1, nearer B
     plan = onFace(plan, "wall-face-1", 1000); // device-2 in A
     plan = onFace(plan, "wall-face-3", 1000); // device-3 in A
     plan = onFace(plan, "wall-face-5", 1000); // device-4 in B
-    const pinnedOrder = {
+    const lockedOrder = {
       boxIds: [boxOf(A, 2.5), boxOf(B, 2.5)],
       chains: [
         { boxId: boxOf(A, 2.5), deviceIds: ["device-3"] },
         { boxId: boxOf(A, 2.5), deviceIds: ["device-2"] },
       ],
     };
-    plan = { ...plan, circuits: [{ ...plan.circuits[0]!, pinnedOrder }] };
+    plan = { ...plan, circuits: [{ ...plan.circuits[0]!, lockedOrder }] };
     plan = onFace(plan, "wall-face-1", 2500); // device-5 in A, new: joins the last chain
-    expect(plan.circuits[0]!.pinnedOrder).toEqual(pinnedOrder);
+    expect(plan.circuits[0]!.lockedOrder).toEqual(lockedOrder);
     expect(cablesOf(plan)).toEqual(
       sorted([
         `feeder device-1 → ${boxOf(A, 2.5)}`,
@@ -275,7 +275,7 @@ describe("Wiring order and Cables", () => {
         `chain-hop ${boxOf(B, 2.5)} → device-4`,
       ]),
     );
-    // Read back from the Cables in the pinned order's shape, ready to pin again.
+    // Read back from the Cables in the locked order's shape, ready to pin again.
     expect(circuitWiring(plan, plan.circuits[0]!.id)).toEqual({
       boxIds: [boxOf(A, 2.5), boxOf(B, 2.5)],
       chains: [
@@ -317,7 +317,7 @@ describe("Wiring order and Cables", () => {
     const route = {
       id: hop.id.replace(/^cable:/, "route:"),
       cableId: hop.id,
-      segmentIds: [],
+      legIds: [],
       waypointIds: [],
     };
     plan = ceiling({ ...plan, routes: [route] }, { x: 2000, y: 1500 }); // device-2, now first from the box

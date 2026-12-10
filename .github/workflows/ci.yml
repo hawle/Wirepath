@@ -5,13 +5,18 @@ on:
   push:
     branches: [main]
 
+# A new push to a pull request cancels that pull request's older run; a push to main never cancels one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
@@ -25,17 +30,73 @@ jobs:
           pnpm generate:sample
           git diff --exit-code
 
-  # One headless Chromium run of the app, about a minute. Runs beside `check`, so a red end-to-end
-  # test never hides the result of the other checks.
+  # The end-to-end tests: headless Chromium against the app, in 4 parallel shards (every spec runs
+  # in exactly one). Runs beside `check`, so a red end-to-end test never hides the result of the
+  # other checks, and a red shard never hides the others. The house specs open their saved traces;
+  # their mouse traces (`@trace`) are left out, see e2e-trace.yml. The specs with a timing budget
+  # (`@timing`) are left out too: they run in `e2e-timing` below.
   e2e:
+    name: e2e (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @wirepath/app exec playwright install --with-deps chromium
-      - run: pnpm e2e
+      # Each job gets a fresh GitHub-hosted machine: Chromium and its system libraries are installed here.
+      - name: Playwright browser
+        timeout-minutes: 10
+        run: pnpm --filter @wirepath/app exec playwright install --with-deps chromium
+      # Playwright cuts the spec list into 4 consecutive slices of equal test count, but the slow
+      # specs sit side by side, so equal counts leave one shard twice as long as another.
+      # PWTEST_SHARD_WEIGHTS sets the slices' sizes (tests per shard: 20:8:25:25 of today's 78,
+      # the 5 slow M3 trace specs sit in shard 2). Retune it when the spec list changes a lot (`playwright test --list
+      # --shard=n/4` counts a shard); a stale or ignored weight only unbalances the shards, it never
+      # drops or doubles a spec.
+      - run: pnpm e2e --shard=${{ matrix.shard }}/4
+        env:
+          PWTEST_SHARD_WEIGHTS: "20:8:25:25"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-failures-shard-${{ matrix.shard }}
+          path: packages/app/test-results
+          retention-days: 7
+
+  # The specs with a time budget (a full route under 3 s, no main-thread task over 100 ms): tagged
+  # `@timing`, left out of the shards so that no other spec shares the machine and a budget never
+  # overruns by contention. They run here one at a time (one worker) on a machine of their own,
+  # beside the shards.
+  e2e-timing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright browser
+        timeout-minutes: 10
+        run: pnpm --filter @wirepath/app exec playwright install --with-deps chromium
+      # Time budgets are measured on the production build (E2E_PREVIEW=1, with the test hook built in):
+      # React's development build is several times slower, see playwright.config.ts.
+      - run: pnpm e2e:timing
+        env:
+          E2E_PREVIEW: "1"
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-timing-failures
+          path: packages/app/test-results
+          retention-days: 7

@@ -104,26 +104,28 @@ const cableOf = (plan: Plan, kind: string, from: string, to: string) => {
 };
 const direct = (plan: Plan, device: string) => cableOf(plan, "direct", "device-1", device);
 
-/** A cable's Segments as `kind x,y,z → x,y,z …`. */
-function segmentsOf(result: RoutingResult, cableId: string): string[] {
+/** A cable's Route legs as `kind x,y,z → x,y,z …`. */
+function routeLegsOf(result: RoutingResult, cableId: string): string[] {
   const routeOf = result.routes.find((r) => r.cableId === cableId);
   if (routeOf === undefined) return [];
-  return routeOf.segmentIds.map((id) => {
-    const s = result.segments.find((x) => x.id === id)!;
+  return routeOf.legIds.map((id) => {
+    const s = result.routeLegs.find((x) => x.id === id)!;
     return `${s.kind} ${s.path.map((p) => `${p.x},${p.y},${p.z}`).join(" → ")}`;
   });
 }
 const atticPoints = (result: RoutingResult, cableId: string) => {
   const routeOf = result.routes.find((r) => r.cableId === cableId)!;
-  return result.segments.filter((s) => s.kind === "attic" && s.routeId === routeOf.id).flatMap((s) => s.path);
+  return result.routeLegs
+    .filter((s) => s.kind === "attic" && s.routeId === routeOf.id)
+    .flatMap((s) => s.path);
 };
 
 /** A cable's attic route as 100 mm lattice steps (`x,y>x,y`, either way round). */
 function atticSteps(result: RoutingResult, cableId: string): Set<string> {
   const steps = new Set<string>();
-  const path = (s: RoutingResult["segments"][number]) => s.path;
+  const path = (s: RoutingResult["routeLegs"][number]) => s.path;
   const routeOf = result.routes.find((r) => r.cableId === cableId)!;
-  for (const s of result.segments.filter((x) => x.kind === "attic" && x.routeId === routeOf.id).map(path)) {
+  for (const s of result.routeLegs.filter((x) => x.kind === "attic" && x.routeId === routeOf.id).map(path)) {
     for (let i = 1; i < s.length; i++) {
       const [a, b] = [s[i - 1]!, s[i]!];
       const n = Math.round(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) / 100);
@@ -149,7 +151,7 @@ describe("route: a room", () => {
     const plan = onFace(base, "wall-face-2", 500); // (3000, 500), 300 high
     const result = routed(plan);
     const chain = cableOf(plan, "chain-hop", boxOf(A, 2.5), "device-2");
-    expect(segmentsOf(result, chain)).toEqual([
+    expect(routeLegsOf(result, chain)).toEqual([
       "wall-zone 3000,1500,2400 → 3000,500,2400",
       "device-stub 3000,500,2400 → 3000,500,300",
     ]);
@@ -168,7 +170,7 @@ describe("route: a room", () => {
     const result = routed(plan);
     expect(result.warnings).toEqual([]);
     const chain = cableOf(plan, "chain-hop", boxOf(A, 2.5), "device-2");
-    expect(segmentsOf(result, chain)).toEqual([
+    expect(routeLegsOf(result, chain)).toEqual([
       "wall-zone 3000,1500,2400 → 3000,0,2400 → 2400,0,2400 → 2400,0,300 → 2000,0,300",
     ]);
 
@@ -190,7 +192,7 @@ describe("route: a room", () => {
       },
     );
     const hop = cableOf(higher, "chain-hop", boxOf(A, 2.5), "device-2");
-    expect(segmentsOf(routed(higher), hop)).toEqual([
+    expect(routeLegsOf(routed(higher), hop)).toEqual([
       "wall-zone 3000,1500,2400 → 3000,0,2400 → 800,0,2400 → 800,0,300 → 1200,0,300",
       "device-stub 1200,0,300 → 1200,0,700",
     ]);
@@ -200,7 +202,7 @@ describe("route: a room", () => {
     const plan = ceiling(base, { x: 1500, y: 1500 });
     const result = routed(plan);
     const chain = cableOf(plan, "chain-hop", boxOf(A, 1.5), "device-2");
-    expect(segmentsOf(result, chain)).toEqual([
+    expect(routeLegsOf(result, chain)).toEqual([
       "drop 3000,1500,2400 → 3000,1500,2950",
       "attic 3000,1500,2950 → 1500,1500,2950",
       "drop 1500,1500,2950 → 1500,1500,2700",
@@ -215,14 +217,17 @@ describe("route: a room", () => {
     // A socket on A's far Wall: about 6 m round the upper zone, or two Drops and 3 m of attic.
     const plan = onFace(base, "wall-face-4", 1500); // (0, 1500)
     const chain = cableOf(plan, "chain-hop", boxOf(A, 2.5), "device-2");
-    expect(segmentsOf(routed(plan), chain).map((s) => s.split(" ")[0])).toEqual(["wall-zone", "device-stub"]);
+    expect(routeLegsOf(routed(plan), chain).map((s) => s.split(" ")[0])).toEqual([
+      "wall-zone",
+      "device-stub",
+    ]);
 
     const weights = plan.preferences.routingWeights;
     const cheapDrills = applyEdit(plan, {
       type: "setPreferences",
       preferences: { routingWeights: { ...weights, room: { ...weights.room, drillPoint: 0 } } },
     });
-    expect(segmentsOf(routed(cheapDrills), chain)).toEqual([
+    expect(routeLegsOf(routed(cheapDrills), chain)).toEqual([
       "drop 3000,1500,2400 → 3000,1500,2950",
       "attic 3000,1500,2950 → 0,1500,2950",
       "drop 0,1500,2950 → 0,1500,2400",
@@ -235,7 +240,7 @@ describe("route: a room", () => {
     plan = ceiling(plan, { x: 5200, y: 1500 });
     const result = routed(plan);
     const hub = cableOf(plan, "hub-link", boxOf(A, 1.5), boxOf(B, 1.5));
-    expect(segmentsOf(result, hub)).toEqual(["wall-zone 3000,1500,2400 → 3200,1500,2400"]);
+    expect(routeLegsOf(result, hub)).toEqual(["wall-zone 3000,1500,2400 → 3200,1500,2400"]);
     const holes = result.drillPoints.filter((d) => d.cableIds.includes(hub));
     expect(holes.map((d) => [d.kind, d.surfaceId, d.position])).toEqual([
       ["wall", "wall:wall-face-2:wall-face-8", { x: 3100, y: 1500, z: 2400 }],
@@ -251,7 +256,7 @@ describe("route: a room", () => {
     cable.id = "cable:circuit-2:chain-hop:a-to-b:1";
     const crossing: Plan = { ...plan, cables: [...plan.cables, cable] };
     const result = routed(crossing);
-    expect(segmentsOf(result, cable.id)).toEqual([
+    expect(routeLegsOf(result, cable.id)).toEqual([
       "wall-zone 3000,1500,2400 → 3200,1500,2400 → 3200,500,2400",
       "device-stub 3200,500,2400 → 3200,500,300",
     ]);
@@ -273,7 +278,7 @@ describe("route: outdoor", () => {
   /** The plan points of a cable's route that are not on the room side of the exterior Wall (y < 0). */
   const outside = (result: RoutingResult, cableId: string) => {
     const routeOf = result.routes.find((r) => r.cableId === cableId)!;
-    return result.segments
+    return result.routeLegs
       .filter((s) => s.routeId === routeOf.id)
       .flatMap((s) => s.path)
       .filter((p) => p.y < 0);
@@ -284,7 +289,7 @@ describe("route: outdoor", () => {
     const result = routed(plan);
     const chain = cableOf(plan, "chain-hop", boxOf(A, 2.5), "device-2");
     expect(result.warnings).toEqual([]);
-    expect(segmentsOf(result, chain)).toEqual([
+    expect(routeLegsOf(result, chain)).toEqual([
       "wall-zone 3000,1500,2400 → 3000,0,2400 → 1000,0,2400",
       "device-stub 1000,0,2400 → 1000,0,300 → 1000,-300,300",
     ]);
@@ -309,7 +314,7 @@ describe("route: outdoor", () => {
     const result = routed(withBox);
     expect(result.warnings).toEqual([]);
     // The box is reached from straight behind it, (1500, 0) on A's top face.
-    expect(segmentsOf(result, feeder).slice(-2)).toEqual([
+    expect(routeLegsOf(result, feeder).slice(-2)).toEqual([
       "drop 1500,0,2400 → 1500,0,2000",
       "device-stub 1500,0,2000 → 1500,-460,2000",
     ]);
@@ -332,7 +337,7 @@ describe("route: the summary", () => {
     const along = (cableId: string) => {
       const routeId = result.routes.find((r) => r.cableId === cableId)!.id;
       let mm = 0;
-      for (const s of result.segments.filter((s) => s.routeId === routeId))
+      for (const s of result.routeLegs.filter((s) => s.routeId === routeId))
         for (let i = 1; i < s.path.length; i++)
           mm += Math.hypot(
             s.path[i]!.x - s.path[i - 1]!.x,
@@ -397,7 +402,7 @@ describe("route: attic areas", () => {
 });
 
 describe("route: pins", () => {
-  it("ends a cable at a pinned box wherever the user put it", () => {
+  it("ends a cable at a locked box wherever the user put it", () => {
     let plan = ceiling(base, { x: 1500, y: 1500 });
     const moved = { x: 1500, y: 3000, z: 2400 }; // over A's bottom Wall
     plan = {
@@ -405,7 +410,7 @@ describe("route: pins", () => {
       boxes: plan.boxes.map((b) => (b.id === boxOf(A, 1.5) ? { ...b, position: moved } : b)),
     };
     const feeder = cableOf(plan, "feeder", "device-1", boxOf(A, 1.5));
-    expect(segmentsOf(routed(plan), feeder).at(-1)!.endsWith("1500,3000,2400")).toBe(true);
+    expect(routeLegsOf(routed(plan), feeder).at(-1)!.endsWith("1500,3000,2400")).toBe(true);
   });
 
   it("passes a cable's Waypoint, and lists it on its Route", () => {
@@ -448,11 +453,10 @@ describe("route: Warnings", () => {
         severity: "warning",
         objectIds: [boxOf(A, 1.5)],
         message: "Box in the attic",
-        suggestedFix: "Move box into the upper wall zone",
       },
     ]);
     const chain = cableOf(raised, "chain-hop", boxOf(A, 1.5), "device-2");
-    expect(segmentsOf(result, chain)[0]).toBe("drop 1500,1000,2800 → 1500,1000,2950");
+    expect(routeLegsOf(result, chain)[0]).toBe("drop 1500,1000,2800 → 1500,1000,2950");
     expect(routed(plan).warnings).toEqual([]);
   });
 });
@@ -491,19 +495,19 @@ describe("route: previous routes", () => {
     const full = routed(plan);
     const input = buildRoutingInput(plan);
     const same = route(input, full);
-    expect([same.routes, same.segments, same.drillPoints]).toEqual([
+    expect([same.routes, same.routeLegs, same.drillPoints]).toEqual([
       full.routes,
-      full.segments,
+      full.routeLegs,
       full.drillPoints,
     ]);
 
     const ovenRoute = full.routes.find((r) => r.cableId === direct(plan, "device-3"))!;
     const without = {
       routes: full.routes.filter((r) => r !== ovenRoute),
-      segments: full.segments.filter((s) => s.routeId !== ovenRoute.id),
+      routeLegs: full.routeLegs.filter((s) => s.routeId !== ovenRoute.id),
     };
     const again = route(input, without);
-    expect([again.routes, again.segments]).toEqual([full.routes, full.segments]);
+    expect([again.routes, again.routeLegs]).toEqual([full.routes, full.routeLegs]);
   });
 
   it("re-routes the affected cables, and a kept Route that no longer fits the plan", () => {
@@ -526,9 +530,9 @@ describe("route: the sample house, previous routes", () => {
     const input = buildRoutingInput(plan);
     const full = route(input);
     const again = route(input, full);
-    expect([again.routes, again.segments, again.drillPoints]).toEqual([
+    expect([again.routes, again.routeLegs, again.drillPoints]).toEqual([
       full.routes,
-      full.segments,
+      full.routeLegs,
       full.drillPoints,
     ]);
   }, 20_000);

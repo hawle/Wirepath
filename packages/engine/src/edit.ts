@@ -2,6 +2,7 @@ import type { Plan } from "./schema.ts";
 import { EditError, type EditHandler, type EditHandlers } from "./edits/common.ts";
 import { atticAreaEdits } from "./edits/attic-areas.ts";
 import { circuitEdits } from "./edits/circuits.ts";
+import { cableEdits } from "./edits/cables.ts";
 import { catalogEdits } from "./edits/catalog.ts";
 import { deviceEdits } from "./edits/devices.ts";
 import { faceSizeEdits } from "./edits/face-sizes.ts";
@@ -10,6 +11,7 @@ import { levelEdits } from "./edits/levels.ts";
 import { openingEdits } from "./edits/openings.ts";
 import { pointEdits } from "./edits/points.ts";
 import { projectSettingsEdits } from "./edits/project-settings.ts";
+import { protectionEdits } from "./edits/protection.ts";
 import { roofEdits } from "./edits/roof.ts";
 import { roomDividerEdits } from "./edits/room-dividers.ts";
 import { routeEdits } from "./edits/routes.ts";
@@ -42,7 +44,9 @@ const EDITS = {
   ...circuitEdits,
   ...switchLinkEdits,
   ...wiringOrderEdits,
+  ...cableEdits,
   ...projectSettingsEdits,
+  ...protectionEdits,
   ...spaceEdits,
   ...wallFaceEdits,
   ...wallJoinEdits,
@@ -91,6 +95,10 @@ const topologyInputChanged = (before: Plan, after: Plan) =>
   before.spaces !== after.spaces ||
   before.circuitGroups !== after.circuitGroups ||
   before.circuits !== after.circuits ||
+  // Meters and their phases.
+  before.meters !== after.meters ||
+  // RCD groups: their ratings and locks.
+  before.rcdGroups !== after.rcdGroups ||
   before.catalog !== after.catalog ||
   // Boxes, order and Cables (wiring.ts) also read where things are.
   before.boxes !== after.boxes ||
@@ -99,7 +107,21 @@ const topologyInputChanged = (before: Plan, after: Plan) =>
   before.walls !== after.walls ||
   before.levels !== after.levels ||
   before.switchedOutputs !== after.switchedOutputs ||
-  before.preferences !== after.preferences;
+  // A cable type the user picked or unlocked.
+  before.cables !== after.cables ||
+  before.preferences !== after.preferences ||
+  // The Outlet limit, the load margin and the Diversity factors split Circuits (confirming a rule
+  // changes no number).
+  ruleNumbersChanged(before.ruleSet, after.ruleSet);
+
+const ruleNumbersChanged = (before: Plan["ruleSet"], after: Plan["ruleSet"]) => {
+  if (before === after) return false;
+  const { confirmed: _before, ...beforeNumbers } = before;
+  const { confirmed: _after, ...afterNumbers } = after;
+  return (Object.keys(afterNumbers) as (keyof typeof afterNumbers)[]).some(
+    (key) => beforeNumbers[key] !== afterNumbers[key],
+  );
+};
 
 /**
  * The undo path: the Plan to put in place of `current` when undoing (or redoing) to `target`.

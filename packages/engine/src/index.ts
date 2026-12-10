@@ -22,10 +22,19 @@ export { alignUnderlayBlocker, mmPerPixel, originOffset, type AlignBlocker } fro
 export { checkMeasurementOffPercent } from "./rules/check-measurement.ts";
 export { PlanVersionError } from "./migrate.ts";
 export { PlanInvalidError, serializePlan } from "./serialize.ts";
-export { Plan, Level, Roof, Underlay, Catalog, RuleSet, SCHEMA_VERSION } from "./schema.ts";
-export type { AtticArea } from "./schema.ts";
-export { DEFAULT_ROUTING_WEIGHTS, Preferences, RoutingWeights, WallZoneMode, Waypoint } from "./schema.ts";
-export { placeholderCableType } from "./cable-type.ts";
+export { Plan, Level, Roof, Underlay, Catalog, CableType, RuleSet, SCHEMA_VERSION } from "./schema.ts";
+export type { AtticArea, ConduitDuty, ConduitType } from "./schema.ts";
+export {
+  BomSettings,
+  DEFAULT_BOM_SETTINGS,
+  DEFAULT_ROUTING_WEIGHTS,
+  Preferences,
+  RoutingWeights,
+  WallZoneMode,
+  Waypoint,
+} from "./schema.ts";
+export { cableCores, singleCoreTypeId, type CableCores, type Core } from "./cable-cores.ts";
+export { conductors } from "./conductors.ts";
 export {
   boardOrder,
   circuitSummary,
@@ -39,6 +48,55 @@ export {
   type Topology,
 } from "./topology.ts";
 export {
+  circuitLoad,
+  circuitLoads,
+  deviceLoad,
+  loadRules,
+  type CircuitLoad,
+  type DeviceLoad,
+  type LoadRules,
+} from "./circuit-load.ts";
+export { circuitLength, circuitLengths, type CircuitLength } from "./circuit-length.ts";
+export { COPPER_RESISTIVITY, voltageDrop, voltageDrops, type VoltageDrop } from "./voltage-drop.ts";
+export {
+  DEDICATED_BREAKERS,
+  MAX_CATALOG_RATING_A,
+  dedicatedCrossSection,
+  meterLoads,
+  type MeterLoad,
+} from "./protection.ts";
+export {
+  CIRCUIT_FIELDS,
+  METER_IDS,
+  type CircuitField,
+  type Meter,
+  type MeterId,
+  type RcdGroup,
+} from "./schema.ts";
+export {
+  MAIN_SWITCH_RATING_A,
+  boardProtection,
+  leastFullRcdGroup,
+  nextRcdName,
+  rcdClash,
+  rcdPoles,
+  rcdRules,
+  type MeterBoard,
+  type RcdBracket,
+  type RcdRules,
+} from "./rcd-groups.ts";
+export { MAIN_METER, NEW_METER } from "./defaults.ts";
+export {
+  ruleNumber,
+  ruleNumberDefault,
+  ruleNumberOverridden,
+  ruleNumberProblem,
+  ruleOf,
+  ruleUnverified,
+  verifyRules,
+} from "./rule-numbers.ts";
+export { breakerRatings, cableCrossSections, minCrossSection } from "./rules/protection-checks.ts";
+export {
   ADD_SWITCH_HEIGHT_MM,
   addSwitchSpot,
   switchGangs,
@@ -50,8 +108,62 @@ export { BOX_BELOW_CEILING_MM, circuitWiring, type CircuitWiring } from "./wirin
 export { defaultCircuitGroups } from "./defaults.ts";
 export type { CircuitGroup, RoomType } from "./schema.ts";
 export { sameContent, type SnapshotInfo } from "./snapshot.ts";
-export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, Segment } from "./schema.ts";
-export { Conductor, Joint, Warning, RouteSummary, Bom, type Derived } from "./derived.ts";
+export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, RouteLeg } from "./schema.ts";
+export {
+  Conductor,
+  ConductorColour,
+  ConductorRole,
+  Joint,
+  WagoSize,
+  Warning,
+  WarningFix,
+  RouteSummary,
+  type Derived,
+} from "./derived.ts";
+export { WARNING_FIX_IDS } from "./warning-fixes.ts";
+export { bom, type Bom } from "./bom/bom.ts";
+export type { CablePiece, CableSection, CableTypeTotal } from "./bom/cables.ts";
+export type { UnroutedCable } from "./bom/routed.ts";
+export {
+  fitConduit,
+  type ConduitFit,
+  type ConduitPiece,
+  type ConduitSection,
+  type ConduitTotal,
+  type FillLimits,
+} from "./bom/conduit.ts";
+export {
+  DRILL_KINDS,
+  type BomDrillPoint,
+  type DrillKind,
+  type DrillRow,
+  type DrillSection,
+} from "./bom/drills.ts";
+export type {
+  Segment,
+  SegmentCables,
+  SegmentKind,
+  SegmentPlace,
+  SegmentSection,
+  WallSide,
+} from "./bom/segments.ts";
+export { BOX_KIND_ORDER } from "./bom/devices.ts";
+export type { BoxRow, DeviceRow, DeviceRowKind, DeviceRowVariant, DevicesSection } from "./bom/devices.ts";
+export type { JointBox, JointBoxRef, JointCircuit, JointLine, JointsSection } from "./bom/joints.ts";
+export type {
+  MeterProtection,
+  ProtectionPart,
+  ProtectionPartKind,
+  ProtectionSection,
+} from "./bom/protection.ts";
+export {
+  boxesAndJoints,
+  wagosFor,
+  JOINT_ROLE_ORDER,
+  type BoxKind,
+  type BoxesAndJoints,
+  type WiringBox,
+} from "./joints.ts";
 export { derive } from "./derive.ts";
 export {
   outerWallFaceIds,
@@ -108,7 +220,7 @@ export {
   jointId,
   roomJunctionBoxId,
   routeId,
-  segmentId,
+  routeLegId,
   underlayId,
   wallId,
   type CableEnds,
@@ -119,6 +231,7 @@ export { cornerOf, partnerEnds, trimToLast, type FaceEnds } from "./wall-pair.ts
 export { wallJoinAt, type WallJoin } from "./wall-joins.ts";
 export {
   buildRoutingInput,
+  routingInputOf,
   type RoutingCable,
   type RoutingInput,
   type RoutingLevel,

@@ -27,8 +27,10 @@ import { formatLength, LENGTH_UNITS, type LengthUnit } from "../units/length.ts"
 import { Wordmark } from "../ui/Wordmark.tsx";
 import { useEscapeShield } from "../ui/useEscapeShield.ts";
 import { TextInput } from "../ui/TextInput.tsx";
+import { WarningsButton } from "../warnings/WarningsButton.tsx";
 import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
-import { RoutingSettingsDialog } from "../routing/RoutingSettingsDialog.tsx";
+import { ProjectSettingsDialog } from "../settings/ProjectSettingsDialog.tsx";
+import { projectSettingsStore } from "../settings/projectSettingsStore.ts";
 import { TopBarViews } from "./MainTabs.tsx";
 import { ThemeToggle } from "../theme/ThemeToggle.tsx";
 
@@ -57,7 +59,6 @@ export function TopBar() {
 
   const [projectOpen, setProjectOpen] = useState(false);
   const [levelOpen, setLevelOpen] = useState(false);
-  const [routingOpen, setRoutingOpen] = useState(false);
   useEscapeShield(projectOpen, () => setProjectOpen(false));
   useEscapeShield(levelOpen, () => setLevelOpen(false));
 
@@ -87,8 +88,9 @@ export function TopBar() {
       <Wordmark className="text-xl" />
       <DropdownMenu open={projectOpen} onOpenChange={setProjectOpen}>
         <Tip text={t("bar.projectMenu")}>
-          <DropdownMenuTrigger render={<Button variant="ghost" />}>
-            {plan.name}
+          <DropdownMenuTrigger render={<Button variant="ghost" className="min-w-0 shrink" />}>
+            {/* A long name truncates, so the tabs and the Plan-tab items keep their room. */}
+            <span className="max-w-40 truncate">{plan.name}</span>
             {unsaved && storageKind === "zip" && (
               <span role="img" aria-label={t("bar.unsaved")} className="size-2 rounded-full bg-primary" />
             )}
@@ -142,10 +144,10 @@ export function TopBar() {
           <DropdownMenuItem
             onClick={() => {
               setProjectOpen(false);
-              setRoutingOpen(true);
+              projectSettingsStore.getState().openAt();
             }}
           >
-            {t("routingSettings.open")}
+            {t("projectSettings.open")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
@@ -226,6 +228,7 @@ export function TopBar() {
       </DropdownMenu>
       <TopBarViews />
       <div className="ml-auto flex shrink-0 items-center gap-1">
+        <WarningsButton />
         <SnapshotsPopover />
         <Button variant="ghost" disabled={!canUndo} onClick={undo}>
           {t("bar.undo")}
@@ -239,7 +242,7 @@ export function TopBar() {
         <Separator orientation="vertical" className="mx-1 h-4 self-center" />
         <ThemeToggle />
       </div>
-      <RoutingSettingsDialog open={routingOpen} onOpenChange={setRoutingOpen} />
+      <ProjectSettingsDialog />
     </header>
   );
 }

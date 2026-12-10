@@ -23,11 +23,17 @@ test("the Route summary shows, and Re-optimize proposes or finds nothing better"
   if (await accept.isVisible()) {
     await expect(page.locator('[data-routes-layer="preview"]')).toBeVisible();
     await page.screenshot({ path: "/tmp/m4-189-proposal.png" });
-    const routes = await page.evaluate(() => JSON.stringify(window.__wirepath!.plan()!.routes));
+    // The proposal changes the routes, or the Circuits' split and phases (#270), or both.
+    const proposed = () =>
+      page.evaluate(() => {
+        const plan = window.__wirepath!.plan()!;
+        return JSON.stringify({ routes: plan.routes, circuits: plan.circuits });
+      });
+    const before = await proposed();
     await accept.click();
     await expect(page.locator('[data-routes-layer="preview"]')).toHaveCount(0);
-    expect(await page.evaluate(() => JSON.stringify(window.__wirepath!.plan()!.routes))).not.toBe(routes);
+    expect(await proposed()).not.toBe(before);
     await page.keyboard.press("ControlOrMeta+z");
-    expect(await page.evaluate(() => JSON.stringify(window.__wirepath!.plan()!.routes))).toBe(routes);
+    expect(await proposed()).toBe(before);
   }
 });

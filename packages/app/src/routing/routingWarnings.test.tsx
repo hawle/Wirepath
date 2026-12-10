@@ -13,7 +13,9 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
-import { WarningsStatus } from "../warnings/WarningsStatus.tsx";
+import { withoutRuleWarnings } from "../test/ruleChecks.ts";
+import { WarningsButton } from "../warnings/WarningsButton.tsx";
+import { WarningsDrawer } from "../warnings/WarningsDrawer.tsx";
 import { routingStore } from "./routingStore.ts";
 
 let sample: Project;
@@ -24,7 +26,9 @@ beforeAll(async () => {
   const unswitched = derive(sample.plan)
     .warnings.filter((w) => w.ruleId === "light-not-switched")
     .map((w) => w.objectIds[0]!);
-  clean = unswitched.reduce((plan, lightId) => applyEdit(plan, { type: "addSwitch", lightId }), sample.plan);
+  clean = withoutRuleWarnings(
+    unswitched.reduce((plan, lightId) => applyEdit(plan, { type: "addSwitch", lightId }), sample.plan),
+  );
   result = route(buildRoutingInput(clean));
 }, 20_000);
 
@@ -39,17 +43,22 @@ beforeEach(() => {
 
 describe("routing Warnings", () => {
   it("join the Warnings shown once the routing result for the Plan arrives", async () => {
-    render(<WarningsStatus />);
-    expect(screen.getByRole("button", { name: "No warnings" })).toBeInTheDocument();
+    render(
+      <>
+        <WarningsButton />
+        <WarningsDrawer />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Warnings (0)" })).toBeInTheDocument();
     act(() => routingStore.setState({ result, resultPlan: state().plan }));
     // The sample's detached Garage: its Feeder has no way to the house.
-    await userEvent.click(screen.getByRole("button", { name: "1 warning" }));
-    expect(await screen.findByText("No route found")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Warnings (1)" }));
+    expect(await screen.findByRole("button", { name: /No route found/ })).toBeInTheDocument();
   });
 
   it("are not shown for another Plan", () => {
     routingStore.setState({ result, resultPlan: sample.plan });
-    render(<WarningsStatus />);
-    expect(screen.getByRole("button", { name: "No warnings" })).toBeInTheDocument();
+    render(<WarningsButton />);
+    expect(screen.getByRole("button", { name: "Warnings (0)" })).toBeInTheDocument();
   });
 });

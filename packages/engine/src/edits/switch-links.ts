@@ -7,7 +7,7 @@ import { deviceEdits } from "./devices.ts";
 import { EditError, type EditHandlers } from "./common.ts";
 
 /*
- * The user's switch links (PRD #172 stories 16 and 18). A link the user sets is pinned: the
+ * The user's switch links (PRD #172 stories 16 and 18). A link the user sets is locked: the
  * topology (run by `applyEdit` after each of these) keeps it and puts the switch on the Circuit
  * of the lights it turns on.
  */
@@ -20,7 +20,7 @@ const kindOf = (plan: Plan, deviceId: string) => {
 const sameSet = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((id) => b.includes(id));
 
-/** The Plan with one gang pinned to exactly these lights (none: it controls no light). */
+/** The Plan with one gang locked to exactly these lights (none: it controls no light). */
 function setLink(plan: Plan, deviceId: string, gang: number, lightIds: readonly string[]): Plan {
   const device = plan.devices.find((d) => d.id === deviceId);
   if (device === undefined || kindOf(plan, deviceId) !== "switch")
@@ -37,12 +37,12 @@ function setLink(plan: Plan, deviceId: string, gang: number, lightIds: readonly 
     const switches = o.switches.filter((s) => !isGang(s));
     return switches.length === 0 ? [] : [{ ...o, switches }];
   });
-  // An output (proposed or pinned) that turns on exactly these lights: the gang joins it, two-way,
-  // and the whole output is pinned, so the lights stay on one output switched from both places.
+  // An output (proposed or locked) that turns on exactly these lights: the gang joins it, two-way,
+  // and the whole output is locked, so the lights stay on one output switched from both places.
   const twin = lights.length === 0 ? undefined : outputs.find((o) => sameSet(o.lightIds, lights));
   if (twin !== undefined) {
     outputs = outputs.map((o) =>
-      o === twin ? { ...o, switches: [...o.switches, { deviceId, gang }], pinned: true } : o,
+      o === twin ? { ...o, switches: [...o.switches, { deviceId, gang }], locked: true } : o,
     );
   } else {
     const holder = plan.circuits.find((c) => c.deviceIds.includes(lights[0] ?? deviceId));
@@ -54,7 +54,7 @@ function setLink(plan: Plan, deviceId: string, gang: number, lightIds: readonly 
         lightIds: lights,
         switches: [{ deviceId, gang }],
         mode: "travelers",
-        pinned: true,
+        locked: true,
       },
     ];
   }
@@ -71,10 +71,25 @@ export const switchLinkEdits = {
   },
 
   /**
+   * Switch an output's lights by Impulse relay (its switches become pushbuttons) or back to
+   * Travelers. No UI sets it in Milestone 5; the test hook does.
+   */
+  setSwitchedOutputMode(
+    plan: Plan,
+    { outputId, mode }: { outputId: string; mode: SwitchedOutput["mode"] },
+  ): Plan {
+    const output = plan.switchedOutputs.find((o) => o.id === outputId);
+    if (output === undefined) throw new EditError(`switched output ${outputId} does not exist`);
+    if (output.mode === mode) return plan;
+    const next = { ...output, mode };
+    return { ...plan, switchedOutputs: plan.switchedOutputs.map((o) => (o === output ? next : o)) };
+  },
+
+  /**
    * Add switch: a wall switch for a light, 1050 mm high, where `addSwitchSpot` says (beside the
    * room's door, else the wall nearest the entrance; an outdoor light's goes inside beside the
    * entrance). In the light's room gang 1 links to the room's lights by itself; in another room
-   * (an outdoor light) it is pinned to that light alone.
+   * (an outdoor light) it is locked to that light alone.
    */
   addSwitch(plan: Plan, { lightId }: { lightId: string }): Plan {
     if (kindOf(plan, lightId) !== "light") throw new EditError(`${lightId} is not a light`);

@@ -39,14 +39,14 @@ export function cableWaypoints(plan: Plan, cableId: string): Waypoint[] {
   return [...listed, ...rest];
 }
 
-/** A cable's saved route as one path (its Segments in order), or [] when it has none. */
+/** A cable's saved route as one path (its Route legs in order), or [] when it has none. */
 export function cablePath(plan: Plan, cableId: string): P3[] {
   const r = plan.routes.find((x) => x.cableId === cableId);
   if (r === undefined) return [];
-  const segments = new Map(plan.segments.map((s) => [s.id, s]));
+  const routeLegs = new Map(plan.routeLegs.map((s) => [s.id, s]));
   const path: P3[] = [];
-  for (const id of r.segmentIds) {
-    for (const p of segments.get(id)?.path ?? []) {
+  for (const id of r.legIds) {
+    for (const p of routeLegs.get(id)?.path ?? []) {
       const last = path[path.length - 1];
       if (last === undefined || last.x !== p.x || last.y !== p.y || last.z !== p.z) path.push(p);
     }

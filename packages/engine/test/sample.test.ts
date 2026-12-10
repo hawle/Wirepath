@@ -66,12 +66,12 @@ describe("sample project", () => {
     expect(serializePlan(plan)).toBe(serializePlan(buildSampleHouse()));
   });
 
-  it("has no Warnings but its unswitched lights, and every Wall made of two faces", async () => {
+  it("has no Warnings but its unswitched lights, the main fuse and IP ratings, and every Wall made of two faces", async () => {
     const { plan } = await openProject(await sampleFolder());
     // The Kitchen, Laundry, Bedroom 2, Garage and outdoor lights have no switch: they show Add switch.
     const room = (id: string) => {
-      const device = plan.devices.find((d) => d.id === id)!;
-      return plan.spaces.find((s) => s.id === device.spaceId)!.name;
+      const device = plan.devices.find((d) => d.id === id);
+      return device === undefined ? id : plan.spaces.find((s) => s.id === device.spaceId)!.name;
     };
     expect(derive(plan).warnings.map((w) => `${w.ruleId} ${room(w.objectIds[0]!)}`)).toEqual([
       "light-not-switched Kitchen",
@@ -79,6 +79,18 @@ describe("sample project", () => {
       "light-not-switched Bedroom 2",
       "light-not-switched Garage",
       "light-not-switched Outdoor",
+      // The oven's phase carries 3.5 kW + a third of the cooktop's 7.2 kW: 25.7 A on 25 A, and no
+      // other placement of the phases fits (#274).
+      "main-fuse-exceeded main",
+      // The rule checks (#274) on the house as drawn: IP20 devices in wet and outdoor rooms.
+      "ip-rating-by-room-type Laundry",
+      "ip-rating-by-room-type Laundry",
+      "ip-rating-by-room-type Laundry",
+      "ip-rating-by-room-type Bathroom",
+      "ip-rating-by-room-type Garage",
+      "ip-rating-by-room-type Bathroom",
+      "ip-rating-by-room-type Outdoor",
+      "ip-rating-by-room-type Bathroom",
     ]);
     // A Wall per face of the chains, and four for the Garage.
     const chainFaces = WALLS.reduce((n, chain) => n + chain.points.length - 1, 0);
@@ -86,7 +98,7 @@ describe("sample project", () => {
     expect(plan.walls.every((w) => w.faceIds.length === 2)).toBe(true);
   });
 
-  it("holds its proposed Circuits, boxes and Cables, its switch links, and no Routes or Segments yet", async () => {
+  it("holds its proposed Circuits, boxes and Cables, its switch links, and no Routes or Route legs yet", async () => {
     const { plan } = await openProject(await sampleFolder());
     expect(boardOrder(plan).map((c) => `${c.label} ${circuitSummary(plan, c.id)!.name}`)).toEqual([
       "L1 Lighting – Kitchen/Dining",
@@ -94,7 +106,7 @@ describe("sample project", () => {
       "L3 Lighting – Bedrooms",
       "L4 Lighting – Outdoor",
       "L5 Lighting – Other",
-      "S1 Sockets – Kitchen counter",
+      "S1 Sockets – Kitchen",
       "S2 Sockets – Living/Dining",
       "S3 Sockets – Bedrooms",
       "S4 Sockets – Bathroom",
@@ -147,7 +159,7 @@ describe("sample project", () => {
       ),
     ).toEqual(["Living: 2", "Bedroom 1: 1", "Bedroom 3: 1", "Bathroom: 1"]);
     expect(plan.routes).toEqual([]);
-    expect(plan.segments).toEqual([]);
+    expect(plan.routeLegs).toEqual([]);
   });
 
   it("holds the example house's rooms: one Level, the Outdoor area and a room of each type in the table", async () => {
@@ -171,9 +183,11 @@ describe("sample project", () => {
         plan.openings.find((o) => o.type === opening.type && o.widthMm === opening.widthMm),
       ).toBeDefined();
     }
-    // Every catalog device type, one main board, each device in its room (exterior ones Outdoor).
+    // Every catalog device type but Milestone 5's AC unit and Boiler (they go on extra Meters, which
+    // the sample has none of), one main board, each device in its room (exterior ones Outdoor).
+    const extraMeterTypes = new Set(["ac-unit", "boiler"]);
     expect(new Set(plan.devices.map((d) => d.type))).toEqual(
-      new Set(plan.catalog.deviceTypes.map((t) => t.id)),
+      new Set(plan.catalog.deviceTypes.map((t) => t.id).filter((id) => !extraMeterTypes.has(id))),
     );
     expect(plan.devices.filter((d) => d.type === "board")).toHaveLength(1);
     expect(

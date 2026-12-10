@@ -15,7 +15,8 @@ import type { RoutingTestState } from "../src/testHook.ts";
  * - a full route under 3 s;
  * - Warnings equal to the house's exact expected list.
  * The sample house and fp-03 also move one device (only the affected cables re-route, Undo restores
- * the old routes) and Re-optimize (a total no longer than before; Discard keeps the old routes).
+ * the old routes) and Re-optimize (cheaper, a total at most 1 % longer than before unless it splits
+ * the Circuit groups again; Discard keeps the old routes).
  */
 
 declare global {
@@ -65,7 +66,7 @@ export async function watchLongTasks(page: Page) {
   });
 }
 
-const now = (page: Page) => page.evaluate(() => performance.now());
+export const now = (page: Page) => page.evaluate(() => performance.now());
 
 /** A task this soon after the frame that first sees a run belongs to the edit that started it. */
 const EDIT_FRAME_MS = 20;
@@ -112,7 +113,7 @@ const deviceIn = (plan: Plan, room: string, type: string) => {
 };
 
 /** The screen point of a plan point (mm), on the active Level's plan. */
-async function screenOf(page: Page, mm: { x: number; y: number }) {
+export async function screenOf(page: Page, mm: { x: number; y: number }) {
   return page.evaluate((mm) => {
     const svg = document.querySelector('svg[role="img"][aria-label$=" plan"]')!;
     const m = /matrix\(([^)]+)\)/
@@ -162,7 +163,10 @@ async function extraCircuit(page: Page, edit: M4HandEdits["circuit"], commit: Co
       .getByRole("listitem", { name: edit.socketsFrom, exact: true })
       .getByRole("img", { name: "Socket", exact: true })
       .first();
-    await commit(() => socket.dragTo(card));
+    // A scroll mid-drag loses the drop (Chromium on Linux): bring the card to the middle of the page
+    // first, so the socket's card above it is in view too, and drop on the card's head.
+    await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await commit(() => socket.dragTo(card, { targetPosition: { x: 40, y: 12 } }));
     await expect
       .poll(async () => {
         const p = await planOf(page);
@@ -176,7 +180,7 @@ async function extraCircuit(page: Page, edit: M4HandEdits["circuit"], commit: Co
 /**
  * The lights Circuit's edit dialog → Switch links: two rooms whose lights share a Circuit become
  * one two-way output, each room's switch ticked for the other room's light too. (Ticking only one
- * way would take the other room's light off its own switch: a light a pinned output controls is
+ * way would take the other room's light off its own switch: a light a locked output controls is
  * the user's, so that switch would control no light.)
  */
 async function changeSwitchLink(page: Page, edit: M4HandEdits["switchLink"], commit: Commit) {
@@ -263,7 +267,7 @@ async function dragWaypoint(page: Page, commit: Commit) {
   await openInspector(page);
   const plan = await planOf(page);
   const runs: { length: number; a: { x: number; y: number }; b: { x: number; y: number } }[] = [];
-  for (const s of plan.segments) {
+  for (const s of plan.routeLegs) {
     if (s.kind !== "attic") continue;
     for (let i = 1; i < s.path.length; i++) {
       const [a, b] = [s.path[i - 1]!, s.path[i]!];
@@ -294,30 +298,30 @@ async function dragWaypoint(page: Page, commit: Commit) {
   const handle = (await page.locator("[data-pin-layer] [data-run-handle]").first().boundingBox())!;
   const from = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
   await commit(() => dragOnScreen(page, from, { x: 30, y: 30 }));
-  await expect(page.locator("[data-pin-toast]")).toContainText(/Pinned \d+ cables?/);
+  await expect(page.locator("[data-pin-toast]")).toContainText(/Locked \d+ cables?/);
   expect((await planOf(page)).waypoints.length).toBeGreaterThan(0);
   await page.keyboard.press("Escape");
 }
 
 /* ---------- The pass criteria ---------- */
 
-const routingState = (page: Page): Promise<RoutingTestState> =>
+export const routingState = (page: Page): Promise<RoutingTestState> =>
   page.evaluate(() => window.__wirepath!.routing());
 
-/** Each cable's route as its paths, so two Plans' routes compare whatever their Segment ids. */
+/** Each cable's route as its paths, so two Plans' routes compare whatever their Route leg ids. */
 const pathsByCable = (plan: Plan) => {
-  const segments = new Map(plan.segments.map((s) => [s.id, s]));
+  const routeLegs = new Map(plan.routeLegs.map((s) => [s.id, s]));
   return new Map(
     plan.routes.map((r) => [
       r.cableId,
       JSON.stringify({
         w: r.waypointIds,
-        s: r.segmentIds.map((id) => [segments.get(id)?.kind, segments.get(id)?.path]),
+        s: r.legIds.map((id) => [routeLegs.get(id)?.kind, routeLegs.get(id)?.path]),
       }),
     ]),
   );
 };
-const routesOf = (plan: Plan) => JSON.stringify({ routes: plan.routes, segments: plan.segments });
+const routesOf = (plan: Plan) => JSON.stringify({ routes: plan.routes, routeLegs: plan.routeLegs });
 
 /**
  * Re-optimize: a full route in the Worker. Returns how long it took (ms, click to outcome), the
@@ -339,11 +343,11 @@ async function reoptimize(page: Page) {
   const state = await routingState(page);
   if (state.proposal === null) await expect(page.getByText("No better routes found.")).toBeVisible();
   else await expect(page.getByRole("button", { name: "Accept" })).toBeVisible();
-  return { ms, longest, proposal: state.proposal, current: state.result! };
+  return { ms, longest, proposal: state.proposal, resplit: state.resplit, current: state.result! };
 }
 
 /** Every Warning on screen: the plan's (`warningsOf`) and the routing result's, sorted. */
-const allWarnings = (plan: Plan, state: RoutingTestState) =>
+export const allWarnings = (plan: Plan, state: RoutingTestState) =>
   [...warningsOf(plan), ...state.result!.warnings.map((w) => `${w.ruleId}: ${w.message}`)].sort();
 
 /**
@@ -408,11 +412,18 @@ export async function acceptance(
     await routed(page);
     expect(routesOf(await planOf(page))).toBe(routesOf(before));
 
-    // Re-optimize: a total no longer than before; Discard keeps the old routes.
+    // Re-optimize: cheaper by the router's cost, and a total at most 1 % longer than before (fp-03's
+    // split Bedrooms sockets, #268, trade 6 m of attic cable for 5 m more in the rooms), unless it
+    // splits the Circuits or balances the phases again (#270); Discard keeps the old routes.
     const run = await reoptimize(page);
     longest["re-optimize"] = run.longest;
     if (run.proposal !== null) {
-      expect(run.proposal.summary.totalLengthMm).toBeLessThanOrEqual(run.current.summary.totalLengthMm);
+      if (!run.resplit) {
+        expect(run.proposal.cost).toBeLessThan(run.current.cost);
+        expect(run.proposal.summary.totalLengthMm).toBeLessThanOrEqual(
+          run.current.summary.totalLengthMm * 1.01,
+        );
+      }
       await page.getByRole("button", { name: "Discard" }).click();
       await expect(page.getByRole("button", { name: "Accept" })).toHaveCount(0);
     }
@@ -445,7 +456,7 @@ export async function acceptance(
   const again = route(buildRoutingInput(plan));
   expect(route(buildRoutingInput(plan))).toEqual(again);
   if (full.proposal !== null)
-    expect(JSON.stringify({ routes: again.routes, segments: again.segments })).toBe(routesOf(plan));
+    expect(JSON.stringify({ routes: again.routes, routeLegs: again.routeLegs })).toBe(routesOf(plan));
   // No main-thread task over 100 ms while routing.
   const { totalLengthMm, trunkLengthMm, drillPointCount } = state.result!.summary;
   const measured = {

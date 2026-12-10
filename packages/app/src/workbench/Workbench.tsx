@@ -3,7 +3,10 @@ import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
 import { AddSwitchToast } from "../circuits/AddSwitch.tsx";
 import { PinToast } from "../routing/PinToast.tsx";
 import { CircuitsPage } from "../circuits/CircuitsPage.tsx";
-import { DiagramPage } from "../diagram/DiagramPage.tsx";
+import { BackToBom } from "../bom/BackToBom.tsx";
+import { resetBomUi } from "../bom/bomUiStore.ts";
+import { BomPage } from "../bom/BomPage.tsx";
+import { WarningsDrawer } from "../warnings/WarningsDrawer.tsx";
 import { SplitRoomDialog } from "../rooms/SplitRoomDialog.tsx";
 import { MergeRoomsDialog } from "../rooms/MergeRoomsDialog.tsx";
 import { sessionStore } from "../session/store.ts";
@@ -42,21 +45,24 @@ export function Workbench() {
     resetLayout();
     routingStore.getState().resetLegend();
     routingStore.getState().clearPick();
+    resetBomUi();
   }, []);
   const tab = useLayout((s) => s.tab);
   return (
     <div className="grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[var(--bar-h)_minmax(0,1fr)_var(--status-h)] [grid-template-areas:'bar''page''status']">
       <TopBar />
       <div role="tabpanel" aria-labelledby={mainTabId(tab)} className="min-h-0 min-w-0 [grid-area:page]">
-        {tab === "plan" ? <PlanTab /> : tab === "circuits" ? <CircuitsPage /> : <DiagramPage />}
+        {tab === "plan" ? <PlanTab /> : tab === "circuits" ? <CircuitsPage /> : <BomPage />}
       </div>
       <StatusBar />
+      <WarningsDrawer />
       <ShortcutSheet />
       <DiskChangedDialog />
       <MergeRoomsDialog />
       <SplitRoomDialog />
       <AddSwitchToast />
       <PinToast />
+      <BackToBom />
     </div>
   );
 }

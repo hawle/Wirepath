@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_BOM_SETTINGS,
   PlanVersionError,
   createMemoryFolder,
   createProject,
+  derive,
   openProject,
   SCHEMA_VERSION,
   type Folder,
@@ -14,7 +16,7 @@ const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, imp
 
 /**
  * The Milestone 1 sample project's plan.json (schema version 1) as Wirepath shipped it, except its
- * routing tier, which is edited to the Milestone 4 shapes (no migration before 1.0.0: Segments of
+ * routing tier, which is edited to the Milestone 4 shapes (no migration before 1.0.0: Route legs of
  * kind trunk and crossing are dropped, Switched outputs name switch gangs).
  */
 const sampleV1 = fixture("sample-v1.json");
@@ -370,7 +372,7 @@ describe("schema v1 to v2", () => {
       thicknessMm: 200,
       heightMm: 2700,
       material: "brick",
-      pinned: true,
+      locked: true,
     });
     const { walls } = await migrated((p) => {
       p.counters["wall-face"] = 14;
@@ -418,12 +420,40 @@ describe("schema v2 to v3", () => {
     const folder = await folderWith({ "plan.json": sampleV2 });
     const project = await open(folder);
     expect(project.plan.schemaVersion).toBe(3);
-    expect({ ...project.plan, schemaVersion: 2 }).toEqual(JSON.parse(sampleV2));
+    // Only the BOM settings (#261), the rule number overrides (#268), the RCD groups and the RCBO
+    // choice (#271) and the confirmed rules (#274) are new: defaults fill them in.
+    const { bomSettings, ruleSet, rcdGroups, ...rest } = project.plan;
+    expect(bomSettings).toEqual(DEFAULT_BOM_SETTINGS);
+    expect(rcdGroups).toEqual([]);
+    const { overrides, rcboPerCircuit, confirmed, ...rules } = ruleSet;
+    expect(overrides).toEqual({});
+    expect(rcboPerCircuit).toBe(false);
+    expect(confirmed).toEqual([]);
+    // The rules the v2 copy predates come from the built-in set (see the next test); its own stay.
+    const { ruleSet: oldRules, ...oldRest } = JSON.parse(sampleV2);
+    expect({ ...rest, schemaVersion: 2 }).toEqual(oldRest);
+    expect(rules).toMatchObject({ name: oldRules.name, parameters: oldRules.parameters });
     await project.save();
     const [snap] = await project.listSnapshots();
     expect(snap!.name).toBe("Before upgrade to schema v3");
     const [path] = (await folder.list("snapshots/")) as [string];
     expect(JSON.parse(await text(folder, path)).plan).toEqual(JSON.parse(sampleV2));
+  });
+
+  it("gives a rule set copied before a rule or number existed that rule's built-in values, once, on open", async () => {
+    const old = JSON.parse(sampleV2);
+    expect(old.ruleSet.parameters.rcdRatingA).toBeUndefined();
+    expect(old.ruleSet.rules.some((r: { id: string }) => r.id === "main-fuse")).toBe(false);
+    old.ruleSet.parameters.maxCircuitsPerRcd = 5; // the project's own number stays
+    const folder = await folderWith({ "plan.json": json({ ...old, schemaVersion: 3 }) });
+    const project = await open(folder);
+    const { ruleSet } = project.plan;
+    expect(ruleSet.parameters.rcdRatingA).toBe(40);
+    expect(ruleSet.parameters.maxCircuitsPerRcd).toBe(5);
+    expect(ruleSet.rules.map((r) => r.id)).toContain("main-fuse");
+    const breaker = ruleSet.rules.find((r) => r.id === "breaker-vs-cross-section")!;
+    expect(breaker.params).toMatchObject({ minCrossSectionMm2ForB10: 1.5, minCrossSectionMm2ForB25: 4 });
+    expect(derive(project.plan).warnings).toBeDefined();
   });
 
   it("round-trips a v3 plan with an Alignment point byte-identically", async () => {

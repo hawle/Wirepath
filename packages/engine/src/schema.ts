@@ -39,16 +39,78 @@ export const Level = z.object({
   atticCablePlaneMm: mm.positive(),
 });
 
-export const Supply = z.object({
+/** The Meters a project may have, in the order Project settings → Supply and the board list them. */
+export const METER_IDS = ["main", "night", "h-tariff", "other"] as const;
+export const MeterId = z.enum(METER_IDS);
+
+/**
+ * One metered supply into the main board (glossary: Meter), with its own tariff, phases and main
+ * fuse. Every project has the main Meter; Night, H-tariff and Other are optional, at most one each.
+ * All are sections of the one main board, so cables still start there.
+ */
+export const Meter = z.object({
+  id: MeterId,
   phases: z.union([z.literal(1), z.literal(3)]),
-  voltageV: z.int().positive(),
   mainFuseA: z.int().positive(),
 });
+
+/** The main Meter first, then the others in `METER_IDS` order, each at most once. */
+export const Meters = z
+  .array(Meter)
+  .refine(
+    (meters) =>
+      meters[0]?.id === "main" &&
+      meters.every((m, i) => i === 0 || METER_IDS.indexOf(meters[i - 1]!.id) < METER_IDS.indexOf(m.id)),
+    {
+      message: "needs the main Meter first, then Night, H-tariff and Other at most once each, in that order",
+    },
+  );
 
 export const Defaults = z.object({
   ceilingHeightMm: mm.positive(),
   wallThicknessMm: mm.positive(),
 });
+
+/**
+ * A Conduit type's mechanical duty (EN 61386 compression class), which names its HU grade:
+ * `medium` is MÜ I (750 N), `light` MÜ II (320 N), `very-light` MÜ III (125 N).
+ */
+export const ConduitDuty = z.enum(["very-light", "light", "medium"]);
+
+/**
+ * The project's BOM defaults (Project settings → BOM): slack added at each end of a cable piece
+ * and the waste on top. Lengths in mm, waste in percent.
+ */
+export const BomSettings = z.object({
+  /** Slack at each box end of a piece (Room junction boxes and the boxes behind devices). */
+  boxSlackMm: mm.nonnegative(),
+  /** Slack at the board end of a piece. */
+  boardSlackMm: mm.nonnegative(),
+  /** Added on top of route + slack for every cable piece. */
+  cableWastePercent: z.number().nonnegative(),
+  /** Added on top of the Conduit metres per diameter. */
+  conduitWastePercent: z.number().nonnegative(),
+  /** Fill ratio limits (docs/reference/conduit-fill.md): one round item, two, three or more. */
+  fillLimitOnePercent: z.number().positive().max(100),
+  fillLimitTwoPercent: z.number().positive().max(100),
+  fillLimitThreePlusPercent: z.number().positive().max(100),
+  /** The Conduit grade (by duty) in the attic, on Crossings and on Ceiling runs. */
+  atticConduitDuty: ConduitDuty,
+  /** The Conduit grade (by duty) in Drops, Wall zones and Device stubs. */
+  wallConduitDuty: ConduitDuty,
+});
+
+export const DEFAULT_BOM_SETTINGS: z.infer<typeof BomSettings> = {
+  boxSlackMm: 200,
+  boardSlackMm: 1000,
+  cableWastePercent: 10,
+  conduitWastePercent: 10,
+  fillLimitOnePercent: 53,
+  fillLimitTwoPercent: 31,
+  fillLimitThreePlusPercent: 40,
+  atticConduitDuty: "medium",
+  wallConduitDuty: "light",
+};
 
 /** How a room's walls carry cables: vertical zones only, or with the upper or the lower horizontal zone. */
 export const WallZoneMode = z.enum(["vertical", "vertical+upper", "vertical+lower"]);
@@ -281,7 +343,7 @@ export const CircuitGroup = z.object({
 });
 
 /**
- * A pinned point a single cable's route must pass through. It is kept when its cable is gone
+ * A locked point a single cable's route must pass through. It is kept when its cable is gone
  * (Warning "Waypoint has no cable"), so `cableId` may name no Cable.
  */
 export const Waypoint = z.object({
@@ -304,27 +366,49 @@ export const DeviceType = z.object({
   direct: z.boolean(),
   ending: z.enum(["socket", "hardwired"]),
   phases: z.union([z.literal(1), z.literal(3)]),
+  /** The curve of the MCB its dedicated Circuit gets (C for the AC unit); B when absent. */
+  breakerCurve: z.enum(["B", "C"]).optional(),
   /** Where a device of this type may be placed. */
   mounts: z.array(Mount).min(1),
   /** Default height above the floor for wall and exterior-wall mounts. */
   wallHeightMm: mm.nonnegative().optional(),
 });
 
+/**
+ * A cable or wire the shop sells. `sheathed` is a multi-core cable (MBCu / NYM-J), the only kind
+ * the tool proposes; `single-core` is one insulated wire (MCu / H07V-U) per core, laid in conduit,
+ * which the user may choose for a cable. Milestone 7 adds a data kind (Ethernet) beside them.
+ */
 export const CableType = z.object({
   id: z.string().min(1),
+  /** Hungarian trade name first, e.g. "MBCu (NYM-J) 3×1.5". */
   name: z.string(),
+  kind: z.enum(["sheathed", "single-core"]),
   cores: z.int().positive(),
   crossSectionMm2: z.number().positive(),
   /** Manufacturer-specific; drives conduit fill. */
   outerDiameterMm: z.number().positive(),
+  /** What one ring (or drum) holds, in metres; the BOM rounds to it. */
+  soldLengthM: z.number().positive(),
+  /** True for a value not yet checked against a datasheet. */
+  verify: z.boolean().optional(),
 });
 
+/**
+ * A rigid PVC Conduit size the shop sells (docs/research/mu-conduit-sizes.md). MÜ I and MÜ II are
+ * named by their outer Ø, MÜ III by its inner Ø, so `nominalMm` is never compared across grades:
+ * fill uses `innerDiameterMm`, the drill size `outerDiameterMm`.
+ */
 export const ConduitType = z.object({
   id: z.string().min(1),
+  /** "MÜ II 20". */
   name: z.string(),
-  nominalMm: z.int().positive(),
+  duty: ConduitDuty,
+  nominalMm: z.number().positive(),
   innerDiameterMm: z.number().positive(),
-  kind: z.enum(["rigid", "corrugated"]),
+  outerDiameterMm: z.number().positive(),
+  /** One stick's length, in metres; the BOM counts sticks of it. */
+  soldLengthM: z.number().positive(),
 });
 
 const openingTypeFields = {
@@ -365,14 +449,27 @@ export const RuleSet = z.object({
   /** Shared numeric parameters, e.g. diversity factors. */
   parameters: z.record(z.string(), z.number()),
   rules: z.array(Rule),
+  /**
+   * The project's own values for rule numbers, apart from the defaults above so those can show in
+   * grey: keyed by parameter name (`diversitySockets`) or `<rule id>.<param>`
+   * (`outlets-per-circuit.maxOutletsGeneral`). See rule-numbers.ts.
+   */
+  overrides: z.record(z.string(), z.number()).default({}),
+  /** "RCD groups | RCBO per circuit" (Project settings → Rules): true gives every Circuit its own RCBO. */
+  rcboPerCircuit: z.boolean().default(false),
+  /**
+   * The ids of the `verify` rules this project has confirmed (Project settings → Rules → Confirm),
+   * in rule set order. A `verify` rule not listed is Unverified, and so are its Warnings.
+   */
+  confirmed: z.array(z.string()).default(() => []),
 });
 
-/* Accepted-result tier: recalculated by the tool, kept as last accepted. `pinned` objects survive recalculation. */
+/* Accepted-result tier: recalculated by the tool, kept as last accepted. `locked` objects survive recalculation. */
 
 /** Derived IDs (see derived-ids.ts) are plain strings: `<type>:<parts>`. */
 const derivedId = (type: string) => z.string().regex(new RegExp(`^${type}:\\S+$`));
 
-/** A paired Wall: 1 or 2 Wall face IDs. Pinned by default, so thickness and material survive edits to other faces. */
+/** A paired Wall: 1 or 2 Wall face IDs. Locked by default, so thickness and material survive edits to other faces. */
 /** A stretch along a Wall face, in mm from its `a`. */
 export const Span = z.object({ fromMm: mm.nonnegative(), toMm: mm.nonnegative() });
 
@@ -385,7 +482,7 @@ export const Wall = z
     thicknessMm: mm.positive(),
     heightMm: mm.positive(),
     material: z.string(),
-    pinned: z.boolean().default(true),
+    locked: z.boolean().default(true),
   })
   .refine((w) => w.spans.length === w.faceIds.length, {
     path: ["spans"],
@@ -393,20 +490,28 @@ export const Wall = z
   });
 
 /**
- * A Room junction box is pinned once proposed; the user may unpin it so the tool proposes again.
+ * A Room junction box is locked once proposed; the user may unlock it so the tool proposes again.
  * A proposed box has a derived ID (derived-ids.ts); a box the user placed has a counter ID `box-<n>`.
  */
 export const Box = z.object({
   id: z.union([derivedId("box"), idOf("box")]),
-  type: z.enum(["device", "deep", "room-junction"]),
+  /** Only Room junction boxes are saved; Device, Deep and Connection boxes are derived (joints.ts). */
+  type: z.enum(["room-junction"]),
   position: Point3,
   spaceId: z.string(),
-  /** The cross-section a Room junction box serves; absent for other boxes and when mixing is allowed. */
+  /** The cross-section the box serves; absent when mixing is allowed. */
   crossSectionMm2: z.number().positive().optional(),
-  pinned: z.boolean().default(true),
-  /** A proposed box the user dragged here (pinned, with a pin dot); Unpin clears it. */
+  locked: z.boolean().default(true),
+  /** A proposed box the user dragged here (shown Locked); Unlock clears it. */
   moved: z.literal(true).optional(),
 });
+
+/**
+ * A Circuit's fields with a proposal and a lock of their own: Meter, 30 mA, Breaker, Cross-section
+ * (set by hand or by a Suggested fix such as "Use 2.5 mm²"), Phase.
+ */
+export const CIRCUIT_FIELDS = ["meter", "rcd", "breaker", "crossSection", "phase"] as const;
+export const CircuitField = z.enum(CIRCUIT_FIELDS);
 
 export const Circuit = z.object({
   id: idOf("circuit"),
@@ -417,24 +522,59 @@ export const Circuit = z.object({
   /** Added by the user: kept while it has no devices, and the only kind that can be deleted. */
   user: z.boolean().optional(),
   groupId: z.string().optional(),
+  /** The Meter it is on: the main Meter until the user moves it there (which Locks it). */
+  meterId: MeterId.default("main"),
+  /**
+   * Its MCB: proposed (lights B10 and sockets B16 from the group, a dedicated Circuit by its load,
+   * see protection.ts), or the user's when Locked. Poles follow the Circuit: 3 for a 3-phase device.
+   */
   breaker: Breaker,
+  /**
+   * The Cross-section of its cables: its Circuit group's, or for a dedicated device the one its
+   * breaker rating needs (2.5 mm² up to B16, 4 mm² for B20 and B25).
+   */
+  crossSectionMm2: z.number().positive(),
+  /**
+   * Its 30 mA protection (glossary: RCD group): under an RCD group (`rcdGroup`), its own RCBO, or
+   * none. The proposal gives RCD groups, or an RCBO each when the rule set says RCBO per circuit;
+   * any other choice is the user's, Locked (field "rcd"). See rcd-groups.ts.
+   */
+  rcd: z.enum(["group", "rcbo", "none"]).default("group"),
+  /** The RCD group it is under when `rcd` is "group": one of its own Meter. */
   rcdGroup: z.string().optional(),
+  /** Its phase on its Meter (1 on a 1-phase Meter); absent on a 3-phase Circuit, which takes all three. */
   phase: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   deviceIds: z.array(z.string()),
   /** Devices the user assigned to this Circuit by hand; recalculation keeps them here. */
-  pinnedDeviceIds: z.array(z.string()),
+  lockedDeviceIds: z.array(z.string()),
+  /** The protection fields the user set (each edit Locks only its field), in `CIRCUIT_FIELDS` order. */
+  lockedFields: z.array(CircuitField).default(() => []),
   starWiring: z.boolean(),
   /**
-   * The wiring order the user set; absent until pinned, and the topology never overrides it.
+   * The wiring order the user set; absent until locked, and the topology never overrides it.
    * `boxIds` is the Feeder / Hub link order from the board. Each chain runs from its box through
    * `deviceIds` in order; a chain split at a socket is two chains from the same box.
    */
-  pinnedOrder: z
+  lockedOrder: z
     .object({
       boxIds: z.array(z.string()),
       chains: z.array(z.object({ boxId: z.string(), deviceIds: z.array(z.string()) })),
     })
     .optional(),
+});
+
+/**
+ * A 30 mA type A RCD and the Circuits under it (glossary: RCD group), on one Meter. Proposed by
+ * rcd-groups.ts and sticky: it stays while it has Circuits or its Meter needs it. `locked`: the
+ * user set its rating, so Re-optimize keeps it. Poles follow the Meter: 2P on 1-phase, 4P on 3-phase.
+ */
+export const RcdGroup = z.object({
+  id: idOf("rcd"),
+  /** "RCD 1", "RCD 2"…: the number of its id. */
+  name: z.string(),
+  meterId: MeterId,
+  ratingA: z.number().positive(),
+  locked: z.boolean().default(false),
 });
 
 export const SwitchedOutput = z.object({
@@ -444,15 +584,18 @@ export const SwitchedOutput = z.object({
   /** The switch gangs that control these lights; a gang is on at most one Switched output. */
   switches: z.array(z.object({ deviceId: z.string(), gang: z.int().min(1).max(4) })),
   mode: z.enum(["travelers", "impulse-relay"]),
-  /** Set by the user's switch links; the topology keeps a pinned output as it is, even with no lights. */
-  pinned: z.boolean().default(false),
+  /** Set by the user's switch links; the topology keeps a locked output as it is, even with no lights. */
+  locked: z.boolean().default(false),
 });
 
 export const CableKind = z.enum(["feeder", "hub-link", "chain-hop", "switch-cable", "direct"]);
 
 /**
- * A Proposal unless pinned. Core count is derived from the type, never saved. Until core counts
- * are worked out the type is a placeholder (see placeholderCableType); routing ignores it.
+ * A Proposal: the type is the catalog Sheathed cable with the fewest cores that carries the
+ * cable's roles (cable-cores.ts), in its Circuit's Cross-section. `locked` means the user picked
+ * the type, which the proposal then keeps. Cores past the largest catalog cable go on parallel
+ * Cables of their own, with the same ends and ids derived from the first (`parallel` 2, 3…).
+ * Roles and core count are derived, never saved; routing ignores the type.
  */
 export const Cable = z.object({
   id: derivedId("cable"),
@@ -464,26 +607,26 @@ export const Cable = z.object({
   from: z.string(),
   /** Box or Device ID. */
   to: z.string(),
-  pinned: z.boolean().default(false),
+  locked: z.boolean().default(false),
 });
 
 /**
- * Owned by one Cable; its ID follows the Cable's. Segments are listed in route order. Waypoints and
- * pinned boxes are the only routing pins, so a Route itself is never pinned.
+ * Owned by one Cable; its ID follows the Cable's. Route legs are listed in route order. Waypoints and
+ * locked boxes are the only routing locks, so a Route itself is never locked.
  */
 export const Route = z.object({
   id: derivedId("route"),
   cableId: z.string(),
-  segmentIds: z.array(z.string()),
+  legIds: z.array(z.string()),
   waypointIds: z.array(z.string()),
 });
 
 /**
- * One stretch of a Route, as an integer-mm 3D polyline. A Ceiling run is a `wall-zone` segment.
+ * One leg of a Route, as an integer-mm 3D polyline. A Ceiling run is a `wall-zone` Route leg.
  * Drill points and Crossings are derived from the paths, never saved; there are no Trunk objects.
  */
-export const Segment = z.object({
-  id: derivedId("segment"),
+export const RouteLeg = z.object({
+  id: derivedId("leg"),
   routeId: z.string(),
   kind: z.enum(["attic", "drop", "wall-zone", "device-stub"]),
   path: z.array(Point3).min(2),
@@ -493,8 +636,9 @@ export const Segment = z.object({
 export const Plan = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   name: z.string(),
-  supply: Supply,
+  meters: Meters,
   defaults: Defaults,
+  bomSettings: BomSettings.default(() => ({ ...DEFAULT_BOM_SETTINGS })),
   preferences: Preferences,
   counters: Counters,
   underlays: z.array(Underlay),
@@ -512,10 +656,11 @@ export const Plan = z.object({
   walls: z.array(Wall),
   boxes: z.array(Box),
   circuits: z.array(Circuit),
+  rcdGroups: z.array(RcdGroup).default(() => []),
   switchedOutputs: z.array(SwitchedOutput),
   cables: z.array(Cable),
   routes: z.array(Route),
-  segments: z.array(Segment),
+  routeLegs: z.array(RouteLeg),
   /** ID of the Snapshot the Working state last came from (saved or restored); absent before the first Snapshot. */
   lastSnapshotId: idOf("snap").optional(),
 });
@@ -525,13 +670,21 @@ export type Level = z.infer<typeof Level>;
 export type Underlay = z.infer<typeof Underlay>;
 export type AtticArea = z.infer<typeof AtticArea>;
 export type Catalog = z.infer<typeof Catalog>;
+export type CableType = z.infer<typeof CableType>;
+export type ConduitType = z.infer<typeof ConduitType>;
+export type ConduitDuty = z.infer<typeof ConduitDuty>;
 export type OpeningType = z.infer<typeof OpeningType>;
 export type RuleSet = z.infer<typeof RuleSet>;
 export type Plan = z.infer<typeof Plan>;
 export type CableKind = z.infer<typeof CableKind>;
 export type Preferences = z.infer<typeof Preferences>;
+export type BomSettings = z.infer<typeof BomSettings>;
 export type RoutingWeights = z.infer<typeof RoutingWeights>;
 export type WallZoneMode = z.infer<typeof WallZoneMode>;
 export type RoomType = z.infer<typeof RoomType>;
 export type CircuitGroup = z.infer<typeof CircuitGroup>;
 export type Circuit = z.infer<typeof Circuit>;
+export type CircuitField = z.infer<typeof CircuitField>;
+export type Meter = z.infer<typeof Meter>;
+export type RcdGroup = z.infer<typeof RcdGroup>;
+export type MeterId = z.infer<typeof MeterId>;

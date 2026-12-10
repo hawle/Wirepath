@@ -12,7 +12,8 @@ import { ToolRail } from "./ToolRail.tsx";
  * closed), so the drawer never covers the plan.
  */
 export function PlanTab() {
-  const inspector = useLayout((s) => s.inspectorOpen);
+  // The Warnings list takes the Inspector's column too (they are never open together).
+  const inspector = useLayout((s) => s.inspectorOpen || s.warningsOpen);
   return (
     <div
       className={cn(

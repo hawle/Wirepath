@@ -81,7 +81,7 @@ describe("Circuits from Circuit groups", () => {
     expect(names).toEqual([
       "Lighting – Kitchen/Dining",
       "Lighting – Bedrooms",
-      "Sockets – Kitchen counter",
+      "Sockets – Kitchen",
       "Sockets – Bedrooms",
     ]);
     expect(boardOrder(plan).map((c) => circuitSummary(plan, c.id)!.feeds)).toEqual([
@@ -90,15 +90,6 @@ describe("Circuits from Circuit groups", () => {
       "sockets",
       "sockets",
     ]);
-  });
-
-  it("never splits a group by outlet count or load", () => {
-    let plan = rooms("bedroom", "bedroom", "office");
-    for (const face of ["wall-face-1", "wall-face-2", "wall-face-3", "wall-face-5", "wall-face-9"]) {
-      for (const offsetMm of [500, 1000, 1500, 2000, 2500]) plan = onFace(plan, face, "socket", offsetMm);
-    }
-    expect(plan.circuits).toHaveLength(1);
-    expect(plan.circuits[0]!.deviceIds).toHaveLength(25);
   });
 
   it("keeps a Circuit's id while its devices change, and drops it with its last device", () => {
@@ -181,7 +172,8 @@ describe("Dedicated and direct devices", () => {
     plan = onFace(plan, "wall-face-1", "socket", 2500); // device-3
     expect(circuitsOf(plan)).toEqual(["S1: device-3", "D1: device-1", "D2: device-2"]);
     const oven = circuitSummary(plan, boardOrder(plan)[1]!.id)!;
-    expect(oven).toMatchObject({ feeds: "direct", name: "Oven", phases: 1, crossSectionMm2: 2.5 });
+    // 3.5 kW is over B16 (2.9 kW at the 0.8 load margin): B20 on 4 mm² (protection.ts).
+    expect(oven).toMatchObject({ feeds: "direct", name: "Oven", phases: 1, crossSectionMm2: 4 });
     const cooktop = circuitSummary(plan, boardOrder(plan)[2]!.id)!;
     expect(cooktop).toMatchObject({ feeds: "direct", phases: 3 });
     expect(boardOrder(plan)[2]!.breaker.poles).toBe(3);
@@ -231,7 +223,7 @@ describe("Dedicated and direct devices", () => {
 });
 
 describe("Pins", () => {
-  it("keeps a pinned device on its Circuit, against its group", () => {
+  it("keeps a locked device on its Circuit, against its group", () => {
     let plan = rooms("bedroom", "kitchen");
     plan = onFace(plan, "wall-face-1"); // device-1, bedroom socket
     plan = onFace(plan, "wall-face-5"); // device-2, kitchen socket
@@ -241,7 +233,7 @@ describe("Pins", () => {
       ...plan,
       circuits: [
         { ...kitchen!, deviceIds: [] },
-        { ...bedroom!, deviceIds: ["device-1", "device-2"], pinnedDeviceIds: ["device-2"] },
+        { ...bedroom!, deviceIds: ["device-1", "device-2"], lockedDeviceIds: ["device-2"] },
       ],
     };
     expect(proposeTopology(plan).circuits.map((c) => [c.id, c.deviceIds])).toEqual([
@@ -250,19 +242,19 @@ describe("Pins", () => {
 
     // A later edit re-proposes, and the pin stays.
     plan = onFace(plan, "wall-face-5", "socket", 2000); // device-3, kitchen socket
-    expect(boardOrder(plan).map((c) => [c.deviceIds, c.pinnedDeviceIds])).toEqual([
+    expect(boardOrder(plan).map((c) => [c.deviceIds, c.lockedDeviceIds])).toEqual([
       [["device-3"], []],
       [["device-1", "device-2"], ["device-2"]],
     ]);
   });
 
-  it("keeps a Circuit's pinned order as it is", () => {
+  it("keeps a Circuit's locked order as it is", () => {
     let plan = rooms("bedroom", "living");
     plan = onFace(plan, "wall-face-1");
     const order = { boxIds: [], chains: [] };
-    plan = { ...plan, circuits: [{ ...plan.circuits[0]!, pinnedOrder: order }] };
+    plan = { ...plan, circuits: [{ ...plan.circuits[0]!, lockedOrder: order }] };
     plan = onFace(plan, "wall-face-1", "socket", 2000);
-    expect(plan.circuits[0]!.pinnedOrder).toEqual(order);
+    expect(plan.circuits[0]!.lockedOrder).toEqual(order);
   });
 
   it("leaves the Plan as it is when the proposal does not change", () => {

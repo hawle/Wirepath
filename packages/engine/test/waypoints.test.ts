@@ -33,7 +33,7 @@ const onFace = (plan: Plan, wallFaceId: string, offsetMm: number, deviceType: st
 function routed(plan: Plan): { plan: Plan; result: RoutingResult } {
   const result = route(buildRoutingInput(plan));
   return {
-    plan: applyEdit(plan, { type: "setRoutes", routes: result.routes, segments: result.segments }),
+    plan: applyEdit(plan, { type: "setRoutes", routes: result.routes, routeLegs: result.routeLegs }),
     result,
   };
 }
@@ -72,7 +72,7 @@ beforeAll(async () => {
 const routeOf = (plan: Plan, cableId: string) => plan.routes.find((r) => r.cableId === cableId)!;
 const atticPoints = (result: RoutingResult, cableId: string) => {
   const r = result.routes.find((x) => x.cableId === cableId)!;
-  return result.segments.filter((s) => s.kind === "attic" && s.routeId === r.id).flatMap((s) => s.path);
+  return result.routeLegs.filter((s) => s.kind === "attic" && s.routeId === r.id).flatMap((s) => s.path);
 };
 
 describe("addWaypoints: pinning a run", () => {
@@ -102,7 +102,7 @@ describe("addWaypoints: pinning a run", () => {
       }),
     ).plan;
     // Grabbed nearer the board than waypoint-1: it goes first.
-    const path = one.segments.filter((s) => s.routeId === routeOf(one, cooktop).id).flatMap((s) => s.path);
+    const path = one.routeLegs.filter((s) => s.routeId === routeOf(one, cooktop).id).flatMap((s) => s.path);
     const early = path.find((p) => p.z === PLANE)!;
     expect(waypointSlot(one, cooktop, early)).toBe(0);
     const two = applyEdit(one, {
@@ -137,9 +137,9 @@ describe("addWaypoints: pinning a run", () => {
 });
 
 describe("moveWaypoints and removeWaypoints", () => {
-  let pinned: Plan;
+  let locked: Plan;
   beforeAll(() => {
-    pinned = applyEdit(hall, {
+    locked = applyEdit(hall, {
       type: "addWaypoints",
       cableIds: [cooktop, oven],
       position: { x: 5000, y: 5500, z: PLANE },
@@ -147,7 +147,7 @@ describe("moveWaypoints and removeWaypoints", () => {
   });
 
   it("moves every Waypoint at a spot together, snapped to 100 mm", () => {
-    const plan = applyEdit(pinned, {
+    const plan = applyEdit(locked, {
       type: "moveWaypoints",
       waypointIds: ["waypoint-1", "waypoint-2"],
       position: { x: 6020, y: 480, z: PLANE },
@@ -160,7 +160,7 @@ describe("moveWaypoints and removeWaypoints", () => {
   });
 
   it("removes Waypoints and takes them off their Routes", () => {
-    const plan = applyEdit(pinned, { type: "removeWaypoints", waypointIds: ["waypoint-1"] });
+    const plan = applyEdit(locked, { type: "removeWaypoints", waypointIds: ["waypoint-1"] });
     expect(plan.waypoints.map((w) => w.id)).toEqual(["waypoint-2"]);
     expect(routeOf(plan, cooktop).waypointIds).toEqual([]);
     expect(routeOf(plan, oven).waypointIds).toEqual(["waypoint-2"]);
@@ -168,11 +168,11 @@ describe("moveWaypoints and removeWaypoints", () => {
   });
 
   it("refuses a Waypoint the Plan does not have", () => {
-    expect(() => applyEdit(pinned, { type: "removeWaypoints", waypointIds: ["waypoint-9"] })).toThrow(
+    expect(() => applyEdit(locked, { type: "removeWaypoints", waypointIds: ["waypoint-9"] })).toThrow(
       EditError,
     );
     expect(() =>
-      applyEdit(pinned, {
+      applyEdit(locked, {
         type: "moveWaypoints",
         waypointIds: ["waypoint-9"],
         position: { x: 0, y: 0, z: 0 },
@@ -183,12 +183,12 @@ describe("moveWaypoints and removeWaypoints", () => {
 
 describe("Waypoint Warnings", () => {
   it("raises Waypoint has no cable for a Waypoint whose cable is gone, and clears once it is deleted", () => {
-    const pinned = applyEdit(hall, {
+    const locked = applyEdit(hall, {
       type: "addWaypoints",
       cableIds: [cooktop],
       position: { x: 5000, y: 5500, z: PLANE },
     });
-    const orphaned = applyEdit(pinned, { type: "deleteDevices", deviceIds: ["device-2"] });
+    const orphaned = applyEdit(locked, { type: "deleteDevices", deviceIds: ["device-2"] });
     expect(orphaned.waypoints.map((w) => w.id)).toEqual(["waypoint-1"]);
     expect(derive(orphaned).warnings.filter((w) => w.ruleId === "waypoint-has-no-cable")).toEqual([
       {
@@ -196,10 +196,18 @@ describe("Waypoint Warnings", () => {
         severity: "warning",
         objectIds: ["waypoint-1"],
         message: "Waypoint has no cable",
-        suggestedFix: "Delete Waypoint",
+        suggestedFix: [
+          {
+            id: "delete-waypoints",
+            label: "Delete Waypoint",
+            params: { count: 1 },
+            edit: { type: "removeWaypoints", waypointIds: ["waypoint-1"] },
+          },
+        ],
       },
     ]);
-    const fixed = applyEdit(orphaned, { type: "removeWaypoints", waypointIds: ["waypoint-1"] });
+    const [fix] = derive(orphaned).warnings.find((w) => w.ruleId === "waypoint-has-no-cable")!.suggestedFix!;
+    const fixed = applyEdit(orphaned, fix!.edit);
     expect(derive(fixed).warnings.some((w) => w.ruleId === "waypoint-has-no-cable")).toBe(false);
   });
 
@@ -225,7 +233,14 @@ describe("Waypoint Warnings", () => {
         severity: "warning",
         objectIds: [cooktop, "waypoint-1"],
         message: "Route through keep-out",
-        suggestedFix: "Delete Waypoint",
+        suggestedFix: [
+          {
+            id: "delete-waypoints",
+            label: "Delete Waypoint",
+            params: { count: 1 },
+            edit: { type: "removeWaypoints", waypointIds: ["waypoint-1"] },
+          },
+        ],
       },
     ]);
     const out = applyEdit(inside, {

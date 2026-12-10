@@ -80,7 +80,7 @@ describe("PlanDrawing", () => {
           thicknessMm: 300,
           heightMm: 2700,
           material: "",
-          pinned: true,
+          locked: true,
         },
       ],
     };

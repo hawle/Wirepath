@@ -166,8 +166,9 @@ async function folderWithEveryInputObject(): Promise<Folder> {
         id: "circuit-1",
         label: "D1",
         breaker: { curve: "B", ratingA: 16, poles: 1 },
+        crossSectionMm2: 2.5,
         deviceIds: [],
-        pinnedDeviceIds: [],
+        lockedDeviceIds: [],
         starWiring: false,
       },
     ],
@@ -304,8 +305,8 @@ describe("catalog and rule set", () => {
     const { plan } = await createProject(createMemoryFolder(), { name: "House" });
     const cables = plan.catalog.cableTypes.map((c) => `${c.cores}x${c.crossSectionMm2}`);
     for (const wanted of ["3x1.5", "5x1.5", "7x1.5", "3x2.5", "5x2.5"]) expect(cables).toContain(wanted);
-    expect(plan.catalog.conduitTypes.some((c) => c.kind === "rigid")).toBe(true);
-    expect(plan.catalog.conduitTypes.some((c) => c.kind === "corrugated")).toBe(true);
+    const grades = plan.catalog.conduitTypes.map((c) => c.name.replace(/ [\d.]+$/, ""));
+    expect(new Set(grades)).toEqual(new Set(["MÜ I", "MÜ II", "MÜ III"]));
     const oven = plan.catalog.deviceTypes.find((d) => d.id === "oven")!;
     expect(oven).toMatchObject({ designLoadW: 3500, dedicated: true, direct: true });
     expect(plan.catalog.deviceTypes.find((d) => d.id === "light-ceiling")!.designLoadW).toBe(60);

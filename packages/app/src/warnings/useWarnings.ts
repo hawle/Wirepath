@@ -23,7 +23,7 @@ function derivedWarnings(plan: Plan): readonly Warning[] {
 }
 
 /**
- * `next` differs from `from` only in its Routes and Segments, which `derive` does not read (the
+ * `next` differs from `from` only in its Routes and Route legs, which `derive` does not read (the
  * routing Warnings come with the routing result): it gets `from`'s Warnings without deriving again.
  * The routing Worker's result is folded in this way, and this keeps that render short.
  */

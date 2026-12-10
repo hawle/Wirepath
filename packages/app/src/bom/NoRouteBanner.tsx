@@ -7,13 +7,14 @@ import { t } from "../messages/t.ts";
 import { endName } from "../routing/routePick.ts";
 import { CircuitChip } from "./CircuitChip.tsx";
 import { showCableOnPlan } from "./showOnPlan.ts";
+import { circuitLabels } from "./format.ts";
 
 /** "N cables have no route and are not counted": each unrouted cable with Show on plan. */
 export function NoRouteBanner({ bom, plan }: { bom: Bom; plan: Plan }) {
   const n = bom.unrouted.length;
   if (n === 0) return null;
   const colors = circuitColors(plan);
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   return (
     <div role="note" className="rounded-lg bg-warning/10 px-3 py-2.5 text-[13px] ring-1 ring-warning/30">
       <p className="flex items-center gap-2 font-medium">

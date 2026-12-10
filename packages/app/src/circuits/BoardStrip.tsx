@@ -93,7 +93,7 @@ function Bracket({
 }: {
   title: string;
   meta: string;
-  tone?: "red";
+  tone?: "safety";
   target?: BoardTarget;
   empty: boolean;
   children: ReactNode;
@@ -106,12 +106,12 @@ function Bracket({
       aria-label={title}
       className={cn(
         "flex flex-col gap-1.5 rounded-lg border border-dashed border-foreground/20 p-1.5",
-        tone === "red" && "border-destructive/50 bg-destructive/5",
+        tone === "safety" && "border-destructive/50 bg-destructive/5",
         drop.over && "border-solid border-primary bg-primary/5",
       )}
     >
       <div className="flex items-baseline gap-2 px-0.5 text-[11px] leading-4">
-        <span className={cn("font-semibold", tone === "red" && "text-destructive")}>{title}</span>
+        <span className={cn("font-semibold", tone === "safety" && "text-destructive")}>{title}</span>
         <span className="text-muted-foreground">{meta}</span>
       </div>
       <div className="flex min-h-[54px] flex-wrap gap-1">
@@ -239,7 +239,7 @@ function MeterStrip({
           </Bracket>
         )}
         {board.noRcd.length > 0 && (
-          <Bracket title={t("protection.noRcd")} meta={t("protection.noRcdMeta")} tone="red" empty={false}>
+          <Bracket title={t("protection.noRcd")} meta={t("protection.noRcdMeta")} tone="safety" empty={false}>
             {chips(board.noRcd)}
           </Bracket>
         )}

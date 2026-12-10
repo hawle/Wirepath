@@ -8,6 +8,7 @@ import { CircuitChip } from "./CircuitChip.tsx";
 import { type JointsView, useJointsView, jointsViewStore } from "./jointsView.ts";
 import type { BomSectionProps } from "./sections.tsx";
 import { num, td } from "./table.ts";
+import { circuitLabels } from "./format.ts";
 
 /**
  * The Joints section (PRD #256 story 20, prototype `joints.png`): a Totals | Per box | Per Circuit
@@ -142,7 +143,7 @@ export const boxName = (plan: Plan, box: JointBoxRef) => endName(plan, box.devic
 
 function PerBox({ bom, plan }: BomSectionProps) {
   const colors = circuitColors(plan);
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   return (
     <div className="flex flex-col divide-y rounded-lg ring-1 ring-border">
       {bom.joints.perBox.map((box) => {
@@ -181,7 +182,7 @@ function PerBox({ bom, plan }: BomSectionProps) {
 
 function PerCircuit({ bom, plan }: BomSectionProps) {
   const colors = circuitColors(plan);
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   return (
     <div className="flex flex-col divide-y rounded-lg ring-1 ring-border">
       {bom.joints.perCircuit.map((circuit) => {

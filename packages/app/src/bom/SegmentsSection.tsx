@@ -9,7 +9,7 @@ import { t } from "../messages/t.ts";
 import { endName } from "../routing/routePick.ts";
 import { bomUiStore, useBomUi } from "./bomUiStore.ts";
 import { CircuitChip } from "./CircuitChip.tsx";
-import { tenths } from "./format.ts";
+import { circuitLabels, tenths } from "./format.ts";
 import { SegmentChip } from "./SegmentChip.tsx";
 import { calcText, cablesText, conduitText, fillText, kindText, placeText } from "./segmentText.ts";
 import type { BomSectionProps } from "./sections.tsx";
@@ -139,7 +139,7 @@ function SegmentRow({
 /** The cables of an open Segment row: Circuit chip and from → to. */
 function SegmentCables({ segment, plan }: { segment: Segment; plan: BomSectionProps["plan"] }) {
   const colors = circuitColors(plan);
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   const cables = new Map(plan.cables.map((c) => [c.id, c]));
   return (
     <ul className="mt-1.5 flex flex-wrap items-center gap-1.5">

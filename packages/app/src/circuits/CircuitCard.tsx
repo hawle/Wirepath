@@ -24,6 +24,7 @@ import { startCircuitDrag } from "./boardDrop.ts";
 import { formatCardMetres, formatLoad, formatPercent } from "./numbers.ts";
 import { ProtectionChips } from "./ProtectionChips.tsx";
 import { SWITCH_RULES, SwitchNote } from "./SwitchNote.tsx";
+import { TONE_BOX, TONE_TEXT, toneOf } from "../warnings/tone.ts";
 
 /*
  * A Circuit card on the Circuits page (PRD #256 stories 37–38, Milestone 4's drag look): its code,
@@ -88,18 +89,13 @@ export function WarningNote({
       role="note"
       className={cn(
         "flex flex-col gap-1.5 rounded-lg px-3 py-2",
-        safety ? "bg-destructive/10 dark:bg-destructive/20" : "bg-warning/15 dark:bg-warning/20",
+        TONE_BOX[safety ? "safety" : "warning"],
         className,
       )}
     >
       {entries.map((entry) => (
         <div key={entry.key} className="flex flex-col gap-0.5">
-          <span
-            className={cn(
-              "flex min-w-0 items-start gap-2",
-              isSafety(entry) ? "text-destructive" : "text-warning-foreground",
-            )}
-          >
+          <span className={cn("flex min-w-0 items-start gap-2", TONE_TEXT[toneOf(entry)])}>
             <SeverityIcon entry={entry} className="mt-[3px]" />
             <span className="min-w-0 flex-1">
               {isSafety(entry) && <span className="font-semibold">{t("warnings.safety")} · </span>}

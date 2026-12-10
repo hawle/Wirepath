@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { t } from "../messages/t.ts";
 import type { BomSectionProps } from "./sections.tsx";
 import { num, td, th } from "./table.ts";
+import { drillText } from "./format.ts";
 
 /**
  * The Drill points section (PRD #256 story 22): what to bring to the job, a row per kind and drill
@@ -22,7 +23,7 @@ export function DrillSection({ bom }: BomSectionProps) {
       <tbody>
         {rows.map((r) => {
           const kind = t(`bom.drills.kind.${r.kind}`);
-          const size = r.drillMm === null ? t("bom.drills.noSize") : t("bom.drills.drill", { mm: r.drillMm });
+          const size = drillText(r);
           return (
             <tr key={`${r.kind}|${r.drillMm}`} aria-label={`${kind}, ${size}`} className="border-b">
               <td className={cn(td, "font-medium")}>{kind}</td>

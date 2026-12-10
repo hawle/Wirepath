@@ -36,7 +36,7 @@ export interface CardGroup {
   /** Board grouping: the Meter it is on. */
   readonly meterId?: MeterId;
   /** No RCD: shown in red. */
-  readonly tone?: "red";
+  readonly tone?: "safety";
   /** Where a card's header can be dropped (Board grouping only). */
   readonly target?: BoardTarget;
   readonly cards: readonly CircuitCard[];
@@ -93,7 +93,7 @@ export function boardGroups(plan: Plan, cards: Kinds): CardGroup[] {
         title: title(t("protection.noRcd")),
         meta: t("protection.noRcdMeta"),
         meterId,
-        tone: "red",
+        tone: "safety",
         cards: pick(board.noRcd),
       });
     return groups;

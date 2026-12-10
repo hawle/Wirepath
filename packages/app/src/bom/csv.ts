@@ -7,7 +7,7 @@ import { colourText, roleText } from "../ui/conductorText.ts";
 import { deviceName } from "./DevicesSection.tsx";
 import { amountText, boxName, roleName, WAGO_SIZES, wagoName } from "./JointsSection.tsx";
 import { labels, partName } from "./ProtectionSection.tsx";
-import { buyHint, tenths } from "./format.ts";
+import { buyHint, circuitLabels, drillText, sticksText, tenths } from "./format.ts";
 import { cablesText, conduitText, gradeText, kindText, placeText, segmentNo } from "./segmentText.ts";
 
 /*
@@ -56,10 +56,7 @@ function shoppingList(bom: Bom, plan: Plan): CsvCell[][] {
   const conduit = t("bom.conduit");
   for (const c of bom.conduit.types) {
     const item = `${t("bom.conduit.size", { nominal: c.nominalMm })} ${gradeText(c.duty)}`;
-    const sticks = t(c.sticks === 1 ? "bom.conduit.sticks" : "bom.conduit.sticksMany", {
-      sticks: c.sticks,
-      sold: c.soldLengthM,
-    });
+    const sticks = sticksText(c);
     rows.push([conduit, item, t("bom.csv.segmentCount", { count: c.segments }), c.metres, m, sticks]);
   }
 
@@ -97,20 +94,13 @@ function shoppingList(bom: Bom, plan: Plan): CsvCell[][] {
 
   const drills = t("bom.drills");
   for (const r of bom.drills.rows)
-    rows.push([
-      drills,
-      t(`bom.drills.kind.${r.kind}`),
-      r.drillMm === null ? t("bom.drills.noSize") : t("bom.drills.drill", { mm: r.drillMm }),
-      r.holes,
-      t("bom.csv.holes"),
-      "",
-    ]);
+    rows.push([drills, t(`bom.drills.kind.${r.kind}`), drillText(r), r.holes, t("bom.csv.holes"), ""]);
   return rows;
 }
 
 /** pieces.csv: the cut list, one row per cable in BOM order, then the cables with no route. */
 function cutList(bom: Bom, plan: Plan): CsvCell[][] {
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   const typeName = new Map(plan.catalog.cableTypes.map((c) => [c.id, c.name]));
   const rows: CsvCell[][] = [
     [
@@ -196,7 +186,7 @@ function connector(j: Joint): string {
 
 /** joints.csv: one row per Wago Joint, box by box (board outwards), each box's Circuits in board order. */
 function jointList(bom: Bom, plan: Plan): CsvCell[][] {
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   const rows: CsvCell[][] = [
     [
       t("bom.csv.box"),

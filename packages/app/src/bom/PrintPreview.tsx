@@ -13,7 +13,7 @@ import { deviceName } from "./DevicesSection.tsx";
 import { boxName, jointsText, WAGO_SIZES, wagoName } from "./JointsSection.tsx";
 import { inLayer, PrintPlan, type PlanLayer } from "./PrintPlan.tsx";
 import { partName } from "./ProtectionSection.tsx";
-import { buyHint, metres, tenths } from "./format.ts";
+import { buyHint, circuitLabels, drillText, metres, sticksText, tenths } from "./format.ts";
 import {
   calcText,
   cablesText,
@@ -121,12 +121,7 @@ function shopping(plan: Plan, bom: Bom, date: string): ReactNode {
                   {size} <span className="text-neutral-500">{gradeText(c.duty)}</span>
                 </td>
                 <td className={cn(ptd, right, "font-semibold")}>{metres(c.metres)}</td>
-                <td className={ptd}>
-                  {t(c.sticks === 1 ? "bom.conduit.sticks" : "bom.conduit.sticksMany", {
-                    sticks: c.sticks,
-                    sold: c.soldLengthM,
-                  })}
-                </td>
+                <td className={ptd}>{sticksText(c)}</td>
                 {tick}
               </tr>
             );
@@ -139,9 +134,7 @@ function shopping(plan: Plan, bom: Bom, date: string): ReactNode {
           {bom.drills.rows.map((r) => (
             <tr key={`${r.kind}|${r.drillMm}`}>
               <td className={ptd}>{t(`bom.drills.kind.${r.kind}`)}</td>
-              <td className={ptd}>
-                {r.drillMm === null ? t("bom.drills.noSize") : t("bom.drills.drill", { mm: r.drillMm })}
-              </td>
+              <td className={ptd}>{drillText(r)}</td>
               <td className={cn(ptd, right, "font-semibold")}>{t("bom.drills.times", { count: r.holes })}</td>
               {tick}
             </tr>
@@ -218,7 +211,7 @@ function parts(bom: Bom): ReactNode {
 }
 
 function jointsPerBox(bom: Bom, plan: Plan): ReactNode {
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   return (
     <table className="w-full border-collapse text-[9pt]">
       <thead>
@@ -281,7 +274,7 @@ function segmentRows(bom: Bom, plan: Plan, rows: Bom["segments"]["segments"]): R
 }
 
 function cutRows(bom: Bom, plan: Plan, rows: Bom["cable"]["pieces"]): ReactNode {
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
+  const label = circuitLabels(plan);
   return (
     <table className="w-full border-collapse text-[8.5pt]">
       <thead>

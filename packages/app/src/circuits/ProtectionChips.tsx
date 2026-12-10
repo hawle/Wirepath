@@ -67,7 +67,7 @@ function ChoiceChip({
   value: string;
   choices: readonly { value: string; text: ReactNode; className?: string }[];
   onPick: (value: string) => void;
-  tone?: "red";
+  tone?: "safety";
   wide?: boolean;
 }) {
   return (
@@ -80,7 +80,7 @@ function ChoiceChip({
             className={cn(
               CHIP,
               "hover:ring-1 hover:ring-foreground/20",
-              tone === "red" && "bg-destructive/10 text-destructive",
+              tone === "safety" && "bg-destructive/10 text-destructive",
             )}
           />
         }
@@ -142,7 +142,7 @@ export function ProtectionChips({ plan, circuit }: { plan: Plan; circuit: Circui
         locked={locked("rcd")}
         heading={t("protection.rcdHeading", { meter: meterName(circuit.meterId) })}
         value={rcdValue(circuit)}
-        tone={circuit.rcd === "none" ? "red" : undefined}
+        tone={circuit.rcd === "none" ? "safety" : undefined}
         wide
         choices={rcdChoices(plan, circuit).map((c) => ({
           value: c.value,

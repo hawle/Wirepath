@@ -248,11 +248,11 @@ function GridGroup({ group, children }: { group: CardGroup; children: React.Reac
             aria-hidden="true"
             className={cn(
               "size-3.5 shrink-0 self-center",
-              group.tone === "red" ? "text-destructive" : "text-foreground/60",
+              group.tone === "safety" ? "text-destructive" : "text-foreground/60",
             )}
           />
         )}
-        <h2 className={cn("font-semibold text-foreground/80", group.tone === "red" && "text-destructive")}>
+        <h2 className={cn("font-semibold text-foreground/80", group.tone === "safety" && "text-destructive")}>
           {group.title}
         </h2>
         <span className="truncate text-muted-foreground">

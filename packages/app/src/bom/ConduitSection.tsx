@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { t } from "../messages/t.ts";
-import { metres } from "./format.ts";
+import { metres, sticksText } from "./format.ts";
 import { segmentNo, gradeText } from "./segmentText.ts";
 import type { BomSectionProps } from "./sections.tsx";
 import { num, td, th } from "./table.ts";
@@ -33,12 +33,7 @@ export function ConduitSection({ bom }: BomSectionProps) {
                 <span className="ml-2 text-xs text-muted-foreground">{gradeText(c.duty)}</span>
               </td>
               <td className={cn(td, num, "font-semibold")}>{metres(c.metres)}</td>
-              <td className={cn(td, "text-muted-foreground")}>
-                {t(c.sticks === 1 ? "bom.conduit.sticks" : "bom.conduit.sticksMany", {
-                  sticks: c.sticks,
-                  sold: c.soldLengthM,
-                })}
-              </td>
+              <td className={cn(td, "text-muted-foreground")}>{sticksText(c)}</td>
               <td className={cn(td, num, "text-muted-foreground")}>{c.segments}</td>
             </tr>
           ))}

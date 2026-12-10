@@ -10,6 +10,7 @@ import { FixButtons } from "./FixButtons.tsx";
 import { isSafety, kindGroups } from "./list.ts";
 import type { WarningEntry } from "./types.ts";
 import { UnverifiedTag } from "./Unverified.tsx";
+import { TONE_BOX, TONE_TEXT, toneOf } from "./tone.ts";
 
 /** Where a Warning is, for the line under its text: the Level (and its attic), or the whole project. */
 function whereOf(plan: Plan, entry: WarningEntry): string {
@@ -38,21 +39,12 @@ export function SeverityIcon({ entry, className }: { entry: WarningEntry; classN
 function WarningRow({ plan, entry }: { plan: Plan; entry: WarningEntry }) {
   const safety = isSafety(entry);
   return (
-    <li
-      className={cn(
-        "flex flex-col gap-0.5 rounded-lg px-3 py-2",
-        safety
-          ? "bg-destructive/10 dark:bg-destructive/20"
-          : entry.warning.severity === "warning"
-            ? "bg-warning/15 dark:bg-warning/20"
-            : "bg-muted/60",
-      )}
-    >
+    <li className={cn("flex flex-col gap-0.5 rounded-lg px-3 py-2", TONE_BOX[toneOf(entry)])}>
       <button
         type="button"
         className={cn(
           "flex w-full items-start gap-2 rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-          safety ? "text-destructive" : entry.warning.severity === "warning" && "text-warning-foreground",
+          TONE_TEXT[toneOf(entry)],
         )}
         onClick={() => {
           layoutStore.getState().setWarningsOpen(false);

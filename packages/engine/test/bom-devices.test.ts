@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { bom, type DeviceRow, type Plan } from "../src/index.ts";
+import { bom, compareIds, type DeviceRow, type Plan } from "../src/index.ts";
 import { parseAnyPlan } from "../src/migrate.ts";
 import { SAMPLE_HAND_COUNT } from "./fixtures/m5/sample-hand-count.ts";
 import { deepFreeze } from "./helpers.ts";
@@ -114,6 +114,26 @@ describe("BOM: devices", () => {
     expect(row(plan, "switch", "gang", 2)).toMatchObject({ count: 1, deviceIds: [one] });
   });
 
+  it("counts the middle switch of a three-switch output as an Intermediate switch", () => {
+    const twoWay = row(sample, "switch", "two-way")!.deviceIds;
+    const output = sample.switchedOutputs.find((o) => o.switches.some((s) => twoWay.includes(s.deviceId)))!;
+    // A third switch on the output, with an id between the two: the middle one in traveler order.
+    const [first] = [...twoWay].sort(compareIds);
+    const middle = { ...sample.devices.find((d) => d.id === first)!, id: `${first}a` };
+    const three: Plan = {
+      ...sample,
+      devices: [...sample.devices, middle],
+      switchedOutputs: sample.switchedOutputs.map((o) =>
+        o.id === output.id ? { ...o, switches: [...o.switches, { deviceId: middle.id, gang: 1 }] } : o,
+      ),
+    };
+    expect(row(three, "switch", "intermediate")).toMatchObject({ count: 1, deviceIds: [middle.id] });
+    expect(row(three, "switch", "two-way")).toMatchObject({
+      count: 2,
+      deviceIds: [...twoWay].sort(compareIds),
+    });
+  });
+
   it("counts the switches of an Impulse relay output as pushbuttons", () => {
     const twoWay = row(sample, "switch", "two-way")!.deviceIds;
     const output = sample.switchedOutputs.find((o) => o.switches.some((s) => twoWay.includes(s.deviceId)))!;
@@ -123,7 +143,10 @@ describe("BOM: devices", () => {
         o.id === output.id ? { ...o, mode: "impulse-relay" as const } : o,
       ),
     };
-    expect(row(relay, "switch", "pushbutton")).toMatchObject({ count: 2, deviceIds: [...twoWay].sort() });
+    expect(row(relay, "switch", "pushbutton")).toMatchObject({
+      count: 2,
+      deviceIds: [...twoWay].sort(compareIds),
+    });
     expect(row(relay, "switch", "two-way")).toBeUndefined();
   });
 

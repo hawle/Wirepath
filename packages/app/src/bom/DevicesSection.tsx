@@ -53,9 +53,11 @@ export function deviceName(row: DeviceRow): string {
         ? t("bom.devices.lightOutlet")
         : row.variant === "pushbutton"
           ? t("bom.devices.pushbutton")
-          : row.variant === "two-way"
-            ? t("bom.devices.twoWay")
-            : t("bom.devices.switch");
+          : row.variant === "intermediate"
+            ? t("bom.devices.intermediate")
+            : row.variant === "two-way"
+              ? t("bom.devices.twoWay")
+              : t("bom.devices.switch");
   // A plain switch or socket always names its gangs ("Switch, 1-gang"); the other kinds only past one.
   const gangText =
     row.variant === "gang"

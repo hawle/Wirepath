@@ -1,3 +1,4 @@
+import { compareIds } from "../ids.ts";
 import type { BoxesAndJoints, BoxKind } from "../joints.ts";
 import type { Plan } from "../schema.ts";
 
@@ -27,7 +28,7 @@ export interface BoxRow {
 
 export type DeviceRowKind = "socket" | "switch" | "light";
 /** `gang` = a plain N-gang switch or socket; `outlet` = a light outlet. */
-export type DeviceRowVariant = "gang" | "two-way" | "pushbutton" | "outlet";
+export type DeviceRowVariant = "gang" | "two-way" | "intermediate" | "pushbutton" | "outlet";
 
 export interface DeviceRow {
   readonly kind: DeviceRowKind;
@@ -52,7 +53,13 @@ export interface DevicesSection {
 }
 
 const KIND_RANK: Record<DeviceRowKind, number> = { socket: 0, switch: 1, light: 2 };
-const VARIANT_RANK: Record<DeviceRowVariant, number> = { gang: 0, "two-way": 1, pushbutton: 2, outlet: 3 };
+const VARIANT_RANK: Record<DeviceRowVariant, number> = {
+  gang: 0,
+  "two-way": 1,
+  intermediate: 2,
+  pushbutton: 3,
+  outlet: 4,
+};
 
 export function devicesSection(plan: Plan, wiring: BoxesAndJoints): DevicesSection {
   const byKind = new Map<BoxKind, number>();
@@ -65,10 +72,18 @@ export function devicesSection(plan: Plan, wiring: BoxesAndJoints): DevicesSecti
   const types = new Map(plan.catalog.deviceTypes.map((t) => [t.id, t]));
   const pushbuttons = new Set<string>();
   const twoWay = new Set<string>();
+  const intermediate = new Set<string>();
   for (const output of plan.switchedOutputs) {
     const ids = new Set(output.switches.map((s) => s.deviceId));
     if (output.mode === "impulse-relay") for (const id of ids) pushbuttons.add(id);
-    else if (ids.size >= 2) for (const id of ids) twoWay.add(id);
+    else if (ids.size >= 2) {
+      for (const id of ids) twoWay.add(id);
+      // Traveler order (as in cable-cores): the gangs between the two ends are intermediate.
+      const order = [...output.switches].sort(
+        (a, b) => compareIds(a.deviceId, b.deviceId) || a.gang - b.gang,
+      );
+      for (const s of order.slice(1, -1)) intermediate.add(s.deviceId);
+    }
   }
 
   const rows = new Map<string, { row: Omit<DeviceRow, "count" | "deviceIds">; ids: string[] }>();
@@ -90,9 +105,11 @@ export function devicesSection(plan: Plan, wiring: BoxesAndJoints): DevicesSecti
         ? "outlet"
         : kind === "switch" && pushbuttons.has(device.id)
           ? "pushbutton"
-          : kind === "switch" && twoWay.has(device.id)
-            ? "two-way"
-            : "gang";
+          : kind === "switch" && intermediate.has(device.id)
+            ? "intermediate"
+            : kind === "switch" && twoWay.has(device.id)
+              ? "two-way"
+              : "gang";
     const gangs = kind === "light" ? 1 : (device.gangs ?? type.gangs);
     const ip44 = (device.ipRating ?? type.ipRating) >= 44;
     const key = `${kind}|${variant}|${gangs}|${ip44}`;
@@ -101,7 +118,7 @@ export function devicesSection(plan: Plan, wiring: BoxesAndJoints): DevicesSecti
     else entry.ids.push(device.id);
   }
   const devices = [...rows.values()]
-    .map(({ row, ids }) => ({ ...row, count: ids.length, deviceIds: ids.sort() }))
+    .map(({ row, ids }) => ({ ...row, count: ids.length, deviceIds: ids.sort(compareIds) }))
     .sort(
       (a, b) =>
         KIND_RANK[a.kind] - KIND_RANK[b.kind] ||

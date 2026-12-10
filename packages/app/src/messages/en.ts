@@ -1462,6 +1462,7 @@ export const en = {
   "bom.devices.socket": "Socket",
   "bom.devices.switch": "Switch",
   "bom.devices.twoWay": "Two-way switch",
+  "bom.devices.intermediate": "Intermediate switch",
   "bom.devices.pushbutton": "Pushbutton",
   "bom.devices.lightOutlet": "Light outlet",
   "bom.devices.gangs": "{n}-gang",

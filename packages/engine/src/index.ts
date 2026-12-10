@@ -65,6 +65,7 @@ export {
   ConductorColour,
   ConductorRole,
   Joint,
+  WagoSize,
   Warning,
   RouteSummary,
   type Derived,
@@ -88,6 +89,15 @@ export type {
   SegmentSection,
   WallSide,
 } from "./bom/segments.ts";
+export type { JointBox, JointBoxRef, JointCircuit, JointLine, JointsSection } from "./bom/joints.ts";
+export {
+  boxesAndJoints,
+  wagosFor,
+  JOINT_ROLE_ORDER,
+  type BoxKind,
+  type BoxesAndJoints,
+  type WiringBox,
+} from "./joints.ts";
 export { derive } from "./derive.ts";
 export {
   outerWallFaceIds,

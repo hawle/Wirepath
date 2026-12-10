@@ -459,10 +459,11 @@ export const Wall = z
  */
 export const Box = z.object({
   id: z.union([derivedId("box"), idOf("box")]),
-  type: z.enum(["device", "deep", "room-junction"]),
+  /** Only Room junction boxes are saved; Device, Deep and Connection boxes are derived (joints.ts). */
+  type: z.enum(["room-junction"]),
   position: Point3,
   spaceId: z.string(),
-  /** The cross-section a Room junction box serves; absent for other boxes and when mixing is allowed. */
+  /** The cross-section the box serves; absent when mixing is allowed. */
   crossSectionMm2: z.number().positive().optional(),
   locked: z.boolean().default(true),
   /** A proposed box the user dragged here (locked, with a pin dot); Unlock clears it. */

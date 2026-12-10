@@ -1909,8 +1909,6 @@
           "type": {
             "type": "string",
             "enum": [
-              "device",
-              "deep",
               "room-junction"
             ]
           },

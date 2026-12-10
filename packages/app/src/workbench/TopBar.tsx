@@ -87,8 +87,9 @@ export function TopBar() {
       <Wordmark className="text-xl" />
       <DropdownMenu open={projectOpen} onOpenChange={setProjectOpen}>
         <Tip text={t("bar.projectMenu")}>
-          <DropdownMenuTrigger render={<Button variant="ghost" />}>
-            {plan.name}
+          <DropdownMenuTrigger render={<Button variant="ghost" className="min-w-0 shrink" />}>
+            {/* A long name truncates, so the tabs and the Plan-tab items keep their room. */}
+            <span className="max-w-40 truncate">{plan.name}</span>
             {unsaved && storageKind === "zip" && (
               <span role="img" aria-label={t("bar.unsaved")} className="size-2 rounded-full bg-primary" />
             )}

@@ -71,12 +71,13 @@ export function LayoutToggle() {
 
 /**
  * The top bar's middle: the main tabs, then on the Plan tab Plan | Both | 3D and the items of
- * `TOP_BAR_PLAN_ITEMS` (the Route summary and Re-optimize, when they land).
+ * `TOP_BAR_PLAN_ITEMS` (the Route summary and Re-optimize, when they land). On a narrow window it
+ * scrolls sideways instead of running under the right-hand buttons.
  */
 export function TopBarViews() {
   const tab = useLayout((s) => s.tab);
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2">
+    <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto py-1 [scrollbar-width:none]">
       <MainTabsList />
       {tab === "plan" && (
         <>

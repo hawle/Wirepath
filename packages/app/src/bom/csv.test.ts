@@ -78,9 +78,9 @@ describe("csvText", () => {
 
 describe("exportFile", () => {
   const head = (bytes: Uint8Array) => [...bytes.slice(0, 3)];
-  it("one file: UTF-8 with a byte order mark", () => {
+  it("one file: bom.csv, UTF-8 with a byte order mark", () => {
     const out = exportFile(csvFiles(b, plan, "one"), "semicolon", "My: house");
-    expect(out.name).toBe("My house – BOM.csv");
+    expect(out.name).toBe("bom.csv");
     expect(out.type).toBe("text/csv;charset=utf-8");
     expect(head(out.bytes)).toEqual([0xef, 0xbb, 0xbf]);
     expect(strFromU8(out.bytes.slice(3)).startsWith("Section;Item;Spec;Qty;Unit;Note\r\n")).toBe(true);

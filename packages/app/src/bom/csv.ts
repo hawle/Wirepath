@@ -256,12 +256,15 @@ export interface CsvDownload {
   readonly bytes: Uint8Array;
 }
 
-/** What to download: the one file, or the zip of all of them. Same Plan, same bytes. */
+/**
+ * What to download: the one file as bom.csv (spec), or the zip of all of them named after the
+ * project ("House – BOM.zip"). Same Plan, same bytes.
+ */
 export function exportFile(files: readonly CsvFile[], dialect: CsvDialect, projectName: string): CsvDownload {
+  if (files.length === 1)
+    return { name: files[0]!.name, type: "text/csv;charset=utf-8", bytes: csvBytes(files[0]!, dialect) };
   const base = projectName.replace(/[^\w\- ]+/g, "").trim() || "project";
   const name = t("bom.csv.fileName", { name: base });
-  if (files.length === 1)
-    return { name: `${name}.csv`, type: "text/csv;charset=utf-8", bytes: csvBytes(files[0]!, dialect) };
   const entries: Record<string, Uint8Array> = {};
   for (const f of files) entries[f.name] = csvBytes(f, dialect);
   // A fixed time stamp, so the zip is byte for byte the same on every export.

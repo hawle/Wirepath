@@ -59,15 +59,10 @@ describe("Export CSV dialog", () => {
     );
   });
 
-  it("downloads the one file with a byte order mark", async () => {
+  it("downloads the one file as bom.csv with a byte order mark", async () => {
     const { user, dialog } = await open();
     await user.click(within(dialog).getByRole("button", { name: "Download" }));
-    expect(clicked).toEqual([
-      `${sessionStore
-        .getState()
-        .plan!.name.replace(/[^\w\- ]+/g, "")
-        .trim()} – BOM.csv`,
-    ]);
+    expect(clicked).toEqual(["bom.csv"]);
     const bytes = new Uint8Array(await blobs[0]!.arrayBuffer());
     expect([...bytes.slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     expect(strFromU8(bytes.slice(3)).startsWith("Section,Item,Spec,Qty,Unit,Note\r\n")).toBe(true);

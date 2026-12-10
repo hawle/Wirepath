@@ -53,8 +53,8 @@ describe("BOM: cable pieces", () => {
     expect(piece.routedMm).toBe(5000);
     expect(piece.slackMm).toBe(1200);
     expect(piece.wasteMm).toBeCloseTo(620);
-    // 6.82 m shows as 6.8 m.
-    expect(piece.lengthMm).toBe(6800);
+    // 6.82 m is cut as 6.9 m: a piece rounds up to 0.1 m, so it is never short.
+    expect(piece.lengthMm).toBe(6900);
     expect(piece).toMatchObject({
       circuitId: "circuit-1",
       kind: "feeder",
@@ -67,8 +67,8 @@ describe("BOM: cable pieces", () => {
     const plan = withRoute(sample, HOP, [straight("wall-zone", 3000, 2400)]);
     const piece = pieceOf(plan, HOP)!;
     expect(piece.slackMm).toBe(400);
-    // (3 + 0.4) × 1.1 = 3.74 m → 3.7 m.
-    expect(piece.lengthMm).toBe(3700);
+    // (3 + 0.4) × 1.1 = 3.74 m → 3.8 m.
+    expect(piece.lengthMm).toBe(3800);
   });
 
   it("a Device stub adds no extra: it is already in the routed length", () => {
@@ -79,8 +79,8 @@ describe("BOM: cable pieces", () => {
     const piece = pieceOf(plan, SWITCH)!;
     expect(piece.routedMm).toBe(3150);
     expect(piece.slackMm).toBe(400);
-    // (3.15 + 0.4) × 1.1 = 3.905 m → 3.9 m.
-    expect(piece.lengthMm).toBe(3900);
+    // (3.15 + 0.4) × 1.1 = 3.905 m → 4.0 m.
+    expect(piece.lengthMm).toBe(4000);
   });
 
   it("follows the project's BOM settings", () => {
@@ -126,8 +126,8 @@ describe("BOM: totals per type", () => {
     });
     expect(type.pieces.map((p) => p.cableId)).toEqual([FEEDER]);
 
-    plan = withRoute(plan, FEEDER, [straight("attic", 7000)]);
-    // (7 + 1.2) × 1.1 = 9.02 → 9.0 → 9 m.
+    plan = withRoute(plan, FEEDER, [straight("attic", 6900)]);
+    // (6.9 + 1.2) × 1.1 = 8.91 → 9.0 → 9 m.
     expect(bom(plan).cable.types.find((t) => t.typeId === "nym-j-3x1.5")).toMatchObject({
       metres: 9,
       rings: 0,

@@ -23,10 +23,7 @@ export function NoRouteBanner({ bom, plan }: { bom: Bom; plan: Plan }) {
       <ul className="mt-1.5 flex flex-col gap-1 pl-6">
         {bom.unrouted.map((cable) => (
           <li key={cable.cableId} className="flex items-center gap-2">
-            <CircuitChip
-              label={label.get(cable.circuitId) ?? "?"}
-              color={colors.get(cable.circuitId) ?? "#888"}
-            />
+            <CircuitChip label={label.get(cable.circuitId) ?? "?"} color={colors.get(cable.circuitId)} />
             <span className="min-w-0 truncate">
               {t("bom.ends", { from: endName(plan, cable.from), to: endName(plan, cable.to) })}
             </span>

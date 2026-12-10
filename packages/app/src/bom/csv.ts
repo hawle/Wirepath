@@ -7,7 +7,7 @@
 import type { Bom, Plan } from "@wirepath/engine";
 import { strToU8, zipSync } from "fflate";
 import { endName } from "../routing/routePick.ts";
-import { buyHint } from "./format.ts";
+import { buyHint, tenths } from "./format.ts";
 
 export type CsvShape = "one" | "zip";
 export type CsvDialect = "comma" | "semicolon";
@@ -17,7 +17,7 @@ export interface CsvFile {
   rows: (string | number)[][];
 }
 
-const m1 = (mm: number) => Math.round(mm / 100) / 10;
+const m1 = (mm: number) => Number(tenths(mm));
 
 export function csvFiles(bom: Bom, plan: Plan, shape: CsvShape): CsvFile[] {
   const label = new Map(plan.circuits.map((c) => [c.id, c.label]));

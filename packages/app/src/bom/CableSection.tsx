@@ -1,12 +1,12 @@
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { CablePiece, CableTypeTotal } from "@wirepath/engine";
+import type { BomSettings, CablePiece, CableTypeTotal, Plan } from "@wirepath/engine";
 import { Fragment, useState } from "react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { circuitColors } from "../circuits/colors.ts";
 import { t } from "../messages/t.ts";
 import { endName } from "../routing/routePick.ts";
+import { Tip } from "../ui/Tip.tsx";
 import { CircuitChip } from "./CircuitChip.tsx";
 import { buyHint, metres, tenths } from "./format.ts";
 import type { BomSectionProps } from "./sections.tsx";
@@ -83,40 +83,27 @@ export function CableSection({ bom, plan }: BomSectionProps) {
   );
 }
 
-function PiecesTable({
-  type,
-  plan,
-  settings,
-}: {
-  type: CableTypeTotal;
-  plan: BomSectionProps["plan"];
-  settings: BomSectionProps["bom"]["settings"];
-}) {
+function PiecesTable({ type, plan, settings }: { type: CableTypeTotal; plan: Plan; settings: BomSettings }) {
   const colors = circuitColors(plan);
   const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
-  const cm = (mm: number) => `${tenths(mm)} m`;
+  const inMetres = (mm: number) => t("bom.metres", { m: tenths(mm) });
   return (
     <table aria-label={t("bom.pieces.label", { type: type.name })} className="w-full border-collapse text-xs">
       <thead>
         <tr className="border-b">
           <th className={cn(th, "h-7")}>{t("bom.pieces.circuit")}</th>
           <th className={cn(th, "h-7")}>{t("bom.pieces.ends")}</th>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <th className={cn(th, "h-7 text-right underline decoration-dotted underline-offset-2")} />
-              }
-            >
+          <Tip
+            text={t("bom.pieces.partsHint", {
+              box: inMetres(settings.boxSlackMm),
+              board: inMetres(settings.boardSlackMm),
+              waste: settings.cableWastePercent,
+            })}
+          >
+            <th className={cn(th, "h-7 text-right underline decoration-dotted underline-offset-2")}>
               {t("bom.pieces.parts")}
-            </TooltipTrigger>
-            <TooltipContent className="max-w-72">
-              {t("bom.pieces.partsHint", {
-                box: cm(settings.boxSlackMm),
-                board: cm(settings.boardSlackMm),
-                waste: settings.cableWastePercent,
-              })}
-            </TooltipContent>
-          </Tooltip>
+            </th>
+          </Tip>
           <th className={cn(th, "h-7 text-right")}>{t("bom.pieces.length")}</th>
         </tr>
       </thead>
@@ -124,7 +111,7 @@ function PiecesTable({
         {type.pieces.map((p: CablePiece) => (
           <tr key={p.cableId} className="border-b border-border/60 last:border-0">
             <td className={cn(td, "py-1")}>
-              <CircuitChip label={label.get(p.circuitId) ?? "?"} color={colors.get(p.circuitId) ?? "#888"} />
+              <CircuitChip label={label.get(p.circuitId) ?? "?"} color={colors.get(p.circuitId)} />
             </td>
             <td className={cn(td, "py-1")}>
               {t("bom.ends", { from: endName(plan, p.from), to: endName(plan, p.to) })}
@@ -132,9 +119,7 @@ function PiecesTable({
             <td className={cn(td, num, "py-1 text-muted-foreground")}>
               {tenths(p.routedMm)} + {tenths(p.slackMm)} + {tenths(p.wasteMm)}
             </td>
-            <td className={cn(td, num, "py-1 font-semibold")}>
-              {t("bom.metres", { m: tenths(p.lengthMm) })}
-            </td>
+            <td className={cn(td, num, "py-1 font-semibold")}>{inMetres(p.lengthMm)}</td>
           </tr>
         ))}
       </tbody>

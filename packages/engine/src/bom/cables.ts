@@ -17,7 +17,7 @@ export interface CablePiece {
   readonly slackMm: number;
   /** Cable waste on top of route + slack. */
   readonly wasteMm: number;
-  /** Route + slack + waste, to 0.1 m (whole 100 mm). */
+  /** Route + slack + waste, rounded up to 0.1 m (whole 100 mm), so a cut piece is never short. */
   readonly lengthMm: number;
 }
 
@@ -60,7 +60,7 @@ const typeOrder = (a: CableType, b: CableType) =>
 
 /**
  * A piece per routed cable (each chain hop and each parallel overflow cable is a cable of its own):
- * route + box slack per box end + board slack at the board, + waste, shown to 0.1 m. A type's total
+ * route + box slack per box end + board slack at the board, + waste, rounded up to 0.1 m. A type's total
  * is the sum of its pieces rounded up to whole metres.
  */
 export function cableSection(plan: Plan, routed: RoutedCables, settings: BomSettings): CableSection {
@@ -78,7 +78,8 @@ export function cableSection(plan: Plan, routed: RoutedCables, settings: BomSett
       routedMm,
       slackMm,
       wasteMm,
-      lengthMm: Math.round((routedMm + slackMm + wasteMm) / 100) * 100,
+      // Up to the next 100 mm; the epsilon keeps an exact 4000.0000001 (float sums) at 4000.
+      lengthMm: Math.ceil((routedMm + slackMm + wasteMm) / 100 - 1e-6) * 100,
     };
   });
   const types = plan.catalog.cableTypes

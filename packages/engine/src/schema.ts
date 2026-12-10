@@ -52,7 +52,7 @@ export const Defaults = z.object({
 
 /**
  * The project's BOM defaults (Project settings → BOM): slack added at each end of a cable piece
- * and the waste on top. Lengths in mm, waste in whole percent.
+ * and the waste on top. Lengths in mm, waste in percent.
  */
 export const BomSettings = z.object({
   /** Slack at each box end of a piece (Room junction boxes and the boxes behind devices). */

@@ -169,7 +169,7 @@
     overflow: visible !important;
     background: #fff !important;
   }
-  body > *:not(#bom-print) {
+  body > *:not(:has(#bom-print)) {
     display: none !important;
   }
   #bom-print {

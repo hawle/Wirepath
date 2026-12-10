@@ -1,10 +1,10 @@
 import { PrinterIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { Bom, Plan } from "@wirepath/engine";
-import { useEffect, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { meterName } from "../circuits/protection.ts";
 import { t } from "../messages/t.ts";
@@ -398,11 +398,6 @@ interface Options {
  */
 export function PrintPreview({ plan, bom, onClose }: { plan: Plan; bom: Bom; onClose: () => void }) {
   const [opt, setOpt] = useState<Options>({ plan: true, cut: true, joints: false });
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
   const date = new Date().toLocaleDateString(t("date.locale"), {
     day: "numeric",
     month: "short",
@@ -415,54 +410,55 @@ export function PrintPreview({ plan, bom, onClose }: { plan: Plan; bom: Bom; onC
     ["cut", t("bom.print.cutList")],
     ["joints", t("bom.print.jointsPerBox")],
   ] as const;
-  return createPortal(
-    <div
-      id="bom-print"
-      role="dialog"
-      aria-label={t("bom.print.title")}
-      className="fixed inset-0 z-[100] overflow-auto bg-neutral-200 dark:bg-neutral-800"
-    >
-      <div className="no-print sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b bg-background px-4 py-2 text-[13px] text-foreground shadow-sm">
-        <span className="font-semibold">{t("bom.print.title")}</span>
-        <span className="text-muted-foreground">{t("bom.print.sheets", { count: sheets.length })}</span>
-        <span className="flex-1" />
-        <div role="group" aria-label={t("bom.print.options")} className="flex flex-wrap items-center gap-4">
-          {toggles.map(([key, text]) => (
-            <label key={key} className="flex items-center gap-2">
-              <Checkbox
-                checked={opt[key]}
-                onCheckedChange={(c) => setOpt((o) => ({ ...o, [key]: c === true }))}
-                aria-label={text}
-              />
-              {text}
-            </label>
-          ))}
-        </div>
-        <Button variant="ghost" onClick={onClose}>
-          {t("bom.print.close")}
-        </Button>
-        <Button className="gap-1.5" onClick={() => window.print()}>
-          <HugeiconsIcon icon={PrinterIcon} strokeWidth={2} />
-          {t("bom.print.go")}
-        </Button>
-      </div>
-      {sheets.map((s, i) => (
-        <section
-          key={`${s.title}|${i}`}
-          aria-label={s.title}
-          className="sheet mx-auto my-6 flex h-[297mm] w-[210mm] flex-col overflow-hidden bg-white p-[14mm] text-[10.5pt] leading-snug text-neutral-900 shadow-md"
-        >
-          <div className="min-h-0 flex-1">
-            {i > 0 && <h2 className="mb-2 text-[11pt] font-semibold">{s.title}</h2>}
-            {s.body}
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        id="bom-print"
+        aria-label={t("bom.print.title")}
+        showCloseButton={false}
+        className="inset-0 top-0 left-0 z-[100] block h-full w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-auto rounded-none bg-neutral-200 p-0 text-base ring-0 sm:max-w-none data-open:zoom-in-100 data-closed:zoom-out-100 dark:bg-neutral-800"
+      >
+        <div className="no-print sticky top-0 z-10 flex flex-wrap items-center gap-4 border-b bg-background px-4 py-2 text-[13px] text-foreground shadow-sm">
+          <span className="font-semibold">{t("bom.print.title")}</span>
+          <span className="text-muted-foreground">{t("bom.print.sheets", { count: sheets.length })}</span>
+          <span className="flex-1" />
+          <div role="group" aria-label={t("bom.print.options")} className="flex flex-wrap items-center gap-4">
+            {toggles.map(([key, text]) => (
+              <label key={key} className="flex items-center gap-2">
+                <Checkbox
+                  checked={opt[key]}
+                  onCheckedChange={(c) => setOpt((o) => ({ ...o, [key]: c === true }))}
+                  aria-label={text}
+                />
+                {text}
+              </label>
+            ))}
           </div>
-          <footer className="mt-4 flex justify-between border-t border-neutral-300 pt-2 text-[8pt] text-neutral-500">
-            <span>{footer}</span>
-            <span>{t("bom.print.page", { page: i + 1, pages: sheets.length })}</span>
-          </footer>
-        </section>
-      ))}
-    </div>,
-    document.body,
+          <Button variant="ghost" onClick={onClose}>
+            {t("bom.print.close")}
+          </Button>
+          <Button className="gap-1.5" onClick={() => window.print()}>
+            <HugeiconsIcon icon={PrinterIcon} strokeWidth={2} />
+            {t("bom.print.go")}
+          </Button>
+        </div>
+        {sheets.map((s, i) => (
+          <section
+            key={`${s.title}|${i}`}
+            aria-label={s.title}
+            className="sheet mx-auto my-6 flex h-[297mm] w-[210mm] flex-col overflow-hidden bg-white p-[14mm] text-[10.5pt] leading-snug text-neutral-900 shadow-md"
+          >
+            <div className="min-h-0 flex-1">
+              {i > 0 && <h2 className="mb-2 text-[11pt] font-semibold">{s.title}</h2>}
+              {s.body}
+            </div>
+            <footer className="mt-4 flex justify-between border-t border-neutral-300 pt-2 text-[8pt] text-neutral-500">
+              <span>{footer}</span>
+              <span>{t("bom.print.page", { page: i + 1, pages: sheets.length })}</span>
+            </footer>
+          </section>
+        ))}
+      </DialogContent>
+    </Dialog>
   );
 }

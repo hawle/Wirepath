@@ -1,0 +1,43 @@
+import type { Bom, Plan } from "@wirepath/engine";
+import type { ComponentType } from "react";
+import type { MessageKey } from "../messages/t.ts";
+import { CableSection } from "./CableSection.tsx";
+import { metres } from "./format.ts";
+
+export interface BomSectionProps {
+  readonly bom: Bom;
+  readonly plan: Plan;
+}
+
+/**
+ * One section of the BOM page. The page lists them in this order, the contents rail gets one entry
+ * each (with `count`), and the totals row one cell per section that has a `total`.
+ */
+export interface BomSection {
+  /** The anchor the rail jumps to: `bom-<name>`. */
+  readonly id: string;
+  readonly title: MessageKey;
+  /** A quiet note beside the title. */
+  readonly meta?: MessageKey;
+  /** The rail's count: "311 m", "58 Wagos". */
+  count(bom: Bom): string;
+  /** The totals row cell; the label defaults to the title. */
+  readonly total?: { readonly label?: MessageKey; value(bom: Bom): string };
+  readonly Component: ComponentType<BomSectionProps>;
+}
+
+/**
+ * The BOM sections, in page order: Cable, then Conduit, Boxes and devices, Joints, Protection,
+ * Drill points and Segments as their tickets land. Adding a section is one entry here (plus its
+ * engine section in `bom()` and its texts in `messages/en.ts`).
+ */
+export const BOM_SECTIONS: readonly BomSection[] = [
+  {
+    id: "bom-cable",
+    title: "bom.cable",
+    meta: "bom.cable.meta",
+    count: (bom) => metres(bom.cable.totalM),
+    total: { value: (bom) => metres(bom.cable.totalM) },
+    Component: CableSection,
+  },
+];

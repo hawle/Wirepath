@@ -50,6 +50,25 @@ export const Defaults = z.object({
   wallThicknessMm: mm.positive(),
 });
 
+/**
+ * The project's BOM defaults (Project settings → BOM): slack added at each end of a cable piece
+ * and the waste on top. Lengths in mm, waste in percent.
+ */
+export const BomSettings = z.object({
+  /** Slack at each box end of a piece (Room junction boxes and the boxes behind devices). */
+  boxSlackMm: mm.nonnegative(),
+  /** Slack at the board end of a piece. */
+  boardSlackMm: mm.nonnegative(),
+  /** Added on top of route + slack for every cable piece. */
+  cableWastePercent: z.number().nonnegative(),
+});
+
+export const DEFAULT_BOM_SETTINGS: z.infer<typeof BomSettings> = {
+  boxSlackMm: 200,
+  boardSlackMm: 1000,
+  cableWastePercent: 10,
+};
+
 /** How a room's walls carry cables: vertical zones only, or with the upper or the lower horizontal zone. */
 export const WallZoneMode = z.enum(["vertical", "vertical+upper", "vertical+lower"]);
 
@@ -511,6 +530,7 @@ export const Plan = z.object({
   name: z.string(),
   supply: Supply,
   defaults: Defaults,
+  bomSettings: BomSettings.default(() => ({ ...DEFAULT_BOM_SETTINGS })),
   preferences: Preferences,
   counters: Counters,
   underlays: z.array(Underlay),
@@ -547,6 +567,7 @@ export type RuleSet = z.infer<typeof RuleSet>;
 export type Plan = z.infer<typeof Plan>;
 export type CableKind = z.infer<typeof CableKind>;
 export type Preferences = z.infer<typeof Preferences>;
+export type BomSettings = z.infer<typeof BomSettings>;
 export type RoutingWeights = z.infer<typeof RoutingWeights>;
 export type WallZoneMode = z.infer<typeof WallZoneMode>;
 export type RoomType = z.infer<typeof RoomType>;

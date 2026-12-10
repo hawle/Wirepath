@@ -45,23 +45,16 @@ export const RouteSummary = z.object({
   drillPoints: z.array(Point3),
 });
 
-export const Bom = z.object({
-  cables: z.array(z.object({ cableTypeId: z.string(), lengthMm: z.int().nonnegative() })),
-  connectors: z.array(z.object({ connector: Connector, count: z.int().nonnegative() })),
-  conduits: z.array(z.object({ conduitTypeId: z.string(), lengthMm: z.int().nonnegative() })),
-  drillPointCount: z.int().nonnegative(),
-});
-
 export type ConductorRole = z.infer<typeof ConductorRole>;
 export type Conductor = z.infer<typeof Conductor>;
 export type Joint = z.infer<typeof Joint>;
 export type Warning = z.infer<typeof Warning>;
 export type RouteSummary = z.infer<typeof RouteSummary>;
-export type Bom = z.infer<typeof Bom>;
 
 /**
  * Everything `derive` recomputes from a Plan. Milestone 2 derives Warnings only; Conductors,
- * Joints, the Route summary and the BOM join as their milestones compute them.
+ * Joints and the Route summary join as their milestones compute them. The BOM is its own derived
+ * function, `bom(plan)` (bom/bom.ts), so Warnings do not wait on it.
  */
 export interface Derived {
   warnings: Warning[];

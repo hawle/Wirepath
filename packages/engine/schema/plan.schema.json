@@ -63,6 +63,36 @@
       ],
       "additionalProperties": false
     },
+    "bomSettings": {
+      "default": {
+        "boxSlackMm": 200,
+        "boardSlackMm": 1000,
+        "cableWastePercent": 10
+      },
+      "type": "object",
+      "properties": {
+        "boxSlackMm": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "boardSlackMm": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "cableWastePercent": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "boxSlackMm",
+        "boardSlackMm",
+        "cableWastePercent"
+      ],
+      "additionalProperties": false
+    },
     "preferences": {
       "type": "object",
       "properties": {
@@ -2239,6 +2269,7 @@
     "name",
     "supply",
     "defaults",
+    "bomSettings",
     "preferences",
     "counters",
     "underlays",

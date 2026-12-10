@@ -28,15 +28,16 @@ const layout = (name: "Plan" | "Both" | "3D") =>
   within(screen.getByRole("group", { name: "Plan or 3D" })).getByRole("button", { name });
 
 describe("main tabs", () => {
-  it("opens on Plan, with Circuits and Circuit diagram beside it", () => {
+  it("opens on Plan, with Circuits, Circuit diagram and BOM beside it", () => {
     render(<Workbench />);
     expect(tab("Plan")).toHaveAttribute("aria-selected", "true");
     expect(tab("Circuits")).toHaveAttribute("aria-selected", "false");
     expect(tab("Circuit diagram")).toHaveAttribute("aria-selected", "false");
+    expect(tab("BOM")).toHaveAttribute("aria-selected", "false");
     expect(plan2d()).toBeInTheDocument();
   });
 
-  it("gives Circuits and Circuit diagram the whole page, and back to Plan", async () => {
+  it("gives Circuits, Circuit diagram and BOM the whole page, and back to Plan", async () => {
     render(<Workbench />);
     await userEvent.click(tab("Circuits"));
     expect(screen.getByRole("tabpanel", { name: "Circuits" })).toBeInTheDocument();
@@ -45,6 +46,9 @@ describe("main tabs", () => {
     expect(screen.queryByRole("navigation", { name: "Tools" })).not.toBeInTheDocument();
     await userEvent.click(tab("Circuit diagram"));
     expect(screen.getByRole("tabpanel", { name: "Circuit diagram" })).toBeInTheDocument();
+    await userEvent.click(tab("BOM"));
+    expect(screen.getByRole("tabpanel", { name: "BOM" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Bill of materials" })).toBeInTheDocument();
     await userEvent.click(tab("Plan"));
     expect(plan2d()).toBeInTheDocument();
   });

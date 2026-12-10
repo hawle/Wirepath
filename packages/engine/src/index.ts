@@ -24,7 +24,15 @@ export { PlanVersionError } from "./migrate.ts";
 export { PlanInvalidError, serializePlan } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, CableType, RuleSet, SCHEMA_VERSION } from "./schema.ts";
 export type { AtticArea } from "./schema.ts";
-export { DEFAULT_ROUTING_WEIGHTS, Preferences, RoutingWeights, WallZoneMode, Waypoint } from "./schema.ts";
+export {
+  BomSettings,
+  DEFAULT_BOM_SETTINGS,
+  DEFAULT_ROUTING_WEIGHTS,
+  Preferences,
+  RoutingWeights,
+  WallZoneMode,
+  Waypoint,
+} from "./schema.ts";
 export { cableCores, type CableCores, type Core } from "./cable-cores.ts";
 export {
   boardOrder,
@@ -51,7 +59,10 @@ export { defaultCircuitGroups } from "./defaults.ts";
 export type { CircuitGroup, RoomType } from "./schema.ts";
 export { sameContent, type SnapshotInfo } from "./snapshot.ts";
 export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, RouteLeg } from "./schema.ts";
-export { Conductor, ConductorRole, Joint, Warning, RouteSummary, Bom, type Derived } from "./derived.ts";
+export { Conductor, ConductorRole, Joint, Warning, RouteSummary, type Derived } from "./derived.ts";
+export { bom, type Bom } from "./bom/bom.ts";
+export type { CablePiece, CableSection, CableTypeTotal } from "./bom/cables.ts";
+export type { UnroutedCable } from "./bom/routed.ts";
 export { derive } from "./derive.ts";
 export {
   outerWallFaceIds,

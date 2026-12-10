@@ -76,6 +76,11 @@ describe("csvText", () => {
     expect(csvText(file, "semicolon")).toBe('a;"b;c";"say ""hi"""\r\nn;1,5;3\r\n');
     expect(csvText({ name: "x", rows: [["1.5 m", 1.5]] }, "semicolon")).toBe("1.5 m;1,5\r\n");
   });
+  it("text a spreadsheet would run as a formula starts with an apostrophe, in both dialects", () => {
+    const risky = { name: "x", rows: [["=SUM(A1)", "+1", "-x", "@cmd", "Kitchen", -2]] };
+    expect(csvText(risky, "comma")).toBe("'=SUM(A1),'+1,'-x,'@cmd,Kitchen,-2\r\n");
+    expect(csvText(risky, "semicolon")).toBe("'=SUM(A1);'+1;'-x;'@cmd;Kitchen;-2\r\n");
+  });
 });
 
 describe("exportFile", () => {

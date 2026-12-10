@@ -223,12 +223,19 @@ export function csvFiles(bom: Bom, plan: Plan, shape: CsvShape): CsvFile[] {
   ];
 }
 
-/** A file as text: CRLF rows; numbers get a decimal comma in the semicolon dialect, text is untouched. */
+/** Text a spreadsheet would run as a formula: it starts with = + - or @. */
+const FORMULA_START = /^[=+\-@]/;
+
+/**
+ * A file as text: CRLF rows; numbers get a decimal comma in the semicolon dialect. Text is
+ * untouched, except that text starting like a formula gets an apostrophe so it stays text.
+ */
 export function csvText(file: CsvFile, dialect: CsvDialect): string {
   const sep = dialect === "comma" ? "," : ";";
   const cell = (v: CsvCell) => {
     let s = String(v);
     if (typeof v === "number" && dialect === "semicolon") s = s.replace(".", ",");
+    if (typeof v === "string" && FORMULA_START.test(s)) s = `'${s}`;
     return s.includes(sep) || /["\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   return file.rows.map((r) => r.map(cell).join(sep)).join("\r\n") + "\r\n";

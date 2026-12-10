@@ -25,9 +25,15 @@ type Measure = (cable: Plan["cables"][number], routedMm: number, boardIds: Reado
 
 /**
  * Every Circuit's longest way from the board to a device it feeds, each cable measured by `measure`
- * (its routed length, or that plus slack). Not cached: the callers cache.
+ * (its routed length, or that plus slack). A load whose way is unrouted makes the length unknown,
+ * or with `skipUnrouted` is left out (voltage drop: "unrouted cables are not checked"), so only a
+ * Circuit with no routed way at all is unknown. Not cached: the callers cache.
  */
-export function farthestWays(plan: Plan, measure: Measure): ReadonlyMap<string, CircuitLength> {
+export function farthestWays(
+  plan: Plan,
+  measure: Measure,
+  { skipUnrouted = false }: { readonly skipUnrouted?: boolean } = {},
+): ReadonlyMap<string, CircuitLength> {
   const { cables: routed, boardIds } = routedCables(plan);
   const routedMm = new Map(routed.map((c) => [c.cable.id, measure(c.cable, c.routedMm, boardIds)]));
   const switchTypes = new Set(plan.catalog.deviceTypes.filter((t) => t.kind === "switch").map((t) => t.id));
@@ -66,7 +72,7 @@ export function farthestWays(plan: Plan, measure: Measure): ReadonlyMap<string, 
     for (const id of [...loads].sort(compareIds)) {
       // A load with no cable to it has no way yet: unknown, like an unrouted one.
       const mm = into.has(id) ? wayTo(id, new Set()) : null;
-      if (mm === null) unknown = true;
+      if (mm === null) unknown ||= !skipUnrouted;
       else if (farthestMm === null || mm > farthestMm) {
         farthestMm = mm;
         farthestDeviceId = id;

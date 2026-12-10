@@ -17,7 +17,8 @@ import type { Plan } from "./schema.ts";
  * - L runs from the board to the Circuit's farthest device along its own cables: route + box slack
  *   per box end + board slack at the board, no waste (the BOM's slack, never its waste).
  * - The Upstream drop (meter → board) is added before the limit applies. Limits: lights 3 %, the
- *   rest 5 %. Unrouted cables are not checked: nothing is known while any way to a load is unrouted.
+ *   rest 5 %. Unrouted cables are not checked: L is the longest routed way, leaving out a load whose
+ *   way is unrouted; with nothing routed the drop is unknown.
  * The numbers are rule numbers (`upstreamDropPercent`, `voltage-drop.maxDropPercentLighting`,
  * `voltage-drop.maxDropPercentOther`). The Warning and its fix are #274's, read off `over`.
  */
@@ -33,7 +34,7 @@ export interface VoltageDrop {
   readonly crossSectionMm2: number;
   /** ρ1 / S in mΩ/m. */
   readonly resistanceMohmPerM: number;
-  /** L in mm: route + slack to the farthest device; null when unknown (a way is unrouted). */
+  /** L in mm: route + slack to the farthest device with a routed way; null when none is routed. */
   readonly lengthMm: number | null;
   readonly farthestDeviceId: string | null;
   /** I_B in A: assessed load / (U0 × phases). */
@@ -63,6 +64,7 @@ export function voltageDrops(plan: Plan): ReadonlyMap<string, VoltageDrop> {
   const ways = farthestWays(
     plan,
     (cable, routedMm, boardIds) => routedMm + cableSlackMm(cable, boardIds, plan.bomSettings),
+    { skipUnrouted: true },
   );
   const loads = circuitLoads(plan);
   const voltageV = ruleNumber(plan, "assessed-load-vs-breaker.voltageV");

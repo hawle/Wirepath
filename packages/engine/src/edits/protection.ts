@@ -230,6 +230,37 @@ export const protectionEdits = {
     });
   },
 
+  /**
+   * Set a Circuit's Cross-section, Locking it ("Use 2.5 mm²", the voltage drop's next size up). Its
+   * cables take a catalog Sheathed cable of that size; a size the catalog has no such cable of is
+   * refused.
+   */
+  setCircuitCrossSection(
+    plan: Plan,
+    { circuitId, crossSectionMm2 }: { circuitId: string; crossSectionMm2: number },
+  ): Plan {
+    const circuit = requireCircuit(plan, circuitId);
+    if (!plan.catalog.cableTypes.some((t) => t.kind === "sheathed" && t.crossSectionMm2 === crossSectionMm2))
+      throw new EditError(`the catalog has no Sheathed cable of ${crossSectionMm2} mm²`);
+    if (circuit.crossSectionMm2 === crossSectionMm2 && circuit.lockedFields.includes("crossSection"))
+      return plan;
+    return replaceCircuit(plan, circuit, {
+      ...circuit,
+      crossSectionMm2,
+      lockedFields: withLock(circuit.lockedFields, "crossSection"),
+    });
+  },
+
+  /**
+   * "Rebalance phases" (the phase balance and main fuse fix): the unlocked 1-phase Circuits of one
+   * Meter placed again, largest load first, onto the least-loaded phase. Locked phases stay, and
+   * nothing is Locked; other Meters are untouched.
+   */
+  rebalancePhases(plan: Plan, { meterId }: { meterId: MeterId }): Plan {
+    requireMeter(plan, meterId);
+    return withTopology(plan, { rebalanceMeter: meterId });
+  },
+
   /** Put a 1-phase Circuit on a phase of its 3-phase Meter, Locking its phase. */
   setCircuitPhase(plan: Plan, { circuitId, phase }: { circuitId: string; phase: 1 | 2 | 3 }): Plan {
     const circuit = requireCircuit(plan, circuitId);

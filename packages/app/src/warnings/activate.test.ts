@@ -7,6 +7,7 @@ import {
 } from "@wirepath/engine";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetView3d, view3dStore } from "../view3d/view3dStore.ts";
+import { layoutStore, resetLayout } from "../workbench/layoutStore.ts";
 import { createSessionStore } from "../session/store.ts";
 import { activateWarning } from "./activate.ts";
 import { warningEntries } from "./entries.ts";
@@ -32,6 +33,12 @@ const entryOf = (objectIds: string[], ui: WarningUiRegistry = {}, ruleId = "x") 
 };
 
 describe("activateWarning", () => {
+  it("goes to the Circuits page for a Meter Warning, which names no Circuit (#274)", () => {
+    resetLayout();
+    activateWarning(entryOf(["main"], WARNING_UI, "main-fuse-exceeded"), store);
+    expect(layoutStore.getState().tab).toBe("circuits");
+  });
+
   it("selects the Warning's objects and leaves the Select tool armed", () => {
     store.getState().setTool("opening");
     activateWarning(entryOf(["device-1"]), store);

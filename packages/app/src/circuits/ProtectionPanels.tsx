@@ -1,5 +1,6 @@
 import {
   boardProtection,
+  cableCrossSections,
   meterLoads,
   type Circuit,
   type CircuitField,
@@ -61,6 +62,7 @@ const FIELD_NAMES: Record<CircuitField, MessageKey> = {
   meter: "protection.meter",
   rcd: "protection.rcd",
   breaker: "protection.breaker",
+  crossSection: "protection.crossSection",
   phase: "protection.phase",
 };
 
@@ -161,6 +163,22 @@ export function ProtectionSection({ plan, circuit }: { plan: Plan; circuit: Circ
               ratingA: m.ratingA,
             });
           }}
+        />
+      </FieldRow>
+      <FieldRow circuit={circuit} field="crossSection">
+        <Select
+          label={t("protection.crossSection")}
+          value={String(circuit.crossSectionMm2)}
+          options={[...new Set([...cableCrossSections(plan), circuit.crossSectionMm2])]
+            .sort((a, b) => a - b)
+            .map((mm2) => [String(mm2), t("protection.crossSectionValue", { mm2 })] as const)}
+          onChange={(v) =>
+            applyOrRefuse({
+              type: "setCircuitCrossSection",
+              circuitId: circuit.id,
+              crossSectionMm2: Number(v),
+            })
+          }
         />
       </FieldRow>
       {!phaseChoosable(plan, circuit) ? (

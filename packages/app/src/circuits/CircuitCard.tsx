@@ -12,9 +12,11 @@ import { sessionStore } from "../session/store.ts";
 import { Tip } from "../ui/Tip.tsx";
 import { activateWarning } from "../warnings/activate.ts";
 import { FixButtons, fixLinkClass } from "../warnings/FixButtons.tsx";
+import { BOARD_NOTE_RULES } from "../warnings/registry.ts";
 import { isSafety } from "../warnings/list.ts";
 import { SeverityIcon } from "../warnings/WarningsList.tsx";
 import type { WarningEntry } from "../warnings/types.ts";
+import { UnverifiedTag } from "../warnings/Unverified.tsx";
 import type { CardDevice, CircuitCard, RoomRow } from "./cards.ts";
 import type { CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { circuitColors } from "./colors.ts";
@@ -54,13 +56,18 @@ export function CodeChip({ plan, circuitId, label }: { plan: Plan; circuitId: st
   );
 }
 
-/** The Warnings on a Circuit: those naming one of its devices, or the Circuit itself. */
+/**
+ * The Warnings on a Circuit: those naming one of its devices, or the Circuit itself. A board note
+ * (a Meter's or RCD's Warning, which may name Circuits too) shows only on the board strip.
+ */
 export function warningsOn(
   circuit: { id: string; deviceIds: readonly string[] },
   entries: readonly WarningEntry[],
 ): WarningEntry[] {
   const ids = new Set([circuit.id, ...circuit.deviceIds]);
-  return entries.filter((e) => e.warning.objectIds.some((id) => ids.has(id)));
+  return entries.filter(
+    (e) => !BOARD_NOTE_RULES.has(e.warning.ruleId) && e.warning.objectIds.some((id) => ids.has(id)),
+  );
 }
 
 /**
@@ -94,10 +101,11 @@ export function WarningNote({
             )}
           >
             <SeverityIcon entry={entry} className="mt-[3px]" />
-            <span>
+            <span className="min-w-0 flex-1">
               {isSafety(entry) && <span className="font-semibold">{t("warnings.safety")} · </span>}
               {entry.text}
             </span>
+            <UnverifiedTag entry={entry} />
           </span>
           <FixButtons entry={entry} className="ml-[22px]">
             {entry.ui?.screen !== "circuits" && (

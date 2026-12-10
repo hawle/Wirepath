@@ -13,6 +13,7 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
+import { withoutRuleWarnings } from "../test/ruleChecks.ts";
 import { WarningsButton } from "../warnings/WarningsButton.tsx";
 import { WarningsDrawer } from "../warnings/WarningsDrawer.tsx";
 import { routingStore } from "./routingStore.ts";
@@ -25,7 +26,9 @@ beforeAll(async () => {
   const unswitched = derive(sample.plan)
     .warnings.filter((w) => w.ruleId === "light-not-switched")
     .map((w) => w.objectIds[0]!);
-  clean = unswitched.reduce((plan, lightId) => applyEdit(plan, { type: "addSwitch", lightId }), sample.plan);
+  clean = withoutRuleWarnings(
+    unswitched.reduce((plan, lightId) => applyEdit(plan, { type: "addSwitch", lightId }), sample.plan),
+  );
   result = route(buildRoutingInput(clean));
 }, 20_000);
 

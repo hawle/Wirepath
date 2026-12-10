@@ -1,6 +1,8 @@
 import { defaultRuleSet } from "./defaults.ts";
 import type { Plan, RuleSet } from "./schema.ts";
 
+type Rule = RuleSet["rules"][number];
+
 /*
  * Rule numbers (PRD #256 story 68): every number of the project's rule set, read through the
  * project's overrides. The rule set copied into the project holds the defaults; `ruleSet.overrides`
@@ -33,6 +35,11 @@ const RANGES: Readonly<Record<string, Range>> = {
   upstreamDropPercent: { min: 0, max: 100 },
   "voltage-drop.maxDropPercentLighting": { min: 0, above: true, max: 100 },
   "voltage-drop.maxDropPercentOther": { min: 0, above: true, max: 100 },
+  "breaker-vs-cross-section.minCrossSectionMm2ForB10": { min: 0, above: true },
+  "breaker-vs-cross-section.minCrossSectionMm2ForB16": { min: 0, above: true },
+  "breaker-vs-cross-section.minCrossSectionMm2ForB20": { min: 0, above: true },
+  "breaker-vs-cross-section.minCrossSectionMm2ForB25": { min: 0, above: true },
+  "phase-balance.maxImbalanceKva": { min: 0, above: true },
 };
 
 /** The rule set's own number for a key, or undefined when it has none. */
@@ -73,4 +80,23 @@ export function ruleNumberProblem(key: string, value: number): string | null {
     return `must be ${range.above === true ? "above" : "at least"} ${range.min}`;
   if (range.max !== undefined && value > range.max) return `must be at most ${range.max}`;
   return null;
+}
+
+/** A rule of the project's rule set, else the built-in one's (a project whose copy predates it). */
+export function ruleOf(plan: Plan, ruleId: string): Rule | undefined {
+  return plan.ruleSet.rules.find((r) => r.id === ruleId) ?? DEFAULTS.rules.find((r) => r.id === ruleId);
+}
+
+/**
+ * Whether a rule is Unverified for this project (PRD #256 story 69): its source is not checked
+ * (`verify`) and the project has not confirmed it (`ruleSet.confirmed`).
+ */
+export function ruleUnverified(plan: Plan, ruleId: string): boolean {
+  return ruleOf(plan, ruleId)?.verify === true && !plan.ruleSet.confirmed.includes(ruleId);
+}
+
+/** The `verify` rules, in rule set order: the ones Project settings → Rules lists with Confirm. */
+export function verifyRules(plan: Plan): Rule[] {
+  const ids = new Set(plan.ruleSet.rules.map((r) => r.id));
+  return [...plan.ruleSet.rules, ...DEFAULTS.rules.filter((r) => !ids.has(r.id))].filter((r) => r.verify);
 }

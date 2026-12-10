@@ -66,12 +66,12 @@ describe("sample project", () => {
     expect(serializePlan(plan)).toBe(serializePlan(buildSampleHouse()));
   });
 
-  it("has no Warnings but its unswitched lights, and every Wall made of two faces", async () => {
+  it("has no Warnings but its unswitched lights, the main fuse and IP ratings, and every Wall made of two faces", async () => {
     const { plan } = await openProject(await sampleFolder());
     // The Kitchen, Laundry, Bedroom 2, Garage and outdoor lights have no switch: they show Add switch.
     const room = (id: string) => {
-      const device = plan.devices.find((d) => d.id === id)!;
-      return plan.spaces.find((s) => s.id === device.spaceId)!.name;
+      const device = plan.devices.find((d) => d.id === id);
+      return device === undefined ? id : plan.spaces.find((s) => s.id === device.spaceId)!.name;
     };
     expect(derive(plan).warnings.map((w) => `${w.ruleId} ${room(w.objectIds[0]!)}`)).toEqual([
       "light-not-switched Kitchen",
@@ -79,6 +79,18 @@ describe("sample project", () => {
       "light-not-switched Bedroom 2",
       "light-not-switched Garage",
       "light-not-switched Outdoor",
+      // The oven's phase carries 3.5 kW + a third of the cooktop's 7.2 kW: 25.7 A on 25 A, and no
+      // other placement of the phases fits (#274).
+      "main-fuse-exceeded main",
+      // The rule checks (#274) on the house as drawn: IP20 devices in wet and outdoor rooms.
+      "ip-rating-by-room-type Laundry",
+      "ip-rating-by-room-type Laundry",
+      "ip-rating-by-room-type Laundry",
+      "ip-rating-by-room-type Bathroom",
+      "ip-rating-by-room-type Garage",
+      "ip-rating-by-room-type Bathroom",
+      "ip-rating-by-room-type Outdoor",
+      "ip-rating-by-room-type Bathroom",
     ]);
     // A Wall per face of the chains, and four for the Garage.
     const chainFaces = WALLS.reduce((n, chain) => n + chain.points.length - 1, 0);

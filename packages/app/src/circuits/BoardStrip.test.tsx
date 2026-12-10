@@ -1,5 +1,5 @@
-import { createMemoryFolder, createProjectFromSample } from "@wirepath/engine";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { createMemoryFolder, createProjectFromSample, rcdClash } from "@wirepath/engine";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
@@ -195,5 +195,36 @@ describe("The Meter Inspector", () => {
     await userEvent.selectOptions(rating, "63");
     expect(plan().rcdGroups[0]).toMatchObject({ ratingA: 63, locked: true });
     expect(parts.getByText("set by you")).toBeInTheDocument();
+  });
+});
+
+describe("Board notes (#274)", () => {
+  it("show the Meter's main fuse Warning on its strip, red", () => {
+    render(<CircuitsPage />);
+    const notes = within(strip().getByRole("region", { name: "Board notes of the Main Meter" }));
+    expect(notes.getByRole("note")).toHaveTextContent(
+      /^Safety · Main fuse exceeded: Main Meter L\d carries 25.7 A on 25 A$/,
+    );
+    // Not a Plan Warning: no "Show on plan".
+    expect(notes.queryByRole("button", { name: "Show on plan" })).toBeNull();
+  });
+
+  it("show an RCD Warning with Re-propose RCD groups, which clears it in one undo step", async () => {
+    const lights = plan().circuits.find((a) => plan().circuits.some((b) => rcdClash(plan(), a, b)))!;
+    const sockets = plan().circuits.find((b) => rcdClash(plan(), lights, b))!;
+    act(() => {
+      state().applyEdit({ type: "setCircuitRcd", circuitId: sockets.id, to: lights.rcdGroup! });
+    });
+    render(<CircuitsPage />);
+    const group = plan().rcdGroups.find((g) => g.id === lights.rcdGroup)!;
+    const notes = within(strip().getByRole("region", { name: "Board notes of the Main Meter" }));
+    const text = `Lights and sockets of the same rooms share ${group.name}`;
+    expect(notes.getByText(text)).toBeInTheDocument();
+    // Every RCD Warning offers the same fix.
+    await userEvent.click(notes.getAllByRole("button", { name: "Re-propose RCD groups" })[0]!);
+    expect(screen.queryByText(text)).toBeNull();
+    expect(circuit(sockets.label).lockedFields).toEqual([]);
+    act(() => state().undo());
+    expect(circuit(sockets.label).lockedFields).toEqual(["rcd"]);
   });
 });

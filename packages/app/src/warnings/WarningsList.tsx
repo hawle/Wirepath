@@ -9,6 +9,7 @@ import { activateWarning } from "./activate.ts";
 import { FixButtons } from "./FixButtons.tsx";
 import { isSafety, kindGroups } from "./list.ts";
 import type { WarningEntry } from "./types.ts";
+import { UnverifiedTag } from "./Unverified.tsx";
 
 /** Where a Warning is, for the line under its text: the Level (and its attic), or the whole project. */
 function whereOf(plan: Plan, entry: WarningEntry): string {
@@ -63,6 +64,7 @@ function WarningRow({ plan, entry }: { plan: Plan; entry: WarningEntry }) {
           {safety && <span className="font-semibold">{t("warnings.safety")} · </span>}
           {entry.text}
         </span>
+        <UnverifiedTag entry={entry} />
       </button>
       <span
         className={cn(

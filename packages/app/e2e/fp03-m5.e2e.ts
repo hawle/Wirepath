@@ -1,7 +1,15 @@
 import { expect, test } from "@playwright/test";
 import type { Plan } from "@wirepath/engine";
 import { EAVES, LEVELS, ROOF } from "./fp03House.ts";
-import { AREAS, FIRST_DEVICES, GROUND_DEVICES, HAND_EDITS, STAIRS_LINKS, WARNINGS } from "./fp03M5House.ts";
+import {
+  AREAS,
+  FIRST_DEVICES,
+  GROUND_DEVICES,
+  HAND_EDITS,
+  STAIRS_LINKS,
+  RULE_WARNINGS,
+  WARNINGS,
+} from "./fp03M5House.ts";
 import { routed } from "./helpers.ts";
 import { traceFp03 } from "./houseTraces.ts";
 import { acceptance, watchLongTasks } from "./m4Acceptance.ts";
@@ -45,7 +53,7 @@ const checks = (plan: Plan) => {
   const firstLevel = levelNamed(plan, LEVELS.first.name);
   expect(placed(plan, groundLevel.id)).toEqual([...expected(GROUND_DEVICES), ["switch", "wall", "Entry"]]);
   expect(placed(plan, firstLevel.id)).toEqual(expected(FIRST_DEVICES));
-  expect(warningsOf(plan)).toEqual([]);
+  expect(warningsOf(plan)).toEqual(RULE_WARNINGS);
 
   // The stair lights: each switched from both Levels.
   const inRoom = (name: string, type: string) => {

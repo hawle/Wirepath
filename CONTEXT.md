@@ -295,7 +295,7 @@ A rule violation the tool reports without blocking the change.
 _Avoid_: error, violation, issue
 
 **Suggested fix**:
-A single-click change attached to a **Warning** that resolves it; applying it makes the changed value **Locked**. A **Warning** offers at most two.
+A single-click change attached to a **Warning** that resolves it; applying it makes the changed value **Locked**. Three fixes re-run a proposal instead: "Rebalance phases" locks nothing, "Split circuit" unlocks that **Circuit**'s devices and order, "Re-propose RCD groups" unlocks the groups. A **Warning** offers at most two.
 _Avoid_: auto-fix, quick fix, correction
 
 **Safety Warning**:

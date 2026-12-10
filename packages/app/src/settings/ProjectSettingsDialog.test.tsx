@@ -226,4 +226,50 @@ describe("Project settings", () => {
     expect(state().plan!.ruleSet.rcboPerCircuit).toBe(true);
     expect(state().plan!.circuits.every((c) => c.rcd === "rcbo")).toBe(true);
   });
+
+  it("holds every rule number of the checks, each with its default and a Reset (#274)", async () => {
+    await openAt("rules");
+    const row = (group: string, name: string) =>
+      within(screen.getByRole("region", { name: group })).getByRole("textbox", { name });
+    expect(row("Voltage drop", "Drop limit, lights (%)")).toHaveValue("3");
+    expect(row("Voltage drop", "Drop limit, other (%)")).toHaveValue("5");
+    expect(row("Voltage drop", "Upstream drop (%)")).toHaveValue("1");
+    expect(row("Breaker and Cross-section", "Minimum for B10 (mm²)")).toHaveValue("1.5");
+    expect(row("Breaker and Cross-section", "Minimum for B16 (mm²)")).toHaveValue("2.5");
+    expect(row("Breaker and Cross-section", "Minimum for B20 (mm²)")).toHaveValue("4");
+    expect(row("Breaker and Cross-section", "Minimum for B25 (mm²)")).toHaveValue("4");
+    const limit = row("Phases", "Phase imbalance limit (kVA)");
+    expect(limit).toHaveValue("4.6");
+    expect(limit).toHaveAttribute("data-inherited", "true");
+    await type(limit, "6");
+    expect(state().plan!.ruleSet.overrides).toEqual({ "phase-balance.maxImbalanceKva": 6 });
+    const note = document.querySelector('[data-rule-note="phase-balance.maxImbalanceKva"]')!;
+    expect(note.textContent).toContain("default 4.6");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Phase imbalance limit (kVA): reset to default" }),
+    );
+    expect(state().plan!.ruleSet.overrides).toEqual({});
+  });
+
+  it("lists the Unverified rules, each confirmed for this project with Confirm, and taken back (#274)", async () => {
+    await openAt("rules");
+    const list = within(screen.getByRole("region", { name: "Unverified rules" }));
+    const rule = (id: string) => document.querySelector(`[data-rule="${id}"]`) as HTMLElement;
+    expect(rule("phase-balance")).toHaveTextContent("Phase imbalance");
+    expect(rule("phase-balance")).toHaveTextContent("Unverified");
+    expect(rule("main-fuse")).toBeNull();
+    await userEvent.click(list.getByRole("button", { name: "Confirm Phase imbalance" }));
+    expect(state().plan!.ruleSet.confirmed).toEqual(["phase-balance"]);
+    expect(rule("phase-balance")).toHaveTextContent("Confirmed");
+    expect(rule("phase-balance")).not.toHaveTextContent("Unverified");
+    await userEvent.click(
+      list.getByRole("button", { name: "Take back the confirmation of Phase imbalance" }),
+    );
+    expect(state().plan!.ruleSet.confirmed).toEqual([]);
+    // Confirm is one undo step.
+    await userEvent.click(list.getByRole("button", { name: "Confirm IP rating by room type" }));
+    expect(state().plan!.ruleSet.confirmed).toEqual(["ip-rating-by-room-type"]);
+    state().undo();
+    expect(state().plan!.ruleSet.confirmed).toEqual([]);
+  });
 });

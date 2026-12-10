@@ -145,6 +145,24 @@ export const circuitEdits = {
   },
 
   /**
+   * "Split circuit" (the fix of load or Outlets over, and of a Locked order over its limit): the
+   * Circuit's devices are unlocked and its Locked order cleared, so the proposal splits it as it
+   * splits any Circuit over a limit: it keeps its rooms from the board out while they fit, the rest
+   * go on new Circuits, and a device that belongs elsewhere (a dedicated oven) goes back there.
+   * The group's other Circuits stay as they are.
+   */
+  splitCircuit(plan: Plan, { circuitId }: { circuitId: string }): Plan {
+    const circuit = plan.circuits.find((c) => c.id === circuitId);
+    if (circuit === undefined) throw new EditError(`Circuit ${circuitId} does not exist`);
+    if (circuit.lockedDeviceIds.length === 0 && circuit.lockedOrder === undefined) return plan;
+    const { lockedOrder: _order, ...rest } = circuit;
+    return {
+      ...plan,
+      circuits: plan.circuits.map((c) => (c === circuit ? { ...rest, lockedDeviceIds: [] } : c)),
+    };
+  },
+
+  /**
    * Re-optimize's split: every Circuit group split again from scratch, keeping every lock
    * (splitting.ts). Circuits that now fit together merge; codes follow board order again.
    */

@@ -1,4 +1,5 @@
-import type { CableKind, Plan } from "@wirepath/engine";
+import type { CableKind, MeterId, Plan, Warning } from "@wirepath/engine";
+import { meterName } from "../circuits/protection.ts";
 import { t } from "../messages/t.ts";
 import { createElement } from "react";
 import { pickCables } from "../routing/pickCables.ts";
@@ -114,12 +115,58 @@ export const WARNING_UI: WarningUiRegistry = {
   // Protection (#270): a dedicated Circuit whose load needs more than B25 (red, Safety); on its card.
   "no-catalog-cable": {
     marked: false,
+    screen: "circuits",
     params: (w) => {
       const p = w.params ?? {};
       return { loadKW: kW(p.loadW), limitKW: kW(p.limitW) };
     },
   },
+  // Rule checks (#274). Circuit Warnings show on their card and in the Circuit's Inspector; a row
+  // goes to the Circuits page with the Circuit picked.
+  "breaker-vs-cross-section": { marked: false, screen: "circuits" },
+  "voltage-drop": { marked: false, screen: "circuits" },
+  "assessed-load-vs-breaker": {
+    marked: false,
+    screen: "circuits",
+    params: (w) => ({ loadKW: kW(w.params?.loadW), limitKW: kW(w.params?.limitW) }),
+  },
+  "outlets-per-circuit": { marked: false, screen: "circuits" },
+  "rcd-30ma": { marked: false, screen: "circuits" },
+  // Meter and RCD Warnings: board notes on the Meter's board strip (their `objectIds` start with
+  // the Meter's id); a row goes to the Circuits page.
+  "main-fuse-exceeded": {
+    marked: false,
+    screen: "circuits",
+    params: (w) => {
+      const phase = String(w.params?.phase ?? "");
+      return {
+        where: t("protection.meterTitle", { meter: meterParam(w) }) + (phase === "" ? "" : ` ${phase}`),
+      };
+    },
+  },
+  "phase-imbalance": { marked: false, screen: "circuits", params: (w) => ({ meterName: meterParam(w) }) },
+  "meter-without-rcd": { marked: false, screen: "circuits", params: (w) => ({ meterName: meterParam(w) }) },
+  "rcd-only-one": { marked: false, screen: "circuits" },
+  "rcd-too-many": { marked: false, screen: "circuits" },
+  "rcd-lights-sockets-share": { marked: false, screen: "circuits" },
+  // IP rating: a ring round the device; the row selects it on the plan.
+  "ip-rating-by-room-type": { marker: deviceMarker },
 };
+
+/** A Meter Warning's Meter, by name ("Main", "H-tariff"). */
+function meterParam(w: Warning): string {
+  return meterName(String(w.params?.meter ?? "main") as MeterId);
+}
+
+/** The Warning rules about a Meter's section of the board: the board strip shows them as board notes. */
+export const BOARD_NOTE_RULES: ReadonlySet<string> = new Set([
+  "main-fuse-exceeded",
+  "phase-imbalance",
+  "meter-without-rcd",
+  "rcd-only-one",
+  "rcd-too-many",
+  "rcd-lights-sockets-share",
+]);
 
 /** Picks the Warning's cables (see `pickCables`). */
 function pickWarningCables(entry: WarningEntry, session: { readonly plan: Plan | null }): void {

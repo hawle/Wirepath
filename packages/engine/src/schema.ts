@@ -457,6 +457,11 @@ export const RuleSet = z.object({
   overrides: z.record(z.string(), z.number()).default({}),
   /** "RCD groups | RCBO per circuit" (Project settings → Rules): true gives every Circuit its own RCBO. */
   rcboPerCircuit: z.boolean().default(false),
+  /**
+   * The ids of the `verify` rules this project has confirmed (Project settings → Rules → Confirm),
+   * in rule set order. A `verify` rule not listed is Unverified, and so are its Warnings.
+   */
+  confirmed: z.array(z.string()).default(() => []),
 });
 
 /* Accepted-result tier: recalculated by the tool, kept as last accepted. `locked` objects survive recalculation. */
@@ -501,8 +506,11 @@ export const Box = z.object({
   moved: z.literal(true).optional(),
 });
 
-/** A Circuit's protection fields with a proposal and a lock of their own: Meter, 30 mA, Breaker, Phase. */
-export const CIRCUIT_FIELDS = ["meter", "rcd", "breaker", "phase"] as const;
+/**
+ * A Circuit's fields with a proposal and a lock of their own: Meter, 30 mA, Breaker, Cross-section
+ * (set by hand or by a Suggested fix such as "Use 2.5 mm²"), Phase.
+ */
+export const CIRCUIT_FIELDS = ["meter", "rcd", "breaker", "crossSection", "phase"] as const;
 export const CircuitField = z.enum(CIRCUIT_FIELDS);
 
 export const Circuit = z.object({

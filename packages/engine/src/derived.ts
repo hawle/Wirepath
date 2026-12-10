@@ -86,6 +86,11 @@ export const Warning = z.object({
   message: z.string(),
   /** What the user can do about it: at most two fixes, each one Plan edit. Absent: none to offer. */
   suggestedFix: z.array(WarningFix).max(2).optional(),
+  /**
+   * From a `verify` rule the project has not confirmed (glossary: Unverified rule): the UI shows a
+   * dashed "Unverified" tag. Absent when the rule is confirmed or needs no confirming.
+   */
+  unverified: z.literal(true).optional(),
 });
 
 export const RouteSummary = z.object({

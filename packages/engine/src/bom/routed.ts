@@ -1,5 +1,6 @@
 import { compareIds } from "../ids.ts";
 import type { CableKind, Plan } from "../schema.ts";
+import { boardOrder } from "../topology.ts";
 
 type Cable = Plan["cables"][number];
 
@@ -31,9 +32,6 @@ const KIND_ORDER: Record<CableKind, number> = {
   "switch-cable": 3,
   direct: 4,
 };
-/** Board order by label: lights (L…), sockets (S…), appliances (D…), then anything else. */
-const LABEL_RANK: Record<string, number> = { L: 0, S: 1, D: 2 };
-
 /** BOM order of cables: Circuit by label in board order (L1, L2…, S1…, D1…), cable kind, id. */
 export function cableOrder(plan: Plan): (a: Cable, b: Cable) => number {
   const byCircuit = circuitOrder(plan);
@@ -41,12 +39,11 @@ export function cableOrder(plan: Plan): (a: Cable, b: Cable) => number {
     byCircuit(a.circuitId, b.circuitId) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || compareIds(a.id, b.id);
 }
 
-/** Board order of Circuits by id: by label (L1, L2…, S1…, D1…), then id. */
+/** Board order of Circuits by id: the topology's `boardOrder` (L1, L2…, S1…, D1…), then id. */
 export function circuitOrder(plan: Plan): (a: string, b: string) => number {
-  const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
-  const rank = (circuitId: string) => LABEL_RANK[(label.get(circuitId) ?? "")[0] ?? ""] ?? 3;
-  return (a, b) =>
-    rank(a) - rank(b) || compareIds(label.get(a) ?? "", label.get(b) ?? "") || compareIds(a, b);
+  const index = new Map(boardOrder(plan).map((c, i) => [c.id, i]));
+  const rank = (circuitId: string) => index.get(circuitId) ?? Infinity;
+  return (a, b) => rank(a) - rank(b) || compareIds(a, b);
 }
 
 const dist = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) =>

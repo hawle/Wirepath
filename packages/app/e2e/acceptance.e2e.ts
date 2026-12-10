@@ -338,9 +338,11 @@ function expectHouse(plan: Plan) {
     expect(plan.openings.find((o) => o.type === opening.type && o.widthMm === opening.widthMm)).toBeDefined();
   }
 
-  // Every catalog device type, one main board, each device in its room (exterior ones Outdoor).
+  // Every catalog device type but Milestone 5's AC unit and Boiler (the sample has neither), one
+  // main board, each device in its room (exterior ones Outdoor).
+  const notInSample = new Set(["ac-unit", "boiler"]);
   expect(new Set(plan.devices.map((d) => d.type))).toEqual(
-    new Set(plan.catalog.deviceTypes.map((t) => t.id)),
+    new Set(plan.catalog.deviceTypes.map((t) => t.id).filter((id) => !notInSample.has(id))),
   );
   expect(plan.devices.filter((d) => d.type === "board")).toHaveLength(1);
   const placed = plan.devices.map((d) => [

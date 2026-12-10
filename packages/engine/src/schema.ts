@@ -39,11 +39,32 @@ export const Level = z.object({
   atticCablePlaneMm: mm.positive(),
 });
 
-export const Supply = z.object({
+/** The Meters a project may have, in the order Project settings → Supply and the board list them. */
+export const METER_IDS = ["main", "night", "h-tariff", "other"] as const;
+export const MeterId = z.enum(METER_IDS);
+
+/**
+ * One metered supply into the main board (glossary: Meter), with its own tariff, phases and main
+ * fuse. Every project has the main Meter; Night, H-tariff and Other are optional, at most one each.
+ * All are sections of the one main board, so cables still start there.
+ */
+export const Meter = z.object({
+  id: MeterId,
   phases: z.union([z.literal(1), z.literal(3)]),
-  voltageV: z.int().positive(),
   mainFuseA: z.int().positive(),
 });
+
+/** The main Meter first, then the others in `METER_IDS` order, each at most once. */
+export const Meters = z
+  .array(Meter)
+  .refine(
+    (meters) =>
+      meters[0]?.id === "main" &&
+      meters.every((m, i) => i === 0 || METER_IDS.indexOf(meters[i - 1]!.id) < METER_IDS.indexOf(m.id)),
+    {
+      message: "needs the main Meter first, then Night, H-tariff and Other at most once each, in that order",
+    },
+  );
 
 export const Defaults = z.object({
   ceilingHeightMm: mm.positive(),
@@ -345,6 +366,8 @@ export const DeviceType = z.object({
   direct: z.boolean(),
   ending: z.enum(["socket", "hardwired"]),
   phases: z.union([z.literal(1), z.literal(3)]),
+  /** The curve of the MCB its dedicated Circuit gets (C for the AC unit); B when absent. */
+  breakerCurve: z.enum(["B", "C"]).optional(),
   /** Where a device of this type may be placed. */
   mounts: z.array(Mount).min(1),
   /** Default height above the floor for wall and exterior-wall mounts. */
@@ -476,6 +499,10 @@ export const Box = z.object({
   moved: z.literal(true).optional(),
 });
 
+/** A Circuit's protection fields with a proposal and a lock of their own (#271 adds the RCD). */
+export const CIRCUIT_FIELDS = ["meter", "breaker", "phase"] as const;
+export const CircuitField = z.enum(CIRCUIT_FIELDS);
+
 export const Circuit = z.object({
   id: idOf("circuit"),
   /** What the user reads on the board, e.g. "L3". */
@@ -485,14 +512,26 @@ export const Circuit = z.object({
   /** Added by the user: kept while it has no devices, and the only kind that can be deleted. */
   user: z.boolean().optional(),
   groupId: z.string().optional(),
+  /** The Meter it is on: the main Meter until the user moves it there (which Locks it). */
+  meterId: MeterId.default("main"),
+  /**
+   * Its MCB: proposed (lights B10 and sockets B16 from the group, a dedicated Circuit by its load,
+   * see protection.ts), or the user's when Locked. Poles follow the Circuit: 3 for a 3-phase device.
+   */
   breaker: Breaker,
-  /** The Cross-section of its cables: its Circuit group's (2.5 mm² for a dedicated device). */
+  /**
+   * The Cross-section of its cables: its Circuit group's, or for a dedicated device the one its
+   * breaker rating needs (2.5 mm² up to B16, 4 mm² for B20 and B25).
+   */
   crossSectionMm2: z.number().positive(),
   rcdGroup: z.string().optional(),
+  /** Its phase on its Meter (1 on a 1-phase Meter); absent on a 3-phase Circuit, which takes all three. */
   phase: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   deviceIds: z.array(z.string()),
   /** Devices the user assigned to this Circuit by hand; recalculation keeps them here. */
   lockedDeviceIds: z.array(z.string()),
+  /** The protection fields the user set (each edit Locks only its field), in `CIRCUIT_FIELDS` order. */
+  lockedFields: z.array(CircuitField).default(() => []),
   starWiring: z.boolean(),
   /**
    * The wiring order the user set; absent until locked, and the topology never overrides it.
@@ -566,7 +605,7 @@ export const RouteLeg = z.object({
 export const Plan = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION),
   name: z.string(),
-  supply: Supply,
+  meters: Meters,
   defaults: Defaults,
   bomSettings: BomSettings.default(() => ({ ...DEFAULT_BOM_SETTINGS })),
   preferences: Preferences,
@@ -613,3 +652,6 @@ export type WallZoneMode = z.infer<typeof WallZoneMode>;
 export type RoomType = z.infer<typeof RoomType>;
 export type CircuitGroup = z.infer<typeof CircuitGroup>;
 export type Circuit = z.infer<typeof Circuit>;
+export type CircuitField = z.infer<typeof CircuitField>;
+export type Meter = z.infer<typeof Meter>;
+export type MeterId = z.infer<typeof MeterId>;

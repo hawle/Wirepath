@@ -68,6 +68,7 @@ describe("BOM page", () => {
       "MBCu (NYM-J) 7×1.5",
       "MBCu (NYM-J) 3×2.5",
       "MBCu (NYM-J) 5×2.5",
+      "MBCu (NYM-J) 3×4",
     ]);
     const type = bom(routed).cable.types[0]!;
     const row = rows[0]!;

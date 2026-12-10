@@ -172,7 +172,8 @@ describe("Dedicated and direct devices", () => {
     plan = onFace(plan, "wall-face-1", "socket", 2500); // device-3
     expect(circuitsOf(plan)).toEqual(["S1: device-3", "D1: device-1", "D2: device-2"]);
     const oven = circuitSummary(plan, boardOrder(plan)[1]!.id)!;
-    expect(oven).toMatchObject({ feeds: "direct", name: "Oven", phases: 1, crossSectionMm2: 2.5 });
+    // 3.5 kW is over B16 (2.9 kW at the 0.8 load margin): B20 on 4 mm² (protection.ts).
+    expect(oven).toMatchObject({ feeds: "direct", name: "Oven", phases: 1, crossSectionMm2: 4 });
     const cooktop = circuitSummary(plan, boardOrder(plan)[2]!.id)!;
     expect(cooktop).toMatchObject({ feeds: "direct", phases: 3 });
     expect(boardOrder(plan)[2]!.breaker.poles).toBe(3);

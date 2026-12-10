@@ -143,6 +143,7 @@ describe("BOM: totals per type", () => {
       "MBCu (NYM-J) 7×1.5",
       "MBCu (NYM-J) 3×2.5",
       "MBCu (NYM-J) 5×2.5",
+      "MBCu (NYM-J) 3×4",
     ]);
   });
 
@@ -150,7 +151,7 @@ describe("BOM: totals per type", () => {
     const counts = Object.fromEntries(
       bom(sample).cable.types.map((t) => [t.name.replace("MBCu (NYM-J) ", ""), t.pieces.length]),
     );
-    expect(counts).toEqual({ "3×1.5": 15, "5×1.5": 8, "7×1.5": 1, "3×2.5": 23, "5×2.5": 1 });
+    expect(counts).toEqual({ "3×1.5": 15, "5×1.5": 8, "7×1.5": 1, "3×2.5": 22, "5×2.5": 1, "3×4": 1 });
   });
 });
 

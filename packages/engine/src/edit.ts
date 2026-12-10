@@ -11,6 +11,7 @@ import { levelEdits } from "./edits/levels.ts";
 import { openingEdits } from "./edits/openings.ts";
 import { pointEdits } from "./edits/points.ts";
 import { projectSettingsEdits } from "./edits/project-settings.ts";
+import { protectionEdits } from "./edits/protection.ts";
 import { roofEdits } from "./edits/roof.ts";
 import { roomDividerEdits } from "./edits/room-dividers.ts";
 import { routeEdits } from "./edits/routes.ts";
@@ -45,6 +46,7 @@ const EDITS = {
   ...wiringOrderEdits,
   ...cableEdits,
   ...projectSettingsEdits,
+  ...protectionEdits,
   ...spaceEdits,
   ...wallFaceEdits,
   ...wallJoinEdits,
@@ -93,6 +95,8 @@ const topologyInputChanged = (before: Plan, after: Plan) =>
   before.spaces !== after.spaces ||
   before.circuitGroups !== after.circuitGroups ||
   before.circuits !== after.circuits ||
+  // Meters and their phases.
+  before.meters !== after.meters ||
   before.catalog !== after.catalog ||
   // Boxes, order and Cables (wiring.ts) also read where things are.
   before.boxes !== after.boxes ||

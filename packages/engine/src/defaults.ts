@@ -6,6 +6,7 @@ import {
   type Catalog,
   type ConduitType,
   type CircuitGroup,
+  type Meter,
   type RoomType,
   type OpeningType,
   type Plan,
@@ -225,6 +226,40 @@ const CATALOG: Catalog = {
       mounts: ["wall"],
       wallHeightMm: 500,
     },
+    {
+      // The indoor unit, hardwired through a Connection box; often on an H-tariff Meter.
+      id: "ac-unit",
+      name: "AC unit",
+      kind: "appliance",
+      gangs: 1,
+      designLoadW: 2500,
+      continuous: true,
+      ipRating: 20,
+      dedicated: true,
+      direct: true,
+      ending: "hardwired",
+      phases: 1,
+      breakerCurve: "C",
+      mounts: ["wall"],
+      wallHeightMm: 2200,
+    },
+    {
+      // An electric water heater, often on a Night Meter; splash-proof, as it hangs in wet rooms.
+      id: "boiler",
+      name: "Boiler",
+      kind: "appliance",
+      gangs: 1,
+      designLoadW: 2000,
+      continuous: true,
+      ipRating: 44,
+      dedicated: true,
+      direct: true,
+      ending: "hardwired",
+      phases: 1,
+      breakerCurve: "B",
+      mounts: ["wall"],
+      wallHeightMm: 1800,
+    },
   ],
   openingTypes: [
     door("door-90", "Door 90", 900),
@@ -412,11 +447,17 @@ export const defaultCircuitGroups = (): CircuitGroup[] =>
 export const defaultCatalog = (): Catalog => structuredClone(CATALOG);
 export const defaultRuleSet = (): RuleSet => structuredClone(RULE_SET);
 
+/** The main Meter a new project starts with: 3 × 25 A. */
+export const MAIN_METER: Meter = { id: "main", phases: 3, mainFuseA: 25 };
+
+/** What an added Meter (Night, H-tariff, Other) starts with: 1 × 16 A. */
+export const NEW_METER: Omit<Meter, "id"> = { phases: 1, mainFuseA: 16 };
+
 /** A new, empty project: default settings, no drawn objects, the catalog and rule set copied in. */
 export const newPlan = (name: string): Plan => ({
   schemaVersion: SCHEMA_VERSION,
   name,
-  supply: { phases: 3, voltageV: 230, mainFuseA: 25 },
+  meters: [{ ...MAIN_METER }],
   defaults: { ceilingHeightMm: 2700, wallThicknessMm: 100 },
   bomSettings: { ...DEFAULT_BOM_SETTINGS },
   preferences: {

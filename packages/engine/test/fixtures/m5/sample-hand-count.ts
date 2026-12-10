@@ -52,7 +52,7 @@ export type JointRole = "L" | "N" | "PE" | "Ls" | "Traveler 1" | "Traveler 2";
 /** A cable core's role; "common" is a two-way switch's common terminal (L at one end, Ls at the other). */
 export type CableRole = JointRole | "L1" | "L2" | "L3" | "common";
 /** Sheathed cable `MBCu (NYM-J) cores × Cross-section`, named by size so catalog id renames don't matter. */
-export type CableSize = "3×1.5" | "5×1.5" | "7×1.5" | "3×2.5" | "5×2.5";
+export type CableSize = "3×1.5" | "5×1.5" | "7×1.5" | "3×2.5" | "5×2.5" | "3×4";
 
 export interface HandCountBox {
   /** Room junction box id, or the device the derived box sits behind. */
@@ -327,7 +327,15 @@ const CABLES: readonly HandCountCable[] = [
   cable("L1", "switch-cable", KITCHEN_15, "device-7", ROLES_TWO_WAY_SWITCH, "5×1.5", whyTwoWay),
   // D1–D3 (dedicated appliances, direct)
   cable("D1", "direct", BOARD, "device-8", ["L1", "L2", "L3", "N", "PE"], "5×2.5", "3-phase cooktop: L1, L2, L3, N, PE → 5×2.5"),
-  cable("D2", "direct", BOARD, "device-9", ROLES_LNPE, "3×2.5", `1-phase oven: ${why3x25}`),
+  cable(
+    "D2",
+    "direct",
+    BOARD,
+    "device-9",
+    ROLES_LNPE,
+    "3×4",
+    "1-phase oven, 3.5 kW over B16 (2.9 kW) so B20 on 4 mm²: L, N, PE → 3×4",
+  ),
   cable("D3", "direct", BOARD, "device-10", ROLES_LNPE, "3×2.5", `1-phase dishwasher: ${why3x25}`),
   // S1 (Sockets – Kitchen)
   cable("S1", "feeder", BOARD, KITCHEN_25, ROLES_LNPE, "3×2.5", `Feeder: ${why3x25}`),
@@ -380,6 +388,6 @@ export const SAMPLE_HAND_COUNT: HandCount = {
     // Device boxes: 7 last sockets + dishwasher + 8 switches + Outdoor wall light = 17, all 1-gang.
     boxes: { "room-junction": 13, device: 17, deep: 7, connection: 2 },
     // 48 cables, one piece each.
-    pieces: { "3×1.5": 15, "5×1.5": 8, "7×1.5": 1, "3×2.5": 23, "5×2.5": 1 },
+    pieces: { "3×1.5": 15, "5×1.5": 8, "7×1.5": 1, "3×2.5": 22, "5×2.5": 1, "3×4": 1 },
   },
 };

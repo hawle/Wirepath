@@ -1,4 +1,4 @@
-import { circuitLength, circuitLoad, loadRules, type Plan } from "@wirepath/engine";
+import { circuitLength, circuitLoad, loadRules, type MeterId, type Plan } from "@wirepath/engine";
 import { ArrowLeft02Icon, Cancel01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
@@ -11,6 +11,7 @@ import type { WarningEntry } from "../warnings/types.ts";
 import type { CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { count, warningsOn, WarningNote } from "./CircuitCard.tsx";
 import { formatAmps, formatLoad } from "./numbers.ts";
+import { MeterPanel, ProtectionSection, Section } from "./ProtectionPanels.tsx";
 import { OrderLock, WiringPanel, type WiringSelection } from "./wiring/BoxInspector.tsx";
 import type { DiagramTree, TreeCircuit } from "./wiring/tree.ts";
 import { CircuitWiringList } from "./wiring/Wiring.tsx";
@@ -22,12 +23,15 @@ import { CircuitWiringList } from "./wiring/Wiring.tsx";
  * Milestone 4 Circuit edit dialog). A box or a device of its wiring: the Milestone 4 diagram's
  * panels, under a line back to the Circuit.
  *
- * Slots for later tickets: the Protection section (Meter, 30 mA, Breaker, Phase, each with a
- * LockToggle, and Unlock all) goes between the Warnings and Load (#270, #271); voltage drop and its
- * formula close the Load section (#272); a Meter's panel is a third selection kind (#270).
+ * The Protection section (Meter, Breaker, Phase, each with a padlock, and Unlock all) sits between
+ * the Warnings and Load; a Meter picked on the page shows its phases (ProtectionPanels.tsx).
+ *
+ * Slots for later tickets: the 30 mA row joins Protection and the Meter's BOM parts its panel
+ * (#271); voltage drop and its formula close the Load section (#272).
  */
 
-export type CircuitsSelection = { kind: "circuit"; circuitId: string } | WiringSelection;
+export type CircuitsSelection =
+  { kind: "circuit"; circuitId: string } | { kind: "meter"; meterId: MeterId } | WiringSelection;
 
 export function CircuitsInspector({
   plan,
@@ -44,10 +48,15 @@ export function CircuitsInspector({
   onSelect: (selection: CircuitsSelection | null) => void;
   onEdit: (target: CircuitDialogTarget) => void;
 }) {
-  const circuit = tree.circuits.find((c) => c.circuit.id === selection?.circuitId);
+  const circuit =
+    selection === null || selection.kind === "meter"
+      ? undefined
+      : tree.circuits.find((c) => c.circuit.id === selection.circuitId);
   const close = () => onSelect(null);
   let content: ReactNode = null;
-  if (selection !== null && circuit !== undefined) {
+  if (selection?.kind === "meter")
+    content = <MeterPanel plan={plan} meterId={selection.meterId} onClose={close} />;
+  else if (selection !== null && circuit !== undefined) {
     if (selection.kind === "circuit")
       content = (
         <CircuitPanel
@@ -98,18 +107,6 @@ export function CircuitsInspector({
         </Empty>
       )}
     </aside>
-  );
-}
-
-function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
-  return (
-    <section aria-label={title} className="flex flex-col gap-2 border-b px-4 py-3.5">
-      <div className="flex h-5 items-center justify-between gap-2">
-        <h3 className="text-xs leading-4 font-semibold text-foreground/80">{title}</h3>
-        {action}
-      </div>
-      {children}
-    </section>
   );
 }
 
@@ -176,6 +173,7 @@ function CircuitPanel({
           <WarningNote entries={warnings} />
         </div>
       )}
+      <ProtectionSection plan={plan} circuit={c.circuit} />
       {load !== undefined && (
         <Section title={t("circuits.inspector.load")}>
           <Row label={t("circuits.inspector.assessed")}>

@@ -79,10 +79,12 @@ export const circuitEdits = {
       ...(name !== undefined && name.trim() !== "" ? { name: name.trim() } : {}),
       user: true,
       groupId: group.id,
+      meterId: "main",
       breaker: structuredClone(group.breaker),
       crossSectionMm2: group.crossSectionMm2,
       deviceIds: [],
       lockedDeviceIds: [],
+      lockedFields: [],
       starWiring: false,
     };
     const added = { ...plan, counters, circuits: [...plan.circuits, circuit] };
@@ -123,12 +125,17 @@ export const circuitEdits = {
     };
   },
 
-  /** Back to suggestions: clear every device pin. Circuits the user added stay. */
+  /**
+   * Back to suggestions: clear every device lock and every Locked protection field (Meter,
+   * breaker, phase). Circuits the user added stay.
+   */
   clearCircuitPins(plan: Plan): Plan {
     return {
       ...plan,
       circuits: plan.circuits.map((c) =>
-        c.lockedDeviceIds.length === 0 ? c : { ...c, lockedDeviceIds: [] },
+        c.lockedDeviceIds.length === 0 && c.lockedFields.length === 0
+          ? c
+          : { ...c, lockedDeviceIds: [], lockedFields: [] },
       ),
     };
   },

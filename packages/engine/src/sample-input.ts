@@ -8,11 +8,13 @@ export type SampleInput = Omit<Plan, "catalog" | "ruleSet">;
 export const SAMPLE_INPUT: SampleInput = {
   "schemaVersion": 3,
   "name": "Sample house",
-  "supply": {
-    "phases": 3,
-    "voltageV": 230,
-    "mainFuseA": 25
-  },
+  "meters": [
+    {
+      "id": "main",
+      "phases": 3,
+      "mainFuseA": 25
+    }
+  ],
   "defaults": {
     "ceilingHeightMm": 2700,
     "wallThicknessMm": 100
@@ -2029,21 +2031,25 @@ export const SAMPLE_INPUT: SampleInput = {
     {
       "id": "circuit-1",
       "label": "D1",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 1,
       "deviceIds": [
         "device-2"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-2",
       "label": "D2",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
@@ -2054,65 +2060,77 @@ export const SAMPLE_INPUT: SampleInput = {
         "device-3"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-3",
       "label": "D3",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
-        "ratingA": 16,
+        "ratingA": 20,
         "poles": 1
       },
-      "crossSectionMm2": 2.5,
+      "crossSectionMm2": 4,
+      "phase": 2,
       "deviceIds": [
         "device-4"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-4",
       "label": "D4",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 3,
       "deviceIds": [
         "device-5"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-5",
       "label": "L1",
       "groupId": "circuit-group-1",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "phase": 3,
       "deviceIds": [
         "device-6",
         "device-8"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-6",
       "label": "L2",
       "groupId": "circuit-group-2",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "phase": 3,
       "deviceIds": [
         "device-7",
         "device-9",
@@ -2121,18 +2139,21 @@ export const SAMPLE_INPUT: SampleInput = {
         "device-25"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-7",
       "label": "L3",
       "groupId": "circuit-group-3",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "phase": 3,
       "deviceIds": [
         "device-10",
         "device-11",
@@ -2141,120 +2162,142 @@ export const SAMPLE_INPUT: SampleInput = {
         "device-23"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-8",
       "label": "L5",
       "groupId": "circuit-group-5",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "phase": 1,
       "deviceIds": [
         "device-13"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-9",
       "label": "S2",
       "groupId": "circuit-group-7",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 1,
       "deviceIds": [
         "device-14"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-10",
       "label": "S3",
       "groupId": "circuit-group-8",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 3,
       "deviceIds": [
         "device-15",
         "device-16",
         "device-17"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-11",
       "label": "S1",
       "groupId": "circuit-group-6",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 1,
       "deviceIds": [
         "device-18"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-12",
       "label": "S4",
       "groupId": "circuit-group-9",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 1,
       "deviceIds": [
         "device-19"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-13",
       "label": "S5",
       "groupId": "circuit-group-11",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 1,
       "deviceIds": [
         "device-20"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-14",
       "label": "L4",
       "groupId": "circuit-group-4",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "phase": 1,
       "deviceIds": [
         "device-26"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     }
   ],
@@ -2351,7 +2394,7 @@ export const SAMPLE_INPUT: SampleInput = {
     },
     {
       "id": "cable:circuit-3:direct:device-1:device-4:1",
-      "type": "nym-j-3x2.5",
+      "type": "nym-j-3x4",
       "circuitId": "circuit-3",
       "kind": "direct",
       "from": "device-1",

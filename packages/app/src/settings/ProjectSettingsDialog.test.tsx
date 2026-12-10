@@ -13,7 +13,7 @@ import { sessionStore } from "../session/store.ts";
 import { ProjectSettingsDialog } from "./ProjectSettingsDialog.tsx";
 import { projectSettingsStore } from "./projectSettingsStore.ts";
 
-/* Project settings (#261): one dialog with a section per subject, Rules (#268), BOM and Routing so far. */
+/* Project settings (#261): one dialog with a section per subject: Supply (#270), Rules (#268), BOM and Routing. */
 
 let sample: Awaited<ReturnType<typeof createProjectFromSample>>;
 const routed = Plan.parse(JSON.parse(sampleM5));
@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 /** Opens the dialog at a section and waits for its first focus, which would otherwise land mid-typing. */
-async function openAt(section?: "rules" | "routing" | "bom") {
+async function openAt(section?: "supply" | "rules" | "routing" | "bom") {
   projectSettingsStore.getState().openAt(section);
   render(<ProjectSettingsDialog />);
   const dialog = screen.getByRole("dialog", { name: "Project settings" });
@@ -44,7 +44,7 @@ async function type(field: HTMLElement, text: string) {
 }
 
 describe("Project settings", () => {
-  it("has the sections Rules, BOM and Routing, opening on Rules", async () => {
+  it("has the sections Supply, Rules, BOM and Routing, opening on Supply", async () => {
     await openAt();
     const dialog = screen.getByRole("dialog", { name: "Project settings" });
     const tabs = within(dialog).getByRole("tablist", { name: "Sections" });
@@ -52,11 +52,47 @@ describe("Project settings", () => {
       within(tabs)
         .getAllByRole("tab")
         .map((t) => t.textContent),
-    ).toEqual(["Rules", "BOM", "Routing"]);
-    expect(within(dialog).getByRole("tab", { name: "Rules" })).toHaveAttribute("aria-selected", "true");
+    ).toEqual(["Supply", "Rules", "BOM", "Routing"]);
+    expect(within(dialog).getByRole("tab", { name: "Supply" })).toHaveAttribute("aria-selected", "true");
+    expect(within(dialog).getByRole("textbox", { name: "Main Meter: main fuse" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("tab", { name: "Rules" }));
     expect(within(dialog).getByRole("textbox", { name: "Outlets per Circuit" })).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("tab", { name: "Routing" }));
     expect(within(dialog).getByRole("textbox", { name: "Rooms, Drill point" })).toBeInTheDocument();
+  });
+
+  it("lists the Meters in Supply: the main Meter always, Night, H-tariff and Other added and removed", async () => {
+    await openAt("supply");
+    const meters = () => state().plan!.meters;
+    const phases = (name: string) => screen.getByRole("combobox", { name: `${name} Meter: phases` });
+    const fuse = (name: string) => screen.getByRole("textbox", { name: `${name} Meter: main fuse` });
+    expect(phases("Main")).toHaveValue("3");
+    expect(fuse("Main")).toHaveValue("25 A");
+    expect(screen.queryByRole("button", { name: "Remove the Main Meter" })).toBeNull();
+
+    await userEvent.click(screen.getByRole("button", { name: "Add the Night Meter" }));
+    expect(meters()).toEqual([
+      { id: "main", phases: 3, mainFuseA: 25 },
+      { id: "night", phases: 1, mainFuseA: 16 },
+    ]);
+    expect(screen.queryByRole("button", { name: "Add the Night Meter" })).toBeNull();
+    expect(fuse("Night")).toHaveValue("16 A");
+
+    await userEvent.selectOptions(phases("Night"), "3");
+    expect(meters()[1]!.phases).toBe(3);
+    await type(fuse("Night"), "32");
+    expect(meters()[1]!.mainFuseA).toBe(32);
+    // Not a fuse rating: nothing changes.
+    const plan = state().plan;
+    await type(fuse("Night"), "lots");
+    expect(state().plan).toBe(plan);
+    state().undo();
+    expect(meters()[1]!.mainFuseA).toBe(16);
+
+    await userEvent.click(screen.getByRole("button", { name: "Remove the Night Meter" }));
+    expect(meters().map((m) => m.id)).toEqual(["main"]);
+    state().undo();
+    expect(meters().map((m) => m.id)).toEqual(["main", "night"]);
   });
 
   it("opens at a section, and switches between them", async () => {

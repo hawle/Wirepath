@@ -30,6 +30,9 @@ import { unpairedMarker } from "./unpairedMarker.tsx";
  *
  * The text goes in `messages/en.ts` as `warning.<ruleId>`, filled from the Warning's `params`.
  */
+/** Watts as kW with one decimal, for Warning texts: 2900 → "2.9". */
+const kW = (watts: unknown) => (Number(watts) / 1000).toFixed(1);
+
 export const WARNING_UI: WarningUiRegistry = {
   "no-main-board": {
     // Arms the Device tool with the catalog's main board type.
@@ -96,7 +99,6 @@ export const WARNING_UI: WarningUiRegistry = {
     marked: false,
     params: (w) => {
       const p = w.params ?? {};
-      const kW = (watts: unknown) => (Number(watts) / 1000).toFixed(1);
       return {
         over:
           p.limit === "outlets"
@@ -106,6 +108,14 @@ export const WARNING_UI: WarningUiRegistry = {
               })
             : t("warning.locked-order-over-limit.load", { loadKW: kW(p.loadW), limitKW: kW(p.limitW) }),
       };
+    },
+  },
+  // Protection (#270): a dedicated Circuit whose load needs more than B25 (red, Safety); on its card.
+  "no-catalog-cable": {
+    marked: false,
+    params: (w) => {
+      const p = w.params ?? {};
+      return { loadKW: kW(p.loadW), limitKW: kW(p.limitW) };
     },
   },
 };

@@ -28,6 +28,8 @@ const RANGES: Readonly<Record<string, Range>> = {
   "outlets-per-circuit.maxOutletsGeneral": { min: 1, integer: true },
   "assessed-load-vs-breaker.loadFactor": { min: 0, above: true, max: 1 },
   "assessed-load-vs-breaker.voltageV": { min: 0, above: true },
+  maxCircuitsPerRcd: { min: 1, integer: true },
+  rcdRatingA: { min: 0, above: true },
   upstreamDropPercent: { min: 0, max: 100 },
   "voltage-drop.maxDropPercentLighting": { min: 0, above: true, max: 100 },
   "voltage-drop.maxDropPercentOther": { min: 0, above: true, max: 100 },

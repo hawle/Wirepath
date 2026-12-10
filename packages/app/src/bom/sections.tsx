@@ -6,6 +6,7 @@ import { ConduitSection } from "./ConduitSection.tsx";
 import { DevicesSection } from "./DevicesSection.tsx";
 import { JointsSection } from "./JointsSection.tsx";
 import { DrillSection } from "./DrillSection.tsx";
+import { ProtectionSection } from "./ProtectionSection.tsx";
 import { metres } from "./format.ts";
 import { SegmentsSection } from "./SegmentsSection.tsx";
 
@@ -84,5 +85,13 @@ export const BOM_SECTIONS: readonly BomSection[] = [
     count: (bom) => String(bom.segments.segments.length),
     total: { value: (bom) => String(bom.segments.segments.length) },
     Component: SegmentsSection,
+  },
+  {
+    id: "bom-protection",
+    title: "bom.protection",
+    meta: "bom.protection.meta",
+    count: (bom) => t("bom.protection.count", { count: bom.protection.totalParts }),
+    total: { label: "bom.protection.totals", value: (bom) => String(bom.protection.totalParts) },
+    Component: ProtectionSection,
   },
 ];

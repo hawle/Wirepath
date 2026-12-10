@@ -36,7 +36,7 @@ export interface CircuitCards {
   readonly appliances: readonly CircuitCard[];
   readonly notOnCircuit: readonly RoomRow[];
   readonly notOnCircuitCount: number;
-  /** Devices the user moved by hand and protection fields they set: the count beside Back to suggestions. */
+  /** Devices the user moved by hand, protection fields and RCD ratings they set: the count beside Back to suggestions. */
   readonly lockedCount: number;
 }
 
@@ -108,7 +108,10 @@ export function circuitCards(plan: Plan): CircuitCards {
     appliances: cards.filter((c) => c.summary.feeds === "dedicated" || c.summary.feeds === "direct"),
     notOnCircuit: byRoom(plan, off),
     notOnCircuitCount: off.length,
-    lockedCount: pins.size + plan.circuits.reduce((n, c) => n + c.lockedFields.length, 0),
+    lockedCount:
+      pins.size +
+      plan.circuits.reduce((n, c) => n + c.lockedFields.length, 0) +
+      plan.rcdGroups.filter((g) => g.locked).length,
   };
   cache.set(plan, result);
   return result;

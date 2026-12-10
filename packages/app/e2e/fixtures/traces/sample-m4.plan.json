@@ -54,6 +54,7 @@
     "device": 34,
     "level": 1,
     "opening": 16,
+    "rcd": 2,
     "room-divider": 1,
     "room-name:bedroom": 3,
     "room-name:living": 2,
@@ -2148,7 +2149,8 @@
         "verify": true
       }
     ],
-    "overrides": {}
+    "overrides": {},
+    "rcboPerCircuit": false
   },
   "walls": [
     {
@@ -2679,6 +2681,8 @@
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
       "phase": 3,
       "deviceIds": [
         "device-2",
@@ -2701,6 +2705,8 @@
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "phase": 3,
       "deviceIds": [
         "device-4",
@@ -2721,6 +2727,8 @@
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
       "phase": 3,
       "deviceIds": [
         "device-6",
@@ -2742,6 +2750,8 @@
         "poles": 3
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
       "deviceIds": [
         "device-8"
       ],
@@ -2759,6 +2769,8 @@
         "poles": 1
       },
       "crossSectionMm2": 4,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
       "phase": 1,
       "deviceIds": [
         "device-9"
@@ -2777,6 +2789,8 @@
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "phase": 2,
       "deviceIds": [
         "device-10"
@@ -2796,6 +2810,8 @@
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "phase": 3,
       "deviceIds": [
         "device-11",
@@ -2818,6 +2834,8 @@
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "phase": 3,
       "deviceIds": [
         "device-19"
@@ -2837,6 +2855,8 @@
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
       "phase": 3,
       "deviceIds": [
         "device-20",
@@ -2861,6 +2881,8 @@
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "phase": 3,
       "deviceIds": [
         "device-22",
@@ -2885,6 +2907,8 @@
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-1",
       "phase": 3,
       "deviceIds": [
         "device-32",
@@ -2905,6 +2929,8 @@
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "rcd": "group",
+      "rcdGroup": "rcd-2",
       "phase": 3,
       "deviceIds": [
         "device-33"
@@ -2912,6 +2938,22 @@
       "lockedDeviceIds": [],
       "lockedFields": [],
       "starWiring": false
+    }
+  ],
+  "rcdGroups": [
+    {
+      "id": "rcd-1",
+      "name": "RCD 1",
+      "meterId": "main",
+      "ratingA": 40,
+      "locked": false
+    },
+    {
+      "id": "rcd-2",
+      "name": "RCD 2",
+      "meterId": "main",
+      "ratingA": 40,
+      "locked": false
     }
   ],
   "switchedOutputs": [

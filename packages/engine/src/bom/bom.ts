@@ -4,6 +4,7 @@ import { conduitSection, type ConduitSection } from "./conduit.ts";
 import { devicesSection, type DevicesSection } from "./devices.ts";
 import { jointsSection, type JointsSection } from "./joints.ts";
 import { drillSection, type DrillSection } from "./drills.ts";
+import { protectionSection, type ProtectionSection } from "./protection.ts";
 import { routedCables, type UnroutedCable } from "./routed.ts";
 import { segmentSection, type SegmentSection } from "./segments.ts";
 
@@ -30,6 +31,8 @@ export interface Bom {
   readonly devices: DevicesSection;
   readonly joints: JointsSection;
   readonly drills: DrillSection;
+  /** Per Meter, the board parts from the protection suggestion. */
+  readonly protection: ProtectionSection;
 }
 
 const cache = new WeakMap<Plan, Bom>();
@@ -51,6 +54,7 @@ export function bom(plan: Plan): Bom {
     devices: devicesSection(plan),
     joints: jointsSection(plan),
     drills: drillSection(plan, segments.segments),
+    protection: protectionSection(plan),
   };
   cache.set(plan, result);
   return result;

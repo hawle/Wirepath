@@ -18,15 +18,19 @@ import {
   breakerKey,
   formatBreaker,
   formatPhase,
+  formatRcd,
   MCB_CHOICES,
   meterName,
   phaseChoosable,
+  rcdChoices,
+  rcdValue,
+  setRcd,
 } from "./protection.ts";
 
 /*
- * The protection chips on a Circuit card (PRD #256 story 38, prototype #233): the MCB and the
- * phase, each a dropdown; a closed padlock when the user set it (Locked). A Circuit on another
- * Meter than the main one names it. #271 adds the RCD chip between them.
+ * The protection chips on a Circuit card (PRD #256 story 38, prototype #233): the MCB, the
+ * 30 mA protection (RCD n, RCBO, No RCD in red) and the phase, each a dropdown; a closed padlock
+ * when the user set it (Locked). A Circuit on another Meter than the main one names it.
  */
 
 const CHIP =
@@ -53,14 +57,18 @@ function ChoiceChip({
   value,
   choices,
   onPick,
+  tone,
+  wide = false,
 }: {
   label: string;
   text: string;
   locked: boolean;
   heading: string;
   value: string;
-  choices: readonly { value: string; text: ReactNode }[];
+  choices: readonly { value: string; text: ReactNode; className?: string }[];
   onPick: (value: string) => void;
+  tone?: "red";
+  wide?: boolean;
 }) {
   return (
     <DropdownMenu>
@@ -69,19 +77,23 @@ function ChoiceChip({
           <button
             type="button"
             aria-label={locked ? t("protection.chipLocked", { label }) : label}
-            className={cn(CHIP, "hover:ring-1 hover:ring-foreground/20")}
+            className={cn(
+              CHIP,
+              "hover:ring-1 hover:ring-foreground/20",
+              tone === "red" && "bg-destructive/10 text-destructive",
+            )}
           />
         }
       >
         {text}
         {locked && <ChipLock />}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-40">
+      <DropdownMenuContent align="start" className={wide ? "w-56" : "w-40"}>
         <DropdownMenuGroup>
           <DropdownMenuLabel>{heading}</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={value} onValueChange={(v) => v !== value && onPick(String(v))}>
             {choices.map((c) => (
-              <DropdownMenuRadioItem key={c.value} value={c.value} closeOnClick>
+              <DropdownMenuRadioItem key={c.value} value={c.value} closeOnClick className={c.className}>
                 {c.text}
               </DropdownMenuRadioItem>
             ))}
@@ -120,6 +132,26 @@ export function ProtectionChips({ plan, circuit }: { plan: Plan; circuit: Circui
             ratingA: m.ratingA,
           });
         }}
+      />
+      <ChoiceChip
+        label={t("protection.rcdChip", { circuit: circuit.label, value: formatRcd(plan, circuit) })}
+        text={formatRcd(plan, circuit)}
+        locked={locked("rcd")}
+        heading={t("protection.rcdHeading", { meter: meterName(circuit.meterId) })}
+        value={rcdValue(circuit)}
+        tone={circuit.rcd === "none" ? "red" : undefined}
+        wide
+        choices={rcdChoices(plan, circuit).map((c) => ({
+          value: c.value,
+          className: c.value === "none" ? "text-destructive" : undefined,
+          text: (
+            <>
+              {c.text}
+              {c.count !== undefined && <span className="ml-auto text-muted-foreground">{c.count}</span>}
+            </>
+          ),
+        }))}
+        onPick={(v) => setRcd(circuit.id, v)}
       />
       {!phaseChoosable(plan, circuit) ? (
         <span className={cn(CHIP, "font-medium text-muted-foreground")}>{phase}</span>

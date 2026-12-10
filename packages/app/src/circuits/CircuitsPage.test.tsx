@@ -6,6 +6,7 @@ import { sessionStore } from "../session/store.ts";
 import { layoutStore, resetLayout } from "../workbench/layoutStore.ts";
 import { AddSwitchToast } from "./AddSwitch.tsx";
 import { CircuitsPage } from "./CircuitsPage.tsx";
+import { groupingStore } from "./groups.ts";
 
 let sample: Awaited<ReturnType<typeof createProjectFromSample>>;
 beforeAll(async () => {
@@ -15,6 +16,8 @@ beforeAll(async () => {
 const state = () => sessionStore.getState();
 beforeEach(() => {
   resetLayout();
+  // These tests read the cards by Kind; Board grouping has its own tests (Protection.test.tsx).
+  groupingStore.getState().setGrouping("kind");
   state().closeProject();
   state().openProject(sample);
 });
@@ -35,7 +38,14 @@ describe("Circuits page", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Circuits" })).toBeInTheDocument();
     expect(screen.getByText("14 circuits, suggested from your devices.")).toBeInTheDocument();
     const groups = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
-    expect(groups).toEqual(["Lights", "Sockets", "Appliances", "Not on a circuit"]);
+    expect(groups).toEqual([
+      "Board",
+      "Main Meter board",
+      "Lights",
+      "Sockets",
+      "Appliances",
+      "Not on a circuit",
+    ]);
     expect(within(column("Lights")).getByText("5 circuits")).toBeInTheDocument();
     expect(
       within(column("Lights"))

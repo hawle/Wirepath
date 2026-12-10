@@ -1,4 +1,4 @@
-import { createMemoryFolder, createProject, derive } from "@wirepath/engine";
+import { createMemoryFolder, createProject, derive, withTopology } from "@wirepath/engine";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sessionStore } from "../session/store.ts";
 import { openMilestone1Sample } from "../test/milestone1Sample.ts";
@@ -23,8 +23,10 @@ async function openEmpty() {
   session().openProject(project);
   return project;
 }
+/** The Milestone 1 sample, proposed once so the RCD groups this old file lacks are not new on the edit under test. */
 async function openSample() {
   const project = await openMilestone1Sample();
+  project.setPlan(withTopology(project.plan));
   session().closeProject();
   session().openProject(project);
   return project;

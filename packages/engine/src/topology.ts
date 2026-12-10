@@ -2,6 +2,7 @@ import { loadRules } from "./circuit-load.ts";
 import { SOCKETS } from "./defaults.ts";
 import { compareIds, nextId } from "./ids.ts";
 import { proposeProtection } from "./protection.ts";
+import { proposeRcdGroups } from "./rcd-groups.ts";
 import { removeObjects } from "./references.ts";
 import type { Circuit, CircuitGroup, Plan } from "./schema.ts";
 import { splitGroup } from "./splitting.ts";
@@ -29,6 +30,8 @@ export interface Topology {
   readonly cables: Plan["cables"];
   /** Switch links: the locked outputs, plus gang 1 of each switch to its room's lights (switch-links.ts). */
   readonly switchedOutputs: Plan["switchedOutputs"];
+  /** The RCD groups, by number (rcd-groups.ts). */
+  readonly rcdGroups: Plan["rcdGroups"];
 }
 
 type Device = Plan["devices"][number];
@@ -66,6 +69,8 @@ export interface TopologyOptions {
    * instead of stickily.
    */
   readonly resplit?: boolean;
+  /** Propose every unlocked RCD group again ("Re-propose RCD groups"); `resplit` does it too. */
+  readonly reproposeRcds?: boolean;
 }
 
 /**
@@ -102,6 +107,7 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
     meterId: "main",
     breaker: structuredClone(group.breaker),
     crossSectionMm2: group.crossSectionMm2,
+    rcd: "group",
     deviceIds: [],
     lockedDeviceIds: [],
     lockedFields: [],
@@ -121,6 +127,7 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
           meterId: "main",
           breaker: { curve: "B", ratingA: DEDICATED_RATING_A, poles: type.phases },
           crossSectionMm2: DEDICATED_CROSS_SECTION_MM2,
+          rcd: "group",
           deviceIds: [],
           lockedDeviceIds: [],
           lockedFields: [],
@@ -216,7 +223,13 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
     return [sameJson(deviceIds, circuit.deviceIds) ? circuit : { ...circuit, deviceIds }];
   });
   // Meter, breaker, Cross-section and phase (protection.ts).
-  const kept = proposeProtection(plan, split, { rebalance: options.resplit === true });
+  const sized = proposeProtection(plan, split, { rebalance: options.resplit === true });
+  // 30 mA: RCD groups or RCBOs (rcd-groups.ts).
+  const { circuits: kept, rcdGroups } = proposeRcdGroups(
+    { ...plan, circuits: sized },
+    inBoardOrder(plan, sized).map((c) => c.id),
+    { fresh: options.resplit === true || options.reproposeRcds === true, counters },
+  );
 
   // Labels in board order: L1…, S1…, D1… (dedicated and direct share D). The Plan keeps
   // Circuits in id order, as a saved plan does.
@@ -242,7 +255,7 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
   );
   const proposed = { ...plan, circuits, counters, switchedOutputs };
   const { boxes, cables } = proposeWiring(proposed, (id) => circuitSummary(proposed, id));
-  return { circuits, counters, boxes, cables, switchedOutputs };
+  return { circuits, counters, boxes, cables, switchedOutputs, rcdGroups };
 }
 
 /**
@@ -304,7 +317,8 @@ export function withTopology(plan: Plan, options: TopologyOptions = {}): Plan {
     sameList(proposal.circuits, plan.circuits) &&
     sameList(proposal.boxes, plan.boxes) &&
     sameList(proposal.cables, plan.cables) &&
-    sameList(proposal.switchedOutputs, plan.switchedOutputs)
+    sameList(proposal.switchedOutputs, plan.switchedOutputs) &&
+    sameList(proposal.rcdGroups, plan.rcdGroups)
   )
     return plan;
   const gone = <T extends { id: string }>(before: readonly T[], after: readonly T[]) => {
@@ -318,6 +332,7 @@ export function withTopology(plan: Plan, options: TopologyOptions = {}): Plan {
     ...next,
     counters: raised ? proposal.counters : plan.counters,
     circuits: sameList(proposal.circuits, plan.circuits) ? plan.circuits : proposal.circuits,
+    rcdGroups: sameList(proposal.rcdGroups, plan.rcdGroups) ? plan.rcdGroups : proposal.rcdGroups,
   };
   const droppedBoxes = gone(next.boxes, proposal.boxes);
   if (droppedBoxes.length > 0) next = removeObjects(next, "boxes", droppedBoxes);

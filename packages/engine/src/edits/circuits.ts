@@ -82,6 +82,7 @@ export const circuitEdits = {
       meterId: "main",
       breaker: structuredClone(group.breaker),
       crossSectionMm2: group.crossSectionMm2,
+      rcd: "group",
       deviceIds: [],
       lockedDeviceIds: [],
       lockedFields: [],
@@ -127,7 +128,7 @@ export const circuitEdits = {
 
   /**
    * Back to suggestions: clear every device lock and every Locked protection field (Meter,
-   * breaker, phase). Circuits the user added stay.
+   * 30 mA, breaker, phase) and RCD group. Circuits the user added stay.
    */
   clearCircuitPins(plan: Plan): Plan {
     return {
@@ -137,6 +138,9 @@ export const circuitEdits = {
           ? c
           : { ...c, lockedDeviceIds: [], lockedFields: [] },
       ),
+      rcdGroups: plan.rcdGroups.some((g) => g.locked)
+        ? plan.rcdGroups.map((g) => (g.locked ? { ...g, locked: false } : g))
+        : plan.rcdGroups,
     };
   },
 

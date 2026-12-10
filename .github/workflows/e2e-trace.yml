@@ -1,0 +1,32 @@
+name: e2e trace
+
+# The house mouse traces (the `@trace` specs), run on demand when a house's trace must be redone:
+# from the Actions tab (Run workflow), or locally with `pnpm e2e:trace`. It re-traces every house
+# and returns the new saved traces and engine fixtures as the `traces` artifact, to copy over
+# packages/app/e2e/fixtures/traces and packages/engine/test/fixtures.
+on:
+  workflow_dispatch:
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @wirepath/app exec playwright install --with-deps chromium
+      - run: pnpm e2e:trace
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: traces
+          path: |
+            packages/app/e2e/fixtures/traces
+            packages/engine/test/fixtures/m4
+            packages/engine/test/fixtures/m5
+          retention-days: 14

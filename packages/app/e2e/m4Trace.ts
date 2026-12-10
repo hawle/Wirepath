@@ -1,8 +1,9 @@
 import { expect, type Page } from "@playwright/test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { zipSync } from "fflate";
 import { derive, serializePlan, type Plan } from "@wirepath/engine";
-import { openInspector, openStartScreen, only2d } from "./helpers.ts";
+import { openInspector, openStartScreen, only2d, openZip } from "./helpers.ts";
 
 /*
  * The steps the Milestone 4 house traces share (PRD #172 "Testing Decisions" → End to end, #193).
@@ -406,4 +407,68 @@ export function saveFixture(house: string, plan: Plan, milestone: "m4" | "m5" = 
   const dir = new URL(`../../engine/test/fixtures/${milestone}/`, import.meta.url);
   mkdirSync(dir, { recursive: true });
   writeFileSync(new URL(`${house}-plan.json`, dir), serializePlan(plan));
+}
+
+/* ---------- Saved traces: what the house specs open instead of tracing (#286) ---------- */
+
+/**
+ * A house's trace as plain files, `e2e/fixtures/traces/<house>-<milestone>.plan.json`: the plan as
+ * the trace leaves it, before the acceptance run's hand edits: devices, areas, the proposed topology
+ * and the routes the app had folded in by then (the acceptance run starts from the routes the trace
+ * had, as it always did; a plan opened without routes can route to a different total). The house
+ * specs open it; the `@trace` runs write it. Not the engine fixtures (`saveFixture`), which are the
+ * plans after the hand edits.
+ */
+export type TracedHouse = "sample" | "fp01" | "fp02" | "fp03";
+const traceFile = (house: TracedHouse, milestone: "m4" | "m5") =>
+  new URL(`./fixtures/traces/${house}-${milestone}.plan.json`, import.meta.url);
+
+/** Write the trace a `@trace` run has just made, ready for `openTrace`. */
+export function saveTrace(house: TracedHouse, milestone: "m4" | "m5", plan: Plan) {
+  const file = traceFile(house, milestone);
+  mkdirSync(new URL("./", file), { recursive: true });
+  writeFileSync(file, serializePlan(plan));
+}
+
+/**
+ * Open a house's saved trace as a user opens a .zip, with the floor plan images the plan names from
+ * docs/, in the state `newEmptyProject` leaves a trace in (Inspector open, 2D only). Returns the
+ * Plan as the app read it, for the spec's checks.
+ */
+export async function openTrace(
+  page: Page,
+  house: TracedHouse,
+  milestone: "m4" | "m5",
+  /** The Level the trace ended on and the acceptance run works on, for a house with several. */
+  level?: string,
+): Promise<Plan> {
+  const text = readFileSync(traceFile(house, milestone), "utf8");
+  const images = [...new Set((JSON.parse(text) as Plan).underlays.map((u) => u.file))];
+  const zip = zipSync({
+    "plan.json": Buffer.from(text),
+    ...Object.fromEntries(
+      images.map((name) => [name, readFileSync(new URL(`../../../docs/${name}`, import.meta.url))]),
+    ),
+  });
+  await openStartScreen(page);
+  await openZip(page, {
+    name: `${house}-${milestone}.zip`,
+    mimeType: "application/zip",
+    buffer: Buffer.from(zip),
+  });
+  await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await openInspector(page);
+  await only2d(page);
+  const plan = await planOf(page);
+  if (level !== undefined) {
+    const names = plan.levels.map((l) => l.name.replace(/[()]/g, "\\$&")).join("|");
+    await page.getByRole("button", { name: new RegExp(`^(${names}) Level`) }).click();
+    await page
+      .getByRole("menuitem", { name: new RegExp(`^${level}\\b`) })
+      .first()
+      .click();
+    await expect(page.getByRole("button", { name: `${level} Level` })).toBeVisible();
+    return planOf(page);
+  }
+  return plan;
 }

@@ -427,7 +427,7 @@ describe("Editing protection", () => {
     const id = last(plan).id;
     plan = applyEdit(plan, { type: "setCircuitMeter", circuitId: id, meterId: "night" });
     plan = applyEdit(plan, { type: "setCircuitBreaker", circuitId: id, curve: "C", ratingA: 16 });
-    plan = applyEdit(plan, { type: "clearCircuitPins" });
+    plan = applyEdit(plan, { type: "clearCircuitLocks" });
     expect(last(plan)).toMatchObject({
       meterId: "main",
       breaker: { curve: "B", ratingA: 16 },

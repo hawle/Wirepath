@@ -299,7 +299,7 @@ function cutRows(bom: Bom, plan: Plan, rows: Bom["cable"]["pieces"]): ReactNode 
               <td className={cn(ptd, "font-semibold")}>{label.get(p.circuitId) ?? "?"}</td>
               <td className={cn(ptd, "whitespace-nowrap")}>
                 {type?.name ?? p.typeId}
-                {single && ` ${t("bom.print.wires", { count: p.conductors.length })}`}
+                {single && ` ${t("bom.print.singleCores", { count: p.conductors.length })}`}
               </td>
               <td className={ptd}>
                 {t("bom.ends", { from: endName(plan, p.from), to: endName(plan, p.to) })}

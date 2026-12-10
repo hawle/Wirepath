@@ -400,8 +400,8 @@ function groupName(plan: Plan, circuit: Circuit, group: CircuitGroup | undefined
 }
 
 /**
- * Where the tool would put each device with no pins: the Circuit it would join if every pin were
- * cleared. The Circuit edit dialog uses it to say where an unticked device goes.
+ * Where the tool would put each device with no Locks: the Circuit it would join if every device
+ * Lock were cleared. The Circuit edit dialog uses it to say where an unticked device goes.
  */
 export function suggestedCircuits(plan: Plan): Map<string, string> {
   const cleared = {

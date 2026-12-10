@@ -130,7 +130,7 @@ export const circuitEdits = {
    * Back to suggestions: clear every device lock and every Locked protection field (Meter,
    * 30 mA, breaker, phase) and RCD group. Circuits the user added stay.
    */
-  clearCircuitPins(plan: Plan): Plan {
+  clearCircuitLocks(plan: Plan): Plan {
     return {
       ...plan,
       circuits: plan.circuits.map((c) =>

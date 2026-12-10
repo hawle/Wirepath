@@ -72,12 +72,19 @@ export function circuitCards(plan: Plan): CircuitCards {
   if (cached !== undefined) return cached;
   const types = new Map(plan.catalog.deviceTypes.map((t) => [t.id, t]));
   const spaces = new Map(plan.spaces.map((s) => [s.id, s]));
-  const pins = new Set(plan.circuits.flatMap((c) => c.lockedDeviceIds));
+  const lockedIds = new Set(plan.circuits.flatMap((c) => c.lockedDeviceIds));
   const cardDevice = (device: Device): CardDevice[] => {
     const type = types.get(device.type);
     return type === undefined
       ? []
-      : [{ device, type, roomName: spaces.get(device.spaceId)?.name ?? "", locked: pins.has(device.id) }];
+      : [
+          {
+            device,
+            type,
+            roomName: spaces.get(device.spaceId)?.name ?? "",
+            locked: lockedIds.has(device.id),
+          },
+        ];
   };
   const devices = new Map(plan.devices.map((d) => [d.id, d]));
   const cards = boardOrder(plan).map((circuit): CircuitCard => {
@@ -109,7 +116,7 @@ export function circuitCards(plan: Plan): CircuitCards {
     notOnCircuit: byRoom(plan, off),
     notOnCircuitCount: off.length,
     lockedCount:
-      pins.size +
+      lockedIds.size +
       plan.circuits.reduce((n, c) => n + c.lockedFields.length, 0) +
       plan.rcdGroups.filter((g) => g.locked).length,
   };

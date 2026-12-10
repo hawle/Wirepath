@@ -948,7 +948,7 @@ export const en = {
   // Conductors, colours and Single cores (#262)
   "cableType.singleCores": "Single cores",
   "cableType.singleCoresTip":
-    "Lay this cable as single MCu wires in conduit: one wire per role, no Spare cores, in the cable's Cross-section. Locks the type, so the proposal keeps it.",
+    "Lay this cable as Single cores (MCu) in conduit: one core per role, no Spare cores, in the cable's Cross-section. Locks the type, so the proposal keeps it.",
   "conductor.list": "Conductors",
   "conductor.none": "This cable carries no roles.",
   "conductor.spare": "Spare core",
@@ -1241,7 +1241,7 @@ export const en = {
   "bom.print.page": "Page {page} of {pages}",
   "bom.print.footer": "{project} · Bill of materials · {date}",
   "bom.print.buy": "Buy",
-  "bom.print.wires": "× {count} wires",
+  "bom.print.singleCores": "× {count} Single cores",
   "bom.print.circuit": "Circuit",
   "bom.print.piece": "Piece",
   "bom.cable": "Cable",

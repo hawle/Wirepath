@@ -222,7 +222,7 @@ describe("The RCD proposal", () => {
     // Build an odd grouping by hand, then let go of it.
     for (const c of plan.circuits)
       plan = applyEdit(plan, { type: "setCircuitRcd", circuitId: c.id, to: "rcd-1" });
-    plan = applyEdit(plan, { type: "clearCircuitPins" });
+    plan = applyEdit(plan, { type: "clearCircuitLocks" });
     expect(boardProtection(plan)[0]!.rcds.map((r) => r.circuitIds.length)).toEqual([4, 0]);
     plan = applyEdit(plan, { type: "resplitCircuits" });
     expect(boardProtection(plan)[0]!.rcds.map((r) => r.circuitIds.length)).toEqual([2, 2]);
@@ -339,7 +339,7 @@ describe("Editing a Circuit's 30 mA", () => {
     plan = applyEdit(plan, { type: "resplitCircuits" });
     expect(plan.rcdGroups[1]).toMatchObject({ id: "rcd-2", ratingA: 63, locked: true });
     expect(() => applyEdit(plan, { type: "setRcdGroupRating", groupId: "rcd-2", ratingA: 0 })).toThrow();
-    plan = applyEdit(plan, { type: "clearCircuitPins" });
+    plan = applyEdit(plan, { type: "clearCircuitLocks" });
     expect(plan.rcdGroups.map((g) => g.locked)).toEqual([false, false]);
   });
 

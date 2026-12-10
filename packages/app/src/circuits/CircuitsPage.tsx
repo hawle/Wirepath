@@ -102,7 +102,7 @@ export function CircuitsPage() {
                 variant="ghost"
                 size="sm"
                 className="gap-1.5"
-                onClick={() => sessionStore.getState().applyEdit({ type: "clearCircuitPins" })}
+                onClick={() => sessionStore.getState().applyEdit({ type: "clearCircuitLocks" })}
               >
                 <HugeiconsIcon icon={ArrowTurnBackwardIcon} strokeWidth={2} />
                 {t("circuits.back")}

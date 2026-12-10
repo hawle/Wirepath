@@ -16,7 +16,7 @@ export type { DropEnd };
  * Drag Drops, Drill points and Room junction boxes (#191), the pure part: where the Drill point
  * handles are (the engine's `dropEnds` says which cable ends each one moves) (a ring around
  * a picked box), what a press takes, and the dashed band while dragging. The engine owns the edits
- * (`moveDrop`, `moveBoxTo`, `unpinBox`) and the routes; this only reads them for the views.
+ * (`moveDrop`, `moveBoxTo`, `unlockBox`) and the routes; this only reads them for the views.
  */
 
 type Pt = { readonly x: number; readonly y: number };
@@ -62,7 +62,7 @@ export function dropHandles(
       return d === undefined ? [] : handle(d, () => true);
     }
     case "run": {
-      if (plan.segments.find((s) => s.id === picked.segmentId)?.kind !== "drop") return [];
+      if (plan.routeLegs.find((s) => s.id === picked.legId)?.kind !== "drop") return [];
       const d = drills.find(
         (x) =>
           x.kind === "ceiling" &&

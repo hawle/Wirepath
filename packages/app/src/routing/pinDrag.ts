@@ -11,7 +11,7 @@ import { createStore, useStore } from "zustand";
 import { t } from "../messages/t.ts";
 import { sessionStore } from "../session/store.ts";
 import { pickRoute } from "./pickRoute.ts";
-import type { UnpinnedJob } from "./protocol.ts";
+import type { UnlockedJob } from "./protocol.ts";
 import { distanceToHoles, dropBands, type DropEnd } from "./drops.ts";
 import { dragBands, distanceToPath, planeOf, type Band, type P3, type WaypointSpot } from "./pins.ts";
 import { routingStore } from "./routingStore.ts";
@@ -63,7 +63,7 @@ export interface PinToast {
 
 interface PinDragState {
   readonly drag: PinDrag | null;
-  /** "Pinned 3 cables", with Undo, for a few seconds after each pin change. */
+  /** "Locked 3 cables", with Undo, for a few seconds after each pin change. */
   readonly toast: PinToast | null;
 }
 
@@ -86,15 +86,15 @@ export function dismissPinToast(): void {
 }
 
 /** Where "each dragged cable's route without this Waypoint" comes from: the routing Worker (`startRouting`). */
-export type UnpinnedSource = (job: UnpinnedJob) => Promise<readonly (readonly P3[])[] | null>;
-let unpinnedSource: UnpinnedSource | null = null;
-export function setUnpinnedSource(source: UnpinnedSource | null): void {
-  unpinnedSource = source;
+export type UnlockedSource = (job: UnlockedJob) => Promise<readonly (readonly P3[])[] | null>;
+let unlockedSource: UnlockedSource | null = null;
+export function setUnlockedSource(source: UnlockedSource | null): void {
+  unlockedSource = source;
 }
 
 /** The drag under way (each start counts one), and its cables' routes without the Waypoint once they arrive. */
 let dragSeq = 0;
-let unpinned: readonly (readonly P3[])[] | null = null;
+let unlocked: readonly (readonly P3[])[] | null = null;
 
 const plan = (): Plan | null => sessionStore.getState().plan;
 
@@ -104,7 +104,7 @@ export function startRunDrag(cableIds: readonly string[], grabbedAt: P3): boolea
   if (p === null || cableIds.length === 0) return false;
   const origin = snapWaypoint(grabbedAt);
   dragSeq += 1;
-  unpinned = null;
+  unlocked = null;
   pinDragStore.setState({
     drag: {
       kind: "run",
@@ -128,8 +128,8 @@ export function startWaypointDrag(spot: WaypointSpot): boolean {
   const p = plan();
   if (p === null) return false;
   const seq = ++dragSeq;
-  unpinned = null;
-  askUnpinned(p, spot, seq);
+  unlocked = null;
+  askUnlocked(p, spot, seq);
   pinDragStore.setState({
     drag: {
       kind: "waypoint",
@@ -152,7 +152,7 @@ export function startDropDrag(ends: readonly DropEnd[], drill: P3): boolean {
   const p = plan();
   if (p === null || ends.length === 0) return false;
   dragSeq += 1;
-  unpinned = null;
+  unlocked = null;
   pinDragStore.setState({
     drag: {
       kind: "drop",
@@ -178,7 +178,7 @@ export function startBoxDrag(boxId: string): boolean {
   const box = p?.boxes.find((b) => b.id === boxId);
   if (p === null || box === undefined) return false;
   dragSeq += 1;
-  unpinned = null;
+  unlocked = null;
   pinDragStore.setState({
     drag: {
       kind: "box",
@@ -198,29 +198,29 @@ export function startBoxDrag(boxId: string): boolean {
 }
 
 /**
- * Asks the Worker for each pinned cable's route without the ◆'s Waypoints. Until it answers, a
- * drop never removes (the label says "N cables · release to pin"); when it does, the drag in hand
+ * Asks the Worker for each locked cable's route without the ◆'s Waypoints. Until it answers, a
+ * drop never removes (the label says "N cables · release to lock"); when it does, the drag in hand
  * is checked again where it is.
  */
-function askUnpinned(p: Plan, spot: WaypointSpot, seq: number): void {
-  if (unpinnedSource === null || spot.cableIds.length === 0) return;
+function askUnlocked(p: Plan, spot: WaypointSpot, seq: number): void {
+  if (unlockedSource === null || spot.cableIds.length === 0) return;
   const without = applyEdit(p, { type: "removeWaypoints", waypointIds: [...spot.waypointIds] });
   const job = { input: buildRoutingInput(without), previous: without, cableIds: spot.cableIds };
-  void unpinnedSource(job).then((paths) => {
+  void unlockedSource(job).then((paths) => {
     if (paths === null || seq !== dragSeq) return;
-    unpinned = paths;
+    unlocked = paths;
     const d = pinDragStore.getState().drag;
     if (d !== null) pinDragStore.setState({ drag: { ...d, willRemove: removes(d, d.at) } });
   });
 }
 
-/** A ◆ dropped at `at` lands back on every pinned cable's route without it. */
+/** A ◆ dropped at `at` lands back on every locked cable's route without it. */
 function removes(d: PinDrag, at: P3): boolean {
-  if (d.kind !== "waypoint" || unpinned === null || d.at === d.origin) return false;
+  if (d.kind !== "waypoint" || unlocked === null || d.at === d.origin) return false;
   // A moved Drop's ceiling Waypoints (#191): back onto the hole each cable would take without them.
   const p = plan();
   const holes = p !== null && planeOf(p, d.z) === "ceiling";
-  return unpinned.every(
+  return unlocked.every(
     (path) =>
       path.length > 1 && (holes ? distanceToHoles(at, path, d.z) : distanceToPath(at, path, d.z)) < REMOVE_MM,
   );
@@ -253,7 +253,7 @@ export function dragLabel(d: PinDrag): { readonly text: string; readonly warn: b
   if (d.keepOut !== null) return { text: t("pins.inKeepOut"), warn: true };
   if (d.kind === "box") return { text: t("pins.releaseBox"), warn: false };
   if (hole) return { text: t("pins.releaseDrop", { cables: cablesCount(d.cableIds.length) }), warn: false };
-  return { text: t("pins.releaseToPin", { cables: cablesCount(d.cableIds.length) }), warn: false };
+  return { text: t("pins.releaseToLock", { cables: cablesCount(d.cableIds.length) }), warn: false };
 }
 
 const picksSpot = (ids: readonly string[]) => {
@@ -267,7 +267,7 @@ const picksSpot = (ids: readonly string[]) => {
 export function endDrag(): void {
   const d = pinDragStore.getState().drag;
   pinDragStore.setState({ drag: null });
-  unpinned = null;
+  unlocked = null;
   dragSeq += 1;
   const session = sessionStore.getState();
   const before = session.plan;
@@ -305,7 +305,7 @@ export function endDrag(): void {
   } else if (d.kind === "run") {
     const old = new Set(before.waypoints.map((w) => w.id));
     picksSpot((sessionStore.getState().plan?.waypoints ?? []).filter((w) => !old.has(w.id)).map((w) => w.id));
-    showPinToast(t("pins.pinned", { cables: cablesCount(d.cableIds.length) }));
+    showPinToast(t("pins.locked", { cables: cablesCount(d.cableIds.length) }));
   } else {
     picksSpot(d.waypointIds);
     showPinToast(t("pins.moved"));
@@ -319,21 +319,21 @@ function endBoxDrag(d: PinDrag, position: P3): void {
   if (session.applyEdit({ type: "moveBoxTo", boxId, position: { x: position.x, y: position.y } }) !== null)
     return;
   pickRoute({ kind: "box", id: boxId });
-  const pinned = sessionStore.getState().plan?.boxes.find((b) => b.id === boxId)?.moved === true;
-  showPinToast(t(pinned ? "pins.boxPinned" : "pins.boxMoved"));
+  const locked = sessionStore.getState().plan?.boxes.find((b) => b.id === boxId)?.moved === true;
+  showPinToast(t(locked ? "pins.boxLocked" : "pins.boxMoved"));
 }
 
-/** Unpin a box you moved: it goes back to where the tool proposes it. One undo step. */
-export function unpinBox(boxId: string): void {
-  if (sessionStore.getState().applyEdit({ type: "unpinBox", boxId }) !== null) return;
-  showPinToast(t("pins.boxUnpinned"));
+/** Unlock a box you moved: it goes back to where the tool proposes it. One undo step. */
+export function unlockBox(boxId: string): void {
+  if (sessionStore.getState().applyEdit({ type: "unlockBox", boxId }) !== null) return;
+  showPinToast(t("pins.boxUnlocked"));
 }
 
 /** Esc: drop the drag, nothing changes. False when there was none. */
 export function cancelDrag(): boolean {
   if (pinDragStore.getState().drag === null) return false;
   pinDragStore.setState({ drag: null });
-  unpinned = null;
+  unlocked = null;
   dragSeq += 1;
   return true;
 }

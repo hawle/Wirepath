@@ -1,15 +1,15 @@
 import type { RoutingInput } from "@wirepath/engine";
 import { describe, expect, it } from "vitest";
-import type { UnpinnedJob, UnpinnedReply, UnpinnedRequest, UnpinnedWorker } from "./protocol.ts";
-import { createUnpinnedClient } from "./unpinned.ts";
+import type { UnlockedJob, UnlockedReply, UnlockedRequest, UnlockedWorker } from "./protocol.ts";
+import { createUnlockedClient } from "./unlocked.ts";
 
 /** A worker the test answers by hand. */
-class FakeWorker implements UnpinnedWorker {
-  sent: UnpinnedRequest[] = [];
+class FakeWorker implements UnlockedWorker {
+  sent: UnlockedRequest[] = [];
   terminated = false;
-  onmessage: ((e: MessageEvent<UnpinnedReply>) => void) | null = null;
+  onmessage: ((e: MessageEvent<UnlockedReply>) => void) | null = null;
   onerror: ((e: ErrorEvent) => void) | null = null;
-  postMessage(request: UnpinnedRequest) {
+  postMessage(request: UnlockedRequest) {
     this.sent.push(request);
   }
   terminate() {
@@ -18,34 +18,34 @@ class FakeWorker implements UnpinnedWorker {
   reply(n: number, x: number) {
     const paths = [[{ x, y: 0, z: 0 }]];
     this.onmessage?.({
-      data: { kind: "unpinned", id: this.sent[n]!.id, paths },
-    } as MessageEvent<UnpinnedReply>);
+      data: { kind: "unlocked", id: this.sent[n]!.id, paths },
+    } as MessageEvent<UnlockedReply>);
   }
 }
 
-const job = (tag: string): UnpinnedJob => ({
+const job = (tag: string): UnlockedJob => ({
   input: { tag } as unknown as RoutingInput,
-  previous: { routes: [], segments: [] },
+  previous: { routes: [], routeLegs: [] },
   cableIds: ["cable-a"],
 });
 
-describe("the unpinned-routes Worker client (drag and pin)", () => {
-  it("sends an unpinned ask with its own id and resolves with the paths", async () => {
+describe("the unlocked-routes Worker client (drag and pin)", () => {
+  it("sends an unlocked ask with its own id and resolves with the paths", async () => {
     const workers: FakeWorker[] = [];
-    const ask = createUnpinnedClient(() => {
+    const ask = createUnlockedClient(() => {
       const w = new FakeWorker();
       workers.push(w);
       return w;
     });
     const answer = ask(job("a"));
-    expect(workers[0]!.sent).toEqual([{ kind: "unpinned", id: 1, job: job("a") }]);
+    expect(workers[0]!.sent).toEqual([{ kind: "unlocked", id: 1, job: job("a") }]);
     workers[0]!.reply(0, 7);
     expect(await answer).toEqual([[{ x: 7, y: 0, z: 0 }]]);
   });
 
   it("resolves an older ask to null once a newer one is made, and ignores its late reply; keeps one worker", async () => {
     const workers: FakeWorker[] = [];
-    const ask = createUnpinnedClient(() => {
+    const ask = createUnlockedClient(() => {
       const w = new FakeWorker();
       workers.push(w);
       return w;

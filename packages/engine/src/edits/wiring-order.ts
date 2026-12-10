@@ -8,7 +8,7 @@ import { EditError, type EditHandlers } from "./common.ts";
 
 /*
  * The user's changes to the wiring (PRD #172 stories 20 and 22): the order of a Circuit's boxes and
- * chains, and the boxes the user places. Any change to an order pins it (`Circuit.pinnedOrder`):
+ * chains, and the boxes the user places. Any change to an order pins it (`Circuit.lockedOrder`):
  * the order as the Cables have it now, with the change made; `applyEdit` then re-proposes the Cables.
  * A placed box has a counter id (`box-<n>`) and takes the devices of its Space and cross-section.
  */
@@ -38,7 +38,7 @@ function orderOf(plan: Plan, circuitId: string): Order {
 function pin(plan: Plan, circuitId: string, order: Order): Plan {
   return {
     ...plan,
-    circuits: plan.circuits.map((c) => (c.id === circuitId ? { ...c, pinnedOrder: order } : c)),
+    circuits: plan.circuits.map((c) => (c.id === circuitId ? { ...c, lockedOrder: order } : c)),
   };
 }
 
@@ -104,14 +104,14 @@ export const wiringOrderEdits = {
   },
 
   /** Let a Circuit's order go back to the tool's proposal. */
-  unpinOrder(plan: Plan, { circuitId }: { circuitId: string }): Plan {
+  unlockOrder(plan: Plan, { circuitId }: { circuitId: string }): Plan {
     if (!plan.circuits.some((c) => c.id === circuitId))
       throw new EditError(`Circuit ${circuitId} does not exist`);
     return {
       ...plan,
       circuits: plan.circuits.map((c) => {
-        if (c.id !== circuitId || c.pinnedOrder === undefined) return c;
-        const { pinnedOrder: _gone, ...rest } = c;
+        if (c.id !== circuitId || c.lockedOrder === undefined) return c;
+        const { lockedOrder: _gone, ...rest } = c;
         return rest;
       }),
     };
@@ -151,14 +151,14 @@ export const wiringOrderEdits = {
       position: { ...position, x: position.x + i * SPACING_MM },
       spaceId,
       ...(cs === undefined ? {} : { crossSectionMm2: cs }),
-      pinned: true,
+      locked: true,
     }));
     return { ...plan, counters, boxes: [...plan.boxes, ...added] };
   },
 
   /**
-   * Drag a box to a plan point (PRD #172 story 46), at its height. A proposed box stays pinned
-   * there and is marked as moved by the user (pin dot, Unpin); a box you placed just moves.
+   * Drag a box to a plan point (PRD #172 story 46), at its height. A proposed box stays locked
+   * there and is marked as moved by the user (pin dot, Unlock); a box you placed just moves.
    */
   moveBoxTo(plan: Plan, { boxId, position }: { boxId: string; position: { x: number; y: number } }): Plan {
     const box = plan.boxes.find((b) => b.id === boxId);
@@ -168,18 +168,18 @@ export const wiringOrderEdits = {
     const next: Box = {
       ...box,
       position: at,
-      ...(isPlacedBox(box) ? {} : { pinned: true, moved: true as const }),
+      ...(isPlacedBox(box) ? {} : { locked: true, moved: true as const }),
     };
     return { ...plan, boxes: plan.boxes.map((b) => (b.id === boxId ? next : b)) };
   },
 
-  /** Unpin a proposed box: it follows the proposal again (and loses its pin dot). */
-  unpinBox(plan: Plan, { boxId }: { boxId: string }): Plan {
+  /** Unlock a proposed box: it follows the proposal again (and loses its pin dot). */
+  unlockBox(plan: Plan, { boxId }: { boxId: string }): Plan {
     const box = plan.boxes.find((b) => b.id === boxId);
     if (box === undefined) throw new EditError(`box ${boxId} does not exist`);
     if (isPlacedBox(box)) throw new EditError("a box you placed stays where you put it");
     const { moved: _moved, ...rest } = box;
-    return { ...plan, boxes: plan.boxes.map((b) => (b.id === boxId ? { ...rest, pinned: false } : b)) };
+    return { ...plan, boxes: plan.boxes.map((b) => (b.id === boxId ? { ...rest, locked: false } : b)) };
   },
 
   /** Remove a box the user placed; its devices go back to the proposed box. */

@@ -16,9 +16,9 @@ import { sessionStore } from "../session/store.ts";
 import { planToScreen } from "../view/matrix.ts";
 import { InspectorDrawer } from "../workbench/InspectorDrawer.tsx";
 import { resetLayout } from "../workbench/layoutStore.ts";
-import { dismissPinToast, pinDragStore, setUnpinnedSource } from "./pinDrag.ts";
-import type { UnpinnedJob } from "./protocol.ts";
-import { unpinnedPaths } from "./unpinned.ts";
+import { dismissPinToast, pinDragStore, setUnlockedSource } from "./pinDrag.ts";
+import type { UnlockedJob } from "./protocol.ts";
+import { unlockedPaths } from "./unlocked.ts";
 import { runHandles } from "./pins.ts";
 import { PinToast } from "./PinToast.tsx";
 import { routeLines } from "./routeLines.ts";
@@ -30,7 +30,7 @@ let result: RoutingResult;
 beforeAll(async () => {
   sample = await createProjectFromSample(createMemoryFolder());
   result = route(buildRoutingInput(sample.plan));
-  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, segments: result.segments });
+  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, routeLegs: result.routeLegs });
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -126,7 +126,7 @@ describe("drag and pin in 2D", () => {
     const target = { x: handle.at.x + across.x * 600, y: handle.at.y + across.y * 600 };
     act(() => down(handle.at));
     act(() => moveTo(target));
-    expect(screen.getByText(`${cableIds.length} cables · release to pin`)).toBeInTheDocument();
+    expect(screen.getByText(`${cableIds.length} cables · release to lock`)).toBeInTheDocument();
     expect(container.querySelectorAll("[data-pin-band] path")).toHaveLength(cableIds.length);
     act(() => up(target));
 
@@ -139,7 +139,7 @@ describe("drag and pin in 2D", () => {
     expect(screen.getByRole("heading", { name: "Waypoint" })).toBeInTheDocument();
 
     const toast = screen
-      .getByText(`Pinned ${cableIds.length} cables`)
+      .getByText(`Locked ${cableIds.length} cables`)
       .closest("[role=status]") as HTMLElement;
     act(() => fireEvent.click(within(toast).getByRole("button", { name: /Undo/ })));
     expect(waypoints()).toEqual([]);
@@ -151,11 +151,11 @@ describe("drag and pin in 2D", () => {
     const target = { x: mid.x + across.x * 800, y: mid.y + across.y * 800 };
     act(() => down(mid, true));
     act(() => moveTo(target));
-    expect(screen.getByText("1 cable · release to pin")).toBeInTheDocument();
+    expect(screen.getByText("1 cable · release to lock")).toBeInTheDocument();
     act(() => up(target));
     expect(waypoints()).toHaveLength(1);
     expect(cableIds).toContain(waypoints()[0]!.cableId);
-    expect(screen.getByText("Pinned 1 cable")).toBeInTheDocument();
+    expect(screen.getByText("Locked 1 cable")).toBeInTheDocument();
   });
 
   it("puts handles on the isolated cable's runs only", () => {
@@ -205,8 +205,8 @@ describe("drag and pin in 2D", () => {
 });
 
 describe("removing a Waypoint in 2D", () => {
-  /** One cable pinned 1 m off its attic run, routed through the pin; and a point on its old run. */
-  let pinned: Plan;
+  /** One cable locked 1 m off its attic run, routed through the pin; and a point on its old run. */
+  let locked: Plan;
   let spot: Pt;
   let onOldRoute: Pt;
   let cableId: string;
@@ -221,9 +221,9 @@ describe("removing a Waypoint in 2D", () => {
       position: { ...spot, z: PLANE },
     });
     const again = route(buildRoutingInput(plan), plan, [cableId]);
-    pinned = applyEdit(plan, { type: "setRoutes", routes: again.routes, segments: again.segments });
+    locked = applyEdit(plan, { type: "setRoutes", routes: again.routes, routeLegs: again.routeLegs });
   });
-  beforeEach(() => open(pinned));
+  beforeEach(() => open(locked));
 
   it("picks a Waypoint on click, and Delete removes it", () => {
     render(<Editor />);
@@ -254,8 +254,8 @@ describe("removing a Waypoint in 2D", () => {
 
   it("removes it when dragged back onto its route without it, once the Worker has answered", async () => {
     // A stand-in for the routing Worker that answers when the test says.
-    const asked: { job: UnpinnedJob; answer: (paths: ReturnType<typeof unpinnedPaths>) => void }[] = [];
-    setUnpinnedSource((job) => new Promise((answer) => asked.push({ job, answer })));
+    const asked: { job: UnlockedJob; answer: (paths: ReturnType<typeof unlockedPaths>) => void }[] = [];
+    setUnlockedSource((job) => new Promise((answer) => asked.push({ job, answer })));
     try {
       render(<Editor />);
       act(() => down(spot));
@@ -263,19 +263,19 @@ describe("removing a Waypoint in 2D", () => {
       expect(asked[0]!.job.input.cables.find((c) => c.id === cableId)!.waypoints).toEqual([]);
       act(() => moveTo(onOldRoute));
       // No answer yet: a drop here would move it.
-      expect(screen.getByText("1 cable · release to pin")).toBeInTheDocument();
-      await act(async () => asked[0]!.answer(unpinnedPaths(asked[0]!.job)));
+      expect(screen.getByText("1 cable · release to lock")).toBeInTheDocument();
+      await act(async () => asked[0]!.answer(unlockedPaths(asked[0]!.job)));
       expect(screen.getByText("Release to remove the Waypoint")).toBeInTheDocument();
       act(() => up(onOldRoute));
       expect(waypoints()).toEqual([]);
     } finally {
-      setUnpinnedSource(null);
+      setUnlockedSource(null);
     }
   });
 
   it("ignores an answer that arrives after its drag ended", async () => {
     const answers: (() => void)[] = [];
-    setUnpinnedSource((job) => new Promise((answer) => answers.push(() => answer(unpinnedPaths(job)))));
+    setUnlockedSource((job) => new Promise((answer) => answers.push(() => answer(unlockedPaths(job)))));
     try {
       render(<Editor />);
       act(() => down(spot));
@@ -284,11 +284,11 @@ describe("removing a Waypoint in 2D", () => {
       act(() => moveTo(onOldRoute));
       // The cancelled drag's answer arrives during the next drag: it is not this drag's.
       await act(async () => answers[0]!());
-      expect(screen.getByText("1 cable · release to pin")).toBeInTheDocument();
+      expect(screen.getByText("1 cable · release to lock")).toBeInTheDocument();
       act(() => up(onOldRoute));
       expect(waypoints().map((w) => [w.position.x, w.position.y])).toEqual([[onOldRoute.x, onOldRoute.y]]);
     } finally {
-      setUnpinnedSource(null);
+      setUnlockedSource(null);
     }
   });
 
@@ -297,7 +297,7 @@ describe("removing a Waypoint in 2D", () => {
     const elsewhere = { x: spot.x + 300, y: spot.y + 300 };
     act(() => down(spot));
     act(() => moveTo(elsewhere));
-    expect(screen.getByText("1 cable · release to pin")).toBeInTheDocument();
+    expect(screen.getByText("1 cable · release to lock")).toBeInTheDocument();
     act(() => up(elsewhere));
     expect(waypoints().map((w) => [w.position.x, w.position.y])).toEqual([[elsewhere.x, elsewhere.y]]);
     expect(routing().picked).toEqual({ kind: "waypoint", id: "waypoint-1", ids: ["waypoint-1"] });

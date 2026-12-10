@@ -104,7 +104,7 @@ export function routePickAt(
   const onStretch = lines.filter((l) => l.stretch === line.stretch);
   return {
     kind: "run",
-    segmentId: line.segmentId,
+    legId: line.legId,
     a: { ...line.a, z: line.z },
     b: { ...line.b, z: line.z },
     cableIds: onStretch.map((l) => l.cableId),
@@ -125,11 +125,11 @@ export function cableLineAt(
   scale: number,
   hiddenCircuits: readonly string[],
 ): RouteLine | null {
-  const kinds = new Map(plan.segments.map((s) => [s.id, s.kind]));
+  const kinds = new Map(plan.routeLegs.map((s) => [s.id, s.kind]));
   let best: { line: RouteLine; d: number } | null = null;
   for (const line of routeLines(plan, levelId)) {
     if (hiddenCircuits.includes(line.circuitId)) continue;
-    const kind = kinds.get(line.segmentId);
+    const kind = kinds.get(line.legId);
     if (kind !== "attic" && kind !== "wall-zone") continue;
     const dx = line.b.x - line.a.x;
     const dy = line.b.y - line.a.y;

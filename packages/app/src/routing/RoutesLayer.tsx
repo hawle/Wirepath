@@ -63,7 +63,7 @@ export function RoutesLayer({
     () =>
       proposal === null
         ? null
-        : { ...plan, routes: proposal.result.routes, segments: proposal.result.segments },
+        : { ...plan, routes: proposal.result.routes, routeLegs: proposal.result.routeLegs },
     [plan, proposal],
   );
   if (!on) return null;
@@ -163,8 +163,7 @@ function Routes({
   const faded = (cableIds: readonly string[]) => lit !== null && !cableIds.some((id) => lit.has(id));
   const isPicked = (kind: RoutePick["kind"], id: string) =>
     picked !== null && picked.kind === kind && picked.kind !== "run" && picked.id === id;
-  const pickedRun =
-    picked?.kind === "run" && lines.some((l) => l.segmentId === picked.segmentId) ? picked : null;
+  const pickedRun = picked?.kind === "run" && lines.some((l) => l.legId === picked.legId) ? picked : null;
 
   return (
     <g

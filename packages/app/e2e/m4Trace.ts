@@ -402,7 +402,7 @@ export const summary = (plan: Plan) => ({
 export function saveFixture(house: string, plan: Plan, milestone: "m4" | "m5" = "m4") {
   // The Milestone 4 fixture holds devices, areas and topology only: routes the Worker may
   // already have folded in are stripped, not asserted away.
-  if (milestone === "m4") plan = { ...plan, routes: [], segments: [] };
+  if (milestone === "m4") plan = { ...plan, routes: [], routeLegs: [] };
   const dir = new URL(`../../engine/test/fixtures/${milestone}/`, import.meta.url);
   mkdirSync(dir, { recursive: true });
   writeFileSync(new URL(`${house}-plan.json`, dir), serializePlan(plan));

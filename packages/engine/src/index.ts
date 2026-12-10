@@ -50,7 +50,7 @@ export { BOX_BELOW_CEILING_MM, circuitWiring, type CircuitWiring } from "./wirin
 export { defaultCircuitGroups } from "./defaults.ts";
 export type { CircuitGroup, RoomType } from "./schema.ts";
 export { sameContent, type SnapshotInfo } from "./snapshot.ts";
-export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, Segment } from "./schema.ts";
+export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, RouteLeg } from "./schema.ts";
 export { Conductor, Joint, Warning, RouteSummary, Bom, type Derived } from "./derived.ts";
 export { derive } from "./derive.ts";
 export {
@@ -108,7 +108,7 @@ export {
   jointId,
   roomJunctionBoxId,
   routeId,
-  segmentId,
+  routeLegId,
   underlayId,
   wallId,
   type CableEnds,

@@ -13,7 +13,7 @@ async function longAtticRunOnScreen(page: Page) {
   return page.evaluate(() => {
     const p = window.__wirepath!.plan()!;
     let best = { length: 0, x: 0, y: 0 };
-    for (const s of p.segments) {
+    for (const s of p.routeLegs) {
       if (s.kind !== "attic") continue;
       for (let i = 1; i < s.path.length; i++) {
         const a = s.path[i - 1]!;
@@ -40,7 +40,7 @@ async function pickLongRun(page: Page) {
 async function settledRoutes(page: Page) {
   await routed(page);
   const p = await plan(page);
-  return JSON.stringify({ routes: p.routes, segments: p.segments });
+  return JSON.stringify({ routes: p.routes, routeLegs: p.routeLegs });
 }
 
 async function dragBy(page: Page, from: { x: number; y: number }, by: { x: number; y: number }) {
@@ -59,14 +59,14 @@ test("drag a run's handle in 2D and in 3D; Undo restores the old routes", async 
   const centre = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
   await dragBy(page, centre, { x: 50, y: 50 });
   const svg = page.getByRole("img", { name: "Ground floor plan" });
-  await expect(svg.locator("[data-pin-label]")).toContainText("release to pin");
+  await expect(svg.locator("[data-pin-label]")).toContainText("release to lock");
   await page.screenshot({ path: test.info().outputPath("pin-drag-2d-dragging.png") });
   await page.mouse.up();
-  await expect(page.locator("[data-pin-toast]")).toContainText(/Pinned \d+ cables?/);
+  await expect(page.locator("[data-pin-toast]")).toContainText(/Locked \d+ cables?/);
   expect((await plan(page)).waypoints.length).toBeGreaterThan(0);
-  const pinned = await settledRoutes(page);
-  expect(pinned).not.toBe(before);
-  await page.screenshot({ path: test.info().outputPath("pin-drag-2d-pinned.png") });
+  const locked = await settledRoutes(page);
+  expect(locked).not.toBe(before);
+  await page.screenshot({ path: test.info().outputPath("pin-drag-2d-locked.png") });
   await page.keyboard.press("ControlOrMeta+z");
   expect(await settledRoutes(page)).toBe(before);
   expect((await plan(page)).waypoints).toEqual([]);
@@ -87,13 +87,13 @@ test("drag a run's handle in 2D and in 3D; Undo restores the old routes", async 
   expect(at).not.toBeNull();
   const camera = await page.evaluate(() => window.__wirepath!.view3d()!.camera());
   await dragBy(page, at!, { x: 40, y: 30 });
-  await expect(page.getByTestId("panel-3d").locator("[data-pin-label]")).toContainText("release to pin");
+  await expect(page.getByTestId("panel-3d").locator("[data-pin-label]")).toContainText("release to lock");
   await page.getByTestId("panel-3d").screenshot({ path: test.info().outputPath("pin-drag-3d-dragging.png") });
   await page.mouse.up();
   expect((await plan(page)).waypoints.length).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__wirepath!.view3d()!.camera())).toEqual(camera);
   expect(await settledRoutes(page)).not.toBe(before);
-  await page.getByTestId("panel-3d").screenshot({ path: test.info().outputPath("pin-drag-3d-pinned.png") });
+  await page.getByTestId("panel-3d").screenshot({ path: test.info().outputPath("pin-drag-3d-locked.png") });
   await page.keyboard.press("ControlOrMeta+z");
   expect(await settledRoutes(page)).toBe(before);
 });

@@ -8,8 +8,8 @@ export interface RouteLine {
   readonly key: string;
   /** The stretch it is on: the same for every cable side by side there. */
   readonly stretch: string;
-  /** The Segment it comes from (its kind names the run), and its height (plan mm, the lower end). */
-  readonly segmentId: string;
+  /** The Route leg it comes from (its kind names the run), and its height (plan mm, the lower end). */
+  readonly legId: string;
   readonly z: number;
   readonly cableId: string;
   readonly circuitId: string;
@@ -36,7 +36,7 @@ export function levelHeights(
 interface Piece {
   cableId: string;
   circuitId: string;
-  segmentId: string;
+  legId: string;
   z: number;
   kind: "attic" | "wall";
   a: Pt;
@@ -61,7 +61,7 @@ function along(a: Pt, b: Pt, p: Pt): number | null {
 const cache = new WeakMap<Plan, Map<string, RouteLine[]>>();
 
 /**
- * The saved Routes of a Level as lines on the plan, from its Segments. Every run is split where
+ * The saved Routes of a Level as lines on the plan, from its Route legs. Every run is split where
  * another run's bend or end lies on it, so cables sharing a stretch get the same pieces, and those
  * are numbered side by side (in cable id order). Runs with no length on the plan (Drops, Device
  * stubs) are left out; the Drill points show where they pass. The same Plan gives the same array.
@@ -81,19 +81,19 @@ function computeLines(plan: Plan, levelId: string): RouteLine[] {
   const routes = new Map(plan.routes.map((r) => [r.id, r]));
 
   const pieces: Piece[] = [];
-  for (const segment of plan.segments) {
-    const cable = cables.get(routes.get(segment.routeId)?.cableId ?? "");
+  for (const leg of plan.routeLegs) {
+    const cable = cables.get(routes.get(leg.routeId)?.cableId ?? "");
     if (cable === undefined) continue;
-    const kind = segment.kind === "attic" ? "attic" : "wall";
-    segment.path.forEach((q: P3, i) => {
-      const p = segment.path[i - 1];
+    const kind = leg.kind === "attic" ? "attic" : "wall";
+    leg.path.forEach((q: P3, i) => {
+      const p = leg.path[i - 1];
       if (p === undefined || (p.x === q.x && p.y === q.y)) return;
       const z = Math.min(p.z, q.z);
       if (z < heights.low || z >= heights.high) return;
       pieces.push({
         cableId: cable.id,
         circuitId: cable.circuitId,
-        segmentId: segment.id,
+        legId: leg.id,
         z,
         kind,
         a: p,
@@ -134,7 +134,7 @@ function computeLines(plan: Plan, levelId: string): RouteLine[] {
       lines.push({
         key: `${key}:${piece.cableId}`,
         stretch: key,
-        segmentId: piece.segmentId,
+        legId: piece.legId,
         z: piece.z,
         cableId: piece.cableId,
         circuitId: piece.circuitId,

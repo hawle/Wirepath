@@ -1,9 +1,9 @@
 import { sessionStore } from "../session/store.ts";
 import { createRoutingClient } from "./client.ts";
 import { connectRouting } from "./connect.ts";
-import { setUnpinnedSource } from "./pinDrag.ts";
-import type { RoutingWorker, UnpinnedWorker } from "./protocol.ts";
-import { createUnpinnedClient } from "./unpinned.ts";
+import { setUnlockedSource } from "./pinDrag.ts";
+import type { RoutingWorker, UnlockedWorker } from "./protocol.ts";
+import { createUnlockedClient } from "./unlocked.ts";
 import { routingStore } from "./routingStore.ts";
 
 const spawnWorker = (name: string) => () =>
@@ -11,17 +11,17 @@ const spawnWorker = (name: string) => () =>
 
 /**
  * Route the running app's Plans in a Web Worker, for as long as the page lives; drag and pin asks
- * its unpinned routes (#190) in a second one.
+ * its unlocked routes (#190) in a second one.
  */
 export function startRouting(): () => void {
-  setUnpinnedSource(createUnpinnedClient(spawnWorker("routing-unpinned") as () => UnpinnedWorker));
+  setUnlockedSource(createUnlockedClient(spawnWorker("routing-unlocked") as () => UnlockedWorker));
   const stop = connectRouting(
     sessionStore,
     createRoutingClient(spawnWorker("routing") as () => RoutingWorker),
     routingStore,
   );
   return () => {
-    setUnpinnedSource(null);
+    setUnlockedSource(null);
     stop();
   };
 }

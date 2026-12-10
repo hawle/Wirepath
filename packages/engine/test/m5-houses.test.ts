@@ -32,8 +32,8 @@ describe("the Milestone 5 houses", () => {
       // The saved routes: one per cable, over saved Route legs.
       const cableIds = plan.cables.map((c) => c.id).sort();
       expect(plan.routes.map((r) => r.cableId).sort()).toEqual(cableIds);
-      const legs = new Set(plan.segments.map((s) => s.id));
-      expect(plan.routes.flatMap((r) => r.segmentIds).filter((id) => !legs.has(id))).toEqual([]);
+      const legs = new Set(plan.routeLegs.map((s) => s.id));
+      expect(plan.routes.flatMap((r) => r.legIds).filter((id) => !legs.has(id))).toEqual([]);
 
       // Routed again: every cable, no No route found.
       const result = route(buildRoutingInput(plan));

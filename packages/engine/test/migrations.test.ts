@@ -14,7 +14,7 @@ const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, imp
 
 /**
  * The Milestone 1 sample project's plan.json (schema version 1) as Wirepath shipped it, except its
- * routing tier, which is edited to the Milestone 4 shapes (no migration before 1.0.0: Segments of
+ * routing tier, which is edited to the Milestone 4 shapes (no migration before 1.0.0: Route legs of
  * kind trunk and crossing are dropped, Switched outputs name switch gangs).
  */
 const sampleV1 = fixture("sample-v1.json");
@@ -370,7 +370,7 @@ describe("schema v1 to v2", () => {
       thicknessMm: 200,
       heightMm: 2700,
       material: "brick",
-      pinned: true,
+      locked: true,
     });
     const { walls } = await migrated((p) => {
       p.counters["wall-face"] = 14;

@@ -62,11 +62,11 @@ describe("Hand-made Circuits and pins (#177)", () => {
     expect(plan.circuits.map((c) => c.id)).toEqual([added.id]);
   });
 
-  it("adds a Circuit with devices, which move from their Circuit and are pinned", () => {
+  it("adds a Circuit with devices, which move from their Circuit and are locked", () => {
     const plan = applyEdit(house(), { type: "addCircuit", kind: "sockets", deviceIds: ["device-2"] });
     const mine = holding(plan, "device-2");
     expect(mine.deviceIds).toEqual(["device-2"]);
-    expect(mine.pinnedDeviceIds).toEqual(["device-2"]);
+    expect(mine.lockedDeviceIds).toEqual(["device-2"]);
     expect(holding(plan, "device-1").deviceIds).toEqual(["device-1"]);
   });
 
@@ -76,7 +76,7 @@ describe("Hand-made Circuits and pins (#177)", () => {
     plan = applyEdit(plan, { type: "moveDevices", deviceIds: ["device-1"], circuitId: kitchen.id });
     const now = plan.circuits.find((c) => c.id === kitchen.id)!;
     expect([...now.deviceIds].sort()).toEqual(["device-1", "device-3"]);
-    expect(now.pinnedDeviceIds).toEqual(["device-1"]);
+    expect(now.lockedDeviceIds).toEqual(["device-1"]);
     plan = onFace(plan, "wall-face-1", "socket", 2500);
     expect(holding(plan, "device-1").id).toBe(kitchen.id);
   });
@@ -114,7 +114,7 @@ describe("Hand-made Circuits and pins (#177)", () => {
     expect(plan.circuits.find((c) => c.id === first.id)!.deviceIds).toEqual(["device-1", "device-4"]);
   });
 
-  it("unpins devices, which return to their suggested Circuit", () => {
+  it("unlocks devices, which return to their suggested Circuit", () => {
     let plan = house();
     const bedroom = holding(plan, "device-1");
     plan = applyEdit(plan, {
@@ -122,7 +122,7 @@ describe("Hand-made Circuits and pins (#177)", () => {
       deviceIds: ["device-1"],
       circuitId: holding(plan, "device-3").id,
     });
-    plan = applyEdit(plan, { type: "unpinDevices", deviceIds: ["device-1"] });
+    plan = applyEdit(plan, { type: "unlockDevices", deviceIds: ["device-1"] });
     expect(holding(plan, "device-1").id).toBe(bedroom.id);
   });
 
@@ -131,7 +131,7 @@ describe("Hand-made Circuits and pins (#177)", () => {
     const suggested = labelled(plan);
     plan = applyEdit(plan, { type: "addCircuit", kind: "sockets", name: "Mine", deviceIds: ["device-1"] });
     plan = applyEdit(plan, { type: "clearCircuitPins" });
-    expect(plan.circuits.flatMap((c) => c.pinnedDeviceIds)).toEqual([]);
+    expect(plan.circuits.flatMap((c) => c.lockedDeviceIds)).toEqual([]);
     expect(labelled(plan).filter((l) => l !== "")).toEqual(suggested);
     expect(plan.circuits.some((c) => c.name === "Mine")).toBe(true);
   });

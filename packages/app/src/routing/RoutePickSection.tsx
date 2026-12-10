@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { InspectorPanel, Muted } from "@/components/inspector";
-import { PinIcon } from "@hugeicons/core-free-icons";
+import { LockIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -11,7 +11,7 @@ import { useSession } from "../session/store.ts";
 import { Tip } from "../ui/Tip.tsx";
 import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { useWarningEntries } from "../warnings/useWarnings.ts";
-import { removeWaypoints, unpinBox } from "./pinDrag.ts";
+import { removeWaypoints, unlockBox } from "./pinDrag.ts";
 import { cableRows, cablesHere, pickHeading, type CableRow, type RoutePick } from "./routePick.ts";
 import { routingStore, useRouting } from "./routingStore.ts";
 
@@ -69,7 +69,7 @@ export function Row({
                 }
                 className="h-4 gap-1 px-1 text-[10px]"
               >
-                <HugeiconsIcon icon={PinIcon} className="size-2.5" />
+                <HugeiconsIcon icon={LockIcon} className="size-2.5" />
                 {waypointIds.length}
               </Badge>
             )}
@@ -208,7 +208,7 @@ function WaypointSection({ pick }: { pick: Extract<RoutePick, { kind: "waypoint"
 
 /**
  * A picked Room junction box (#191): how to drag it and its Drill point; once moved, "Moved by
- * you, so pinned here" with Unpin (a proposed box only: a box you placed stays where you put it).
+ * you, so locked here" with Unlock (a proposed box only: a box you placed stays where you put it).
  */
 function BoxSection({ boxId }: { boxId: string }) {
   const box = useSession((s) => s.plan?.boxes.find((b) => b.id === boxId));
@@ -217,11 +217,11 @@ function BoxSection({ boxId }: { boxId: string }) {
     <div className="flex flex-col gap-2">
       {box.moved === true && (
         <div data-box-moved="" className="flex items-center gap-2 text-xs">
-          <HugeiconsIcon icon={PinIcon} className="size-3.5 shrink-0" />
+          <HugeiconsIcon icon={LockIcon} className="size-3.5 shrink-0" />
           <span className="flex-1">{t("pins.boxMovedByYou")}</span>
-          <Tip text={t("pins.unpinTitle")}>
-            <Button variant="outline" size="xs" onClick={() => unpinBox(boxId)}>
-              {t("pins.unpin")}
+          <Tip text={t("pins.unlockTitle")}>
+            <Button variant="outline" size="xs" onClick={() => unlockBox(boxId)}>
+              {t("pins.unlock")}
             </Button>
           </Tip>
         </div>

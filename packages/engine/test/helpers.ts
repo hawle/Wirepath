@@ -54,7 +54,7 @@ export async function planErrors(operation: Promise<unknown>): Promise<string[]>
 
 /**
  * The Milestone 1 sample project, upgraded on open: the frozen v1 file (test/fixtures/sample-v1.json)
- * with its Boxes, Circuits, Cables, Routes and Segments, which the shipped sample no longer has.
+ * with its Boxes, Circuits, Cables, Routes and Route legs, which the shipped sample no longer has.
  * For tests that need a plan with every kind of object on it.
  */
 export async function openMilestone1Sample(folder: Folder = createMemoryFolder()) {

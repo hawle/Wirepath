@@ -75,7 +75,7 @@ describe("Level edits", () => {
     const folder = createMemoryFolder();
     const sample = await openMilestone1Sample(folder);
     const upper = sample.addLevel({ ...groundFloor, name: "Upper", elevationMm: 3000 });
-    const wall = { thicknessMm: 300, heightMm: 2700, material: "brick", pinned: true };
+    const wall = { thicknessMm: 300, heightMm: 2700, material: "brick", locked: true };
     sample.setPlan({
       ...sample.plan,
       walls: [
@@ -108,7 +108,7 @@ describe("Level edits", () => {
       "boxes",
       "cables",
       "routes",
-      "segments",
+      "routeLegs",
     ] as const) {
       expect(plan[collection], collection).toEqual([]);
     }

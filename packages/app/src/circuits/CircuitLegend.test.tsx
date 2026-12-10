@@ -24,7 +24,7 @@ let sample: Project;
 beforeAll(async () => {
   sample = await createProjectFromSample(createMemoryFolder());
   const result = route(buildRoutingInput(sample.plan));
-  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, segments: result.segments });
+  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, routeLegs: result.routeLegs });
   vi.stubGlobal(
     "ResizeObserver",
     class {

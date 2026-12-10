@@ -2,7 +2,7 @@ import type { Plan } from "./schema.ts";
 
 /**
  * Rules across objects that the shape alone cannot express, checked after references:
- * every Level has exactly one Outdoor Space and at most one Underlay; a Circuit's pinned order
+ * every Level has exactly one Outdoor Space and at most one Underlay; a Circuit's locked order
  * lists each box once, hangs each chain off a box in that order and puts each device in one chain; a switch gang is on one Switched output
  * at most. Errors read
  * `<json path>: <problem>`.
@@ -20,9 +20,9 @@ export function checkInvariants(plan: Plan): string[] {
     }
   });
   plan.circuits.forEach((circuit, i) => {
-    const order = circuit.pinnedOrder;
+    const order = circuit.lockedOrder;
     if (order === undefined) return;
-    const at = `circuits[${i}].pinnedOrder`;
+    const at = `circuits[${i}].lockedOrder`;
     for (const id of repeated(order.boxIds)) errors.push(`${at}.boxIds: ${id} is listed twice`);
     for (const id of repeated(order.chains.flatMap((c) => c.deviceIds)))
       errors.push(`${at}.chains: ${id} is in the chains twice`);

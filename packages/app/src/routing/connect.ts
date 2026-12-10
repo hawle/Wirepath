@@ -33,16 +33,16 @@ interface Basis {
  * `route()` with previous Routes may route a kept one again when it cannot walk it back onto the
  * graph; that must not change a project just by opening it.
  */
-function keepSaved(plan: Plan, result: RoutingResult): Pick<RoutingResult, "routes" | "segments"> {
+function keepSaved(plan: Plan, result: RoutingResult): Pick<RoutingResult, "routes" | "routeLegs"> {
   const savedCables = new Set(plan.routes.map((r) => r.cableId));
   const added = result.routes.filter((r) => !savedCables.has(r.cableId));
   const addedIds = new Set(added.map((r) => r.id));
   const routes = [...plan.routes, ...added].sort((a, b) => compareIds(a.cableId, b.cableId));
   const order = new Map(routes.map((r, i) => [r.id, i]));
-  const segments = [...plan.segments, ...result.segments.filter((s) => addedIds.has(s.routeId))].sort(
+  const routeLegs = [...plan.routeLegs, ...result.routeLegs.filter((s) => addedIds.has(s.routeId))].sort(
     (a, b) => order.get(a.routeId)! - order.get(b.routeId)!,
   );
-  return { routes, segments };
+  return { routes, routeLegs };
 }
 
 /**
@@ -85,7 +85,7 @@ export function connectRouting(
   };
   const savedBasis = (plan: Plan): Basis => ({
     input: inputOf(plan),
-    previous: { routes: plan.routes, segments: plan.segments },
+    previous: { routes: plan.routes, routeLegs: plan.routeLegs },
   });
   /** The run under way, and the Plan it routes. */
   let pending: { readonly plan: Plan } | null = null;
@@ -94,7 +94,7 @@ export function connectRouting(
 
   const jobFor = (plan: Plan, kind: RunKind): RoutingJob => {
     const input = inputOf(plan);
-    const previous = { routes: plan.routes, segments: plan.segments };
+    const previous = { routes: plan.routes, routeLegs: plan.routeLegs };
     if (kind === "missing") return { input, previous };
     const basis = bases.get(plan);
     if (basis === undefined) return { input };
@@ -164,7 +164,7 @@ export function connectRouting(
     shareDerivedWarnings(saved, plan);
     unrouted.delete(plan);
     results.set(saved, result);
-    bases.set(saved, { input: job.input, previous: { routes: saved.routes, segments: saved.segments } });
+    bases.set(saved, { input: job.input, previous: { routes: saved.routes, routeLegs: saved.routeLegs } });
     publish(result, saved, { running: false, affected: [] });
   };
 
@@ -224,7 +224,7 @@ export function connectRouting(
       failed = session.getState().applyEdit({
         type: "setRoutes",
         routes: proposal.result.routes,
-        segments: proposal.result.segments,
+        routeLegs: proposal.result.routeLegs,
       });
     } finally {
       folding = false;
@@ -235,7 +235,7 @@ export function connectRouting(
     results.set(saved, proposal.result);
     bases.set(saved, {
       input: inputOf(plan),
-      previous: { routes: saved.routes, segments: saved.segments },
+      previous: { routes: saved.routes, routeLegs: saved.routeLegs },
     });
     publish(proposal.result, saved, { proposal: null, noBetter: false, optimizing: false });
   };

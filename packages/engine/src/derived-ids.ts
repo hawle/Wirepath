@@ -58,9 +58,9 @@ const bodyOf = (id: string, type: string): string => {
 /** A Route is owned by one Cable and shares its identity: `cable:<body>` gives `route:<body>`. */
 export const routeId = (cable: string): string => `route:${bodyOf(cable, "cable")}`;
 
-/** The nth (1-based) Segment of a given kind in a Route. */
-export const segmentId = (route: string, kind: string, n: number): string =>
-  `segment:${bodyOf(route, "route")}:${escapePart(kind)}:${n}`;
+/** The nth (1-based) Route leg of a given kind in a Route. */
+export const routeLegId = (route: string, kind: string, n: number): string =>
+  `leg:${bodyOf(route, "route")}:${escapePart(kind)}:${n}`;
 
 /** One Conductor per core of a Cable: its role, and the nth conductor of that role (travelers repeat). */
 export const conductorId = (cable: string, role: string, n = 1): string =>

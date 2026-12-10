@@ -27,12 +27,12 @@ export const NO_CABLE_GREY = "#94a3b8";
 /** A run shorter than this (plan mm) gets no handle: there is nothing to grab. */
 export const MIN_RUN_MM = 300;
 
-/** One ◆: every Waypoint at one spot (one per cable pinned there). */
+/** One ◆: every Waypoint at one spot (one per cable locked there). */
 export interface WaypointSpot {
   readonly key: string;
   readonly at: P3;
   readonly waypointIds: readonly string[];
-  /** The cables pinned there that still exist. */
+  /** The cables locked there that still exist. */
   readonly cableIds: readonly string[];
   readonly color: string;
   /** In a Keep-out area: the ◆ is red (the cables raise Route through keep-out). */
@@ -112,12 +112,12 @@ export function runHandles(
     const c = cables.get(id);
     return c !== undefined && !hiddenCircuits.includes(c.circuitId);
   };
-  const segments = new Map(plan.segments.map((s) => [s.id, s]));
+  const routeLegs = new Map(plan.routeLegs.map((s) => [s.id, s]));
   if (isolatedCable !== null) {
     if (!shown(isolatedCable)) return [];
     const route = plan.routes.find((r) => r.cableId === isolatedCable);
-    return (route?.segmentIds ?? []).flatMap((id) => {
-      const s = segments.get(id);
+    return (route?.legIds ?? []).flatMap((id) => {
+      const s = routeLegs.get(id);
       if (s === undefined) return [];
       return s.path.flatMap((b, i) => {
         const a = s.path[i - 1];
@@ -128,8 +128,8 @@ export function runHandles(
   }
   if (picked.kind !== "run") return [];
   const ids = picked.cableIds.filter(shown);
-  if (ids.length === 0 || !draggableRun(segments.get(picked.segmentId)?.kind, picked.a, picked.b)) return [];
-  return [{ key: picked.segmentId, at: middle(picked.a, picked.b), a: picked.a, b: picked.b, cableIds: ids }];
+  if (ids.length === 0 || !draggableRun(routeLegs.get(picked.legId)?.kind, picked.a, picked.b)) return [];
+  return [{ key: picked.legId, at: middle(picked.a, picked.b), a: picked.a, b: picked.b, cableIds: ids }];
 }
 
 /** Handles on a Level (2D): those whose run lies at its heights. */

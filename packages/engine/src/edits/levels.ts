@@ -101,7 +101,7 @@ export const levelEdits = {
   /**
    * Remove a Level with everything on it: its Spaces (the Outdoor Space too), Underlay, Wall faces,
    * Room dividers and Attic areas, then whatever hangs off those (Openings, devices, Walls,
-   * Boxes, and the Cables, Routes and Segments that reach them). Circuits and Switched outputs
+   * Boxes, and the Cables, Routes and Route legs that reach them). Circuits and Switched outputs
    * stay, without the removed devices.
    */
   removeLevel(plan: Plan, { levelId }: { levelId: string }): Plan {

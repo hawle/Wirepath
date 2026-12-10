@@ -63,7 +63,7 @@ export function cableRunAt3d(
   plan: Plan,
   raycaster: THREE.Raycaster,
 ): { readonly cableId: string; readonly grabbed: P3 } | null {
-  const kinds = new Map(plan.segments.map((s) => [s.id, s.kind]));
+  const kinds = new Map(plan.routeLegs.map((s) => [s.id, s.kind]));
   build.root.updateMatrixWorld();
   const onRay = new THREE.Vector3();
   const onRun = new THREE.Vector3();
@@ -72,7 +72,7 @@ export function cableRunAt3d(
     const tag = tagOf(object);
     if (tag?.kind !== "cable" || !shownInTree(object)) return;
     for (const run of object.userData.runs as readonly DrawnRun[]) {
-      const kind = kinds.get(run.segmentId);
+      const kind = kinds.get(run.legId);
       if ((kind !== "attic" && kind !== "wall-zone") || run.a.z !== run.b.z) continue;
       const a = V(run.a.x, run.a.y, run.a.z).applyMatrix4(object.matrixWorld);
       const b = V(run.b.x, run.b.y, run.b.z).applyMatrix4(object.matrixWorld);

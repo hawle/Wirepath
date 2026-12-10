@@ -65,7 +65,7 @@ beforeAll(async () => {
   h = onFace(h, "wall-face-2", 3000, "oven");
   h = onFace(h, "wall-face-3", 18000, "oven");
   const routes = route(buildRoutingInput(h));
-  hall = deepFreeze(applyEdit(h, { type: "setRoutes", routes: routes.routes, segments: routes.segments }));
+  hall = deepFreeze(applyEdit(h, { type: "setRoutes", routes: routes.routes, routeLegs: routes.routeLegs }));
   hallRoutes = routes;
 });
 
@@ -207,7 +207,7 @@ describe("rerouteScope with route(): incremental runs", () => {
     );
     // The oven now goes round the Keep-out.
     const oven = result.routes.find((r) => r.cableId === directTo(hall, "device-3"))!;
-    const path = result.segments.filter((s) => oven.segmentIds.includes(s.id)).flatMap((s) => s.path);
+    const path = result.routeLegs.filter((s) => oven.legIds.includes(s.id)).flatMap((s) => s.path);
     expect(path.some((p) => p.y < 2000 || p.y > 4000)).toBe(true);
     expect(route(buildRoutingInput(plan), plan, scope.affected)).toEqual(result);
   });
@@ -247,8 +247,8 @@ function everydayEdits(routed: Plan): { name: string; plan: Plan }[] {
     .filter((d): d is WallDevice => d.type === "socket" && "offsetMm" in d)
     .sort((a, b) => compareIds(a.id, b.id))[0]!;
   const box = [...routed.boxes].sort((a, b) => compareIds(a.id, b.id))[0]!;
-  // The middle point of the first attic Segment's path, by id.
-  const attic = [...routed.segments]
+  // The middle point of the first attic Route leg's path, by id.
+  const attic = [...routed.routeLegs]
     .filter((x) => x.kind === "attic")
     .sort((a, b) => compareIds(a.id, b.id))[0]!;
   const cableId = routed.routes.find((r) => r.id === attic.routeId)!.cableId;
@@ -290,7 +290,7 @@ describe("rerouteScope on the four houses", () => {
         const routed = applyEdit(unrouted, {
           type: "setRoutes",
           routes: full.routes,
-          segments: full.segments,
+          routeLegs: full.routeLegs,
         });
         const before = buildRoutingInput(routed);
         for (const { name, plan } of everydayEdits(routed)) {
@@ -331,7 +331,7 @@ describe("rerouteScope on the four houses", () => {
     let previous: RoutingResult | undefined;
     const steps: Plan[] = [];
     const first = route(input);
-    plan = applyEdit(plan, { type: "setRoutes", routes: first.routes, segments: first.segments });
+    plan = applyEdit(plan, { type: "setRoutes", routes: first.routes, routeLegs: first.routeLegs });
     for (const { plan: edited } of everydayEdits(plan)) steps.push(edited, plan);
     for (const step of steps) {
       const next = buildRoutingInput(step);
@@ -340,7 +340,7 @@ describe("rerouteScope on the four houses", () => {
       previous = route(next, affected === undefined ? undefined : step, affected, cache);
       expect(previous).toEqual(route(next, affected === undefined ? undefined : step, affected));
       input = next;
-      plan = applyEdit(step, { type: "setRoutes", routes: previous.routes, segments: previous.segments });
+      plan = applyEdit(step, { type: "setRoutes", routes: previous.routes, routeLegs: previous.routeLegs });
     }
   }, 60_000);
 });

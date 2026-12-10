@@ -1769,7 +1769,7 @@
           "material": {
             "type": "string"
           },
-          "pinned": {
+          "locked": {
             "default": true,
             "type": "boolean"
           }
@@ -1781,7 +1781,7 @@
           "thicknessMm",
           "heightMm",
           "material",
-          "pinned"
+          "locked"
         ],
         "additionalProperties": false
       }
@@ -1844,7 +1844,7 @@
             "type": "number",
             "exclusiveMinimum": 0
           },
-          "pinned": {
+          "locked": {
             "default": true,
             "type": "boolean"
           },
@@ -1858,7 +1858,7 @@
           "type",
           "position",
           "spaceId",
-          "pinned"
+          "locked"
         ],
         "additionalProperties": false
       }
@@ -1944,7 +1944,7 @@
               "type": "string"
             }
           },
-          "pinnedDeviceIds": {
+          "lockedDeviceIds": {
             "type": "array",
             "items": {
               "type": "string"
@@ -1953,7 +1953,7 @@
           "starWiring": {
             "type": "boolean"
           },
-          "pinnedOrder": {
+          "lockedOrder": {
             "type": "object",
             "properties": {
               "boxIds": {
@@ -1997,7 +1997,7 @@
           "label",
           "breaker",
           "deviceIds",
-          "pinnedDeviceIds",
+          "lockedDeviceIds",
           "starWiring"
         ],
         "additionalProperties": false
@@ -2049,7 +2049,7 @@
               "impulse-relay"
             ]
           },
-          "pinned": {
+          "locked": {
             "default": false,
             "type": "boolean"
           }
@@ -2060,7 +2060,7 @@
           "lightIds",
           "switches",
           "mode",
-          "pinned"
+          "locked"
         ],
         "additionalProperties": false
       }
@@ -2096,7 +2096,7 @@
           "to": {
             "type": "string"
           },
-          "pinned": {
+          "locked": {
             "default": false,
             "type": "boolean"
           }
@@ -2108,7 +2108,7 @@
           "kind",
           "from",
           "to",
-          "pinned"
+          "locked"
         ],
         "additionalProperties": false
       }
@@ -2125,7 +2125,7 @@
           "cableId": {
             "type": "string"
           },
-          "segmentIds": {
+          "legIds": {
             "type": "array",
             "items": {
               "type": "string"
@@ -2141,20 +2141,20 @@
         "required": [
           "id",
           "cableId",
-          "segmentIds",
+          "legIds",
           "waypointIds"
         ],
         "additionalProperties": false
       }
     },
-    "segments": {
+    "routeLegs": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^segment:\\S+$"
+            "pattern": "^leg:\\S+$"
           },
           "routeId": {
             "type": "string"
@@ -2238,7 +2238,7 @@
     "switchedOutputs",
     "cables",
     "routes",
-    "segments"
+    "routeLegs"
   ],
   "additionalProperties": false
 }

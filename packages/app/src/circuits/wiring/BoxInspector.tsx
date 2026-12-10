@@ -217,8 +217,14 @@ function BoxPanel({
             {links.map((l) => (
               <LinkRow
                 key={`${l.switchId}:${l.gang}`}
-                from={`${nameOf(l.switchId)}${(everyone.get(l.switchId)?.gangs ?? 1) > 1 ? `, ${t("wiring.gangWord", { gang: l.gang })}` : ""}`}
-                to={l.lightIds.length > 0 ? l.lightIds.map(nameOf).join(", ") : t("wiring.linkNone")}
+                from={
+                  (everyone.get(l.switchId)?.gangs ?? 1) > 1
+                    ? t("wiring.switchGang", { name: nameOf(l.switchId), gang: l.gang })
+                    : nameOf(l.switchId)
+                }
+                to={
+                  l.lightIds.length > 0 ? l.lightIds.map(nameOf).join(t("list.comma")) : t("wiring.linkNone")
+                }
                 warn={l.lightIds.length === 0}
               />
             ))}

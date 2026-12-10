@@ -13,7 +13,7 @@ import { proposeWiring } from "./wiring.ts";
 /*
  * Cable topology (Milestone 4, spec "Wiring model"): one pure function proposes the accepted-tier
  * wiring from the Plan, and `withTopology` writes the proposal into the Plan inside every edit.
- * It never overrides a pin.
+ * It never overrides a Lock.
  */
 
 /** What a Circuit feeds: its Circuit group's kind, or one dedicated device (direct: one cable from the board). */

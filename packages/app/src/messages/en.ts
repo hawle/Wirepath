@@ -742,7 +742,7 @@ export const en = {
   "wiring.ownCable": "Own cable",
   "wiring.empty": "No devices yet.",
   "wiring.then": "then",
-  "wiring.gangWord": "gang {gang}",
+  "wiring.switchGang": "{name}, gang {gang}",
   "wiring.noSwitch": "no switch",
   "wiring.device": "{device}, {room}",
   "wiring.deviceNoSwitch": "{device}, {room}: no switch turns it on",

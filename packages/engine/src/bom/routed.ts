@@ -34,7 +34,7 @@ export const CABLE_KIND_ORDER: Record<CableKind, number> = {
   "switch-cable": 3,
   direct: 4,
 };
-/** BOM order of cables: Circuit by label in board order (L1, L2…, S1…, D1…), cable kind, id. */
+/** BOM order of cables: Circuit in board order (L1, L2…, S1…, D1…), cable kind, id. */
 export function cableOrder(plan: Plan): (a: Cable, b: Cable) => number {
   const byCircuit = circuitOrder(plan);
   return (a, b) =>

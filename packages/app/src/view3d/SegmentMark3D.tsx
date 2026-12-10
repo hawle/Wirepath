@@ -12,7 +12,7 @@ const MARK_COLOR = "#facc15";
 /** How far above the Segment's longest piece its number floats (mm). */
 const LABEL_ABOVE_MM = 150;
 const LABEL_CLASS =
-  "pointer-events-none absolute top-0 left-0 z-[6] rounded border border-yellow-600 bg-yellow-300 px-1 font-mono text-[11px] font-bold whitespace-nowrap text-neutral-900 shadow-sm select-none";
+  "pointer-events-none absolute top-0 left-0 z-[6] rounded border border-foreground/25 bg-highlight px-1 font-mono text-[11px] font-bold whitespace-nowrap text-foreground shadow-sm select-none";
 
 /**
  * The Segment shown from the BOM (Show on plan, 2D + 3D), in 3D: its pieces in yellow over the

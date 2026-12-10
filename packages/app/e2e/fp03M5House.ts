@@ -181,5 +181,11 @@ export const HAND_EDITS: M4HandEdits = {
   moveLightIn: "Bed 2",
 };
 
-/** The Warnings the finished fp-03 has: none. */
-export const WARNINGS: readonly string[] = [];
+/**
+ * The Warnings the finished fp-03 has: the Ens and Bath two-way's Ls and Travelers ride the Hub
+ * links between the two rooms, and with the Staircase two-way on the Stairwell → Staircase link
+ * that link needs 9 cores, more than the biggest 1.5 mm² cable (7) holds.
+ */
+export const WARNINGS: readonly string[] = [
+  "cable-core-overflow: Cable core overflow: the Hub link needs 9 cores, laid as 2 parallel cables",
+];

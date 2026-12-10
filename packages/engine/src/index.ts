@@ -33,7 +33,8 @@ export {
   WallZoneMode,
   Waypoint,
 } from "./schema.ts";
-export { cableCores, type CableCores, type Core } from "./cable-cores.ts";
+export { cableCores, singleCoreTypeId, type CableCores, type Core } from "./cable-cores.ts";
+export { conductors } from "./conductors.ts";
 export {
   boardOrder,
   circuitSummary,
@@ -59,7 +60,15 @@ export { defaultCircuitGroups } from "./defaults.ts";
 export type { CircuitGroup, RoomType } from "./schema.ts";
 export { sameContent, type SnapshotInfo } from "./snapshot.ts";
 export { Wall, Box, Circuit, SwitchedOutput, Cable, CableKind, Route, RouteLeg } from "./schema.ts";
-export { Conductor, ConductorRole, Joint, Warning, RouteSummary, type Derived } from "./derived.ts";
+export {
+  Conductor,
+  ConductorColour,
+  ConductorRole,
+  Joint,
+  Warning,
+  RouteSummary,
+  type Derived,
+} from "./derived.ts";
 export { bom, type Bom } from "./bom/bom.ts";
 export type { CablePiece, CableSection, CableTypeTotal } from "./bom/cables.ts";
 export type { UnroutedCable } from "./bom/routed.ts";

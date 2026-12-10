@@ -906,8 +906,20 @@ export const en = {
   "cableRole.Ls": "Ls",
   "cableRole.Lp": "Lp",
   "cableRole.traveler": "Traveler",
-  "cableType.rolesSpare": "{roles} + 1 Spare core",
-  "cableType.rolesSpares": "{roles} + {count} Spare cores",
+  // Conductors, colours and Single cores (#262)
+  "cableType.singleCores": "Single cores",
+  "cableType.singleCoresTip":
+    "Lay this cable as single MCu wires in conduit: one wire per role, no Spare cores, in the cable's Cross-section. Locks the type, so the proposal keeps it.",
+  "conductor.list": "Conductors",
+  "conductor.none": "This cable carries no roles.",
+  "conductor.spare": "Spare core",
+  "conductor.numbered": "{colour} {number}",
+  "conductor.mark": "{colour} mark",
+  "colour.brown": "brown",
+  "colour.blue": "blue",
+  "colour.green-yellow": "green-yellow",
+  "colour.black": "black",
+  "colour.grey": "grey",
   "cableType.tooFew": "Too few cores: {cores} roles on a {typeCores}-core cable",
   "warning.cable-core-overflow":
     "Cable core overflow: the {kindName} needs {cores} cores, laid as {cables} parallel cables",
@@ -986,6 +998,7 @@ export const en = {
   "bom.pieces.label": "{type} pieces",
   "bom.pieces.circuit": "Circuit",
   "bom.pieces.ends": "From → To",
+  "bom.pieces.conductors": "Conductors",
   "bom.pieces.parts": "Route + slack + waste",
   "bom.pieces.partsHint":
     "Routed length, then {box} per box end and {board} at the board, then {waste} % waste. Change them in Project settings → BOM.",

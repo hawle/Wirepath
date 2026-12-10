@@ -1,4 +1,4 @@
-import { bom, createMemoryFolder, createProjectFromSample, Plan } from "@wirepath/engine";
+import { applyEdit, bom, createMemoryFolder, createProjectFromSample, Plan } from "@wirepath/engine";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -132,5 +132,42 @@ describe("BOM page", () => {
     expect(
       within(screen.getByRole("region", { name: "Cable" })).queryAllByRole("row", { name: /MBCu/ }),
     ).toEqual([]);
+  });
+});
+
+describe("BOM page: Conductors and Single cores", () => {
+  const SWITCH = "cable:circuit-1:switch-cable:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1";
+  const singleCores = () =>
+    [FEEDER, SWITCH].reduce(
+      (plan, cableId) => applyEdit(plan, { type: "setSingleCores", cableId, on: true }),
+      routed,
+    );
+
+  it("lists each piece's Conductors with their colours", async () => {
+    render(<BomPage />);
+    const section = screen.getByRole("region", { name: "Cable" });
+    await userEvent.click(within(section).getByRole("button", { name: "MBCu (NYM-J) 3×1.5" }));
+    const pieces = within(section).getByRole("table", { name: "MBCu (NYM-J) 3×1.5 pieces" });
+    const feeder = within(pieces).getByRole("row", { name: /^L2 Main board → Living box/ });
+    expect(within(feeder).getByRole("img", { name: "L brown, N blue, PE green-yellow" })).toBeInTheDocument();
+  });
+
+  it("gives Single cores a row per Cross-section and colour, like MCu 1.5 blue", async () => {
+    state().commitPlan(singleCores());
+    render(<BomPage />);
+    const section = screen.getByRole("region", { name: "Cable" });
+    const single = bom(state().plan!).cable.types.filter((t) => t.kind === "single-core");
+    expect(single.map((t) => t.name)).toEqual([
+      "MCu 1.5 brown",
+      "MCu 1.5 blue",
+      "MCu 1.5 green-yellow",
+      "MCu 1.5 black",
+    ]);
+    const blue = within(section).getByRole("row", { name: "MCu 1.5 blue" });
+    expect(blue).toHaveTextContent(`${single[1]!.metres} m`);
+    // Opening a colour lists the pieces that have a wire of it.
+    await userEvent.click(within(section).getByRole("button", { name: "MCu 1.5 black" }));
+    const pieces = within(section).getByRole("table", { name: "MCu 1.5 black pieces" });
+    expect(within(pieces).getAllByRole("row")).toHaveLength(1 + 1);
   });
 });

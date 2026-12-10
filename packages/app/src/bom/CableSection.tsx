@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 import { circuitColors } from "../circuits/colors.ts";
 import { t } from "../messages/t.ts";
 import { endName } from "../routing/routePick.ts";
+import { colourText, roleText } from "../ui/conductorText.ts";
+import { ConductorSwatch } from "../ui/ConductorSwatch.tsx";
 import { Tip } from "../ui/Tip.tsx";
 import { CircuitChip } from "./CircuitChip.tsx";
 import { buyHint, metres, tenths } from "./format.ts";
@@ -14,8 +16,9 @@ import { num, td, th } from "./table.ts";
 
 /**
  * The Cable section: one row per catalog type (pieces, metres needed, the buy hint on a lighter
- * line); opening a type lists its pieces. #262 adds each piece's Conductors with their colours and
- * the Single cores rows; #265 the Segments a piece runs through.
+ * line); opening a type lists its pieces with their Conductors and colours. A Single cores type
+ * is a row per colour ("MCu 1.5 blue"), its metres counting every wire of that colour; #265 adds
+ * the Segments a piece runs through.
  */
 export function CableSection({ bom, plan }: BomSectionProps) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -39,16 +42,16 @@ export function CableSection({ bom, plan }: BomSectionProps) {
       </thead>
       <tbody>
         {types.map((type) => {
-          const isOpen = open.has(type.typeId);
+          const isOpen = open.has(type.id);
           return (
-            <Fragment key={type.typeId}>
+            <Fragment key={type.id}>
               <tr aria-label={type.name} className="border-b hover:bg-muted/40">
                 <td className={td}>
                   <button
                     type="button"
                     aria-label={type.name}
                     aria-expanded={isOpen}
-                    onClick={() => toggle(type.typeId)}
+                    onClick={() => toggle(type.id)}
                     className="flex w-full items-start gap-2 rounded-sm text-left focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
                     <HugeiconsIcon
@@ -60,7 +63,10 @@ export function CableSection({ bom, plan }: BomSectionProps) {
                       )}
                     />
                     <span className="flex flex-col">
-                      <span className="font-medium">{type.name}</span>
+                      <span className="flex items-center gap-1.5 font-medium">
+                        {type.colour !== undefined && <ConductorSwatch colour={type.colour} />}
+                        {type.name}
+                      </span>
                       <span className="text-xs text-muted-foreground">{buyHint(type)}</span>
                     </span>
                   </button>
@@ -87,12 +93,16 @@ function PiecesTable({ type, plan, settings }: { type: CableTypeTotal; plan: Pla
   const colors = circuitColors(plan);
   const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
   const inMetres = (mm: number) => t("bom.metres", { m: tenths(mm) });
+  // A Single cores colour row counts every wire of its colour in a piece.
+  const wires = (p: CablePiece) =>
+    type.colour === undefined ? 1 : p.conductors.filter((c) => c.colour === type.colour).length;
   return (
     <table aria-label={t("bom.pieces.label", { type: type.name })} className="w-full border-collapse text-xs">
       <thead>
         <tr className="border-b">
           <th className={cn(th, "h-7")}>{t("bom.pieces.circuit")}</th>
           <th className={cn(th, "h-7")}>{t("bom.pieces.ends")}</th>
+          <th className={cn(th, "h-7")}>{t("bom.pieces.conductors")}</th>
           <Tip
             text={t("bom.pieces.partsHint", {
               box: inMetres(settings.boxSlackMm),
@@ -116,13 +126,35 @@ function PiecesTable({ type, plan, settings }: { type: CableTypeTotal; plan: Pla
             <td className={cn(td, "py-1")}>
               {t("bom.ends", { from: endName(plan, p.from), to: endName(plan, p.to) })}
             </td>
+            <td className={cn(td, "py-1")}>
+              <Conductors conductors={p.conductors} />
+            </td>
             <td className={cn(td, num, "py-1 text-muted-foreground")}>
               {tenths(p.routedMm)} + {tenths(p.slackMm)} + {tenths(p.wasteMm)}
             </td>
-            <td className={cn(td, num, "py-1 font-semibold")}>{inMetres(p.lengthMm)}</td>
+            <td className={cn(td, num, "py-1 font-semibold")}>
+              {inMetres(p.lengthMm)}
+              {wires(p) > 1 && <span className="font-normal text-muted-foreground"> × {wires(p)}</span>}
+            </td>
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** A piece's Conductors as colour dots in core order, each with its role and colour on hover. */
+function Conductors({ conductors }: { conductors: CablePiece["conductors"] }) {
+  const text = conductors.map((c) => `${roleText(c)} ${colourText(c)}`);
+  return (
+    <span role="img" aria-label={text.join(", ")} className="flex items-center gap-1">
+      {conductors.map((c, i) => (
+        <Tip key={c.id} text={text[i]}>
+          <span className="inline-flex">
+            <ConductorSwatch colour={c.colour} mark={c.mark} />
+          </span>
+        </Tip>
+      ))}
+    </span>
   );
 }

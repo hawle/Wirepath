@@ -34,7 +34,8 @@ export function csvFiles(bom: Bom, plan: Plan, shape: CsvShape): CsvFile[] {
   const files: CsvFile[] = [{ name: "bom.csv", rows: buy }];
   if (shape === "one") return files;
 
-  const typeName = new Map(bom.cable.types.map((c) => [c.typeId, c.name]));
+  // A Single cores type is several rows (one per colour); a piece names the catalog type.
+  const typeName = new Map(plan.catalog.cableTypes.map((c) => [c.id, c.name]));
   const pieces: (string | number)[][] = [
     ["Circuit", "Cable type", "From", "To", "Routed m", "Slack m", "Waste m", "Piece m"],
   ];

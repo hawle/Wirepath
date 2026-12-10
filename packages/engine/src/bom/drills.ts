@@ -164,8 +164,8 @@ export function drillSection(plan: Plan, segments: readonly Segment[]): DrillSec
           by <= Math.floor((Math.max(p.y, q.y) + ON_MM) / BUCKET_MM);
           by++
         )
-          for (const i of buckets.get(`${bx},${by}`) ?? []) {
-            const d = drills[i]!;
+          for (const h of buckets.get(`${bx},${by}`) ?? []) {
+            const d = drills[h]!;
             const hit = along(p, q, d.at);
             if (hit.dist > (d.kind === "ceiling" ? ON_CEILING_MM : ON_MM)) continue;
             let kind: DrillKind;
@@ -176,15 +176,17 @@ export function drillSection(plan: Plan, segments: readonly Segment[]): DrillSec
             } else if (leg.kind === "device-stub") kind = "exterior-wall";
             else if (leg.kind === "wall-zone") kind = "partition-wall";
             else continue;
-            if (runAround.has(i) && kind === "partition-wall") continue;
+            if (runAround.has(h) && kind === "partition-wall") continue;
             if (d.kind === "wall") {
               // Through the Wall: the hole lies strictly inside the piece.
               const len = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z);
               if (hit.t * len <= ON_MM || (1 - hit.t) * len <= ON_MM) continue;
             }
-            const entry = passed.get(i) ?? { kind, cables: new Set<string>() };
+            const entry = passed.get(h) ?? { kind, cables: new Set<string>() };
+            // One hole has one kind whatever order its legs come in.
+            if (DRILL_KINDS.indexOf(kind) < DRILL_KINDS.indexOf(entry.kind)) entry.kind = kind;
             entry.cables.add(cableId);
-            passed.set(i, entry);
+            passed.set(h, entry);
           }
     }
   }

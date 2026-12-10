@@ -9,7 +9,7 @@ import { num, td, th } from "./table.ts";
  */
 export function DrillSection({ bom }: BomSectionProps) {
   const { rows } = bom.drills;
-  if (rows.length === 0) return <p className="text-muted-foreground">{t("bom.conduit.none")}</p>;
+  if (rows.length === 0) return <p className="text-muted-foreground">{t("bom.drills.none")}</p>;
   return (
     <table className="w-full border-collapse text-[13px]">
       <thead>

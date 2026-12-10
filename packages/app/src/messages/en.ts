@@ -1064,6 +1064,7 @@ export const en = {
   "bom.conduit.unfitted": "{numbers}: no Conduit of its grade holds these cables; not counted.",
   "bom.drills": "Drill points",
   "bom.drills.meta": "per kind and drill size: the Conduit's outer Ø + 10 mm",
+  "bom.drills.none": "No cable is routed yet.",
   "bom.drills.kind": "Kind",
   "bom.drills.size": "Drill",
   "bom.drills.holes": "Holes",

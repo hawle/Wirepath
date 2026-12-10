@@ -59,6 +59,22 @@ describe("Drill points: kind and drill size", () => {
     expect(points[0]!.holes).toBe(segment.conduit!.count);
   });
 
+  it("a Wall hole with two Conduits side by side is two holes of one size at one Drill point", () => {
+    const { rows } = bom(sample).drills;
+    expect(rows).toContainEqual({ kind: "partition-wall", drillMm: 50, holes: 2, points: 1 });
+  });
+
+  it("a hole no catalog Conduit fits has no size, and still counts as one hole to drill", () => {
+    const plan = onlyRoutes(
+      { ...sample, catalog: { ...sample.catalog, conduitTypes: [] } },
+      { [SWITCH]: [drop(776, -2815, 2400), attic(at(776, -2815), at(900, -2815))] },
+    );
+    const { points, rows, totalHoles } = bom(plan).drills;
+    expect(points).toMatchObject([{ id: HOLE, kind: "ceiling", holes: 0, drillMm: null }]);
+    expect(rows).toEqual([{ kind: "ceiling", drillMm: null, holes: 1, points: 1 }]);
+    expect(totalHoles).toBe(1);
+  });
+
   for (const house of HOUSES) {
     it(`${house}: every hole is sized by the Conduit of the Segment of its kind through it`, () => {
       const result = bom(load(house));
@@ -72,6 +88,7 @@ describe("Drill points: kind and drill size", () => {
       }
       const kindsSeen = new Set(result.drills.points.map((p) => p.kind));
       expect(kindsSeen).toContain("ceiling");
+      expect(kindsSeen).toContain("partition-wall");
       expect(kindsSeen).toContain("exterior-wall");
       // Rows add up to the holes, by kind in BOM order then size.
       expect(result.drills.rows.reduce((s, r) => s + r.holes, 0)).toBe(result.drills.totalHoles);

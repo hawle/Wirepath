@@ -73,8 +73,8 @@ export const BOM_SECTIONS: readonly BomSection[] = [
     id: "bom-drills",
     title: "bom.drills",
     meta: "bom.drills.meta",
-    count: (bom) => String(bom.drills.totalHoles),
-    total: { value: (bom) => String(bom.drills.totalHoles) },
+    count: (bom) => String(bom.drills.points.length),
+    total: { value: (bom) => String(bom.drills.points.length) },
     Component: DrillSection,
   },
   {

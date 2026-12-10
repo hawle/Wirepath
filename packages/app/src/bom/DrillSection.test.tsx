@@ -44,9 +44,9 @@ describe("BOM: Drill points", () => {
     expect(shown[0]).toHaveTextContent("× 15");
   });
 
-  it("puts the holes in the totals row and the contents rail", () => {
+  it("puts the number of Drill points in the totals row and the contents rail", () => {
     render(<BomPage />);
-    const total = String(bom(routed).drills.totalHoles);
+    const total = String(bom(routed).drills.points.length);
     const totals = screen.getByRole("list", { name: "Totals" });
     expect(within(totals).getByRole("listitem", { name: "Drill points" })).toHaveTextContent(
       `Drill points${total}`,

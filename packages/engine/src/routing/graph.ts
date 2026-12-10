@@ -123,7 +123,7 @@ export interface Graph {
   terminalNode: Map<string, number>;
   /** The attic node straight above a terminal (its Drop point), when it has one. */
   dropNode: Map<string, number>;
-  /** Per cable id, its Waypoints in leg order; null when one is not on the graph. */
+  /** Per cable id, its Waypoints in search-leg order; null when one is not on the graph. */
   waypoints: Map<string, WaypointPlace[] | null>;
 }
 

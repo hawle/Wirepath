@@ -75,12 +75,12 @@ function Body({ target, onClose }: { target: CircuitDialogTarget; onClose: () =>
     const holder = plan.circuits.find((c) => c.deviceIds.includes(d.id));
     return holder === undefined || circuitSummary(plan, holder.id)?.feeds === kind;
   });
-  const pinned = new Set(plan.circuits.flatMap((c) => c.pinnedDeviceIds));
-  /** An unpinned member the tool suggests here: it cannot leave except by going to another Circuit. */
-  const locked = (id: string) =>
+  const locked = new Set(plan.circuits.flatMap((c) => c.lockedDeviceIds));
+  /** An unlocked member the tool suggests here: it cannot leave except by going to another Circuit. */
+  const stuck = (id: string) =>
     circuitId !== null &&
     existing!.deviceIds.includes(id) &&
-    !pinned.has(id) &&
+    !locked.has(id) &&
     suggested.get(id) === circuitId;
 
   const preview = previewDraft(plan, draft);
@@ -91,7 +91,7 @@ function Body({ target, onClose }: { target: CircuitDialogTarget; onClose: () =>
   const holderLabel = (id: string) => plan.circuits.find((c) => c.deviceIds.includes(id))?.label;
 
   const toggle = (id: string) => {
-    if (locked(id)) return;
+    if (stuck(id)) return;
     setPicked((p) => {
       const next = new Set(p);
       if (next.has(id)) next.delete(id);
@@ -141,7 +141,7 @@ function Body({ target, onClose }: { target: CircuitDialogTarget; onClose: () =>
                   ? t("circuits.edit.movesFrom", { circuit: from })
                   : !on && here
                     ? after === existing?.label
-                      ? t("circuits.edit.unpinned")
+                      ? t("circuits.edit.unlocked")
                       : t("circuits.edit.goesTo", { circuit: after ?? "?" })
                     : null;
               const name = devices.length === 1 ? type.name : `${type.name} ${i + 1}`;
@@ -153,12 +153,12 @@ function Body({ target, onClose }: { target: CircuitDialogTarget; onClose: () =>
                         className={cn(
                           "flex min-h-8 items-center gap-2.5 rounded-md px-2 py-1",
                           tag !== null && "bg-muted",
-                          locked(d.id) ? "opacity-70" : "cursor-pointer",
+                          stuck(d.id) ? "opacity-70" : "cursor-pointer",
                         )}
                       />
                     }
                   >
-                    <Checkbox checked={on} disabled={locked(d.id)} onCheckedChange={() => toggle(d.id)} />
+                    <Checkbox checked={on} disabled={stuck(d.id)} onCheckedChange={() => toggle(d.id)} />
                     <span className="flex-1">{name}</span>
                     {tag !== null && (
                       <span className="rounded-full bg-foreground px-2 text-xs leading-5 font-medium text-background">
@@ -166,9 +166,9 @@ function Body({ target, onClose }: { target: CircuitDialogTarget; onClose: () =>
                       </span>
                     )}
                   </TooltipTrigger>
-                  {(locked(d.id) || (from !== undefined && !here)) && (
+                  {(stuck(d.id) || (from !== undefined && !here)) && (
                     <TooltipContent>
-                      {locked(d.id)
+                      {stuck(d.id)
                         ? t("circuits.edit.suggestedHere")
                         : t("circuits.edit.nowOn", { circuit: from! })}
                     </TooltipContent>

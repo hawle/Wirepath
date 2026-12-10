@@ -3,7 +3,7 @@ import { newSampleProject, routed } from "./helpers.ts";
 
 /*
  * Drag Drops, Drill points and Room junction boxes (#191) in 3D: pick a box, drag the ring around
- * it (its Drill point moves: ceiling Waypoints), then drag the box itself (pinned, pin dot). Each
+ * it (its Drill point moves: ceiling Waypoints), then drag the box itself (locked, pin dot). Each
  * is one edit that re-routes, and one Undo puts the old routes back.
  */
 
@@ -12,7 +12,7 @@ const plan = (page: Page) => page.evaluate(() => window.__wirepath!.plan()!);
 async function settledRoutes(page: Page) {
   await routed(page);
   const p = await plan(page);
-  return JSON.stringify({ routes: p.routes, segments: p.segments });
+  return JSON.stringify({ routes: p.routes, routeLegs: p.routeLegs });
 }
 
 /** Clicks the plan's boxes until one shows the ring of its Drill point; returns its id. */
@@ -78,7 +78,7 @@ test("move a Drop and a box in 3D; Undo restores the old routes", async ({ page 
   expect(await settledRoutes(page)).toBe(before);
   expect((await plan(page)).waypoints).toEqual([]);
 
-  // The box's middle moves the box: pinned, with a pin dot and Unpin in the Inspector.
+  // The box's middle moves the box: locked, with a pin dot and Unlock in the Inspector.
   const onPlan = (await page.locator(`[data-routes-layer=''] [data-box="${boxId}"]`).boundingBox())!;
   await page.mouse.click(onPlan.x + onPlan.width / 2, onPlan.y + onPlan.height / 2);
   await expect(page.locator(`[data-drop-ring="${boxId}"]`)).toHaveCount(1);
@@ -92,10 +92,10 @@ test("move a Drop and a box in 3D; Undo restores the old routes", async ({ page 
   expect(moved.position).not.toEqual(box.position);
   await expect(page.locator(`[data-box-pin="${boxId}"]`)).toBeVisible();
   await expect(
-    page.getByRole("complementary", { name: "Inspector" }).getByText("Moved by you, so pinned here"),
+    page.getByRole("complementary", { name: "Inspector" }).getByText("Moved by you, so locked here"),
   ).toBeVisible();
   expect(await settledRoutes(page)).not.toBe(before);
-  await panel.screenshot({ path: test.info().outputPath("box-3d-pinned.png") });
+  await panel.screenshot({ path: test.info().outputPath("box-3d-locked.png") });
   await page.keyboard.press("ControlOrMeta+z");
   expect(await settledRoutes(page)).toBe(before);
   expect((await plan(page)).boxes.find((b) => b.id === boxId)).toEqual(box);

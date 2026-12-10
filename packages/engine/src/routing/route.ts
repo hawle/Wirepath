@@ -1,4 +1,4 @@
-import { deriveId, routeId, segmentId } from "../derived-ids.ts";
+import { deriveId, routeId, routeLegId } from "../derived-ids.ts";
 import type { Warning } from "../derived.ts";
 import { compareIds } from "../ids.ts";
 import type { CableKind, Plan } from "../schema.ts";
@@ -26,7 +26,7 @@ import { Searcher, trunkProposal, type Bounds, type Stage, type Usage } from "./
  */
 
 type Route = Plan["routes"][number];
-type Segment = Plan["segments"][number];
+type RouteLeg = Plan["routeLegs"][number];
 
 /** A hole a route drills, merged where several cables pass it. */
 export interface DrillPoint {
@@ -64,7 +64,7 @@ export interface RoutingSummary {
 export interface RoutingResult {
   /** In cable id order, Plan shapes; a cable with no path has none. */
   routes: Route[];
-  segments: Segment[];
+  routeLegs: RouteLeg[];
   drillPoints: DrillPoint[];
   crossings: Crossing[];
   /** "Box in the attic", "No route found". */
@@ -79,7 +79,7 @@ export interface RoutingResult {
 /** The previous result, as the Plan stores it. */
 export interface PreviousRoutes {
   routes: readonly Route[];
-  segments: readonly Segment[];
+  routeLegs: readonly RouteLeg[];
 }
 
 const ATTIC_STAGE: ReadonlySet<CableKind> = new Set(["feeder", "hub-link", "direct"]);
@@ -91,13 +91,13 @@ const RIP_UP_PASSES = 3;
 interface Kept {
   routed: Routed;
   route: Route;
-  segments: Segment[];
+  routeLegs: RouteLeg[];
 }
 
 interface Routed {
   /** Half-edges in order, connectors included. */
   halves: number[];
-  /** The plan area its searches looked at (all its legs'), or null when a leg searched the whole graph. */
+  /** The plan area its searches looked at (all its search legs'), or null when a search leg searched the whole graph. */
   box: Bounds | null;
 }
 
@@ -228,13 +228,13 @@ export function route(
       const a = stops[i]!;
       const b = stops[i + 1]!;
       const bounds = boundsOf(graph, a, b);
-      let leg = searcher.path(a, b, stage, usage, bounds);
-      if (leg === null) {
+      let searchLeg = searcher.path(a, b, stage, usage, bounds);
+      if (searchLeg === null) {
         whole = true;
-        leg = searcher.path(a, b, stage, usage, null);
+        searchLeg = searcher.path(a, b, stage, usage, null);
       }
-      if (leg === null) return null;
-      halves.push(...leg);
+      if (searchLeg === null) return null;
+      halves.push(...searchLeg);
       box =
         box === null
           ? bounds
@@ -261,23 +261,23 @@ export function route(
     for (const c of cables) toRoute.add(c.id);
   } else {
     const wanted = new Set(affected ?? []);
-    const segmentsById = new Map(previous.segments.map((s) => [s.id, s]));
+    const legsById = new Map(previous.routeLegs.map((s) => [s.id, s]));
     for (const c of cables) {
       const old = previous.routes.find((r) => r.cableId === c.id);
       if (old === undefined) {
         toRoute.add(c.id);
         continue;
       }
-      const segments = old.segmentIds.map((id) => segmentsById.get(id));
-      const walked = segments.every((s) => s !== undefined)
-        ? walkRoute(graph, c, segments as Segment[], stageOf(c).allowKeepOut)
+      const routeLegs = old.legIds.map((id) => legsById.get(id));
+      const walked = routeLegs.every((s) => s !== undefined)
+        ? walkRoute(graph, c, routeLegs as RouteLeg[], stageOf(c).allowKeepOut)
         : null;
       if (wanted.has(c.id)) {
         toRoute.add(c.id);
         if (walked !== null) before.set(c.id, walked);
       } else if (walked === null) toRoute.add(c.id);
       else {
-        kept.set(c.id, { routed: walked, route: old, segments: segments as Segment[] });
+        kept.set(c.id, { routed: walked, route: old, routeLegs: routeLegs as RouteLeg[] });
         use(walked, 1);
       }
     }
@@ -401,20 +401,20 @@ function totalCost(
 }
 
 /**
- * Follow a saved Route over the graph: its Segment paths in order, from the cable's start to its
+ * Follow a saved Route over the graph: its Route leg paths in order, from the cable's start to its
  * end, stepping only along edges that lie on each straight piece. Null when it no longer fits.
  */
 function walkRoute(
   graph: Graph,
   cable: RoutingCable,
-  segments: Segment[],
+  routeLegs: RouteLeg[],
   allowKeepOut: boolean,
 ): Routed | null {
   const start = graph.terminalNode.get(cable.from);
   const end = graph.terminalNode.get(cable.to);
   if (start === undefined || end === undefined) return null;
   const points: P3[] = [];
-  for (const s of segments) {
+  for (const s of routeLegs) {
     for (const p of s.path) {
       const last = points[points.length - 1];
       if (last === undefined || last.x !== p.x || last.y !== p.y || last.z !== p.z) points.push(p);
@@ -497,7 +497,7 @@ function output(
   expanded: number,
 ): RoutingResult {
   const routes: Route[] = [];
-  const segments: Segment[] = [];
+  const routeLegs: RouteLeg[] = [];
   const warnings: Warning[] = [];
   const drillCables = new Map<number, Set<string>>();
   const avoidCables = new Map<number, Set<string>>();
@@ -551,11 +551,11 @@ function output(
     }
     if (keep !== undefined) {
       routes.push(keep.route);
-      segments.push(...keep.segments);
+      routeLegs.push(...keep.routeLegs);
       continue;
     }
     const id = routeId(cable.id);
-    const pinned = new Set(
+    const locked = new Set(
       (graph.waypoints.get(cable.id) ?? []).map((w) => {
         const p = pos(w.node);
         return `${p.x},${p.y},${p.z}`;
@@ -571,16 +571,16 @@ function output(
       else pieces.push({ kind, path: [pos(tail(h)), pos(head(h))] });
     }
     const counts = SEGMENT_KINDS.map(() => 0);
-    const segmentIds: string[] = [];
+    const legIds: string[] = [];
     for (const piece of pieces) {
-      const path = straighten(piece.path, pinned);
+      const path = straighten(piece.path, locked);
       if (path.length < 2) continue;
       const kindName = SEGMENT_KINDS[piece.kind]!;
-      const sid = segmentId(id, kindName, ++counts[piece.kind]!);
-      segmentIds.push(sid);
-      segments.push({ id: sid, routeId: id, kind: kindName, path });
+      const sid = routeLegId(id, kindName, ++counts[piece.kind]!);
+      legIds.push(sid);
+      routeLegs.push({ id: sid, routeId: id, kind: kindName, path });
     }
-    routes.push({ id, cableId: cable.id, segmentIds, waypointIds: cable.waypoints.map((w) => w.id) });
+    routes.push({ id, cableId: cable.id, legIds, waypointIds: cable.waypoints.map((w) => w.id) });
   }
 
   const levels = new Map(input.levels.map((l) => [l.id, l]));
@@ -614,7 +614,7 @@ function output(
   const crossings = crossingsOf(graph, avoidCables, pos);
   return {
     routes: routes.sort((a, b) => compareIds(a.id, b.id)),
-    segments: segments.sort((a, b) => compareIds(a.id, b.id)),
+    routeLegs: routeLegs.sort((a, b) => compareIds(a.id, b.id)),
     drillPoints,
     crossings,
     warnings,

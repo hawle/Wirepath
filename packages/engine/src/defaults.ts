@@ -404,5 +404,5 @@ export const newPlan = (name: string): Plan => ({
   switchedOutputs: [],
   cables: [],
   routes: [],
-  segments: [],
+  routeLegs: [],
 });

@@ -22,7 +22,7 @@ import { tag } from "../tags.ts";
  *   `part-box:<id>`               one Room junction box (shown whether Routes is on or off).
  *
  * Picking (#186): each cable mesh is tagged `cable` with the cable id, and its
- * `userData.runs` lists the runs drawn in it (segment id, ends, and the triangle range of the
+ * `userData.runs` lists the runs drawn in it (Route leg id, ends, and the triangle range of the
  * merged geometry), so a ray hit's `faceIndex` names the run. Drill points are tagged `drill` and
  * boxes `box`. None of them are in the build's pickables yet.
  */
@@ -110,7 +110,7 @@ function runRods(run: RouteRun): THREE.BufferGeometry[] {
 
 /** What a cable mesh's `userData.runs` holds, one entry per run drawn in it. */
 export interface DrawnRun {
-  readonly segmentId: string;
+  readonly legId: string;
   readonly kind: RouteRun["kind"];
   readonly a: RouteRun["a"];
   readonly b: RouteRun["b"];
@@ -127,7 +127,7 @@ function cableMesh(runs: readonly RouteRun[], material: THREE.Material, levelId:
     const rods = runRods(run);
     const count = rods.reduce((n, g) => n + (g.index?.count ?? 0) / 3, 0);
     drawn.push({
-      segmentId: run.segmentId,
+      legId: run.legId,
       kind: run.kind,
       a: run.a,
       b: run.b,

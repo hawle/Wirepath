@@ -72,7 +72,7 @@ describe("editing the wiring order", () => {
       boxId: B_BOX,
       index: 0,
     });
-    expect(next.circuits[0]!.pinnedOrder?.boxIds).toEqual([B_BOX, A_BOX]);
+    expect(next.circuits[0]!.lockedOrder?.boxIds).toEqual([B_BOX, A_BOX]);
     expect(wiringOf(next).boxIds).toEqual([B_BOX, A_BOX]);
     expect(next.cables.filter((c) => c.kind === "feeder").map((c) => c.to)).toEqual([B_BOX]);
   });
@@ -90,7 +90,7 @@ describe("editing the wiring order", () => {
       index: 0,
     });
     expect(wiringOf(next).chains.find((x) => x.boxId === A_BOX)!.deviceIds).toEqual([...before].reverse());
-    expect(next.circuits[0]!.pinnedOrder).toBeDefined();
+    expect(next.circuits[0]!.lockedOrder).toBeDefined();
   });
 
   it("splits a chain in two at a socket: two chains from the same box", () => {
@@ -149,7 +149,7 @@ describe("editing the wiring order", () => {
     const plan = sockets();
     const c = plan.circuits[0]!.id;
     const moved = applyEdit(plan, { type: "moveBox", circuitId: c, boxId: B_BOX, index: 0 });
-    expect(applyEdit(moved, { type: "unpinOrder", circuitId: c })).toEqual(plan);
+    expect(applyEdit(moved, { type: "unlockOrder", circuitId: c })).toEqual(plan);
   });
 });
 
@@ -170,7 +170,7 @@ describe("boxes the user places", () => {
       spaceId: A,
       type: "room-junction",
       crossSectionMm2: 2.5,
-      pinned: true,
+      locked: true,
     });
     expect(placed.boxes.map((b) => b.id)).not.toContain(A_BOX);
     expect(wiringOf(placed).boxIds).toEqual(["box-1", B_BOX]);

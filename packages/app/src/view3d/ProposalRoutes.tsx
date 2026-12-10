@@ -23,7 +23,7 @@ export function ProposalRoutes({ materials }: { materials: Materials }) {
     if (proposal === null) return null;
     const plan = sessionStore.getState().plan ?? proposal.plan;
     const { result } = proposal;
-    return buildScene({ ...plan, routes: result.routes, segments: result.segments }, materials, {
+    return buildScene({ ...plan, routes: result.routes, routeLegs: result.routeLegs }, materials, {
       layers: [routeLayer, drillLayer, crossingLayer],
       routing: result,
     });

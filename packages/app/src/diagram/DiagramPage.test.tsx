@@ -159,7 +159,7 @@ describe("Circuit diagram tab", () => {
           lightIds: lights.map((l) => l.id),
           switches: switches.map((s) => ({ deviceId: s.id, gang: 1 })),
           mode: "travelers",
-          pinned: true,
+          locked: true,
         },
       ],
     });
@@ -185,7 +185,7 @@ describe("Circuit diagram tab", () => {
           lightIds: [light!.id],
           switches: [{ deviceId: sw!.id, gang: 1 }],
           mode: "travelers",
-          pinned: true,
+          locked: true,
         },
       ],
     });

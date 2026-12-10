@@ -13,7 +13,7 @@ const HANDLE_PX = 8;
 
 /**
  * Drag and pin on the plan (#190), over the devices: every ◆ Waypoint of the Level (in its
- * Circuit's colour, red in a Keep-out area, a dot when several cables are pinned there), the ⊕
+ * Circuit's colour, red in a Keep-out area, a dot when several cables are locked there), the ⊕
  * handle of the picked run (or of the isolated cable's runs), and while dragging the dashed band
  * from the neighbouring pins to the pointer with its label. It takes no pointer: the Select tool
  * hit-tests the same places (`startPinDragAt`). #191: a pin dot on each box the user moved, the

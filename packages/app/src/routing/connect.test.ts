@@ -92,7 +92,7 @@ const socketCable = (plan: Plan) => {
 describe("routing in the Worker", () => {
   it("routes the cables with no saved Route when a project opens, without an undo step", async () => {
     session.getState().openProject(sample);
-    expect(worker().sent[0]!.job.previous).toEqual({ routes: [], segments: [] });
+    expect(worker().sent[0]!.job.previous).toEqual({ routes: [], routeLegs: [] });
     worker().answer();
     await settled();
     const plan = session.getState().plan!;
@@ -107,7 +107,7 @@ describe("routing in the Worker", () => {
     const opened = await openRouted();
     moveSocket();
     const job = worker().sent.at(-1)!.job;
-    expect(job.previous).toEqual({ routes: opened.routes, segments: opened.segments });
+    expect(job.previous).toEqual({ routes: opened.routes, routeLegs: opened.routeLegs });
     // The socket's own cable, and some near it, but far from all.
     expect(job.affected).toContain(socketCable(opened));
     expect(job.affected!.length).toBeLessThan(opened.cables.length / 2);
@@ -200,7 +200,7 @@ describe("routing in the Worker", () => {
     expect(first.terminated).toBe(true);
     // The kept Routes are still the opened ones, so the socket's cables are still affected.
     const job = worker().sent.at(-1)!.job;
-    expect(job.previous).toEqual({ routes: opened.routes, segments: opened.segments });
+    expect(job.previous).toEqual({ routes: opened.routes, routeLegs: opened.routeLegs });
     expect(job.affected).toEqual(firstAffected);
     worker().answer();
     await settled();
@@ -277,7 +277,7 @@ describe("routing in the Worker", () => {
     // Redo brings back the edit, whose run never arrived: the same incremental run again.
     session.getState().redo();
     const again = worker().sent.at(-1)!.job;
-    expect(again.previous).toEqual({ routes: opened.routes, segments: opened.segments });
+    expect(again.previous).toEqual({ routes: opened.routes, routeLegs: opened.routeLegs });
     expect(again.affected).toEqual(affected);
   }, 20_000);
 
@@ -292,11 +292,15 @@ describe("routing in the Worker", () => {
 
   it("re-routes incrementally after an edit made before the routes of the opened project arrive", async () => {
     const full = route(buildRoutingInput(sample.plan));
-    const saved = applyEdit(sample.plan, { type: "setRoutes", routes: full.routes, segments: full.segments });
+    const saved = applyEdit(sample.plan, {
+      type: "setRoutes",
+      routes: full.routes,
+      routeLegs: full.routeLegs,
+    });
     session.getState().openProject({ ...sample, plan: saved } as Project);
     moveSocket();
     const job = worker().sent.at(-1)!.job;
-    expect(job.previous).toEqual({ routes: saved.routes, segments: saved.segments });
+    expect(job.previous).toEqual({ routes: saved.routes, routeLegs: saved.routeLegs });
     expect(job.affected).toContain(socketCable(saved));
   }, 20_000);
 
@@ -305,7 +309,7 @@ describe("routing in the Worker", () => {
     const saved = applyEdit(sample.plan, {
       type: "setRoutes",
       routes: full.routes,
-      segments: full.segments,
+      routeLegs: full.routeLegs,
     });
     session.getState().openProject({ ...sample, plan: saved } as Project);
     worker().answer();

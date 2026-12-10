@@ -330,7 +330,7 @@ function pairWallsOf(level: LevelFaces, f: Geo, g: Geo, defaults: WallDefaults):
       thicknessMm: Math.round(distance),
       heightMm: defaults.heightMm,
       material: "",
-      pinned: true,
+      locked: true,
     };
   });
 }
@@ -453,7 +453,7 @@ function unpairedWallsOf(
         thicknessMm: defaults.thicknessMm,
         heightMm: defaults.heightMm,
         material: "",
-        pinned: true,
+        locked: true,
       };
     });
 }
@@ -542,11 +542,11 @@ function facesToRepair(
 
 /**
  * Re-pair the Walls after an edit changed some Wall faces (added, moved or removed them). Walls
- * are Pinned: only the two-face Walls of the changed faces and of the faces whose nearest partner
+ * are Locked: only the two-face Walls of the changed faces and of the faces whose nearest partner
  * they could change are paired again; every other Wall stays as it was. The unpaired stretches are
  * worked out again for the faces those Walls (and the changed faces) can reach; the other faces
  * keep their one-face Walls. A re-paired Wall with the same ID keeps its height, material and
- * pinned flag (and, with one face, its thickness).
+ * locked flag (and, with one face, its thickness).
  *
  * `before` is the Plan the edit started from (where moved and removed faces were), `after` the
  * Plan with the faces changed; its `walls` are still those of `before`. Returns `after` with
@@ -642,9 +642,9 @@ export function pairWalls(before: Plan, after: Plan, changedFaceIds: Iterable<st
         const prior = old.get(wall.id);
         if (prior === undefined) return wall;
         if (sameWall(prior, wall)) return prior;
-        const { heightMm, material, pinned } = prior;
+        const { heightMm, material, locked } = prior;
         const thicknessMm = wall.faceIds.length === 1 ? prior.thicknessMm : wall.thicknessMm;
-        return { ...wall, heightMm, material, pinned, thicknessMm };
+        return { ...wall, heightMm, material, locked, thicknessMm };
       }),
     ];
     next.push(...paired.sort(compareWalls));

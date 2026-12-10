@@ -24,7 +24,7 @@ const HANDLERS: Record<string, (s: Session) => void> = {
   "help.shortcuts": (s) => s.setShortcutsOpen(!s.shortcutsOpen),
   "drawing.cancel": (s) => s.cancel(),
   "edit.delete": (s) => {
-    // A picked Waypoint (#190): Delete removes it (every cable pinned at that spot).
+    // A picked Waypoint (#190): Delete removes it (every cable locked at that spot).
     const picked = routingStore.getState().picked;
     if (picked?.kind === "waypoint") return removeWaypoints(picked.ids);
     const edit = deleteEditFor(s.selection, s.plan);

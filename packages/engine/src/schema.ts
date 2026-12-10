@@ -281,7 +281,7 @@ export const CircuitGroup = z.object({
 });
 
 /**
- * A pinned point a single cable's route must pass through. It is kept when its cable is gone
+ * A locked point a single cable's route must pass through. It is kept when its cable is gone
  * (Warning "Waypoint has no cable"), so `cableId` may name no Cable.
  */
 export const Waypoint = z.object({
@@ -367,12 +367,12 @@ export const RuleSet = z.object({
   rules: z.array(Rule),
 });
 
-/* Accepted-result tier: recalculated by the tool, kept as last accepted. `pinned` objects survive recalculation. */
+/* Accepted-result tier: recalculated by the tool, kept as last accepted. `locked` objects survive recalculation. */
 
 /** Derived IDs (see derived-ids.ts) are plain strings: `<type>:<parts>`. */
 const derivedId = (type: string) => z.string().regex(new RegExp(`^${type}:\\S+$`));
 
-/** A paired Wall: 1 or 2 Wall face IDs. Pinned by default, so thickness and material survive edits to other faces. */
+/** A paired Wall: 1 or 2 Wall face IDs. Locked by default, so thickness and material survive edits to other faces. */
 /** A stretch along a Wall face, in mm from its `a`. */
 export const Span = z.object({ fromMm: mm.nonnegative(), toMm: mm.nonnegative() });
 
@@ -385,7 +385,7 @@ export const Wall = z
     thicknessMm: mm.positive(),
     heightMm: mm.positive(),
     material: z.string(),
-    pinned: z.boolean().default(true),
+    locked: z.boolean().default(true),
   })
   .refine((w) => w.spans.length === w.faceIds.length, {
     path: ["spans"],
@@ -393,7 +393,7 @@ export const Wall = z
   });
 
 /**
- * A Room junction box is pinned once proposed; the user may unpin it so the tool proposes again.
+ * A Room junction box is locked once proposed; the user may unlock it so the tool proposes again.
  * A proposed box has a derived ID (derived-ids.ts); a box the user placed has a counter ID `box-<n>`.
  */
 export const Box = z.object({
@@ -403,8 +403,8 @@ export const Box = z.object({
   spaceId: z.string(),
   /** The cross-section a Room junction box serves; absent for other boxes and when mixing is allowed. */
   crossSectionMm2: z.number().positive().optional(),
-  pinned: z.boolean().default(true),
-  /** A proposed box the user dragged here (pinned, with a pin dot); Unpin clears it. */
+  locked: z.boolean().default(true),
+  /** A proposed box the user dragged here (locked, with a pin dot); Unlock clears it. */
   moved: z.literal(true).optional(),
 });
 
@@ -422,14 +422,14 @@ export const Circuit = z.object({
   phase: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
   deviceIds: z.array(z.string()),
   /** Devices the user assigned to this Circuit by hand; recalculation keeps them here. */
-  pinnedDeviceIds: z.array(z.string()),
+  lockedDeviceIds: z.array(z.string()),
   starWiring: z.boolean(),
   /**
-   * The wiring order the user set; absent until pinned, and the topology never overrides it.
+   * The wiring order the user set; absent until locked, and the topology never overrides it.
    * `boxIds` is the Feeder / Hub link order from the board. Each chain runs from its box through
    * `deviceIds` in order; a chain split at a socket is two chains from the same box.
    */
-  pinnedOrder: z
+  lockedOrder: z
     .object({
       boxIds: z.array(z.string()),
       chains: z.array(z.object({ boxId: z.string(), deviceIds: z.array(z.string()) })),
@@ -444,14 +444,14 @@ export const SwitchedOutput = z.object({
   /** The switch gangs that control these lights; a gang is on at most one Switched output. */
   switches: z.array(z.object({ deviceId: z.string(), gang: z.int().min(1).max(4) })),
   mode: z.enum(["travelers", "impulse-relay"]),
-  /** Set by the user's switch links; the topology keeps a pinned output as it is, even with no lights. */
-  pinned: z.boolean().default(false),
+  /** Set by the user's switch links; the topology keeps a locked output as it is, even with no lights. */
+  locked: z.boolean().default(false),
 });
 
 export const CableKind = z.enum(["feeder", "hub-link", "chain-hop", "switch-cable", "direct"]);
 
 /**
- * A Proposal unless pinned. Core count is derived from the type, never saved. Until core counts
+ * A Proposal unless locked. Core count is derived from the type, never saved. Until core counts
  * are worked out the type is a placeholder (see placeholderCableType); routing ignores it.
  */
 export const Cable = z.object({
@@ -464,26 +464,26 @@ export const Cable = z.object({
   from: z.string(),
   /** Box or Device ID. */
   to: z.string(),
-  pinned: z.boolean().default(false),
+  locked: z.boolean().default(false),
 });
 
 /**
- * Owned by one Cable; its ID follows the Cable's. Segments are listed in route order. Waypoints and
- * pinned boxes are the only routing pins, so a Route itself is never pinned.
+ * Owned by one Cable; its ID follows the Cable's. Route legs are listed in route order. Waypoints and
+ * locked boxes are the only routing locks, so a Route itself is never locked.
  */
 export const Route = z.object({
   id: derivedId("route"),
   cableId: z.string(),
-  segmentIds: z.array(z.string()),
+  legIds: z.array(z.string()),
   waypointIds: z.array(z.string()),
 });
 
 /**
- * One stretch of a Route, as an integer-mm 3D polyline. A Ceiling run is a `wall-zone` segment.
+ * One leg of a Route, as an integer-mm 3D polyline. A Ceiling run is a `wall-zone` Route leg.
  * Drill points and Crossings are derived from the paths, never saved; there are no Trunk objects.
  */
-export const Segment = z.object({
-  id: derivedId("segment"),
+export const RouteLeg = z.object({
+  id: derivedId("leg"),
   routeId: z.string(),
   kind: z.enum(["attic", "drop", "wall-zone", "device-stub"]),
   path: z.array(Point3).min(2),
@@ -515,7 +515,7 @@ export const Plan = z.object({
   switchedOutputs: z.array(SwitchedOutput),
   cables: z.array(Cable),
   routes: z.array(Route),
-  segments: z.array(Segment),
+  routeLegs: z.array(RouteLeg),
   /** ID of the Snapshot the Working state last came from (saved or restored); absent before the first Snapshot. */
   lastSnapshotId: idOf("snap").optional(),
 });

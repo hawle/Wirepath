@@ -6,7 +6,7 @@ type P3 = { readonly x: number; readonly y: number; readonly z: number };
 export interface RouteRun {
   readonly cableId: string;
   readonly circuitId: string;
-  readonly segmentId: string;
+  readonly legId: string;
   /** The Level it is drawn with (by its lower end), so Show Levels up to … hides it with its Level. */
   readonly levelId: string;
   /** Attic runs are drawn solid; wall-zone runs, Drops and Device stubs dashed. */
@@ -46,7 +46,7 @@ function along(a: P3, b: P3, p: P3): number | null {
 interface Piece {
   cableId: string;
   circuitId: string;
-  segmentId: string;
+  legId: string;
   kind: "attic" | "wall";
   a: P3;
   b: P3;
@@ -62,7 +62,7 @@ const cache = new WeakMap<object, { plan: Plan; runs: readonly CableRuns[] }>();
  * previews reuse it.
  */
 export function routeRuns(plan: Plan): readonly CableRuns[] {
-  const hit = cache.get(plan.segments);
+  const hit = cache.get(plan.routeLegs);
   if (
     hit !== undefined &&
     hit.plan.routes === plan.routes &&
@@ -71,7 +71,7 @@ export function routeRuns(plan: Plan): readonly CableRuns[] {
   )
     return hit.runs;
   const runs = compute(plan);
-  cache.set(plan.segments, { plan, runs });
+  cache.set(plan.routeLegs, { plan, runs });
   return runs;
 }
 
@@ -92,15 +92,15 @@ function compute(plan: Plan): CableRuns[] {
   const routes = new Map(plan.routes.map((r) => [r.id, r]));
 
   const pieces: Piece[] = [];
-  for (const segment of plan.segments) {
-    const cable = cables.get(routes.get(segment.routeId)?.cableId ?? "");
+  for (const leg of plan.routeLegs) {
+    const cable = cables.get(routes.get(leg.routeId)?.cableId ?? "");
     if (cable === undefined) continue;
-    const kind = segment.kind === "attic" ? "attic" : "wall";
-    for (let i = 1; i < segment.path.length; i++) {
-      const a = segment.path[i - 1]!;
-      const b = segment.path[i]!;
+    const kind = leg.kind === "attic" ? "attic" : "wall";
+    for (let i = 1; i < leg.path.length; i++) {
+      const a = leg.path[i - 1]!;
+      const b = leg.path[i]!;
       if (a.x === b.x && a.y === b.y && a.z === b.z) continue;
-      pieces.push({ cableId: cable.id, circuitId: cable.circuitId, segmentId: segment.id, kind, a, b });
+      pieces.push({ cableId: cable.id, circuitId: cable.circuitId, legId: leg.id, kind, a, b });
     }
   }
 
@@ -158,7 +158,7 @@ function compute(plan: Plan): CableRuns[] {
       entry.runs.push({
         cableId: piece.cableId,
         circuitId: piece.circuitId,
-        segmentId: piece.segmentId,
+        legId: piece.legId,
         levelId,
         kind: piece.kind,
         a: group.a,
@@ -173,7 +173,7 @@ function compute(plan: Plan): CableRuns[] {
     .map((entry) => ({
       ...entry,
       signature: entry.runs
-        .map((r) => `${r.kind}${pointKey(r.a)}>${pointKey(r.b)}#${r.slot}/${r.count}@${r.segmentId}`)
+        .map((r) => `${r.kind}${pointKey(r.a)}>${pointKey(r.b)}#${r.slot}/${r.count}@${r.legId}`)
         .join("|"),
     }));
 }

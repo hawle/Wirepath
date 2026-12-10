@@ -51,7 +51,7 @@ let build: SceneBuild;
 beforeAll(async () => {
   const sample = await createProjectFromSample(createMemoryFolder());
   result = route(buildRoutingInput(sample.plan));
-  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, segments: result.segments });
+  routed = applyEdit(sample.plan, { type: "setRoutes", routes: result.routes, routeLegs: result.routeLegs });
   build = buildScene(routed, materials, { routing: result });
   applyVisibility(build, { upTo: null, roof: false });
 }, 20_000);
@@ -90,7 +90,7 @@ describe("picking routes in 3D", () => {
   it("picks a run with every cable side by side on it", () => {
     const { mid, run, cableIds } = longAtticRun();
     const pick = routePickAt3d(build, down(mid));
-    expect(pick).toEqual({ kind: "run", segmentId: expect.any(String), a: run.a, b: run.b, cableIds });
+    expect(pick).toEqual({ kind: "run", legId: expect.any(String), a: run.a, b: run.b, cableIds });
   });
 
   it("picks a Drill point, a Crossing and a box", () => {
@@ -200,7 +200,7 @@ describe("a pick in 3D", () => {
     const view = createRoutePickView();
     const before = new Map(meshes("cable").map((m) => [m, m.material]));
     view.apply(build, {
-      picked: { kind: "run", segmentId: run.segmentId, a: run.a, b: run.b, cableIds },
+      picked: { kind: "run", legId: run.legId, a: run.a, b: run.b, cableIds },
       lit: new Set(cableIds),
       boxCables,
     });

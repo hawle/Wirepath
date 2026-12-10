@@ -149,17 +149,17 @@ describe("Hand-made Circuits (#177)", () => {
     fireEvent.drop(onto, { dataTransfer });
     fireEvent.dragEnd(symbol, { dataTransfer });
   };
-  const pins = () => state().plan!.circuits.flatMap((c) => c.pinnedDeviceIds);
+  const pins = () => state().plan!.circuits.flatMap((c) => c.lockedDeviceIds);
 
   it("moves a device when its symbol is dropped on another card, pins it, and undoes in one step", () => {
     const before = state().plan!;
     render(<CircuitsPage />);
-    expect(screen.queryByText(/pinned/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/locked/)).not.toBeInTheDocument();
     drag(card(/^S2 /), "Living", card(/^S1 /));
     expect(pins()).toHaveLength(1);
     expect(roomRows(card(/^S1 /))).toContain("Living");
     expect(roomRows(card(/^S2 /))).not.toContain("Living");
-    expect(screen.getByText("1 pinned")).toBeInTheDocument();
+    expect(screen.getByText("1 locked")).toBeInTheDocument();
     state().undo();
     expect(state().plan!.circuits).toEqual(before.circuits);
     expect(pins()).toEqual([]);
@@ -248,7 +248,7 @@ describe("Hand-made Circuits (#177)", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Create circuit" }));
     expect(state().plan!.circuits.some((c) => c.name === "Office")).toBe(true);
     expect(card(/Office/)).toBeInTheDocument();
-    expect(screen.getByText("1 pinned")).toBeInTheDocument();
+    expect(screen.getByText("1 locked")).toBeInTheDocument();
   });
 
   it("shows the Circuit's devices on a map and toggles one from it", async () => {
@@ -385,7 +385,7 @@ describe("Switch links and Add switch (#178)", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     const [sw] = switchesIn("Bedroom 1");
     const output = plan().switchedOutputs.find((o) => o.switches.some((s) => s.deviceId === sw!.id))!;
-    expect(output.pinned).toBe(true);
+    expect(output.locked).toBe(true);
     expect(output.lightIds).toHaveLength(2);
   });
 

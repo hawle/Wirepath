@@ -73,11 +73,11 @@ const door = (plan: Plan, wallFaceId: string, centreMm: number) =>
 const setType = (plan: Plan, spaceId: string, roomType: RoomType) =>
   applyEdit(plan, { type: "setRoomTypeAndName", spaceId, roomType, name: roomType });
 
-/** Each Switched output as `switch:gang+switch:gang -> lights`, pinned ones marked. */
+/** Each Switched output as `switch:gang+switch:gang -> lights`, locked ones marked. */
 const outputsOf = (plan: Plan) =>
   plan.switchedOutputs.map(
     (o) =>
-      `${o.switches.map((s) => `${s.deviceId}:${s.gang}`).join("+")} -> ${o.lightIds.join(" ")}${o.pinned ? " (pinned)" : ""}`,
+      `${o.switches.map((s) => `${s.deviceId}:${s.gang}`).join("+")} -> ${o.lightIds.join(" ")}${o.locked ? " (locked)" : ""}`,
   );
 const warningsOf = (plan: Plan, ruleId: string) =>
   derive(plan)
@@ -156,45 +156,45 @@ describe("Editing switch links", () => {
       gang: 1,
       lightIds: ["device-1", "device-2"],
     });
-    expect(outputsOf(plan)).toEqual(["device-3:1 -> device-1 device-2 (pinned)"]);
-    plan = ceiling(plan, { x: 1000, y: 1000 }); // device-4, A: not added to the pinned link
-    expect(outputsOf(plan)).toEqual(["device-3:1 -> device-1 device-2 (pinned)"]);
+    expect(outputsOf(plan)).toEqual(["device-3:1 -> device-1 device-2 (locked)"]);
+    plan = ceiling(plan, { x: 1000, y: 1000 }); // device-4, A: not added to the locked link
+    expect(outputsOf(plan)).toEqual(["device-3:1 -> device-1 device-2 (locked)"]);
     expect(warningsOf(plan, "light-not-switched")).toEqual(["device-4"]);
   });
 
-  it("joins a pinned output with the same lights: two-way across rooms", () => {
+  it("joins a locked output with the same lights: two-way across rooms", () => {
     let plan = ceiling(base, { x: 1500, y: 1500 }); // device-1, A
     plan = switchOn(plan, "wall-face-3", 500); // device-2, A
     plan = switchOn(plan, "wall-face-6", 500); // device-3, B
     plan = applyEdit(plan, { type: "setSwitchLink", deviceId: "device-2", gang: 1, lightIds: ["device-1"] });
     plan = applyEdit(plan, { type: "setSwitchLink", deviceId: "device-3", gang: 1, lightIds: ["device-1"] });
-    expect(outputsOf(plan)).toEqual(["device-2:1+device-3:1 -> device-1 (pinned)"]);
+    expect(outputsOf(plan)).toEqual(["device-2:1+device-3:1 -> device-1 (locked)"]);
     expect(warningsOf(plan, "switch-gang-unlinked")).toEqual([]);
   });
 
-  it("joins the proposed output of another room's switch: two-way, both pinned", () => {
+  it("joins the proposed output of another room's switch: two-way, both locked", () => {
     let plan = ceiling(base, { x: 1500, y: 1500 }); // device-1, A
     plan = switchOn(plan, "wall-face-3", 500); // device-2, A: gang 1 proposed to device-1
     plan = switchOn(plan, "wall-face-6", 500); // device-3, B
     plan = applyEdit(plan, { type: "setSwitchLink", deviceId: "device-3", gang: 1, lightIds: ["device-1"] });
-    expect(outputsOf(plan)).toEqual(["device-2:1+device-3:1 -> device-1 (pinned)"]);
+    expect(outputsOf(plan)).toEqual(["device-2:1+device-3:1 -> device-1 (locked)"]);
   });
 
-  it("never proposes a light a pinned output already controls", () => {
+  it("never proposes a light a locked output already controls", () => {
     let plan = ceiling(base, { x: 1000, y: 1500 }); // device-1, A
     plan = ceiling(plan, { x: 2000, y: 1500 }); // device-2, A
     plan = switchOn(plan, "wall-face-6", 500); // device-3, B
     plan = applyEdit(plan, { type: "setSwitchLink", deviceId: "device-3", gang: 1, lightIds: ["device-1"] });
     plan = switchOn(plan, "wall-face-3", 500); // device-4, A: gets only the light no pin holds
-    expect(outputsOf(plan)).toEqual(["device-3:1 -> device-1 (pinned)", "device-4:1 -> device-2"]);
+    expect(outputsOf(plan)).toEqual(["device-3:1 -> device-1 (locked)", "device-4:1 -> device-2"]);
     plan = applyEdit(plan, {
       type: "setSwitchLink",
       deviceId: "device-3",
       gang: 1,
       lightIds: ["device-1", "device-2"],
     });
-    // Every light in A is pinned elsewhere, so A's switch controls none.
-    expect(outputsOf(plan)).toEqual(["device-3:1 -> device-1 device-2 (pinned)"]);
+    // Every light in A is locked elsewhere, so A's switch controls none.
+    expect(outputsOf(plan)).toEqual(["device-3:1 -> device-1 device-2 (locked)"]);
     expect(warningsOf(plan, "switch-gang-unlinked")).toEqual(["device-4 gang 1"]);
   });
 
@@ -204,16 +204,16 @@ describe("Editing switch links", () => {
     plan = switchOn(plan, "wall-face-3", 500, 2); // device-3
     plan = applyEdit(plan, { type: "setSwitchLink", deviceId: "device-3", gang: 1, lightIds: ["device-1"] });
     plan = applyEdit(plan, { type: "setSwitchLink", deviceId: "device-3", gang: 2, lightIds: ["device-2"] });
-    expect(outputsOf(plan)).toEqual(["device-3:1 -> device-1 (pinned)", "device-3:2 -> device-2 (pinned)"]);
+    expect(outputsOf(plan)).toEqual(["device-3:1 -> device-1 (locked)", "device-3:2 -> device-2 (locked)"]);
     expect(warningsOf(plan, "switch-gang-unlinked")).toEqual([]);
   });
 
-  it("keeps a gang pinned to no light unlinked, even when a light is added to its room", () => {
+  it("keeps a gang locked to no light unlinked, even when a light is added to its room", () => {
     let plan = ceiling(base, { x: 1500, y: 1500 }); // device-1
     plan = switchOn(plan, "wall-face-3", 500); // device-2
     plan = applyEdit(plan, { type: "setSwitchLink", deviceId: "device-2", gang: 1, lightIds: [] });
     plan = ceiling(plan, { x: 1000, y: 1000 });
-    expect(outputsOf(plan)).toEqual(["device-2:1 ->  (pinned)"]);
+    expect(outputsOf(plan)).toEqual(["device-2:1 ->  (locked)"]);
     expect(warningsOf(plan, "switch-gang-unlinked")).toEqual(["device-2 gang 1"]);
   });
 
@@ -285,7 +285,7 @@ describe("Add switch", () => {
     const next = applyEdit(plan, { type: "addSwitch", lightId: "device-2" });
     const sw = added(plan, next);
     expect(sw).toMatchObject({ wallFaceId: "wall-face-1", heightMm: 1050, spaceId: A });
-    expect(outputsOf(next)).toEqual([`${sw.id}:1 -> device-2 (pinned)`]);
+    expect(outputsOf(next)).toEqual([`${sw.id}:1 -> device-2 (locked)`]);
     expect(warningsOf(next, "light-not-switched")).toEqual(["device-1"]);
     expect(addSwitchSpot(plan, "device-2")).toMatchObject({ spaceId: A, where: "entrance" });
   });

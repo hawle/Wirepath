@@ -9,7 +9,7 @@ import { sessionStore } from "../session/store.ts";
 import { dismissPinToast, usePinDrag } from "./pinDrag.ts";
 
 /**
- * "Pinned 3 cables · Undo ⌘Z" (#190), for a few seconds after a pin is added, moved or removed.
+ * "Locked 3 cables · Undo ⌘Z" (#190), for a few seconds after a pin is added, moved or removed.
  * Undo takes back the whole drag, re-route included (one step).
  */
 export function PinToast() {

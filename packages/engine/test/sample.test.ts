@@ -86,7 +86,7 @@ describe("sample project", () => {
     expect(plan.walls.every((w) => w.faceIds.length === 2)).toBe(true);
   });
 
-  it("holds its proposed Circuits, boxes and Cables, its switch links, and no Routes or Segments yet", async () => {
+  it("holds its proposed Circuits, boxes and Cables, its switch links, and no Routes or Route legs yet", async () => {
     const { plan } = await openProject(await sampleFolder());
     expect(boardOrder(plan).map((c) => `${c.label} ${circuitSummary(plan, c.id)!.name}`)).toEqual([
       "L1 Lighting – Kitchen/Dining",
@@ -147,7 +147,7 @@ describe("sample project", () => {
       ),
     ).toEqual(["Living: 2", "Bedroom 1: 1", "Bedroom 3: 1", "Bathroom: 1"]);
     expect(plan.routes).toEqual([]);
-    expect(plan.segments).toEqual([]);
+    expect(plan.routeLegs).toEqual([]);
   });
 
   it("holds the example house's rooms: one Level, the Outdoor area and a room of each type in the table", async () => {

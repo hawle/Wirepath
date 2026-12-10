@@ -45,7 +45,7 @@ let routed: Plan;
 beforeAll(async () => {
   const sample = (await createProjectFromSample(createMemoryFolder())).plan;
   const result = route(buildRoutingInput(sample));
-  routed = applyEdit(sample, { type: "setRoutes", routes: result.routes, segments: result.segments });
+  routed = applyEdit(sample, { type: "setRoutes", routes: result.routes, routeLegs: result.routeLegs });
 }, 20_000);
 
 describe("Isolate a Supply path in 3D", () => {

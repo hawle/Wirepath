@@ -231,7 +231,7 @@ describe("Dedicated and direct devices", () => {
 });
 
 describe("Pins", () => {
-  it("keeps a pinned device on its Circuit, against its group", () => {
+  it("keeps a locked device on its Circuit, against its group", () => {
     let plan = rooms("bedroom", "kitchen");
     plan = onFace(plan, "wall-face-1"); // device-1, bedroom socket
     plan = onFace(plan, "wall-face-5"); // device-2, kitchen socket
@@ -241,7 +241,7 @@ describe("Pins", () => {
       ...plan,
       circuits: [
         { ...kitchen!, deviceIds: [] },
-        { ...bedroom!, deviceIds: ["device-1", "device-2"], pinnedDeviceIds: ["device-2"] },
+        { ...bedroom!, deviceIds: ["device-1", "device-2"], lockedDeviceIds: ["device-2"] },
       ],
     };
     expect(proposeTopology(plan).circuits.map((c) => [c.id, c.deviceIds])).toEqual([
@@ -250,19 +250,19 @@ describe("Pins", () => {
 
     // A later edit re-proposes, and the pin stays.
     plan = onFace(plan, "wall-face-5", "socket", 2000); // device-3, kitchen socket
-    expect(boardOrder(plan).map((c) => [c.deviceIds, c.pinnedDeviceIds])).toEqual([
+    expect(boardOrder(plan).map((c) => [c.deviceIds, c.lockedDeviceIds])).toEqual([
       [["device-3"], []],
       [["device-1", "device-2"], ["device-2"]],
     ]);
   });
 
-  it("keeps a Circuit's pinned order as it is", () => {
+  it("keeps a Circuit's locked order as it is", () => {
     let plan = rooms("bedroom", "living");
     plan = onFace(plan, "wall-face-1");
     const order = { boxIds: [], chains: [] };
-    plan = { ...plan, circuits: [{ ...plan.circuits[0]!, pinnedOrder: order }] };
+    plan = { ...plan, circuits: [{ ...plan.circuits[0]!, lockedOrder: order }] };
     plan = onFace(plan, "wall-face-1", "socket", 2000);
-    expect(plan.circuits[0]!.pinnedOrder).toEqual(order);
+    expect(plan.circuits[0]!.lockedOrder).toEqual(order);
   });
 
   it("leaves the Plan as it is when the proposal does not change", () => {

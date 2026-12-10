@@ -36,6 +36,17 @@ describe("kindGroups", () => {
     ]);
   });
 
+  it("puts every Safety Warning before any other, even when its kind also has warnings", () => {
+    const groups = kindGroups(
+      entriesOf(warning("x", "warning"), warning("x", "error"), warning("y", "error")),
+    );
+    expect(groups.map((g) => [g.ruleId, g.safety])).toEqual([
+      ["x", true],
+      ["y", true],
+      ["x", false],
+    ]);
+  });
+
   it("keeps the order the Warnings came in within a tie, and gives the same list for the same input twice", () => {
     const entries = entriesOf(warning("b", "warning"), warning("a", "warning"));
     expect(kindGroups(entries).map((g) => g.ruleId)).toEqual(["b", "a"]);

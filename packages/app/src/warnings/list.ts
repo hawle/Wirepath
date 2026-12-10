@@ -24,15 +24,17 @@ const RANK = { error: 0, warning: 1, info: 2 } as const;
 
 /** The Warnings grouped by kind, most severe group first. */
 export function kindGroups(entries: readonly WarningEntry[]): KindGroup[] {
-  const byRule = new Map<string, WarningEntry[]>();
+  // A kind's Safety Warnings are a group of their own, so every Safety Warning comes before any other.
+  const byKind = new Map<string, { ruleId: string; list: WarningEntry[] }>();
   for (const entry of entries) {
-    const group = byRule.get(entry.warning.ruleId);
-    if (group === undefined) byRule.set(entry.warning.ruleId, [entry]);
-    else group.push(entry);
+    const key = `${entry.warning.ruleId}\n${isSafety(entry)}`;
+    const group = byKind.get(key);
+    if (group === undefined) byKind.set(key, { ruleId: entry.warning.ruleId, list: [entry] });
+    else group.list.push(entry);
   }
   const rank = (list: readonly WarningEntry[]) => Math.min(...list.map((e) => RANK[e.warning.severity]));
-  return [...byRule.entries()]
-    .map(([ruleId, list], order) => ({ ruleId, list, order, rank: rank(list) }))
+  return [...byKind.values()]
+    .map(({ ruleId, list }, order) => ({ ruleId, list, order, rank: rank(list) }))
     .sort((a, b) => a.rank - b.rank || a.order - b.order)
     .map(({ ruleId, list }) => {
       const key = `warningKind.${ruleId}`;

@@ -90,7 +90,11 @@ export function WarningsList({ entries }: { entries: readonly WarningEntry[] }) 
   return (
     <>
       {groups.map((group) => (
-        <section key={group.ruleId} aria-label={group.title} className="border-b px-4 py-3">
+        <section
+          key={`${group.ruleId}:${group.safety}`}
+          aria-label={group.title}
+          className="border-b px-4 py-3"
+        >
           <h3 className="mb-2 flex items-center gap-2 text-xs font-semibold text-foreground/80">
             {group.title}
             <span className="font-normal text-muted-foreground">{group.entries.length}</span>

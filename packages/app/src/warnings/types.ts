@@ -48,6 +48,11 @@ export interface WarningUi {
    * the Warning's Level and mode, then calls this with the session.
    */
   readonly action?: (entry: WarningEntry, session: Session) => void;
+  /**
+   * The screen a Warnings list row goes to: the Plan tab (default), or the Circuits page with the
+   * Circuit the Warning names picked (`objectIds` has its id).
+   */
+  readonly screen?: "plan" | "circuits";
   /** Where a Warning shows with its fix (the Circuits tab): the fix's label. Default "Show on plan". */
   readonly fix?: MessageKey;
   /** A Warning about the board, on no Circuit: the Circuits tab shows it above its columns. */

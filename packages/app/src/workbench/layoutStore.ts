@@ -19,6 +19,10 @@ export type IsolateMode = "supply-path" | "room";
 export interface LayoutState {
   readonly tab: MainTab;
   readonly inspectorOpen: boolean;
+  /** The Warnings list (right drawer, every tab). It and the Plan tab's Inspector share the right edge, so one closes the other. */
+  readonly warningsOpen: boolean;
+  /** A Circuit the Circuits page should pick when it shows (a Warnings row names it); the page clears it. */
+  readonly circuitPick: string | null;
   /** The bottom drawer is pulled open (to the Circuit legend); closed, it peeks. */
   readonly drawerOpen: boolean;
   readonly isolate: IsolateTarget | null;
@@ -26,6 +30,10 @@ export interface LayoutState {
   readonly isolateMode: IsolateMode;
   setTab(tab: MainTab): void;
   setInspectorOpen(open: boolean): void;
+  setWarningsOpen(open: boolean): void;
+  /** Go to the Circuits page with this Circuit picked. */
+  showCircuit(circuitId: string): void;
+  clearCircuitPick(): void;
   setDrawerOpen(open: boolean): void;
   setIsolate(target: IsolateTarget | null): void;
   setIsolateMode(mode: IsolateMode): void;
@@ -36,6 +44,8 @@ export interface LayoutState {
 const INITIAL = {
   tab: "plan",
   inspectorOpen: false,
+  warningsOpen: false,
+  circuitPick: null,
   drawerOpen: false,
   isolate: null,
   isolateMode: "supply-path",
@@ -44,7 +54,12 @@ const INITIAL = {
 export const layoutStore = createStore<LayoutState>()((set) => ({
   ...INITIAL,
   setTab: (tab) => set({ tab }),
-  setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
+  setInspectorOpen: (inspectorOpen) =>
+    set(inspectorOpen ? { inspectorOpen, warningsOpen: false } : { inspectorOpen }),
+  setWarningsOpen: (warningsOpen) =>
+    set(warningsOpen ? { warningsOpen, inspectorOpen: false } : { warningsOpen }),
+  showCircuit: (circuitPick) => set({ tab: "circuits", circuitPick }),
+  clearCircuitPick: () => set({ circuitPick: null }),
   setDrawerOpen: (drawerOpen) => set({ drawerOpen }),
   setIsolate: (isolate) => set({ isolate }),
   setIsolateMode: (isolateMode) => set({ isolateMode }),

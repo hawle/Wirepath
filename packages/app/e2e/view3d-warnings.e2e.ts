@@ -44,7 +44,7 @@ test("a Warning's object carries an amber marker in 3D; its row frames it; clear
   );
   await expect.poll(markers).toContain(`warning-marker:device-outside-room:${light}`);
   const before = await page.evaluate(() => window.__wirepath!.view3d()!.camera());
-  await page.getByRole("button", { name: /warnings?$/ }).click();
+  await page.getByRole("button", { name: /^Warnings \(\d+\)$/ }).click();
   await page.getByRole("button", { name: /Device outside any room/ }).click();
   await expect
     .poll(async () =>

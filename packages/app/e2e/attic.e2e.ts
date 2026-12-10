@@ -38,7 +38,7 @@ test("Attic mode shades the headroom, and the Eave face tool marks and clears ea
   }
   await expect(page.locator("[data-headroom]")).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: /warnings?$/ }).click();
+  await page.getByRole("button", { name: /^Warnings \(\d+\)$/ }).click();
   await page.getByRole("button", { name: /Roof has no eaves/ }).click();
   await expect(page.getByRole("heading", { name: "Eave face" })).toBeVisible();
 });

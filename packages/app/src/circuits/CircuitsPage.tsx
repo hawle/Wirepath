@@ -1,12 +1,13 @@
 import { Add01Icon, ArrowTurnBackwardIcon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { t } from "../messages/t.ts";
 import { sessionStore, useSession } from "../session/store.ts";
 import { useWarningEntries } from "../warnings/useWarnings.ts";
+import { layoutStore, useLayout } from "../workbench/layoutStore.ts";
 import { CircuitCardView, count, NotOnACircuit, WarningNote } from "./CircuitCard.tsx";
 import { circuitCards, type CircuitCard } from "./cards.ts";
 import { CircuitEditDialog, type CircuitDialogTarget } from "./CircuitEditDialog.tsx";
@@ -35,6 +36,14 @@ export function CircuitsPage() {
   const [dialog, setDialog] = useState<CircuitDialogTarget | null>(null);
   const [query, setQuery] = useState("");
   const [selection, setSelection] = useState<CircuitsSelection | null>(null);
+  // A Warnings list row for a Circuit Warning comes here with that Circuit picked.
+  const circuitPick = useLayout((s) => s.circuitPick);
+  useEffect(() => {
+    if (circuitPick === null) return;
+    setSelection({ kind: "circuit", circuitId: circuitPick });
+    document.getElementById(`circuit-card-${circuitPick}`)?.scrollIntoView?.({ block: "nearest" });
+    layoutStore.getState().clearCircuitPick();
+  }, [circuitPick]);
   if (plan === null) return null;
   const all = circuitCards(plan);
   const tree = diagramTree(plan);

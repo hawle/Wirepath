@@ -27,6 +27,7 @@ import { formatLength, LENGTH_UNITS, type LengthUnit } from "../units/length.ts"
 import { Wordmark } from "../ui/Wordmark.tsx";
 import { useEscapeShield } from "../ui/useEscapeShield.ts";
 import { TextInput } from "../ui/TextInput.tsx";
+import { WarningsButton } from "../warnings/WarningsButton.tsx";
 import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
 import { ProjectSettingsDialog } from "../settings/ProjectSettingsDialog.tsx";
 import { projectSettingsStore } from "../settings/projectSettingsStore.ts";
@@ -227,6 +228,7 @@ export function TopBar() {
       </DropdownMenu>
       <TopBarViews />
       <div className="ml-auto flex shrink-0 items-center gap-1">
+        <WarningsButton />
         <SnapshotsPopover />
         <Button variant="ghost" disabled={!canUndo} onClick={undo}>
           {t("bar.undo")}

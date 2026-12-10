@@ -1,6 +1,7 @@
 import { deriveId, routeId, routeLegId } from "../derived-ids.ts";
 import type { Warning } from "../derived.ts";
 import { compareIds } from "../ids.ts";
+import { deleteWaypointsFix } from "../warning-fixes.ts";
 import type { CableKind, Plan } from "../schema.ts";
 import {
   buildGraph,
@@ -520,7 +521,7 @@ function output(
         severity: "warning",
         objectIds: [cable.id, ...inKeepOut.sort(compareIds)],
         message: "Route through keep-out",
-        suggestedFix: "Delete Waypoint",
+        suggestedFix: [deleteWaypointsFix(inKeepOut.sort(compareIds))],
       });
     }
     const keep = kept.get(cable.id);
@@ -529,10 +530,9 @@ function output(
       noRouteCount++;
       warnings.push({
         ruleId: "no-route-found",
-        severity: "error",
+        severity: "warning",
         objectIds: [cable.id],
         message: "No route found",
-        suggestedFix: "Add a Waypoint or change an Avoid area to Keep-out",
       });
       continue;
     }
@@ -593,7 +593,6 @@ function output(
         severity: "warning",
         objectIds: [t.id],
         message: "Box in the attic",
-        suggestedFix: "Move box into the upper wall zone",
       });
     }
   }

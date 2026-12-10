@@ -91,6 +91,15 @@ describe("circuitLength", () => {
     });
   });
 
+  it("is unknown while a device the Circuit feeds has no cable to it", () => {
+    const routed = routedAs(sample, "circuit-1", L2);
+    const plan: Plan = {
+      ...routed,
+      cables: routed.cables.filter((c) => !(c.circuitId === "circuit-1" && c.to === "device-17")),
+    };
+    expect(circuitLength(plan, "circuit-1")).toMatchObject({ farthestMm: null, farthestDeviceId: null });
+  });
+
   it("is unknown for a Circuit with no cable, and undefined for no Circuit", () => {
     const plan: Plan = { ...sample, cables: sample.cables.filter((c) => c.circuitId !== "circuit-1") };
     expect(circuitLength(plan, "circuit-1")).toMatchObject({ farthestMm: null });

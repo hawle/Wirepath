@@ -8,8 +8,6 @@ import type { CircuitCard, CircuitCards } from "./cards.ts";
  * carry a drop target for a card's header; the page renders whatever groups this returns.
  */
 
-export type Grouping = "kind";
-
 export interface CardGroup {
   readonly key: string;
   readonly title: MessageKey;

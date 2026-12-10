@@ -70,7 +70,7 @@ export function CircuitsInspector({
             onClick={() => onSelect({ kind: "circuit", circuitId: circuit.circuit.id })}
           >
             <HugeiconsIcon icon={ArrowLeft02Icon} strokeWidth={1.75} className="size-3.5" />
-            {t("circuits.inspector.back", { circuit: circuit.title })}
+            {circuit.title}
           </button>
           <WiringPanel
             plan={plan}
@@ -211,7 +211,7 @@ function CircuitPanel({
         action={
           c.boxes.length > 0 && (
             <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              {locked ? t("circuits.inspector.orderLocked") : t("circuits.inspector.orderSuggested")}
+              {locked ? t("circuits.inspector.orderLocked") : t("circuits.inspector.orderProposed")}
               <OrderLock circuit={c} />
             </span>
           )

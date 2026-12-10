@@ -57,9 +57,10 @@ export function circuitLengths(plan: Plan): ReadonlyMap<string, CircuitLength> {
     let farthestMm: number | null = null;
     let farthestDeviceId: string | null = null;
     let unknown = false;
-    const loads = circuit.deviceIds.filter((id) => !switches.has(id) && into.has(id));
+    const loads = circuit.deviceIds.filter((id) => !switches.has(id));
     for (const id of [...loads].sort(compareIds)) {
-      const mm = wayTo(id, new Set());
+      // A load with no cable to it has no way yet: unknown, like an unrouted one.
+      const mm = into.has(id) ? wayTo(id, new Set()) : null;
       if (mm === null) unknown = true;
       else if (farthestMm === null || mm > farthestMm) {
         farthestMm = mm;

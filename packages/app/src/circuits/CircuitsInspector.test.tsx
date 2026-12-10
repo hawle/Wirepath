@@ -108,9 +108,12 @@ describe("the Inspector for a Circuit", () => {
   it("locks the wiring order as it is with the open padlock, and unlocks it with the closed one", async () => {
     render(<CircuitsPage />);
     await pick("L3");
-    expect(within(wiring()).getByText("Order suggested")).toBeInTheDocument();
+    expect(within(wiring()).getByText("Order proposed")).toBeInTheDocument();
     const before = rows();
-    await userEvent.click(panel().getByRole("button", { name: "Lock the wiring order" }));
+    const lock = panel().getByRole("button", { name: "Lock the wiring order" });
+    await userEvent.hover(lock);
+    expect(await screen.findByText(/^Unlocked: the proposal may change the order/)).toBeInTheDocument();
+    await userEvent.click(lock);
     expect(lockedOrder("L3")?.boxIds).toHaveLength(3);
     expect(rows()).toEqual(before);
     expect(within(wiring()).getByText("Order locked")).toBeInTheDocument();

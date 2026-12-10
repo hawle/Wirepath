@@ -109,7 +109,7 @@ function Head({
   );
 }
 
-/** The Circuit's wiring order: closed padlock when the user set it, open when it is suggested. */
+/** The Circuit's wiring order: closed padlock when the user set it, open when it is proposed. */
 export function OrderLock({ circuit }: { circuit: TreeCircuit }) {
   const circuitId = circuit.circuit.id;
   return (

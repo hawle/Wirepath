@@ -75,7 +75,7 @@ describe("Circuits page", () => {
     const numbers = (code: string) =>
       within(card(new RegExp(`^${code} `))).getByLabelText("Load, outlets and routed length");
     // Three single sockets, 200 W each at the sockets' Diversity factor 0.5.
-    expect(numbers("S3")).toHaveTextContent("300 W · 3 / 6 outlets · not routed");
+    expect(numbers("S3")).toHaveTextContent("300 W · 3 / 6 Outlets · not routed");
     // Lights count by load only: no Outlets.
     expect(numbers("L3")).toHaveTextContent("180 W · not routed");
     expect(numbers("D3")).toHaveTextContent("3.5 kW · 4 m");
@@ -93,14 +93,14 @@ describe("Circuits page", () => {
     });
     render(<CircuitsPage />);
     const numbers = within(card(/^S3 /)).getByLabelText("Load, outlets and routed length");
-    expect(numbers).toHaveTextContent("6 / 6 outlets");
+    expect(numbers).toHaveTextContent("6 / 6 Outlets");
     act(() =>
       show({
         ...state().plan!,
         devices: state().plan!.devices.map((d) => (d.id === socket.id ? { ...socket, gangs: 5 } : d)),
       }),
     );
-    expect(within(numbers).getByText("7 / 6 outlets")).toHaveAttribute("data-over", "true");
+    expect(within(numbers).getByText("7 / 6 Outlets")).toHaveAttribute("data-over", "true");
   });
 
   it("lists each Circuit's devices by room in cable order, with the Feeder cable and its boxes", () => {
@@ -220,7 +220,7 @@ describe("Hand-made Circuits (#177)", () => {
   };
   const pins = () => state().plan!.circuits.flatMap((c) => c.lockedDeviceIds);
 
-  it("moves a device when its symbol is dropped on another card, pins it, and undoes in one step", () => {
+  it("moves a device when its symbol is dropped on another card, Locks it with a closed padlock, and undoes in one step", () => {
     const before = state().plan!;
     render(<CircuitsPage />);
     expect(screen.queryByText(/locked/)).not.toBeInTheDocument();
@@ -229,7 +229,11 @@ describe("Hand-made Circuits (#177)", () => {
     expect(roomRows(card(/^S1 /))).toContain("Living");
     expect(roomRows(card(/^S2 /))).not.toContain("Living");
     expect(screen.getByText("1 locked")).toBeInTheDocument();
-    state().undo();
+    // The moved socket wears the closed padlock on its new card; nothing else does.
+    const living = within(byRoom(card(/^S1 /))).getByRole("listitem", { name: "Living" });
+    expect(living.querySelectorAll("[data-locked=true]")).toHaveLength(1);
+    expect(document.querySelectorAll("[data-locked=true]")).toHaveLength(1);
+    act(() => state().undo());
     expect(state().plan!.circuits).toEqual(before.circuits);
     expect(pins()).toEqual([]);
   });
@@ -240,7 +244,7 @@ describe("Hand-made Circuits (#177)", () => {
     expect(pins()).toEqual([]);
   });
 
-  it("goes Back to suggestions, clearing the pins, in one undo step", async () => {
+  it("goes Back to suggestions, clearing the locks, in one undo step", async () => {
     render(<CircuitsPage />);
     expect(screen.queryByRole("button", { name: /Back to suggestions/ })).not.toBeInTheDocument();
     const before = state().plan!;

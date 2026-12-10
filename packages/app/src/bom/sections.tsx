@@ -17,7 +17,8 @@ export interface BomSectionProps {
 
 /**
  * One section of the BOM page. The page lists them in this order, the contents rail gets one entry
- * each (with `count`), and the totals row one cell per section that has a `total`.
+ * each (with `count`), and the totals row one cell per section that has a `total` (spec: Cable,
+ * Conduit, Boxes, Wagos, Drill points, Segments; Protection has none).
  */
 export interface BomSection {
   /** The anchor the rail jumps to: `bom-<name>`. */
@@ -75,7 +76,6 @@ export const BOM_SECTIONS: readonly BomSection[] = [
     title: "bom.protection",
     meta: "bom.protection.meta",
     count: (bom) => t("bom.protection.count", { count: bom.protection.totalParts }),
-    total: { label: "bom.protection.totals", value: (bom) => String(bom.protection.totalParts) },
     Component: ProtectionSection,
   },
   {

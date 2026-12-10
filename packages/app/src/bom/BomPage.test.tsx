@@ -58,6 +58,16 @@ describe("BOM page", () => {
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
   });
 
+  it("has exactly the spec's totals: Cable, Conduit, Boxes, Wagos, Drill points, Segments", () => {
+    render(<BomPage />);
+    const totals = screen.getByRole("list", { name: "Totals" });
+    expect(
+      within(totals)
+        .getAllByRole("listitem")
+        .map((li) => li.getAttribute("aria-label")),
+    ).toEqual(["Cable", "Conduit", "Boxes", "Wagos", "Drill points", "Segments"]);
+  });
+
   it("lists the sections in the spec's order on the page and in the contents rail", () => {
     render(<BomPage />);
     const order = [

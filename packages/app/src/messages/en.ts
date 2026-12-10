@@ -1361,7 +1361,6 @@ export const en = {
   "bom.protection": "Protection",
   "bom.protection.meta": "per Meter, from the Circuits page",
   "bom.protection.count": "{count} parts",
-  "bom.protection.totals": "Board parts",
   "bom.protection.meter": "{meter} Meter",
   "bom.protection.qty": "Qty",
   "bom.protection.count1": "× {count}",

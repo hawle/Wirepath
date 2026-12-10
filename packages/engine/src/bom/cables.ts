@@ -1,3 +1,5 @@
+import { conductors } from "../conductors.ts";
+import type { Conductor, ConductorColour } from "../derived.ts";
 import { compareIds } from "../ids.ts";
 import type { BomSettings, CableKind, CableType, Plan } from "../schema.ts";
 import type { RoutedCables } from "./routed.ts";
@@ -19,16 +21,26 @@ export interface CablePiece {
   readonly wasteMm: number;
   /** Route + slack + waste, rounded up to 0.1 m (whole 100 mm), so a cut piece is never short. */
   readonly lengthMm: number;
+  /** Its Conductors with their colours, Spare cores included. */
+  readonly conductors: readonly Conductor[];
 }
 
-/** One catalog cable type to buy: its pieces and whole metres, with the ring hint. */
+/**
+ * One cable type to buy: its pieces and whole metres, with the ring hint. A Sheathed type is one
+ * row; a Single cores type is one row per colour (a Cross-section and colour: "MCu 1.5 blue").
+ */
 export interface CableTypeTotal {
+  /** Unique in the section: the type id, and for Single cores `<type id>:<colour>`. */
+  readonly id: string;
   readonly typeId: string;
-  /** Catalog name, Hungarian trade name first: "MBCu (NYM-J) 3×1.5". */
+  /** Catalog name, Hungarian trade name first: "MBCu (NYM-J) 3×1.5"; Single cores "MCu 1.5 blue". */
   readonly name: string;
   readonly kind: CableType["kind"];
+  /** The wire colour of a Single cores row; absent on a Sheathed one. */
+  readonly colour?: ConductorColour;
+  /** The pieces with a wire of this row (a Sheathed row: every piece of the type). */
   readonly pieces: readonly CablePiece[];
-  /** The pieces' sum rounded up to whole metres. */
+  /** Sheathed: the pieces' sum; Single cores: each piece times its wires of this colour; to whole metres. */
   readonly metres: number;
   /** The ring hint: `rings × soldLengthM m ring + cutM m cut`. */
   readonly soldLengthM: number;
@@ -58,6 +70,12 @@ const typeOrder = (a: CableType, b: CableType) =>
   a.cores - b.cores ||
   compareIds(a.id, b.id);
 
+/** Rows of Single cores go brown, blue, green-yellow, black, grey. */
+const COLOUR_ORDER: readonly ConductorColour[] = ["brown", "blue", "green-yellow", "black", "grey"];
+
+/** "MCu (H07V-U) 1.5" is bought as "MCu 1.5": the trade name without its standard. */
+const shortName = (name: string) => name.replace(/\s*\([^)]*\)/, "");
+
 /**
  * A piece per routed cable (each chain hop and each parallel overflow cable is a cable of its own):
  * route + box slack per box end + board slack at the board, + waste, rounded up to 0.1 m. A type's total
@@ -65,6 +83,7 @@ const typeOrder = (a: CableType, b: CableType) =>
  */
 export function cableSection(plan: Plan, routed: RoutedCables, settings: BomSettings): CableSection {
   const slackAt = (end: string) => (routed.boardIds.has(end) ? settings.boardSlackMm : settings.boxSlackMm);
+  const all = conductors(plan);
   const pieces = routed.cables.map(({ cable, routedMm }): CablePiece => {
     const slackMm = slackAt(cable.from) + slackAt(cable.to);
     const wasteMm = ((routedMm + slackMm) * settings.cableWastePercent) / 100;
@@ -80,23 +99,44 @@ export function cableSection(plan: Plan, routed: RoutedCables, settings: BomSett
       wasteMm,
       // Up to the next 100 mm; the epsilon keeps an exact 4000.0000001 (float sums) at 4000.
       lengthMm: Math.ceil((routedMm + slackMm + wasteMm) / 100 - 1e-6) * 100,
+      conductors: all.get(cable.id) ?? [],
     };
   });
+  // Sum in whole 100 mm, so 0.1 m pieces add up exactly.
+  const row = (
+    type: CableType,
+    ofRow: readonly CablePiece[],
+    wires: (p: CablePiece) => number,
+    colour?: ConductorColour,
+  ): CableTypeTotal => {
+    const metres = Math.ceil(ofRow.reduce((s, p) => s + (p.lengthMm / 100) * wires(p), 0) / 10);
+    return {
+      id: colour === undefined ? type.id : `${type.id}:${colour}`,
+      typeId: type.id,
+      name: colour === undefined ? type.name : `${shortName(type.name)} ${colour}`,
+      kind: type.kind,
+      ...(colour === undefined ? {} : { colour }),
+      pieces: ofRow,
+      metres,
+      ...buy(metres, type.soldLengthM),
+    };
+  };
   const types = plan.catalog.cableTypes
     .filter((t) => pieces.some((p) => p.typeId === t.id))
     .sort(typeOrder)
-    .map((type): CableTypeTotal => {
+    .flatMap((type): CableTypeTotal[] => {
       const ofType = pieces.filter((p) => p.typeId === type.id);
-      // Sum in whole 100 mm, so 0.1 m pieces add up exactly.
-      const metres = Math.ceil(ofType.reduce((s, p) => s + p.lengthMm / 100, 0) / 10);
-      return {
-        typeId: type.id,
-        name: type.name,
-        kind: type.kind,
-        pieces: ofType,
-        metres,
-        ...buy(metres, type.soldLengthM),
-      };
+      if (type.kind === "sheathed") return [row(type, ofType, () => 1)];
+      const wiresOf = (p: CablePiece, colour: ConductorColour) =>
+        p.conductors.filter((c) => c.colour === colour).length;
+      return COLOUR_ORDER.filter((colour) => ofType.some((p) => wiresOf(p, colour) > 0)).map((colour) =>
+        row(
+          type,
+          ofType.filter((p) => wiresOf(p, colour) > 0),
+          (p) => wiresOf(p, colour),
+          colour,
+        ),
+      );
     });
   return { pieces, types, totalM: types.reduce((s, t) => s + t.metres, 0) };
 }

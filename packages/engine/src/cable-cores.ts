@@ -90,15 +90,24 @@ function inCoreOrder(cores: Iterable<Core>, circuitId: string): Core[] {
   );
 }
 
-/** The Sheathed types a Circuit's cables are picked from: its Cross-section's, else the nearest. */
-function candidates(plan: Plan, crossSectionMm2: number): CableType[] {
-  const sheathed = plan.catalog.cableTypes.filter((t) => t.kind === "sheathed");
+/** The types of one kind a Circuit's cables are picked from: its Cross-section's, else the nearest. */
+function candidates(plan: Plan, crossSectionMm2: number, kind: CableType["kind"] = "sheathed"): CableType[] {
+  const sheathed = plan.catalog.cableTypes.filter((t) => t.kind === kind);
   const exact = sheathed.filter((t) => t.crossSectionMm2 === crossSectionMm2);
   if (exact.length > 0 || sheathed.length === 0) return exact;
   // None in the Cross-section: the next bigger one, else the biggest there is.
   const sizes = [...new Set(sheathed.map((t) => t.crossSectionMm2))].sort((a, b) => a - b);
   const size = sizes.find((s) => s >= crossSectionMm2) ?? sizes.at(-1)!;
   return sheathed.filter((t) => t.crossSectionMm2 === size);
+}
+
+/**
+ * The Single cores type for a Circuit: its Cross-section's (MCu 1.5, 2.5, 4), else the next bigger,
+ * else the biggest there is; undefined when the catalog has none.
+ */
+export function singleCoreTypeId(plan: Plan, circuitId: string): string | undefined {
+  const crossSection = plan.circuits.find((c) => c.id === circuitId)?.crossSectionMm2 ?? 0;
+  return candidates(plan, crossSection, "single-core")[0]?.id;
 }
 
 /** The type with the fewest cores that carries `count` roles (catalog order on a tie); else the largest. */

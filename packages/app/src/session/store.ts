@@ -16,6 +16,7 @@ import { DiskChangedError } from "../storage/folderStorage.ts";
 import type { StorageMode } from "../storage/mode.ts";
 import { describeSaveError as reasonOf } from "../storage/saveError.ts";
 import { railGroups, type Mode, type ToolId } from "../keymap/registry.ts";
+import { view3dStore } from "../view3d/view3dStore.ts";
 import { levelBounds } from "../canvas/geometry.ts";
 import {
   INITIAL_VIEW,
@@ -591,6 +592,9 @@ export function createSessionStore() {
       },
       setTool(tool) {
         if (!toolsOf(get().mode).includes(tool)) return;
+        // Drawing an Attic area needs the areas in view: arming a drawing tool turns the switch on.
+        if (tool === "trunk" || tool === "avoid" || tool === "keepOut")
+          view3dStore.getState().setAtticAreas(true);
         set({ tool, selection: tool === get().tool ? get().selection : [] });
       },
       setSpaceHeld: (spaceHeld) => set({ spaceHeld }),

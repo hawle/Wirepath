@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { useAtticView } from "../attic/atticStore.ts";
+import { useView3d } from "../view3d/view3dStore.ts";
 import { AtticAreaLayer } from "../attic/AtticAreaLayer.tsx";
 import { HeadroomLayer } from "../attic/HeadroomLayer.tsx";
 import { t } from "../messages/t.ts";
@@ -53,6 +54,7 @@ export function PlanCanvas() {
   const plan = useSession((s) => s.plan);
   const levelId = useSession((s) => s.activeLevelId);
   const mode = useSession((s) => s.mode);
+  const atticAreasOn = useView3d((s) => s.atticAreas);
   const calibrating = useSession((s) => s.tool === "calibrate" && s.mode === "floor");
   const view = useSession((s) => s.view);
   const panning = useSession((s) => s.tool === "pan" || s.spaceHeld);
@@ -166,7 +168,9 @@ export function PlanCanvas() {
           {mode === "attic" && headroomShown && <MemoHeadroomLayer plan={drawn} levelId={levelId} />}
           <MemoPlanDrawing plan={drawn} levelId={levelId} mode={mode} scale={view.scale} />
           {mode === "floor" && <MemoOpeningsLayer plan={drawn} levelId={levelId} scale={view.scale} />}
-          {mode === "attic" && <MemoAtticAreaLayer plan={drawn} levelId={levelId} scale={view.scale} />}
+          {mode === "attic" && atticAreasOn && (
+            <MemoAtticAreaLayer plan={drawn} levelId={levelId} scale={view.scale} />
+          )}
           <SupplyPathVeil />
           <MemoRoutesLayer plan={forRoutes!} levelId={levelId} mode={mode} scale={view.scale} />
           {mode === "floor" && <PlanCircuitLines plan={plan} levelId={levelId} scale={view.scale} />}

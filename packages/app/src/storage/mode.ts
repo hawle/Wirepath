@@ -12,6 +12,8 @@ export type StorageMode = ZipStorage | FolderStorage;
 /** Zip mode: the project lives in the tab, and saving hands the whole Folder to the browser as a .zip. */
 export interface ZipStorage {
   readonly kind: "zip";
+  /** The in-memory Folder holding the project's files (for moving the project to a folder); test doubles may leave it out. */
+  readonly folder?: ZipFolder;
   /** Called once the Project has written its Folder. Throw to report "Not saved: <reason>". */
   flush(project: Project): Promise<void>;
   /**
@@ -65,6 +67,7 @@ export function zipStorage(
 ): ZipStorage {
   return {
     kind: "zip",
+    folder,
     async flush(project) {
       download(folder.toZip(), zipFileName(project.plan.name));
     },

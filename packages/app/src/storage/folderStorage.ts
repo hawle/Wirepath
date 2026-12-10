@@ -47,6 +47,7 @@ export async function folderStorage(
   return {
     kind: "folder",
     name: handle.name,
+    handle,
     flush: saved,
     afterSnapshotWrite: saved,
     keepMine: remember,

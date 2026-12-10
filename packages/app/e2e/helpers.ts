@@ -164,8 +164,8 @@ const HOUSE_IMAGES = { fp01: "fp-01.png", fp02: "fp-02.jpg", fp03: "fp-03.png" }
 
 /**
  * One of the four houses open in the Workbench, with its 3D scene up: the sample house, or an fp
- * house from `fixtures/houses/` (plans dumped from the fp-01/02/03 trace specs, at schema 2, so
- * opening upgrades them) with its floor plan image from docs/.
+ * house from `fixtures/houses/` (plans dumped from the fp-01/02/03 trace specs, at the current
+ * schema with the full rule set) with its floor plan image from docs/.
  */
 export async function openHouse(page: Page, house: House) {
   if (house === "sample") await newSampleProject(page, { with3d: true });

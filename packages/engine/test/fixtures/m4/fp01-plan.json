@@ -2244,7 +2244,8 @@
       "upstreamDropPercent": 1,
       "conduitMaxFillPercent1Cable": 53,
       "conduitMaxFillPercent2Cables": 31,
-      "conduitMaxFillPercent3PlusCables": 40
+      "conduitMaxFillPercent3PlusCables": 40,
+      "rcdRatingA": 40
     },
     "rules": [
       {

@@ -1781,7 +1781,8 @@
       "upstreamDropPercent": 1,
       "conduitMaxFillPercent1Cable": 53,
       "conduitMaxFillPercent2Cables": 31,
-      "conduitMaxFillPercent3PlusCables": 40
+      "conduitMaxFillPercent3PlusCables": 40,
+      "rcdRatingA": 40
     },
     "rules": [
       {
@@ -1802,7 +1803,9 @@
         "check": "breakerVsCrossSection",
         "params": {
           "minCrossSectionMm2ForB16": 2.5,
-          "minCrossSectionMm2ForB10": 1.5
+          "minCrossSectionMm2ForB10": 1.5,
+          "minCrossSectionMm2ForB20": 4,
+          "minCrossSectionMm2ForB25": 4
         },
         "message": "Breaker rating is too high for the cable cross-section",
         "source": "MSZ HD 60364-4-43",
@@ -1830,6 +1833,15 @@
         "verify": true
       },
       {
+        "id": "main-fuse",
+        "scope": "project",
+        "check": "mainFuse",
+        "params": {},
+        "message": "A phase's current exceeds the Meter's main fuse",
+        "source": "Spec v0.2",
+        "verify": false
+      },
+      {
         "id": "outlets-per-circuit",
         "scope": "circuit",
         "check": "outletsPerCircuit",
@@ -1845,7 +1857,9 @@
         "id": "phase-balance",
         "scope": "project",
         "check": "phaseBalance",
-        "params": {},
+        "params": {
+          "maxImbalanceKva": 4.6
+        },
         "message": "Phase load is unbalanced or exceeds the main fuse",
         "source": "Spec v0.2",
         "verify": false

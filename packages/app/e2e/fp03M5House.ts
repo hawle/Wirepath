@@ -154,7 +154,7 @@ export const STAIRS_LINKS = [
   "Stairwell switch turns on Staircase ceiling light",
 ];
 
-/** On the First floor: a Trunk along the Landing, Avoid over the Bath, a Keep-out for the hatch. */
+/** On the First floor: a Trunk area along the Landing, an Avoid area over the Bath, a Keep-out area for the hatch. */
 export const AREAS: readonly M4Area[] = [
   {
     kind: "trunk",
@@ -171,7 +171,7 @@ export const AREAS: readonly M4Area[] = [
 
 /**
  * The hand edits: Bed 3's sockets on a Circuit of their own, the Ens and Bath lights two-way from
- * both rooms' switches, a box placed in Bed 4, a dragged Waypoint (all on the First floor, the
+ * both rooms' switches, a Room junction box placed in Bed 4, a dragged Waypoint (all on the First floor, the
  * Level the trace ends on); the Bed 2 light is the device moved.
  */
 export const HAND_EDITS: M4HandEdits = {

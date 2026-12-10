@@ -9,7 +9,7 @@ import type { M4HandEdits } from "./m4Acceptance.ts";
  * Walls, rooms, Openings and roof are the image's measurements (exampleHouse.ts); the devices,
  * attic areas and hand edits are written here from the image. Image pixels, as there.
  *
- * - The Garage is a detached building: v1 has no runs between buildings, so it gets no devices.
+ * - The Garage is a detached building: v1 routes no cable between buildings, so it gets no devices.
  * - The house has no hallway room (the Living runs down the hall to the entrance), so no
  *   two-way switches.
  * - The Kitchen opens onto the Living with no door: its switch goes on its bottom Wall beside the
@@ -67,7 +67,7 @@ export const DEVICES: readonly M4Device[] = [
   outside("socket", h(F.outerTop), 320, -1, "outdoor socket, on the terrace"),
 ];
 
-/** A Trunk along the hall, Avoid over the Bathroom, a Keep-out for the attic hatch in the Living. */
+/** A Trunk area along the hall, an Avoid area over the Bathroom, a Keep-out area for the attic hatch in the Living. */
 export const AREAS: readonly M4Area[] = [
   {
     kind: "trunk",
@@ -84,7 +84,7 @@ export const AREAS: readonly M4Area[] = [
 
 /**
  * The hand edits: Bedroom 1's sockets on a Circuit of their own, the Kitchen and Laundry lights
- * two-way from both rooms' switches, a box placed in Bedroom 3, a dragged Waypoint; the Bedroom 2
+ * two-way from both rooms' switches, a Room junction box placed in Bedroom 3, a dragged Waypoint; the Bedroom 2
  * light is the device moved.
  */
 export const HAND_EDITS: M4HandEdits = {

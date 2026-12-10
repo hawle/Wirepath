@@ -113,7 +113,7 @@ export const DEVICES: readonly M4Device[] = [
   outside("socket", v(F.outerRight), 300, 1, "outdoor socket, outside the Living"),
 ];
 
-/** A Trunk along the Entry, Avoid over the Bath, a Keep-out for the attic hatch in the Garage. */
+/** A Trunk area along the Entry, an Avoid area over the Bath, a Keep-out area for the attic hatch in the Garage. */
 export const AREAS: readonly M4Area[] = [
   {
     kind: "trunk",
@@ -130,7 +130,7 @@ export const AREAS: readonly M4Area[] = [
 
 /**
  * The hand edits: Bed 3's sockets on a Circuit of their own, the Kitchen and Dining lights two-way
- * from both rooms' switches (they are one open plan), a box placed in Bed 2, a dragged Waypoint.
+ * from both rooms' switches (they are one open plan), a Room junction box placed in Bed 2, a dragged Waypoint.
  */
 export const HAND_EDITS: M4HandEdits = {
   circuit: { name: "Bed 3 sockets", socketsFrom: "Bed 3" },

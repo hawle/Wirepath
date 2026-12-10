@@ -57,6 +57,7 @@ export {
   type LoadRules,
 } from "./circuit-load.ts";
 export { circuitLength, circuitLengths, type CircuitLength } from "./circuit-length.ts";
+export { COPPER_RESISTIVITY, voltageDrop, voltageDrops, type VoltageDrop } from "./voltage-drop.ts";
 export {
   DEDICATED_BREAKERS,
   MAX_CATALOG_RATING_A,

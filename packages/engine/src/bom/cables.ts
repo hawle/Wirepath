@@ -76,16 +76,25 @@ const COLOUR_ORDER: readonly ConductorColour[] = ["brown", "blue", "green-yellow
 /** "MCu (H07V-U) 1.5" is bought as "MCu 1.5": the trade name without its standard. */
 const shortName = (name: string) => name.replace(/\s*\([^)]*\)/, "");
 
+/** A cable's slack: box slack at each box end, board slack at the board end. */
+export function cableSlackMm(
+  cable: { readonly from: string; readonly to: string },
+  boardIds: ReadonlySet<string>,
+  settings: BomSettings,
+): number {
+  const slackAt = (end: string) => (boardIds.has(end) ? settings.boardSlackMm : settings.boxSlackMm);
+  return slackAt(cable.from) + slackAt(cable.to);
+}
+
 /**
  * A piece per routed cable (each chain hop and each parallel overflow cable is a cable of its own):
  * route + box slack per box end + board slack at the board, + waste, rounded up to 0.1 m. A type's total
  * is the sum of its pieces rounded up to whole metres.
  */
 export function cableSection(plan: Plan, routed: RoutedCables, settings: BomSettings): CableSection {
-  const slackAt = (end: string) => (routed.boardIds.has(end) ? settings.boardSlackMm : settings.boxSlackMm);
   const all = conductors(plan);
   const pieces = routed.cables.map(({ cable, routedMm }): CablePiece => {
-    const slackMm = slackAt(cable.from) + slackAt(cable.to);
+    const slackMm = cableSlackMm(cable, routed.boardIds, settings);
     const wasteMm = ((routedMm + slackMm) * settings.cableWastePercent) / 100;
     return {
       cableId: cable.id,

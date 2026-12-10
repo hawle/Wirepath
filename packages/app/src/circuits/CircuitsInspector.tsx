@@ -1,4 +1,11 @@
-import { circuitLength, circuitLoad, loadRules, type MeterId, type Plan } from "@wirepath/engine";
+import {
+  circuitLength,
+  circuitLoad,
+  loadRules,
+  voltageDrop,
+  type MeterId,
+  type Plan,
+} from "@wirepath/engine";
 import { ArrowLeft02Icon, Cancel01Icon, PencilEdit02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
@@ -10,7 +17,7 @@ import { formatCableMetres } from "../units/length.ts";
 import type { WarningEntry } from "../warnings/types.ts";
 import type { CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { count, warningsOn, WarningNote } from "./CircuitCard.tsx";
-import { formatAmps, formatLoad } from "./numbers.ts";
+import { formatAmps, formatLoad, formatPercent } from "./numbers.ts";
 import { MeterPanel, ProtectionSection, Section } from "./ProtectionPanels.tsx";
 import { OrderLock, WiringPanel, type WiringSelection } from "./wiring/BoxInspector.tsx";
 import type { DiagramTree, TreeCircuit } from "./wiring/tree.ts";
@@ -27,7 +34,7 @@ import { CircuitWiringList } from "./wiring/Wiring.tsx";
  * between the Warnings and Load; a Meter picked on the page shows its phases and its BOM parts
  * (ProtectionPanels.tsx).
  *
- * Slot for a later ticket: voltage drop and its formula close the Load section (#272).
+ * The Load section closes with the voltage drop and its formula with every number in it (#272).
  */
 
 export type CircuitsSelection =
@@ -143,6 +150,7 @@ function CircuitPanel({
   const circuitId = c.circuit.id;
   const load = circuitLoad(plan, circuitId);
   const length = circuitLength(plan, circuitId);
+  const drop = voltageDrop(plan, circuitId);
   const warnings = warningsOn(c.circuit, entries);
   const locked = c.circuit.lockedOrder !== undefined;
   const meta = [c.cableName, count(c.boxes.length, "circuits.boxesOne", "circuits.boxes")]
@@ -202,6 +210,38 @@ function CircuitPanel({
               </>
             )}
           </Row>
+          {drop !== undefined && (
+            <Row label={t("circuits.inspector.drop")}>
+              {drop.totalPercent === null || drop.lengthMm === null ? (
+                <span className="text-muted-foreground">{t("circuits.notRouted")}</span>
+              ) : (
+                <>
+                  <span className={cn("tabular-nums", drop.over && "font-semibold text-warning-foreground")}>
+                    {t("circuits.inspector.dropValue", { percent: formatPercent(drop.totalPercent) })}
+                  </span>
+                  <Hint>
+                    {t("circuits.inspector.limit", { limit: `${formatPercent(drop.limitPercent)} %` })}
+                  </Hint>
+                  <p
+                    aria-label={t("circuits.inspector.dropFormula")}
+                    className="basis-full pt-1 text-xs leading-4 text-muted-foreground tabular-nums"
+                  >
+                    {t("circuits.inspector.dropNumbers", {
+                      b: drop.b,
+                      resistance: formatPercent(drop.resistanceMohmPerM),
+                      length: formatCableMetres(drop.lengthMm),
+                      amps: drop.currentA.toFixed(1),
+                      drop: (drop.dropV ?? 0).toFixed(2),
+                      volts: drop.voltageV,
+                      own: formatPercent(drop.dropPercent ?? 0),
+                      upstream: formatPercent(drop.upstreamPercent),
+                      total: formatPercent(drop.totalPercent),
+                    })}
+                  </p>
+                </>
+              )}
+            </Row>
+          )}
         </Section>
       )}
       <Section

@@ -327,6 +327,26 @@ export const Device = z.discriminatedUnion("mount", [
   }),
 ]);
 
+/**
+ * Where the members of a **Device group** sit: `horizontal` side by side along the face at one
+ * height, one box apart, in one frame; `vertical` on one line (one offset), each at its own height.
+ */
+export const DeviceGroupArrangement = z.enum(["horizontal", "vertical"]);
+
+/**
+ * Two or more wall devices on one spot (a switch above a socket, sockets side by side in one
+ * frame). Members stay ordinary devices with their own type, gangs, Circuit, Device box and stored
+ * position; the group only says how they sit, and its edits keep them there (device-groups.ts).
+ * `deviceIds` is in slot order: along the face from its `a` (Horizontal), from the floor up
+ * (Vertical). All members are wall or exterior-wall devices on one Wall face, each device is in
+ * one group at most, and a group left with one member is gone (the device stays where it is).
+ */
+export const DeviceGroup = z.object({
+  id: idOf("device-group"),
+  arrangement: DeviceGroupArrangement,
+  deviceIds: z.array(z.string()).min(2),
+});
+
 export const Breaker = z.object({
   curve: z.enum(["B", "C"]),
   ratingA: z.int().positive(),
@@ -649,6 +669,7 @@ export const Plan = z.object({
   openings: z.array(Opening),
   atticAreas: z.array(AtticArea),
   devices: z.array(Device),
+  deviceGroups: z.array(DeviceGroup).default(() => []),
   circuitGroups: z.array(CircuitGroup),
   waypoints: z.array(Waypoint),
   catalog: Catalog,
@@ -676,6 +697,8 @@ export type ConduitDuty = z.infer<typeof ConduitDuty>;
 export type OpeningType = z.infer<typeof OpeningType>;
 export type RuleSet = z.infer<typeof RuleSet>;
 export type Plan = z.infer<typeof Plan>;
+export type DeviceGroup = z.infer<typeof DeviceGroup>;
+export type DeviceGroupArrangement = z.infer<typeof DeviceGroupArrangement>;
 export type CableKind = z.infer<typeof CableKind>;
 export type Preferences = z.infer<typeof Preferences>;
 export type BomSettings = z.infer<typeof BomSettings>;

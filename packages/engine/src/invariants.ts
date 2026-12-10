@@ -4,7 +4,8 @@ import type { Plan } from "./schema.ts";
  * Rules across objects that the shape alone cannot express, checked after references:
  * every Level has exactly one Outdoor Space and at most one Underlay; a Circuit's locked order
  * lists each box once, hangs each chain off a box in that order and puts each device in one chain; a switch gang is on one Switched output
- * at most. Errors read
+ * at most; a Device group's members are wall devices on one Wall face, each in that one group only.
+ * Errors read
  * `<json path>: <problem>`.
  */
 export function checkInvariants(plan: Plan): string[] {
@@ -30,6 +31,21 @@ export function checkInvariants(plan: Plan): string[] {
       if (!order.boxIds.includes(boxId))
         errors.push(`${at}.chains[${j}].boxId: ${boxId} is not in the box order`);
     });
+  });
+  const groupOf = new Map<string, string>();
+  plan.deviceGroups.forEach((group, i) => {
+    const at = `deviceGroups[${i}]`;
+    let face: { id: string; by: string } | null = null;
+    for (const id of group.deviceIds) {
+      const other = groupOf.get(id);
+      if (other !== undefined) errors.push(`${at}: ${id} is in ${other} too`);
+      else groupOf.set(id, group.id);
+      const device = plan.devices.find((d) => d.id === id);
+      if (device === undefined) continue; // a reference error already
+      if (device.mount === "ceiling") errors.push(`${at}: ${id} is not a wall device`);
+      else if (face === null) face = { id: device.wallFaceId, by: id };
+      else if (device.wallFaceId !== face.id) errors.push(`${at}: ${id} is not on ${face.id} with ${face.by}`);
+    }
   });
   const outputOf = new Map<string, string>();
   plan.switchedOutputs.forEach((output, i) => {

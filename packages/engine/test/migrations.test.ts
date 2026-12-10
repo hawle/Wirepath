@@ -421,10 +421,11 @@ describe("schema v2 to v3", () => {
     const project = await open(folder);
     expect(project.plan.schemaVersion).toBe(3);
     // Only the BOM settings (#261), the rule number overrides (#268), the RCD groups and the RCBO
-    // choice (#271) and the confirmed rules (#274) are new: defaults fill them in.
-    const { bomSettings, ruleSet, rcdGroups, ...rest } = project.plan;
+    // choice (#271), the confirmed rules (#274) and the Device groups (#316) are new: defaults fill them in.
+    const { bomSettings, ruleSet, rcdGroups, deviceGroups, ...rest } = project.plan;
     expect(bomSettings).toEqual(DEFAULT_BOM_SETTINGS);
     expect(rcdGroups).toEqual([]);
+    expect(deviceGroups).toEqual([]);
     const { overrides, rcboPerCircuit, confirmed, ...rules } = ruleSet;
     expect(overrides).toEqual({});
     expect(rcboPerCircuit).toBe(false);

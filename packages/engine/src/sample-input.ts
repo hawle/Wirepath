@@ -1305,6 +1305,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "heightMm": 2000
     }
   ],
+  "deviceGroups": [],
   "circuitGroups": [
     {
       "id": "circuit-group-1",

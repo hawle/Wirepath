@@ -12,8 +12,8 @@ import type { Plan } from "./schema.ts";
  * - One Joint per Circuit per role in each box, so two Circuits are never joined and PE is never
  *   shared. An Ls, Lp or Traveler joins only its own Switched output's: Traveler 1 of switch A meets
  *   Traveler 1 of switch B. A Joint counts every conductor of its role that ends in the box.
- * - Sized by conductors: 2 → Wago-2, 3 → Wago-3, 4–5 → Wago-5; past 5 Wagos are linked by a jumper
- *   (7 → Wago-5 + Wago-3). A conductor alone in a box is capped with a Wago-2.
+ * - Sized by conductors: 2 → Wago-2, 3 → Wago-3, 4–5 → Wago-5; past 5 Wagos are linked by a jumper,
+ *   which takes a slot in each (7 → Wago-5 + Wago-5). A conductor alone in a box is capped with a Wago-2.
  * - One derived box per wall device (story 13's table): a hardwired appliance has a Connection box;
  *   a device with cables to two or more ends (mid-chain) a Deep box, where in, out and a lead to the
  *   device meet per role (3 × Wago-3 for a socket); any other a Device box, the cable on its
@@ -64,17 +64,20 @@ const LINES: ReadonlySet<ConductorRole> = new Set(["L", "L1", "L2", "L3", "N", "
 const sizeOf = (conductors: number): WagoSize => (conductors <= 2 ? 2 : conductors === 3 ? 3 : 5);
 
 /**
- * The Wagos a Joint of this many conductors takes: one up to 5; past 5 a Wago-5 holds 4 and a
- * jumper on to the next (spec: 7 → Wago-5 + Wago-3), so `wagos.length - 1` jumpers.
+ * The Wagos a Joint of this many conductors takes: one up to 5; past 5 Wagos are linked by
+ * jumpers, and a jumper takes a slot in each Wago it links. The first Wago-5 holds 4 conductors,
+ * a middle one 3, and the last the rest plus its jumper end (6 → Wago-5 + Wago-3, 7 → Wago-5 +
+ * Wago-5), so `wagos.length - 1` jumpers.
  */
 export function wagosFor(conductors: number): WagoSize[] {
-  const out: WagoSize[] = [];
-  let rest = conductors;
-  while (rest > 5) {
+  if (conductors <= 5) return [sizeOf(conductors)];
+  const out: WagoSize[] = [5];
+  let rest = conductors - 4;
+  while (rest > 4) {
     out.push(5);
-    rest -= 4;
+    rest -= 3;
   }
-  out.push(sizeOf(rest));
+  out.push(sizeOf(rest + 1));
   return out;
 }
 

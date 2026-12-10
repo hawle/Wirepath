@@ -189,7 +189,7 @@ function segmentList(bom: Bom, plan: Plan): CsvCell[][] {
   return rows;
 }
 
-/** "Wago 5 + Wago 3, jumper"; "device terminal" when the conductor goes straight onto the device. */
+/** "Wago 5 + Wago 5, jumper"; "device terminal" when the conductor goes straight onto the device. */
 function connector(j: Joint): string {
   return j.wagos.length === 0 ? t("bom.csv.terminals") : amountText(j).replace(/^\d+ → /, "");
 }

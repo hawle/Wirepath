@@ -99,7 +99,7 @@ describe("Joints in a Room junction box", () => {
     }
   });
 
-  it("past 5 conductors links two Wagos with a jumper: 7 → Wago-5 + Wago-3", () => {
+  it("past 5 conductors links two Wagos with a jumper, which takes a slot in each: 7 → Wago-5 + Wago-5", () => {
     // Five more Socket chains out of the Living box (2.5 mm²): S3's Feeder + 6 chain hops = 7 per role.
     const extra = [90, 91, 92, 93, 94].map((n) => ({ of: "device-4", id: `device-${n}` }));
     const plan = withAdded(
@@ -114,20 +114,20 @@ describe("Joints in a Room junction box", () => {
       })),
     );
     const s3 = at(plan, LIVING_25).filter((j) => j.circuitId === S3);
-    expect(view(s3)).toEqual(["circuit-2 N 7 [5+3]", "circuit-2 PE 7 [5+3]", "circuit-2 L 7 [5+3]"]);
+    expect(view(s3)).toEqual(["circuit-2 N 7 [5+5]", "circuit-2 PE 7 [5+5]", "circuit-2 L 7 [5+5]"]);
     expect(s3.every((j) => j.jumpers === 1)).toBe(true);
 
     // Per box shows the jumper; the totals count both Wagos and no jumpers.
     const section = bom(plan).joints;
     const line = section.perBox.find((b) => b.boxId === LIVING_25)!.lines.find((l) => l.circuitId === S3)!;
     expect(line.joints.map((j) => [j.wagos, j.jumpers])).toEqual([
-      [[5, 3], 1],
-      [[5, 3], 1],
-      [[5, 3], 1],
+      [[5, 5], 1],
+      [[5, 5], 1],
+      [[5, 5], 1],
     ]);
     const before = bom(sample).joints.wagos;
-    // S3's three Wago-2 became three Wago-5 + Wago-3 pairs; the new sockets end on their terminals.
-    expect(section.wagos).toEqual({ 2: before[2] - 3, 3: before[3] + 3, 5: before[5] + 3 });
+    // S3's three Wago-2 became three Wago-5 + Wago-5 pairs; the new sockets end on their terminals.
+    expect(section.wagos).toEqual({ 2: before[2] - 3, 3: before[3], 5: before[5] + 6 });
     expect(Object.keys(section.wagos)).toEqual(["2", "3", "5"]);
   });
 
@@ -147,12 +147,16 @@ describe("Joints in a Room junction box", () => {
 });
 
 describe("Wago sizes", () => {
-  it("2 → Wago-2, 3 → Wago-3, 4–5 → Wago-5, past 5 a Wago-5 and the rest linked by jumpers", () => {
+  it("2 → Wago-2, 3 → Wago-3, 4–5 → Wago-5; past 5 Wagos linked by jumpers, a jumper taking a slot at each end", () => {
     expect([1, 2, 3, 4, 5].map(wagosFor)).toEqual([[2], [2], [3], [5], [5]]);
-    expect(wagosFor(6)).toEqual([5, 2]);
-    expect(wagosFor(7)).toEqual([5, 3]);
-    expect(wagosFor(9)).toEqual([5, 5]);
-    expect(wagosFor(10)).toEqual([5, 5, 2]);
+    // 4 + jumper | jumper + 2.
+    expect(wagosFor(6)).toEqual([5, 3]);
+    // 4 + jumper | jumper + 3.
+    expect(wagosFor(7)).toEqual([5, 5]);
+    expect(wagosFor(8)).toEqual([5, 5]);
+    // 4 + jumper | jumper + 3 + jumper | jumper + 2.
+    expect(wagosFor(9)).toEqual([5, 5, 3]);
+    expect(wagosFor(11)).toEqual([5, 5, 5]);
   });
 });
 

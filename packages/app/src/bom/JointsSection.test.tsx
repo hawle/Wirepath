@@ -118,11 +118,11 @@ describe("BOM Joints section", () => {
     state().commitPlan(withSevenAtLiving(routed));
     render(<BomPage />);
     expect(within(section()).getByRole("table")).not.toHaveTextContent(/jumper/i);
-    expect(within(section()).getByRole("row", { name: /Wago 221-415/ })).toHaveTextContent("× 11");
+    expect(within(section()).getByRole("row", { name: /Wago 221-415/ })).toHaveTextContent("× 14");
     await userEvent.click(within(section()).getByRole("button", { name: "Per box" }));
     const living = within(section()).getByRole("group", { name: "Living box (2.5 mm²)" });
     expect(lines(living)[0]).toBe(
-      "S3: N 7 → Wago 5 + Wago 3, jumper · PE 7 → Wago 5 + Wago 3, jumper · L 7 → Wago 5 + Wago 3, jumper",
+      "S3: N 7 → Wago 5 + Wago 5, jumper · PE 7 → Wago 5 + Wago 5, jumper · L 7 → Wago 5 + Wago 5, jumper",
     );
   });
 

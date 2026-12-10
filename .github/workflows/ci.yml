@@ -95,9 +95,12 @@ jobs:
       - name: Playwright browser
         timeout-minutes: 10
         run: pnpm --filter @wirepath/app exec playwright install chromium
+      # Time budgets are measured on the production build (E2E_PREVIEW=1, with the test hook built in):
+      # React's development build is several times slower, see playwright.config.ts.
       - run: pnpm e2e:timing
         env:
           E2E_PORT: "5257"
+          E2E_PREVIEW: "1"
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

@@ -102,7 +102,11 @@ describe("the engine against the sample house hand count", () => {
   });
 
   it("gives the hand count's boxes: one per Room junction box and wall device, kind and boxes bought", () => {
-    const engine = boxesAndJoints(loaded).boxes.map((b) => ({ at: b.deviceId ?? b.id, kind: b.kind, count: b.count }));
+    const engine = boxesAndJoints(loaded).boxes.map((b) => ({
+      at: b.deviceId ?? b.id,
+      kind: b.kind,
+      count: b.count,
+    }));
     const byHand = boxes.map(({ at, kind, count }) => ({ at, kind, count }));
     expect(sortBy(engine, (r) => r.at)).toEqual(sortBy(byHand, (r) => r.at));
   });

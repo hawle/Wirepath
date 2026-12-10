@@ -74,7 +74,14 @@ export { bom, type Bom } from "./bom/bom.ts";
 export type { CablePiece, CableSection, CableTypeTotal } from "./bom/cables.ts";
 export type { UnroutedCable } from "./bom/routed.ts";
 export type { JointBox, JointBoxRef, JointCircuit, JointLine, JointsSection } from "./bom/joints.ts";
-export { boxesAndJoints, wagosFor, JOINT_ROLE_ORDER, type BoxKind, type BoxesAndJoints, type WiringBox } from "./joints.ts";
+export {
+  boxesAndJoints,
+  wagosFor,
+  JOINT_ROLE_ORDER,
+  type BoxKind,
+  type BoxesAndJoints,
+  type WiringBox,
+} from "./joints.ts";
 export { derive } from "./derive.ts";
 export {
   outerWallFaceIds,

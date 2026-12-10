@@ -62,7 +62,10 @@ export function jointsSection(plan: Plan): JointsSection {
     }
   }
   const ref = new Map<string, JointBoxRef>(
-    boxes.map((b) => [b.id, { boxId: b.id, kind: b.kind, ...(b.deviceId === undefined ? {} : { deviceId: b.deviceId }) }]),
+    boxes.map((b) => [
+      b.id,
+      { boxId: b.id, kind: b.kind, ...(b.deviceId === undefined ? {} : { deviceId: b.deviceId }) },
+    ]),
   );
   const last = Number.MAX_SAFE_INTEGER;
   const sorted = [...wago].sort(

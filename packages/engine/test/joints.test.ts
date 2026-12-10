@@ -11,9 +11,8 @@ import { deepFreeze } from "./helpers.ts";
  */
 
 const sample: Plan = deepFreeze(
-  parseAnyPlan(
-    JSON.parse(readFileSync(new URL("./fixtures/m5/sample-plan.json", import.meta.url), "utf8")),
-  ).plan,
+  parseAnyPlan(JSON.parse(readFileSync(new URL("./fixtures/m5/sample-plan.json", import.meta.url), "utf8")))
+    .plan,
 );
 
 const LIVING_15 = "box:space-2:room-junction:1.5";
@@ -25,13 +24,15 @@ const S3 = "circuit-2";
 const L1 = "circuit-3";
 const L4 = "circuit-11";
 
-const at = (plan: Plan, location: string) => boxesAndJoints(plan).joints.filter((j) => j.location === location);
+const at = (plan: Plan, location: string) =>
+  boxesAndJoints(plan).joints.filter((j) => j.location === location);
 const view = (joints: readonly Joint[]) =>
   joints.map(
     (j) =>
       `${j.circuitId} ${j.role}${j.traveler === undefined ? "" : ` ${j.traveler}`} ${j.conductors} [${j.wagos.join("+")}]`,
   );
-const boxOf = (plan: Plan, deviceId: string) => boxesAndJoints(plan).boxes.find((b) => b.deviceId === deviceId);
+const boxOf = (plan: Plan, deviceId: string) =>
+  boxesAndJoints(plan).boxes.find((b) => b.deviceId === deviceId);
 
 type Device = Plan["devices"][number];
 type Cable = Plan["cables"][number];
@@ -86,7 +87,13 @@ describe("Joints in a Room junction box", () => {
     const plan = withAdded(
       sample,
       extra,
-      extra.map(({ id }) => ({ type: "nym-j-3x2.5", circuitId: S3, kind: "chain-hop", from: LIVING_25, to: id })),
+      extra.map(({ id }) => ({
+        type: "nym-j-3x2.5",
+        circuitId: S3,
+        kind: "chain-hop",
+        from: LIVING_25,
+        to: id,
+      })),
     );
     const s3 = at(plan, LIVING_25).filter((j) => j.circuitId === S3);
     expect(view(s3)).toEqual(["circuit-2 N 7 [5+3]", "circuit-2 PE 7 [5+3]", "circuit-2 L 7 [5+3]"]);
@@ -108,9 +115,11 @@ describe("Joints in a Room junction box", () => {
 
   it("caps a conductor alone in a box with a Wago-2", () => {
     // An L1 Hub link on from the Kitchen box to the Living box (1.5 mm²) with nothing there for it.
-    const plan = withAdded(sample, [], [
-      { type: "nym-j-3x1.5", circuitId: L1, kind: "hub-link", from: KITCHEN_15, to: LIVING_15 },
-    ]);
+    const plan = withAdded(
+      sample,
+      [],
+      [{ type: "nym-j-3x1.5", circuitId: L1, kind: "hub-link", from: KITCHEN_15, to: LIVING_15 }],
+    );
     expect(view(at(plan, LIVING_15).filter((j) => j.circuitId === L1))).toEqual([
       "circuit-3 N 1 [2]",
       "circuit-3 PE 1 [2]",
@@ -192,12 +201,19 @@ describe("the box behind each device (story 13's table)", () => {
 
   it("appliance with a socket ending: as a socket; hardwired: a Connection box", () => {
     expect(boxOf(sample, "device-10")?.kind).toBe("device");
-    expect(boxOf(sample, "device-8")).toMatchObject({ id: "box:device-8:connection", kind: "connection", count: 1 });
+    expect(boxOf(sample, "device-8")).toMatchObject({
+      id: "box:device-8:connection",
+      kind: "connection",
+      count: 1,
+    });
     expect(at(sample, "box:device-8:connection").every((j) => j.wagos.length === 0)).toBe(true);
   });
 
   it("buys one Device box per gang", () => {
-    const plan = { ...sample, devices: sample.devices.map((d) => (d.id === "device-3" ? { ...d, gangs: 2 } : d)) };
+    const plan = {
+      ...sample,
+      devices: sample.devices.map((d) => (d.id === "device-3" ? { ...d, gangs: 2 } : d)),
+    };
     expect(boxOf(plan, "device-3")).toMatchObject({ kind: "device", count: 2 });
   });
 

@@ -154,7 +154,11 @@ function compute(plan: Plan): BoxesAndJoints {
     const kind = typeOf(deviceId)?.kind;
     if (kind === "switch") return core.role !== "N";
     if (kind === "light")
-      return core.role === "N" || core.role === "PE" || (core.role === "Ls" && core.outputId === outputOfLight.get(deviceId));
+      return (
+        core.role === "N" ||
+        core.role === "PE" ||
+        (core.role === "Ls" && core.outputId === outputOfLight.get(deviceId))
+      );
     return LINES.has(core.role);
   };
 

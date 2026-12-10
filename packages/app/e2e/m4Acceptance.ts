@@ -163,7 +163,9 @@ async function extraCircuit(page: Page, edit: M4HandEdits["circuit"], commit: Co
       .getByRole("listitem", { name: edit.socketsFrom, exact: true })
       .getByRole("img", { name: "Socket", exact: true })
       .first();
-    // Drop on the card's head: its middle can sit below the fold, and a scroll mid-drag loses the drop.
+    // A scroll mid-drag loses the drop (Chromium on Linux): bring the card to the middle of the page
+    // first, so the socket's card above it is in view too, and drop on the card's head.
+    await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await commit(() => socket.dragTo(card, { targetPosition: { x: 40, y: 12 } }));
     await expect
       .poll(async () => {

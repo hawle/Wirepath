@@ -111,5 +111,24 @@ export const HAND_EDITS: M4HandEdits = {
   box: { in: "Outdoor" },
 };
 
-/** The Warnings the finished fp-01 has: none. */
-export const WARNINGS: readonly string[] = [];
+/**
+ * The rule check Warnings (#274) the house raises as drawn: IP20 devices in wet and outdoor rooms (red, Set IP44 fixes them).
+ */
+export const RULE_WARNINGS: readonly string[] = [
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Bathroom is IP20, needs IP44 (Bathroom light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Washroom is IP20, needs IP44 (Washroom light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Socket in Bathroom is IP20, needs IP44 (Bathroom socket)",
+  "ip-rating-by-room-type: IP rating too low: Socket in Outdoor is IP20, needs IP44 (Outdoor socket)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Bathroom is IP20, needs IP44 (Bathroom switch)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Washroom is IP20, needs IP44 (Washroom switch)",
+];
+
+/** The Warnings the finished fp-01 has: its rule check Warnings, as drawn (RULE_WARNINGS). */
+export const WARNINGS: readonly string[] = [
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Bathroom is IP20, needs IP44 (Bathroom light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Washroom is IP20, needs IP44 (Washroom light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Socket in Bathroom is IP20, needs IP44 (Bathroom socket)",
+  "ip-rating-by-room-type: IP rating too low: Socket in Outdoor is IP20, needs IP44 (Outdoor socket)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Bathroom is IP20, needs IP44 (Bathroom switch)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Washroom is IP20, needs IP44 (Washroom switch)",
+];

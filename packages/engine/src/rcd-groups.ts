@@ -103,6 +103,9 @@ function newGroup(groups: readonly RcdGroup[], id: string, meterId: MeterId, rat
   return { id, name: `RCD ${n}`, meterId, ratingA, locked: false };
 }
 
+/** The name a new RCD group would take: "RCD n" with the lowest number no group has. */
+export const nextRcdName = (plan: Plan): string => newGroup(plan.rcdGroups, "", "main", 0).name;
+
 /** A new, unlocked RCD group on a Meter (the user's "New RCD"), its id from `counters` (mutated). */
 export const newRcdGroup = (plan: Plan, meterId: MeterId, counters: Record<string, number>): RcdGroup =>
   newGroup(plan.rcdGroups, nextId(counters, "rcd"), meterId, rcdRules(plan).ratingA);

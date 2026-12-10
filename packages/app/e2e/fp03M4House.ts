@@ -180,5 +180,47 @@ export const HAND_EDITS: M4HandEdits = {
   moveLightIn: "Bed 4",
 };
 
-/** The Warnings the finished fp-03 has: none. */
-export const WARNINGS: readonly string[] = [];
+/**
+ * The rule check Warnings (#274) the house raises as drawn: IP20 devices in wet and outdoor rooms (red, Set IP44 fixes them);
+ * the main fuse: the oven's phase carries 3.5 kW + a third of the cooktop, 25.7 A on 25 A, and
+ * no placement of the phases fits;
+ * the voltage drop of L2, the longest lighting run, just over its 3 % limit.
+ */
+export const RULE_WARNINGS: readonly string[] = [
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Bath is IP20, needs IP44 (Bath light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Ens is IP20, needs IP44 (Ens light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Garage is IP20, needs IP44 (Garage light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Laundry is IP20, needs IP44 (Laundry light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Store is IP20, needs IP44 (Store light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Main board in Garage is IP20, needs IP44 (Garage board)",
+  "ip-rating-by-room-type: IP rating too low: Socket in Bath is IP20, needs IP44 (Bath socket)",
+  "ip-rating-by-room-type: IP rating too low: Socket in Ens is IP20, needs IP44 (Ens socket)",
+  "ip-rating-by-room-type: IP rating too low: Socket in Outdoor is IP20, needs IP44 (Outdoor socket)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Bath is IP20, needs IP44 (Bath switch)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Ens is IP20, needs IP44 (Ens switch)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Garage is IP20, needs IP44 (Garage switch)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Laundry is IP20, needs IP44 (Laundry switch)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Store is IP20, needs IP44 (Store switch)",
+  "main-fuse-exceeded: Main fuse exceeded: the main Meter's L1 carries 25.7 A on 25 A",
+  "voltage-drop: Voltage drop on L2: 3.05 %, over its 3 % limit",
+];
+
+/** The Warnings the finished fp-03 has: its rule check Warnings, as drawn (RULE_WARNINGS). */
+export const WARNINGS: readonly string[] = [
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Bath is IP20, needs IP44 (Bath light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Ens is IP20, needs IP44 (Ens light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Garage is IP20, needs IP44 (Garage light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Laundry is IP20, needs IP44 (Laundry light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Ceiling light in Store is IP20, needs IP44 (Store light-ceiling)",
+  "ip-rating-by-room-type: IP rating too low: Main board in Garage is IP20, needs IP44 (Garage board)",
+  "ip-rating-by-room-type: IP rating too low: Socket in Bath is IP20, needs IP44 (Bath socket)",
+  "ip-rating-by-room-type: IP rating too low: Socket in Ens is IP20, needs IP44 (Ens socket)",
+  "ip-rating-by-room-type: IP rating too low: Socket in Outdoor is IP20, needs IP44 (Outdoor socket)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Bath is IP20, needs IP44 (Bath switch)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Ens is IP20, needs IP44 (Ens switch)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Garage is IP20, needs IP44 (Garage switch)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Laundry is IP20, needs IP44 (Laundry switch)",
+  "ip-rating-by-room-type: IP rating too low: Switch in Store is IP20, needs IP44 (Store switch)",
+  "main-fuse-exceeded: Main fuse exceeded: the main Meter's L1 carries 25.7 A on 25 A",
+  "voltage-drop: Voltage drop on L2: 3.05 %, over its 3 % limit",
+];

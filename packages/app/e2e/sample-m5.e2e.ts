@@ -18,7 +18,7 @@ import {
   openTrace,
   saveTrace,
 } from "./m4Trace.ts";
-import { AREAS, DEVICES, HAND_EDITS, WARNINGS } from "./sampleM5House.ts";
+import { AREAS, DEVICES, HAND_EDITS, RULE_WARNINGS, WARNINGS } from "./sampleM5House.ts";
 
 /*
  * Milestone 5 (#258, PRD #256 "Testing Decisions" → End to end): the sample house traced again
@@ -36,7 +36,7 @@ test.use({ viewport: { width: 1600, height: 1000 } });
 /** What the traced house must be: the devices, the Warnings, the topology the trace leaves. */
 const checks = (plan: Plan) => {
   expect(placed(plan)).toEqual([...expected(DEVICES), ["switch", "wall", "Living"]]);
-  expect(warningsOf(plan)).toEqual([]);
+  expect(warningsOf(plan)).toEqual(RULE_WARNINGS);
   // No device in the detached Garage.
   const garageId = plan.spaces.find((s) => s.name === GARAGE.room.name)!.id;
   expect(plan.devices.filter((x) => x.spaceId === garageId)).toEqual([]);

@@ -77,6 +77,7 @@ export {
   MAIN_SWITCH_RATING_A,
   boardProtection,
   leastFullRcdGroup,
+  nextRcdName,
   rcdClash,
   rcdPoles,
   rcdRules,
@@ -85,7 +86,16 @@ export {
   type RcdRules,
 } from "./rcd-groups.ts";
 export { MAIN_METER, NEW_METER } from "./defaults.ts";
-export { ruleNumber, ruleNumberDefault, ruleNumberOverridden, ruleNumberProblem } from "./rule-numbers.ts";
+export {
+  ruleNumber,
+  ruleNumberDefault,
+  ruleNumberOverridden,
+  ruleNumberProblem,
+  ruleOf,
+  ruleUnverified,
+  verifyRules,
+} from "./rule-numbers.ts";
+export { cableCrossSections, minCrossSection } from "./rules/protection-checks.ts";
 export {
   ADD_SWITCH_HEIGHT_MM,
   addSwitchSpot,

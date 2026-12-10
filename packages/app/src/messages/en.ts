@@ -970,6 +970,42 @@ export const en = {
   "warning.no-catalog-cable":
     "No catalog cable for this load: {circuit} needs {loadKW} kW, B{ratingA} on 4 mm² carries {limitKW} kW",
 
+  // Rule checks and Suggested fixes (#274)
+  "warning.breaker-vs-cross-section":
+    "Breaker too big for the cable: {circuit} has {breaker} on {crossSectionMm2} mm²",
+  "warning.voltage-drop": "Voltage drop on {circuit}: {dropPercent} %, over its {limitPercent} % limit",
+  "warning.assessed-load-vs-breaker":
+    "Load over the breaker: {circuit} has {loadKW} kW, {breaker} carries {limitKW} kW",
+  "warning.outlets-per-circuit": "Too many Outlets: {circuit} has {outlets} (max {maxOutlets})",
+  "warning.main-fuse-exceeded": "Main fuse exceeded: {where} carries {currentA} A on {fuseA} A",
+  "warning.phase-imbalance": "Phases of the {meterName} Meter differ by {diffKva} kVA (max {limitKva} kVA)",
+  "warning.rcd-30ma": "No 30 mA RCD: {circuit} needs one",
+  "warning.meter-without-rcd": "The {meterName} Meter has no RCD",
+  "warning.rcd-only-one": "Only 1 RCD on the main Meter",
+  "warning.rcd-too-many": "{rcd} has {count} Circuits (max {max})",
+  "warning.rcd-lights-sockets-share": "Lights and sockets of the same rooms share {rcd}",
+  "warning.ip-rating-by-room-type": "IP rating too low: {device} in {room} is IP{ip}, needs IP{needed}",
+  "warningKind.no-catalog-cable": "No catalog cable for this load",
+  "warningKind.breaker-vs-cross-section": "Breaker too big for the cable",
+  "warningKind.voltage-drop": "Voltage drop",
+  "warningKind.assessed-load-vs-breaker": "Load over the breaker",
+  "warningKind.outlets-per-circuit": "Too many Outlets",
+  "warningKind.main-fuse-exceeded": "Main fuse exceeded",
+  "warningKind.phase-imbalance": "Phase imbalance",
+  "warningKind.rcd-30ma": "No 30 mA RCD",
+  "warningKind.meter-without-rcd": "Meter without an RCD",
+  "warningKind.rcd-only-one": "Only 1 RCD on the main Meter",
+  "warningKind.rcd-too-many": "Too many Circuits on an RCD",
+  "warningKind.rcd-lights-sockets-share": "Lights and sockets share an RCD",
+  "warningKind.ip-rating-by-room-type": "IP rating too low",
+  "warnings.unverified": "Unverified",
+  "warnings.unverifiedTip":
+    "This rule's source is not yet confirmed for this project. Confirm it in Project settings → Rules.",
+  "warnings.confirmBanner":
+    "Some Warnings come from rules marked Unverified: their sources are not yet confirmed for this project.",
+  "warnings.confirmRules": "Confirm rules",
+  "protection.boardNotes": "Board notes of the {meter}",
+
   // Incremental re-route (#188)
   "status.routing": "Routing…",
 
@@ -1029,6 +1065,8 @@ export const en = {
   "protection.meter": "Meter",
   "protection.breaker": "Breaker",
   "protection.phase": "Phase",
+  "protection.crossSection": "Cross-section",
+  "protection.crossSectionValue": "{mm2} mm²",
   "protection.phases": "Phases",
   "protection.breakerChip": "{circuit} breaker: {value}",
   "protection.phaseChip": "{circuit} phase: {value}",
@@ -1097,6 +1135,41 @@ export const en = {
   "ruleSettings.rcdRating": "RCD rating (A)",
   "ruleSettings.rcdRatingHint":
     "The rating a proposed RCD gets; you can set each RCD's own in the Meter's Inspector.",
+  "ruleSettings.drop": "Voltage drop",
+  "ruleSettings.dropLighting": "Drop limit, lights (%)",
+  "ruleSettings.dropLightingHint":
+    "A lights Circuit's voltage drop from the meter, Upstream drop included, may be at most this.",
+  "ruleSettings.dropOther": "Drop limit, other (%)",
+  "ruleSettings.dropOtherHint":
+    "Every other Circuit's voltage drop from the meter, Upstream drop included, may be at most this.",
+  "ruleSettings.upstreamDrop": "Upstream drop (%)",
+  "ruleSettings.upstreamDropHint":
+    "The drop before the board (supply cable and meter), added to each Circuit's own.",
+  "ruleSettings.breakers": "Breaker and Cross-section",
+  "ruleSettings.minB10": "Minimum for B10 (mm²)",
+  "ruleSettings.minB16": "Minimum for B16 (mm²)",
+  "ruleSettings.minB20": "Minimum for B20 (mm²)",
+  "ruleSettings.minB25": "Minimum for B25 (mm²)",
+  "ruleSettings.minHint":
+    "The smallest Cross-section a breaker of this rating may protect; a smaller one is a Safety Warning.",
+  "ruleSettings.phases": "Phases",
+  "ruleSettings.imbalance": "Phase imbalance limit (kVA)",
+  "ruleSettings.imbalanceHint": "Two phases of one Meter may differ by at most this load.",
+  "ruleSettings.unverified": "Unverified rules",
+  "ruleSettings.unverifiedDescription":
+    "These rules rest on sources not yet checked against the standard. Their Warnings carry an Unverified tag until you confirm them for this project.",
+  "ruleSettings.confirm": "Confirm",
+  "ruleSettings.confirmLabel": "Confirm {rule}",
+  "ruleSettings.confirmed": "Confirmed",
+  "ruleSettings.unconfirm": "Undo",
+  "ruleSettings.unconfirmLabel": "Take back the confirmation of {rule}",
+  "ruleSettings.source": "Source: {source}",
+  "rule.breaker-vs-cross-section": "Breaker vs Cross-section",
+  "rule.voltage-drop": "Voltage drop",
+  "rule.phase-balance": "Phase imbalance",
+  "rule.outlets-per-circuit": "Outlets per Circuit",
+  "rule.rcd-30ma": "30 mA RCD",
+  "rule.ip-rating-by-room-type": "IP rating by room type",
   "ruleSettings.default": "default",
   "ruleSettings.overridden": "default {value}",
   "ruleSettings.reset": "Reset",

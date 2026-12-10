@@ -6,11 +6,54 @@ import { derive, type Plan } from "@wirepath/engine";
 /** Steps shared by the specs. Add the ones a second spec needs here. */
 
 /**
- * A Plan's Warnings about the building, leaving out "light no switch controls": the traced houses
- * keep the lights they have no switch for (Add switch fixes those, #178).
+ * The rule checks on the wiring (#274): the IP rating of the devices as drawn, and the Circuits'
+ * protection. The Milestone 4 and 5 house specs list them (RULE_WARNINGS); the building specs do not.
+ */
+const RULE_CHECKS = new Set([
+  "ip-rating-by-room-type",
+  "breaker-vs-cross-section",
+  "voltage-drop",
+  "assessed-load-vs-breaker",
+  "outlets-per-circuit",
+  "main-fuse-exceeded",
+  "phase-imbalance",
+  "rcd-30ma",
+  "meter-without-rcd",
+  "rcd-only-one",
+  "rcd-too-many",
+  "rcd-lights-sockets-share",
+]);
+
+/**
+ * A Plan's Warnings about the building, leaving out "light no switch controls" (the traced houses
+ * keep the lights they have no switch for; Add switch fixes those, #178) and the rule checks on the
+ * wiring (#274).
  */
 export const buildingWarnings = (plan: Plan) =>
-  derive(plan).warnings.filter((w) => w.ruleId !== "light-not-switched");
+  derive(plan).warnings.filter((w) => w.ruleId !== "light-not-switched" && !RULE_CHECKS.has(w.ruleId));
+
+/**
+ * Give every device in a room type that needs IP44 an IP44 override (what each IP Warning's Set
+ * IP44 does), for specs about other Warnings on the sample house.
+ */
+export async function setWetRoomsIp44(page: Page) {
+  await page.evaluate(() => {
+    const hook = window.__wirepath!;
+    const plan = hook.plan()!;
+    const wet = new Set(["outdoor", "bathroom", "utility", "laundry", "garage", "workshop", "shed"]);
+    const ids = plan.devices
+      .filter((d) => wet.has(plan.spaces.find((s) => s.id === d.spaceId)?.roomType ?? ""))
+      .map((d) => d.id);
+    hook.edit({
+      type: "batch",
+      edits: ids.map((deviceId) => ({
+        type: "updateDevice",
+        deviceId,
+        changes: { overrides: { ipRating: 44 } },
+      })),
+    });
+  });
+}
 
 /**
  * A Room divider across a room opens the split dialog (which part keeps the room's name and

@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
-import { newSampleProject } from "./helpers.ts";
+import { newSampleProject, setWetRoomsIp44 } from "./helpers.ts";
 
 test("a Warning's object carries an amber marker in 3D; its row frames it; clearing the Warning removes the marker", async ({
   page,
 }) => {
   await newSampleProject(page, { with3d: true });
   await page.waitForFunction(() => window.__wirepath?.view3d() != null);
+  // The sample's IP Warnings (#274) carry device markers too: fix them first.
+  await setWetRoomsIp44(page);
   const markers = () =>
     page.evaluate(() =>
       window

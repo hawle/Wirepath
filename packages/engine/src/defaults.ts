@@ -316,7 +316,10 @@ const CATALOG: Catalog = {
   ],
 };
 
-/** Rule set "HU default" (spec: "Rules and validation"). Checks are implemented in milestone 6. */
+/**
+ * Rule set "HU default" (spec: "Rules and validation"). Each rule's check is code, keyed by `check`
+ * (rules/protection-checks.ts and the other modules `derive` runs).
+ */
 const RULE_SET: RuleSet = {
   name: "HU default",
   parameters: {
@@ -336,7 +339,12 @@ const RULE_SET: RuleSet = {
       id: "breaker-vs-cross-section",
       scope: "circuit",
       check: "breakerVsCrossSection",
-      params: { minCrossSectionMm2ForB16: 2.5, minCrossSectionMm2ForB10: 1.5 },
+      params: {
+        minCrossSectionMm2ForB10: 1.5,
+        minCrossSectionMm2ForB16: 2.5,
+        minCrossSectionMm2ForB20: 4,
+        minCrossSectionMm2ForB25: 4,
+      },
       message: "Breaker rating is too high for the cable cross-section",
       source: "MSZ HD 60364-4-43",
       verify: true,
@@ -360,11 +368,24 @@ const RULE_SET: RuleSet = {
       verify: false,
     },
     {
+      // Two phases of one Meter may differ by at most 4.6 kVA (20 A): the German TAB rule, not a
+      // Hungarian source, so it is `verify` (PRD #256 story 69).
       id: "phase-balance",
       scope: "project",
       check: "phaseBalance",
+      params: { maxImbalanceKva: 4.6 },
+      message: "Two phases of one Meter differ by more than the imbalance limit",
+      source: "German TAB (VDE-AR-N 4100): at most 4.6 kVA (20 A) between phases",
+      verify: true,
+    },
+    {
+      // The other half of "Phase balance and main fuse, per Meter": a rule of its own, so the
+      // imbalance limit's `verify` does not mark the main fuse Unverified.
+      id: "main-fuse",
+      scope: "project",
+      check: "mainFuse",
       params: {},
-      message: "Phase load is unbalanced or exceeds the main fuse",
+      message: "A phase's current exceeds the Meter's main fuse",
       source: "Spec v0.2",
       verify: false,
     },
@@ -412,6 +433,7 @@ const RULE_SET: RuleSet = {
   ],
   overrides: {},
   rcboPerCircuit: false,
+  confirmed: [],
 };
 
 /** Default protection (spec: "Circuits and board"): lights B10 + 1.5 mm², sockets B16 + 2.5 mm². */

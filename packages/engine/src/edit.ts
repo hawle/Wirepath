@@ -110,8 +110,18 @@ const topologyInputChanged = (before: Plan, after: Plan) =>
   // A cable type the user picked or unlocked.
   before.cables !== after.cables ||
   before.preferences !== after.preferences ||
-  // The Outlet limit, the load margin and the Diversity factors split Circuits.
-  before.ruleSet !== after.ruleSet;
+  // The Outlet limit, the load margin and the Diversity factors split Circuits (confirming a rule
+  // changes no number).
+  ruleNumbersChanged(before.ruleSet, after.ruleSet);
+
+const ruleNumbersChanged = (before: Plan["ruleSet"], after: Plan["ruleSet"]) => {
+  if (before === after) return false;
+  const { confirmed: _before, ...beforeNumbers } = before;
+  const { confirmed: _after, ...afterNumbers } = after;
+  return (Object.keys(afterNumbers) as (keyof typeof afterNumbers)[]).some(
+    (key) => beforeNumbers[key] !== afterNumbers[key],
+  );
+};
 
 /**
  * The undo path: the Plan to put in place of `current` when undoing (or redoing) to `target`.

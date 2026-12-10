@@ -11,6 +11,8 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
+import { projectSettingsStore } from "../settings/projectSettingsStore.ts";
+import { withoutRuleWarnings } from "../test/ruleChecks.ts";
 import { deviceOptions } from "../tools/device/state.ts";
 import { StatusBar } from "../workbench/StatusBar.tsx";
 import { layoutStore, resetLayout } from "../workbench/layoutStore.ts";
@@ -21,14 +23,19 @@ import { WarningsDrawer } from "./WarningsDrawer.tsx";
 import { WarningsList } from "./WarningsList.tsx";
 
 let sample: Project;
-/** The sample house with a switch for each light it leaves unswitched: a Plan that breaks no rule. */
+/**
+ * The sample house with a switch for each light it leaves unswitched, IP44 in its wet rooms and a
+ * 32 A main fuse: a Plan that breaks no rule.
+ */
 let clean: Plan;
 beforeAll(async () => {
   sample = await createProjectFromSample(createMemoryFolder());
   const unswitched = derive(sample.plan)
     .warnings.filter((w) => w.ruleId === "light-not-switched")
     .map((w) => w.objectIds[0]!);
-  clean = unswitched.reduce((plan, lightId) => applyEdit(plan, { type: "addSwitch", lightId }), sample.plan);
+  clean = withoutRuleWarnings(
+    unswitched.reduce((plan, lightId) => applyEdit(plan, { type: "addSwitch", lightId }), sample.plan),
+  );
 });
 
 const state = () => sessionStore.getState();
@@ -116,6 +123,43 @@ describe("the status bar", () => {
     render(<StatusBar />);
     expect(screen.queryByRole("button", { name: /warning|note/i })).toBeNull();
     expect(screen.queryByText(/warning/i)).toBeNull();
+  });
+});
+
+describe("Unverified Warnings (#274)", () => {
+  it("carry a dashed Unverified tag, and the list shows a Confirm rules banner that opens Rules", async () => {
+    projectSettingsStore.getState().close();
+    render(<WarningsList entries={entriesFor(warn("a", "warning"))} />);
+    expect(screen.queryByText("Unverified")).toBeNull();
+
+    // The sample as drawn: its IP Warnings are Unverified until the rule is confirmed.
+    act(() => state().commitPlan(sample.plan));
+    act(() => layoutStore.getState().setWarningsOpen(true));
+    render(<WarningsDrawer />);
+    const drawer = await screen.findByRole("dialog", { name: /^Warnings/ });
+    expect(within(drawer).getAllByText("Unverified").length).toBeGreaterThan(0);
+    await userEvent.click(within(drawer).getByRole("button", { name: "Confirm rules" }));
+    expect(projectSettingsStore.getState()).toMatchObject({ open: true, section: "rules" });
+    expect(layoutStore.getState().warningsOpen).toBe(false);
+  });
+
+  it("lose the tag and the banner once their rule is confirmed", async () => {
+    act(() =>
+      state().commitPlan(
+        withoutRuleWarnings({
+          ...sample.plan,
+          ruleSet: { ...sample.plan.ruleSet, confirmed: ["ip-rating-by-room-type"] },
+        }),
+      ),
+    );
+    const ip = derive(sample.plan).warnings.find((w) => w.ruleId === "ip-rating-by-room-type")!;
+    const confirmed = { ...ip, unverified: undefined };
+    render(<WarningsList entries={entriesFor(confirmed)} />);
+    expect(screen.queryByText("Unverified")).toBeNull();
+    act(() => layoutStore.getState().setWarningsOpen(true));
+    render(<WarningsDrawer />);
+    await screen.findByRole("dialog", { name: /^Warnings/ });
+    expect(screen.queryByRole("button", { name: "Confirm rules" })).toBeNull();
   });
 });
 

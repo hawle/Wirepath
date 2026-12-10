@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Plan } from "@wirepath/engine";
 import { EAVES, ROOF } from "./fp01House.ts";
-import { AREAS, DEVICES, HAND_EDITS, WARNINGS } from "./fp01M4House.ts";
+import { AREAS, DEVICES, HAND_EDITS, RULE_WARNINGS, WARNINGS } from "./fp01M4House.ts";
 import { routed } from "./helpers.ts";
 import { traceFp01 } from "./houseTraces.ts";
 import { acceptance, watchLongTasks } from "./m4Acceptance.ts";
@@ -35,7 +35,7 @@ test.use({ viewport: { width: 1600, height: 1000 } });
 /** What the traced house must be: the devices, the Warnings, the topology the trace leaves. */
 const checks = (plan: Plan) => {
   expect(placed(plan)).toEqual([...expected(DEVICES), ["switch", "wall", "Family room"]]);
-  expect(warningsOf(plan)).toEqual([]);
+  expect(warningsOf(plan)).toEqual(RULE_WARNINGS);
   expect(plan.atticAreas.map((a) => a.kind)).toEqual(AREAS.map((a) => a.kind));
   expect(plan.cables.length).toBeGreaterThan(0);
 };

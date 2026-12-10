@@ -15,7 +15,7 @@ import { circuitSummary } from "./topology.ts";
  *   above B25 no catalog cable fits ("No catalog cable for this load"). The curve comes from the
  *   catalog device (C for the AC unit), B otherwise. Poles follow the Circuit: 3 for a 3-phase device.
  * - Cross-section: the group's; a dedicated Circuit's follows its rating (2.5 mm² up to B16, 4 mm²
- *   for B20 and B25).
+ *   for B20 and B25). A Locked Cross-section (a Suggested fix "Use 2.5 mm²") stays.
  * - Phases, per 3-phase Meter: 3-phase Circuits on all three, then Locked phases, then (sticky) the
  *   phases the Circuits already have; the rest go largest assessed load first onto the least-loaded
  *   phase (ties: L1, L2, L3, then Circuit id). Rebalancing (Re-optimize) redoes every unlocked phase.
@@ -103,12 +103,13 @@ const sameBreaker = (a: Circuit["breaker"], b: Circuit["breaker"]) =>
 /**
  * Each Circuit with its proposed Meter, breaker, Cross-section and phase; Locked fields kept.
  * `circuits` carry their devices (the split); `plan` is the Plan they are proposed for. An
- * unchanged Circuit is returned as it is.
+ * unchanged Circuit is returned as it is. `rebalance` redoes the unlocked phases of every Meter
+ * (true, Re-optimize) or of one ("Rebalance phases").
  */
 export function proposeProtection(
   plan: Plan,
   circuits: readonly Circuit[],
-  { rebalance = false }: { rebalance?: boolean } = {},
+  { rebalance = false }: { rebalance?: boolean | MeterId } = {},
 ): Circuit[] {
   const proposed: Plan = { ...plan, circuits: [...circuits] };
   const rules = loadRules(plan);
@@ -135,6 +136,7 @@ export function proposeProtection(
       }
       crossSectionMm2 = dedicatedCrossSection(ratingA);
     }
+    if (isLocked(circuit, "crossSection")) crossSectionMm2 = circuit.crossSectionMm2;
     const breaker = { curve, ratingA, poles: summary.phases };
     const meterId = meterOf(plan, circuit);
     if (
@@ -148,7 +150,8 @@ export function proposeProtection(
   const phaseOf = new Map<string, Phase | undefined>();
   for (const meter of plan.meters) {
     const on = sized.filter((c) => c.meterId === meter.id);
-    for (const [id, phase] of assignPhases(meter, on, phases, loadW, rebalance)) phaseOf.set(id, phase);
+    const again = rebalance === true || rebalance === meter.id;
+    for (const [id, phase] of assignPhases(meter, on, phases, loadW, again)) phaseOf.set(id, phase);
   }
   return sized.map((circuit) => {
     const phase = phaseOf.get(circuit.id);
@@ -204,4 +207,28 @@ export function meterLoads(plan: Plan): ReadonlyMap<MeterId, MeterLoad> {
   }
   meterCache.set(plan, result);
   return result;
+}
+
+/**
+ * A Meter's load per phase as "Rebalance phases" would leave it: its unlocked 1-phase Circuits
+ * placed again, largest load first, onto the least-loaded phase (the proposal's own placement).
+ * For the rule checks, which offer the fix only when it clears the Warning.
+ */
+export function rebalancedPhaseLoads(plan: Plan, meterId: MeterId): readonly number[] {
+  const meter = plan.meters.find((m) => m.id === meterId);
+  if (meter === undefined) return [];
+  const loads = circuitLoads(plan);
+  const on = plan.circuits.filter((c) => c.meterId === meterId);
+  const phases = new Map(on.map((c) => [c.id, loads.get(c.id)?.phases ?? 1]));
+  const loadW = new Map(on.map((c) => [c.id, loads.get(c.id)?.assessedLoadW ?? 0]));
+  const assigned = assignPhases(meter, on, phases, loadW, true);
+  const sums = meter.phases === 3 ? [0, 0, 0] : [0];
+  for (const c of [...on].sort((a, b) => compareIds(a.id, b.id))) {
+    const load = loadW.get(c.id)!;
+    const phase = assigned.get(c.id);
+    if (meter.phases === 1) sums[0]! += load;
+    else if (phase === undefined) for (let i = 0; i < 3; i++) sums[i]! += load / 3;
+    else sums[phase - 1]! += load;
+  }
+  return sums;
 }

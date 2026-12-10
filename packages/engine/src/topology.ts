@@ -4,7 +4,7 @@ import { compareIds, nextId } from "./ids.ts";
 import { proposeProtection } from "./protection.ts";
 import { proposeRcdGroups } from "./rcd-groups.ts";
 import { removeObjects } from "./references.ts";
-import type { Circuit, CircuitGroup, Plan } from "./schema.ts";
+import type { Circuit, CircuitGroup, MeterId, Plan } from "./schema.ts";
 import { splitGroup } from "./splitting.ts";
 import { proposeSwitchedOutputs, withOutputCircuits } from "./switch-links.ts";
 import { proposeWiring, sameJson } from "./wiring.ts";
@@ -71,6 +71,8 @@ export interface TopologyOptions {
   readonly resplit?: boolean;
   /** Propose every unlocked RCD group again ("Re-propose RCD groups"); `resplit` does it too. */
   readonly reproposeRcds?: boolean;
+  /** Redo the unlocked phases of this Meter ("Rebalance phases"); `resplit` does every Meter's. */
+  readonly rebalanceMeter?: MeterId;
 }
 
 /**
@@ -223,7 +225,9 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
     return [sameJson(deviceIds, circuit.deviceIds) ? circuit : { ...circuit, deviceIds }];
   });
   // Meter, breaker, Cross-section and phase (protection.ts).
-  const sized = proposeProtection(plan, split, { rebalance: options.resplit === true });
+  const sized = proposeProtection(plan, split, {
+    rebalance: options.resplit === true || (options.rebalanceMeter ?? false),
+  });
   // 30 mA: RCD groups or RCBOs (rcd-groups.ts).
   const { circuits: kept, rcdGroups } = proposeRcdGroups(
     { ...plan, circuits: sized },

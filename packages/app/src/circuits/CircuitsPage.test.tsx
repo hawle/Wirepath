@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
+import { withoutRuleWarnings } from "../test/ruleChecks.ts";
 import { layoutStore, resetLayout } from "../workbench/layoutStore.ts";
 import { AddSwitchToast } from "./AddSwitch.tsx";
 import { CircuitsPage } from "./CircuitsPage.tsx";
@@ -20,6 +21,8 @@ beforeEach(() => {
   groupingStore.getState().setGrouping("kind");
   state().closeProject();
   state().openProject(sample);
+  // The cards' own notes: without the IP and main fuse Warnings the sample raises as drawn.
+  state().commitPlan(withoutRuleWarnings(state().plan!));
 });
 
 /** Show a Plan as it is, without the topology re-proposing it (as a plan file would hold it). */
@@ -210,13 +213,14 @@ describe("Circuits page", () => {
 
   it("shows a Warning on its Circuit's card, with its fix", async () => {
     const plan = state().plan!;
-    // A ceiling light that sits outside every room: "Device outside any room".
+    // A ceiling light that sits outside every room: "Device outside any room" (IP44, so it is
+    // the only Warning there).
     const outdoor = plan.spaces.find((s) => s.kind === "outdoor")!;
     const light = plan.devices.find((d) => d.mount === "ceiling")!;
     show({
       ...plan,
       devices: plan.devices.map((d) =>
-        d === light ? { ...light, spaceId: outdoor.id, position: { x: -5000, y: -5000 } } : d,
+        d === light ? { ...light, spaceId: outdoor.id, ipRating: 44, position: { x: -5000, y: -5000 } } : d,
       ),
     });
     render(<CircuitsPage />);
@@ -436,7 +440,8 @@ describe("Switch links and Add switch (#178)", () => {
     expect(within(note).getByRole("button", { name: "Link switches" })).toBeInTheDocument();
     await userEvent.click(within(note).getByRole("button", { name: "Add switch" }));
     expect(switchesIn("Garage")).toHaveLength(1);
-    expect(within(card(/^L5 /)).queryByRole("note")).not.toBeInTheDocument();
+    // The note goes (the new switch, IP20 in the Garage, raises its own IP Warning).
+    expect(within(card(/^L5 /)).queryByText(/has no switch/)).not.toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(/^Switch added in Garage, /);
     // One undo step.
     act(() => state().undo());

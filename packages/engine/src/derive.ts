@@ -9,6 +9,19 @@ import { roofNoEaves } from "./rules/roof-no-eaves.ts";
 import { roofTooSteep } from "./rules/roof-too-steep.ts";
 import { roomNotEnclosed } from "./rules/room-not-enclosed.ts";
 import { waypointHasNoCable } from "./rules/waypoint-has-no-cable.ts";
+import {
+  assessedLoadVsBreaker,
+  breakerVsCrossSection,
+  ipRatingByRoomType,
+  mainFuseExceeded,
+  meterWithoutRcd,
+  missing30mA,
+  outletsPerCircuit,
+  phaseImbalance,
+  rcdGroupWarnings,
+  voltageDropOver,
+} from "./rules/protection-checks.ts";
+import { ruleUnverified } from "./rule-numbers.ts";
 import type { Plan } from "./schema.ts";
 import { lightNotSwitched, switchGangUnlinked } from "./switch-links.ts";
 
@@ -74,6 +87,16 @@ const WARNING_RULES: readonly WarningRule[] = [
   cableTooFewCores,
   lockedOrderOverLimit,
   noCatalogCable,
+  breakerVsCrossSection,
+  voltageDropOver,
+  assessedLoadVsBreaker,
+  outletsPerCircuit,
+  mainFuseExceeded,
+  phaseImbalance,
+  missing30mA,
+  meterWithoutRcd,
+  rcdGroupWarnings,
+  ipRatingByRoomType,
   checkMeasurementOff,
   unpairedWallFace,
   roofNoEaves,
@@ -88,6 +111,42 @@ const WARNING_RULES: readonly WarningRule[] = [
   waypointHasNoCable,
 ];
 
+/**
+ * The rule set rule a Warning comes from, for its Unverified mark (PRD #256 story 69); undefined
+ * for a Warning no `verify` rule stands behind.
+ */
+function ruleOfWarning(warning: Warning): string | undefined {
+  switch (warning.ruleId) {
+    case "breaker-vs-cross-section":
+    case "voltage-drop":
+    case "assessed-load-vs-breaker":
+    case "outlets-per-circuit":
+    case "rcd-30ma":
+    case "ip-rating-by-room-type":
+      return warning.ruleId;
+    case "locked-order-over-limit":
+      return warning.params?.limit === "outlets" ? "outlets-per-circuit" : "assessed-load-vs-breaker";
+    case "phase-imbalance":
+      return "phase-balance";
+    case "main-fuse-exceeded":
+      return "main-fuse";
+    default:
+      return undefined;
+  }
+}
+
+/** The Warnings with the Unverified mark on those whose rule the project has not confirmed. */
+function markUnverified(plan: Plan, warnings: Warning[]): Warning[] {
+  const unverified = new Map<string, boolean>();
+  return warnings.map((warning) => {
+    const ruleId = ruleOfWarning(warning);
+    if (ruleId === undefined) return warning;
+    let mark = unverified.get(ruleId);
+    if (mark === undefined) unverified.set(ruleId, (mark = ruleUnverified(plan, ruleId)));
+    return mark ? { ...warning, unverified: true } : warning;
+  });
+}
+
 const cache = new WeakMap<Plan, Derived>();
 
 /**
@@ -97,7 +156,12 @@ const cache = new WeakMap<Plan, Derived>();
 export function derive(plan: Plan): Derived {
   let derived = cache.get(plan);
   if (derived === undefined) {
-    derived = { warnings: WARNING_RULES.flatMap((rule) => rule(plan)) };
+    derived = {
+      warnings: markUnverified(
+        plan,
+        WARNING_RULES.flatMap((rule) => rule(plan)),
+      ),
+    };
     cache.set(plan, derived);
   }
   return derived;

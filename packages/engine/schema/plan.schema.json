@@ -1760,6 +1760,13 @@
         "rcboPerCircuit": {
           "default": false,
           "type": "boolean"
+        },
+        "confirmed": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "required": [
@@ -1767,7 +1774,8 @@
         "parameters",
         "rules",
         "overrides",
-        "rcboPerCircuit"
+        "rcboPerCircuit",
+        "confirmed"
       ],
       "additionalProperties": false
     },
@@ -2113,6 +2121,7 @@
                 "meter",
                 "rcd",
                 "breaker",
+                "crossSection",
                 "phase"
               ]
             }

@@ -3580,8 +3580,10 @@
         "scope": "circuit",
         "check": "breakerVsCrossSection",
         "params": {
+          "minCrossSectionMm2ForB10": 1.5,
           "minCrossSectionMm2ForB16": 2.5,
-          "minCrossSectionMm2ForB10": 1.5
+          "minCrossSectionMm2ForB20": 4,
+          "minCrossSectionMm2ForB25": 4
         },
         "message": "Breaker rating is too high for the cable cross-section",
         "source": "MSZ HD 60364-4-43",
@@ -3609,6 +3611,15 @@
         "verify": true
       },
       {
+        "id": "main-fuse",
+        "scope": "project",
+        "check": "mainFuse",
+        "params": {},
+        "message": "A phase's current exceeds the Meter's main fuse",
+        "source": "Spec v0.2",
+        "verify": false
+      },
+      {
         "id": "outlets-per-circuit",
         "scope": "circuit",
         "check": "outletsPerCircuit",
@@ -3623,10 +3634,12 @@
         "id": "phase-balance",
         "scope": "project",
         "check": "phaseBalance",
-        "params": {},
-        "message": "Phase load is unbalanced or exceeds the main fuse",
-        "source": "Spec v0.2",
-        "verify": false
+        "params": {
+          "maxImbalanceKva": 4.6
+        },
+        "message": "Two phases of one Meter differ by more than the imbalance limit",
+        "source": "German TAB (VDE-AR-N 4100): at most 4.6 kVA (20 A) between phases",
+        "verify": true
       },
       {
         "id": "rcd-30ma",
@@ -3663,7 +3676,8 @@
       }
     ],
     "overrides": {},
-    "rcboPerCircuit": false
+    "rcboPerCircuit": false,
+    "confirmed": []
   },
   "walls": [
     {

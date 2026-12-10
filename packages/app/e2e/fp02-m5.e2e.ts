@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Plan } from "@wirepath/engine";
 import { EAVES, ROOF } from "./fp02House.ts";
-import { AREAS, DEVICES, HAND_EDITS, WARNINGS } from "./fp02M5House.ts";
+import { AREAS, DEVICES, HAND_EDITS, RULE_WARNINGS, WARNINGS } from "./fp02M5House.ts";
 import { routed } from "./helpers.ts";
 import { traceFp02 } from "./houseTraces.ts";
 import { acceptance, watchLongTasks } from "./m4Acceptance.ts";
@@ -36,7 +36,7 @@ test.use({ viewport: { width: 1500, height: 2400 } });
 /** What the traced house must be: the devices, the Warnings, the topology the trace leaves. */
 const checks = (plan: Plan) => {
   expect(placed(plan)).toEqual([...expected(DEVICES), ["switch", "wall", "Garage"]]);
-  expect(warningsOf(plan)).toEqual([]);
+  expect(warningsOf(plan)).toEqual(RULE_WARNINGS);
   // The Entry's two switches are one two-way output for its light.
   const entry = plan.spaces.find((s) => s.name === "Entry")!.id;
   const entryLight = plan.devices.find((x) => x.spaceId === entry && x.type === "light-ceiling")!.id;

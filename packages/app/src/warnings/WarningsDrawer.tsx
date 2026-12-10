@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { t } from "../messages/t.ts";
 import { layoutStore, useLayout } from "../workbench/layoutStore.ts";
 import { countWarnings } from "./list.ts";
+import { ConfirmRulesBanner } from "./Unverified.tsx";
 import { WarningsList } from "./WarningsList.tsx";
 import { useWarningEntries } from "./useWarnings.ts";
 
@@ -47,6 +48,7 @@ export function WarningsDrawer() {
           </DrawerClose>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto text-[13px] leading-5">
+          <ConfirmRulesBanner entries={entries} />
           <WarningsList entries={entries} />
         </div>
       </DrawerContent>

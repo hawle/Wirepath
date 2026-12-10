@@ -1,3 +1,4 @@
+import { defaultRuleSet } from "./defaults.ts";
 import { SCHEMA_VERSION, type Plan } from "./schema.ts";
 import { validatePlan } from "./serialize.ts";
 import { v1ToV2 } from "./migrate-v1.ts";
@@ -61,6 +62,32 @@ export function migrateJson(json: unknown): unknown {
  */
 export function parseAnyPlan(json: unknown): { plan: Plan; upgraded: boolean } {
   const version = readVersion(json);
-  const plan = validatePlan(migrateJson(json));
+  const plan = withFullRuleSet(validatePlan(migrateJson(json)));
   return { plan, upgraded: version !== undefined && version < SCHEMA_VERSION };
+}
+
+/**
+ * The project's rule set is its own copy (ADR-0003), and the checks read only that copy. A copy
+ * made before a rule, a rule number or a parameter existed gets it from the built-in rule set
+ * once, here on open; from the next save the project holds it like the rest. What the copy has
+ * is never changed. The same plan back when nothing is missing.
+ */
+export function withFullRuleSet(plan: Plan): Plan {
+  const builtIn = defaultRuleSet();
+  const own = plan.ruleSet;
+  const parameters = { ...builtIn.parameters, ...own.parameters };
+  let missing = Object.keys(parameters).length !== Object.keys(own.parameters).length;
+  const rules = own.rules.map((rule) => {
+    const params = { ...builtIn.rules.find((r) => r.id === rule.id)?.params, ...rule.params };
+    if (Object.keys(params).length === Object.keys(rule.params).length) return rule;
+    missing = true;
+    return { ...rule, params };
+  });
+  for (const rule of builtIn.rules)
+    if (!rules.some((r) => r.id === rule.id)) {
+      rules.push(rule);
+      missing = true;
+    }
+  if (!missing) return plan;
+  return { ...plan, ruleSet: { ...own, parameters, rules } };
 }

@@ -5,6 +5,7 @@ import {
   PlanVersionError,
   createMemoryFolder,
   createProject,
+  derive,
   openProject,
   SCHEMA_VERSION,
   type Folder,
@@ -428,12 +429,31 @@ describe("schema v2 to v3", () => {
     expect(overrides).toEqual({});
     expect(rcboPerCircuit).toBe(false);
     expect(confirmed).toEqual([]);
-    expect({ ...rest, ruleSet: rules, schemaVersion: 2 }).toEqual(JSON.parse(sampleV2));
+    // The rules the v2 copy predates come from the built-in set (see the next test); its own stay.
+    const { ruleSet: oldRules, ...oldRest } = JSON.parse(sampleV2);
+    expect({ ...rest, schemaVersion: 2 }).toEqual(oldRest);
+    expect(rules).toMatchObject({ name: oldRules.name, parameters: oldRules.parameters });
     await project.save();
     const [snap] = await project.listSnapshots();
     expect(snap!.name).toBe("Before upgrade to schema v3");
     const [path] = (await folder.list("snapshots/")) as [string];
     expect(JSON.parse(await text(folder, path)).plan).toEqual(JSON.parse(sampleV2));
+  });
+
+  it("gives a rule set copied before a rule or number existed that rule's built-in values, once, on open", async () => {
+    const old = JSON.parse(sampleV2);
+    expect(old.ruleSet.parameters.rcdRatingA).toBeUndefined();
+    expect(old.ruleSet.rules.some((r: { id: string }) => r.id === "main-fuse")).toBe(false);
+    old.ruleSet.parameters.maxCircuitsPerRcd = 5; // the project's own number stays
+    const folder = await folderWith({ "plan.json": json({ ...old, schemaVersion: 3 }) });
+    const project = await open(folder);
+    const { ruleSet } = project.plan;
+    expect(ruleSet.parameters.rcdRatingA).toBe(40);
+    expect(ruleSet.parameters.maxCircuitsPerRcd).toBe(5);
+    expect(ruleSet.rules.map((r) => r.id)).toContain("main-fuse");
+    const breaker = ruleSet.rules.find((r) => r.id === "breaker-vs-cross-section")!;
+    expect(breaker.params).toMatchObject({ minCrossSectionMm2ForB10: 1.5, minCrossSectionMm2ForB25: 4 });
+    expect(derive(project.plan).warnings).toBeDefined();
   });
 
   it("round-trips a v3 plan with an Alignment point byte-identically", async () => {

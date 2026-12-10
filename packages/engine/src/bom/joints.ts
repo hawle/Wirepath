@@ -1,4 +1,4 @@
-import type { Joint } from "../derived.ts";
+import type { Joint, WagoSize } from "../derived.ts";
 import { boxesAndJoints, type BoxKind } from "../joints.ts";
 import type { Plan } from "../schema.ts";
 import { cableOrder } from "./routed.ts";
@@ -40,14 +40,25 @@ export interface JointsSection {
   /** Circuits with Wagos, in board order. */
   readonly perCircuit: readonly JointCircuit[];
   /** Wagos to buy by size: both Wagos of a linked pair, and no jumpers. */
-  readonly wagos: Readonly<Record<2 | 3 | 5, number>>;
+  readonly wagos: Readonly<Record<WagoSize, number>>;
   /** All Wagos (the totals cell and the contents rail). */
   readonly totalWagos: number;
 }
 
+/** Items grouped by key, groups in the order their first item comes. */
+function groupBy<T>(items: readonly T[], key: (item: T) => string): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const group = groups.get(key(item));
+    if (group === undefined) groups.set(key(item), [item]);
+    else group.push(item);
+  }
+  return [...groups.values()];
+}
+
 export function jointsSection(plan: Plan): JointsSection {
   const { boxes, joints } = boxesAndJoints(plan);
-  const wago = joints.filter((j) => j.wagos.length > 0);
+  const withWagos = joints.filter((j) => j.wagos.length > 0);
 
   // Box and Circuit ranks: where the BOM's cables (board order) first reach them.
   const location = new Map<string, string>();
@@ -61,49 +72,38 @@ export function jointsSection(plan: Plan): JointsSection {
       if (!boxRank.has(at)) boxRank.set(at, boxRank.size);
     }
   }
-  const ref = new Map<string, JointBoxRef>(
-    boxes.map((b) => [
-      b.id,
-      { boxId: b.id, kind: b.kind, ...(b.deviceId === undefined ? {} : { deviceId: b.deviceId }) },
-    ]),
-  );
+  const refs = new Map(boxes.map((b) => [b.id, b]));
+  const ref = (boxId: string): JointBoxRef => {
+    const box = refs.get(boxId);
+    return {
+      boxId,
+      kind: box?.kind ?? "room-junction",
+      ...(box?.deviceId === undefined ? {} : { deviceId: box.deviceId }),
+    };
+  };
   const last = Number.MAX_SAFE_INTEGER;
-  const sorted = [...wago].sort(
+  const rank = (ranks: Map<string, number>, id: string) => ranks.get(id) ?? last;
+  // Stable: within a box and Circuit the Joints keep their role order.
+  const byBox = [...withWagos].sort(
     (a, b) =>
-      (boxRank.get(a.location) ?? last) - (boxRank.get(b.location) ?? last) ||
-      (circuitRank.get(a.circuitId) ?? last) - (circuitRank.get(b.circuitId) ?? last),
+      rank(boxRank, a.location) - rank(boxRank, b.location) ||
+      rank(circuitRank, a.circuitId) - rank(circuitRank, b.circuitId),
+  );
+  const byCircuit = [...byBox].sort(
+    (a, b) => rank(circuitRank, a.circuitId) - rank(circuitRank, b.circuitId),
   );
 
-  const perBox: JointBox[] = [];
-  const perCircuit = new Map<string, Map<string, Joint[]>>();
-  for (const joint of sorted) {
-    let box = perBox.at(-1);
-    if (box?.boxId !== joint.location) {
-      box = { ...(ref.get(joint.location) ?? { boxId: joint.location, kind: "room-junction" }), lines: [] };
-      perBox.push(box);
-    }
-    const lines = box.lines as JointLine[];
-    const line = lines.at(-1);
-    if (line?.circuitId === joint.circuitId) (line.joints as Joint[]).push(joint);
-    else lines.push({ circuitId: joint.circuitId, joints: [joint] });
-    const ofCircuit = perCircuit.get(joint.circuitId) ?? new Map<string, Joint[]>();
-    ofCircuit.set(joint.location, [...(ofCircuit.get(joint.location) ?? []), joint]);
-    perCircuit.set(joint.circuitId, ofCircuit);
-  }
-
-  const wagos = { 2: 0, 3: 0, 5: 0 };
-  for (const joint of wago) for (const size of joint.wagos) wagos[size] += 1;
+  const wagos: Record<WagoSize, number> = { 2: 0, 3: 0, 5: 0 };
+  for (const joint of withWagos) for (const size of joint.wagos) wagos[size] += 1;
   return {
-    perBox,
-    perCircuit: [...perCircuit]
-      .sort(([a], [b]) => (circuitRank.get(a) ?? last) - (circuitRank.get(b) ?? last))
-      .map(([circuitId, byBox]) => ({
-        circuitId,
-        boxes: [...byBox].map(([boxId, list]) => ({
-          ...(ref.get(boxId) ?? { boxId, kind: "room-junction" as const }),
-          joints: list,
-        })),
-      })),
+    perBox: groupBy(byBox, (j) => j.location).map((list) => ({
+      ...ref(list[0]!.location),
+      lines: groupBy(list, (j) => j.circuitId).map((js) => ({ circuitId: js[0]!.circuitId, joints: js })),
+    })),
+    perCircuit: groupBy(byCircuit, (j) => j.circuitId).map((list) => ({
+      circuitId: list[0]!.circuitId,
+      boxes: groupBy(list, (j) => j.location).map((js) => ({ ...ref(js[0]!.location), joints: js })),
+    })),
     wagos,
     totalWagos: wagos[2] + wagos[3] + wagos[5],
   };

@@ -1,7 +1,7 @@
 import { cableCores, type Core } from "./cable-cores.ts";
 import { conductors } from "./conductors.ts";
 import { deviceBoxId, jointId } from "./derived-ids.ts";
-import type { ConductorRole, Joint } from "./derived.ts";
+import type { ConductorRole, Joint, WagoSize } from "./derived.ts";
 import { compareIds } from "./ids.ts";
 import type { Plan } from "./schema.ts";
 
@@ -15,10 +15,12 @@ import type { Plan } from "./schema.ts";
  * - Sized by conductors: 2 → Wago-2, 3 → Wago-3, 4–5 → Wago-5; past 5 Wagos are linked by a jumper
  *   (7 → Wago-5 + Wago-3). A conductor alone in a box is capped with a Wago-2.
  * - One derived box per wall device (story 13's table): a hardwired appliance has a Connection box;
- *   a device with two or more cables (mid-chain) a Deep box, where in, out and a lead to the device
- *   meet per role (3 × Wago-3 for a socket); any other a Device box, the cable on its terminals. A
- *   switch has no use for N, so the N of its switch cable is capped. A ceiling light has no box: its
- *   chain is looped through the fitting's terminals. The board is not a box.
+ *   a device with cables to two or more ends (mid-chain) a Deep box, where in, out and a lead to the
+ *   device meet per role (3 × Wago-3 for a socket); any other a Device box, the cable on its
+ *   terminals. A switch has no use for N, so the N of its switch cable is capped. Along a Light
+ *   chain the conductors loop through the light's terminals (a wall light mid-chain still gets a
+ *   Deep box); a ceiling light has no box at all. The board is not a box.
+ * - Wiring has one box per wall device; the BOM buys one 60 mm coupled box per gang (`count`).
  */
 
 /** A box kind: only Room junction boxes are saved; the others are derived per wall device. */
@@ -59,14 +61,14 @@ export const JOINT_ROLE_ORDER: Readonly<Record<ConductorRole, number>> = {
 };
 const LINES: ReadonlySet<ConductorRole> = new Set(["L", "L1", "L2", "L3", "N", "PE"]);
 
-const sizeOf = (conductors: number): 2 | 3 | 5 => (conductors <= 2 ? 2 : conductors === 3 ? 3 : 5);
+const sizeOf = (conductors: number): WagoSize => (conductors <= 2 ? 2 : conductors === 3 ? 3 : 5);
 
 /**
  * The Wagos a Joint of this many conductors takes: one up to 5; past 5 a Wago-5 holds 4 and a
  * jumper on to the next (spec: 7 → Wago-5 + Wago-3), so `wagos.length - 1` jumpers.
  */
-export function wagosFor(conductors: number): (2 | 3 | 5)[] {
-  const out: (2 | 3 | 5)[] = [];
+export function wagosFor(conductors: number): WagoSize[] {
+  const out: WagoSize[] = [];
   let rest = conductors;
   while (rest > 5) {
     out.push(5);
@@ -102,15 +104,19 @@ function compute(plan: Plan): BoxesAndJoints {
   const cores = cableCores(plan);
   const wires = conductors(plan);
 
-  // The conductors that end at each box or device (the board is not a box), and the cables.
+  // The conductors that end at each box or device (the board is not a box), and the far end of
+  // each cable there (parallel overflow cables share theirs, so they do not make a device mid-chain).
   const endings = new Map<string, Ending[]>();
-  const cablesAt = new Map<string, number>();
+  const farEnds = new Map<string, Set<string>>();
   for (const cable of [...plan.cables].sort((a, b) => compareIds(a.id, b.id))) {
     const roles = cores.get(cable.id)?.cores ?? [];
     const list = wires.get(cable.id) ?? [];
-    for (const end of [cable.from, cable.to]) {
+    for (const [end, far] of [
+      [cable.from, cable.to],
+      [cable.to, cable.from],
+    ] as const) {
       if (typeOf(end)?.kind === "board") continue;
-      cablesAt.set(end, (cablesAt.get(end) ?? 0) + 1);
+      farEnds.set(end, (farEnds.get(end) ?? new Set()).add(far));
       list.forEach((conductor, i) => {
         const core = roles[i];
         if (conductor.spare || core === undefined) return;
@@ -118,11 +124,6 @@ function compute(plan: Plan): BoxesAndJoints {
       });
     }
   }
-
-  // The output each light belongs to (the first by id, as the cable roles take it).
-  const outputOfLight = new Map<string, string>();
-  for (const o of [...plan.switchedOutputs].sort((a, b) => compareIds(a.id, b.id)))
-    for (const id of o.lightIds) if (!outputOfLight.has(id)) outputOfLight.set(id, o.id);
 
   // One derived box per wall device.
   const derived: WiringBox[] = [];
@@ -134,7 +135,7 @@ function compute(plan: Plan): BoxesAndJoints {
     const kind: BoxKind =
       type.kind === "appliance" && ending === "hardwired"
         ? "connection"
-        : (cablesAt.get(device.id) ?? 0) >= 2
+        : (farEnds.get(device.id)?.size ?? 0) >= 2
           ? "deep"
           : "device";
     const gangs = device.gangs ?? type.gangs;
@@ -149,41 +150,32 @@ function compute(plan: Plan): BoxesAndJoints {
     boxOfDevice.set(device.id, box);
   }
 
-  /** Whether the device itself takes this conductor on a terminal (else it only passes through). */
-  const uses = (deviceId: string, core: Core): boolean => {
-    const kind = typeOf(deviceId)?.kind;
-    if (kind === "switch") return core.role !== "N";
-    if (kind === "light")
-      return (
-        core.role === "N" ||
-        core.role === "PE" ||
-        (core.role === "Ls" && core.outputId === outputOfLight.get(deviceId))
-      );
-    return LINES.has(core.role);
-  };
+  /** Whether a socket, appliance or switch takes this conductor on a terminal (else it passes through). */
+  const uses = (deviceId: string, core: Core): boolean =>
+    typeOf(deviceId)?.kind === "switch" ? core.role !== "N" : LINES.has(core.role);
 
-  const joints: Joint[] = [];
+  const joints: Omit<Joint, "id">[] = [];
   for (const [end, list] of endings) {
     const roomBox = roomBoxes.get(end);
     const deviceBox = boxOfDevice.get(end);
-    // A ceiling light (no box) loops its conductors through the fitting's terminals.
+    // A ceiling light has no box: its Joints are at the fitting's terminals.
     const location = roomBox?.id ?? deviceBox?.id ?? end;
+    const light = typeOf(end)?.kind === "light";
     const groups = new Map<string, Ending[]>();
     for (const e of list) groups.set(keyOf(e.core), [...(groups.get(keyOf(e.core)) ?? []), e]);
     for (const group of groups.values()) {
       const core = group[0]!.core;
-      const cable = group.length;
+      const ending = group.length;
       let lead = false;
-      let wagos: (2 | 3 | 5)[];
-      if (roomBox !== undefined) wagos = wagosFor(cable);
-      else if (deviceBox === undefined) wagos = [];
-      else if (cable === 1) wagos = uses(end, core) ? [] : [2];
+      let wagos: WagoSize[];
+      if (roomBox !== undefined) wagos = wagosFor(ending);
+      else if (light) wagos = [];
+      else if (ending === 1) wagos = uses(end, core) ? [] : [2];
       else {
         lead = uses(end, core);
-        wagos = wagosFor(cable + (lead ? 1 : 0));
+        wagos = wagosFor(ending + (lead ? 1 : 0));
       }
       joints.push({
-        id: "",
         location,
         circuitId: core.circuitId,
         role: core.role,
@@ -191,7 +183,7 @@ function compute(plan: Plan): BoxesAndJoints {
         ...(core.traveler === undefined ? {} : { traveler: core.traveler }),
         conductorIds: group.map((e) => e.conductorId),
         lead,
-        conductors: cable + (lead ? 1 : 0),
+        conductors: ending + (lead ? 1 : 0),
         wagos,
         jumpers: Math.max(0, wagos.length - 1),
       });
@@ -210,7 +202,7 @@ function compute(plan: Plan): BoxesAndJoints {
     const key = `${j.location}|${j.circuitId}`;
     const n = (nth.get(key) ?? 0) + 1;
     nth.set(key, n);
-    return { ...j, id: jointId(j.location, j.circuitId, n) };
+    return { id: jointId(j.location, j.circuitId, n), ...j };
   });
 
   const rooms: WiringBox[] = plan.boxes.map((b) => ({

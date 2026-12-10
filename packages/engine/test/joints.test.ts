@@ -176,7 +176,7 @@ describe("the box behind each device (story 13's table)", () => {
     expect(joints.every((j) => j.wagos.length === 0)).toBe(true);
   });
 
-  it("wall light: a Device box, a Deep box mid-chain", () => {
+  it("wall light: a Device box, a Deep box mid-chain, its chain looped through its terminals", () => {
     expect(boxOf(sample, "device-32")?.kind).toBe("device");
     // A second wall light after the Outdoor wall light, on the same switch.
     const plan = withAdded(
@@ -191,12 +191,23 @@ describe("the box behind each device (story 13's table)", () => {
       }),
     );
     expect(boxOf(plan, "device-32")?.kind).toBe("deep");
+    // Joints along a Light chain are at the device's terminals: no Wagos, no lead.
     expect(view(at(plan, "box:device-32:deep"))).toEqual([
-      "circuit-11 N 3 [3]",
-      "circuit-11 PE 3 [3]",
-      "circuit-11 Ls 3 [3]",
+      "circuit-11 N 2 []",
+      "circuit-11 PE 2 []",
+      "circuit-11 Ls 2 []",
     ]);
     expect(boxOf(plan, "device-90")?.kind).toBe("device");
+  });
+
+  it("a parallel overflow cable does not make a device mid-chain", () => {
+    const sw = sample.cables.find((c) => c.kind === "switch-cable" && c.to === "device-3")!;
+    const { id: _, ...ends } = sw;
+    const plan = {
+      ...sample,
+      cables: [...sample.cables, { ...ends, id: cableId({ ...ends, parallel: 2 }) }],
+    };
+    expect(boxOf(plan, "device-3")?.kind).toBe("device");
   });
 
   it("appliance with a socket ending: as a socket; hardwired: a Connection box", () => {

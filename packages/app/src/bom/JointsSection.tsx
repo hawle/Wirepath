@@ -1,4 +1,4 @@
-import type { BoxKind, Joint, JointBoxRef, Plan } from "@wirepath/engine";
+import type { BoxKind, Joint, JointBoxRef, Plan, WagoSize } from "@wirepath/engine";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { circuitColors } from "../circuits/colors.ts";
@@ -24,9 +24,8 @@ export function JointsSection({ bom, plan }: BomSectionProps) {
         aria-label={t("bom.joints.view")}
         value={[view]}
         onValueChange={(value) => {
-          const next = value[0];
-          if (next === "totals" || next === "box" || next === "circuit")
-            jointsViewStore.getState().setView(next);
+          const next = VIEWS.find(([v]) => v === value[0])?.[0];
+          if (next !== undefined) jointsViewStore.getState().setView(next);
         }}
         spacing={1}
         className="self-start rounded-lg bg-muted p-0.5"
@@ -61,13 +60,13 @@ const VIEWS: readonly (readonly [JointsView, MessageKey])[] = [
   ["circuit", "bom.joints.perCircuit"],
 ];
 
-const PARTS: readonly (readonly [5 | 3 | 2, MessageKey])[] = [
+const PARTS: readonly (readonly [WagoSize, MessageKey])[] = [
   [5, "bom.joints.wago5"],
   [3, "bom.joints.wago3"],
   [2, "bom.joints.wago2"],
 ];
 
-function Totals({ wagos }: { wagos: Readonly<Record<2 | 3 | 5, number>> }) {
+function Totals({ wagos }: { wagos: Readonly<Record<WagoSize, number>> }) {
   return (
     <div className="flex flex-col gap-2">
       <table className="w-full border-collapse text-[13px]">
@@ -92,26 +91,30 @@ function Totals({ wagos }: { wagos: Readonly<Record<2 | 3 | 5, number>> }) {
   );
 }
 
+/** "N", "Traveler 1". */
 const roleName = (j: Joint) =>
-  `${t(`cableRole.${j.role}`)}${j.traveler === undefined ? "" : ` ${j.traveler}`}`;
+  j.traveler === undefined ? t(`cableRole.${j.role}`) : t("bom.joints.traveler", { n: j.traveler });
 
-/** "N 4 → Wago 5", "N 7 → Wago 5 + Wago 3, jumper". */
-function jointText(j: Joint): string {
-  const sizes = j.wagos.map((size) => t("bom.joints.wago", { size })).join(" + ");
+/** "4 → Wago 5", "7 → Wago 5 + Wago 3, jumper". */
+function amountText(j: Joint): string {
+  const sizes = j.wagos.map((size) => t("bom.joints.wago", { size })).join(t("bom.joints.and"));
   const wagos =
     j.jumpers === 0
       ? sizes
       : j.jumpers === 1
         ? t("bom.joints.jumper", { wagos: sizes })
         : t("bom.joints.jumpers", { wagos: sizes, count: j.jumpers });
-  return t("bom.joints.joint", { role: roleName(j), conductors: j.conductors, wagos });
+  return t("bom.joints.amount", { conductors: j.conductors, wagos });
 }
 
-const jointsText = (joints: readonly Joint[]) => joints.map(jointText).join(" · ");
+/** "N 4 → Wago 5". */
+const jointText = (j: Joint) => t("bom.joints.joint", { role: roleName(j), amount: amountText(j) });
+
+const jointsText = (joints: readonly Joint[]) => joints.map(jointText).join(t("bom.joints.separator"));
 
 /** A group's Wagos at a glance: "2× Wago 5 · 1× Wago 3 · 1 jumper". */
 function summary(joints: readonly Joint[]): string {
-  const count = { 5: 0, 3: 0, 2: 0 };
+  const count: Record<WagoSize, number> = { 5: 0, 3: 0, 2: 0 };
   let jumpers = 0;
   for (const j of joints) {
     for (const size of j.wagos) count[size] += 1;
@@ -124,7 +127,7 @@ function summary(joints: readonly Joint[]): string {
     ...(jumpers === 0
       ? []
       : [jumpers === 1 ? t("bom.joints.summaryJumper") : t("bom.joints.summaryJumpers", { count: jumpers })]),
-  ].join(" · ");
+  ].join(t("bom.joints.separator"));
 }
 
 const KIND: Record<BoxKind, MessageKey> = {
@@ -217,8 +220,7 @@ function PerCircuit({ bom, plan }: BomSectionProps) {
 function Joints({ joints }: { joints: readonly Joint[] }) {
   return joints.map((j) => (
     <span key={j.id} className="whitespace-nowrap">
-      <span className="font-medium text-foreground/80">{roleName(j)}</span>{" "}
-      {jointText(j).slice(roleName(j).length + 1)}
+      <span className="font-medium text-foreground/80">{roleName(j)}</span> {amountText(j)}
     </span>
   ));
 }

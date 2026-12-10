@@ -19,7 +19,7 @@ import {
   formatBreaker,
   formatPhase,
   formatRcd,
-  MCB_CHOICES,
+  mcbChoices,
   meterName,
   phaseChoosable,
   rcdChoices,
@@ -105,8 +105,8 @@ function ChoiceChip({
 }
 
 /** The MCB choices, with the Circuit's own when it is none of them. */
-export function breakerChoices(breaker: Circuit["breaker"]) {
-  const choices = MCB_CHOICES.map((m) => ({ ...m, poles: breaker.poles }));
+export function breakerChoices(plan: Plan, breaker: Circuit["breaker"]) {
+  const choices = mcbChoices(plan).map((m) => ({ ...m, poles: breaker.poles }));
   return choices.some((m) => breakerKey(m) === breakerKey(breaker)) ? choices : [breaker, ...choices];
 }
 
@@ -122,9 +122,12 @@ export function ProtectionChips({ plan, circuit }: { plan: Plan; circuit: Circui
         locked={locked("breaker")}
         heading={t("protection.breaker")}
         value={breakerKey(circuit.breaker)}
-        choices={breakerChoices(circuit.breaker).map((m) => ({ value: breakerKey(m), text: breakerKey(m) }))}
+        choices={breakerChoices(plan, circuit.breaker).map((m) => ({
+          value: breakerKey(m),
+          text: breakerKey(m),
+        }))}
         onPick={(v) => {
-          const m = breakerChoices(circuit.breaker).find((x) => breakerKey(x) === v)!;
+          const m = breakerChoices(plan, circuit.breaker).find((x) => breakerKey(x) === v)!;
           applyOrRefuse({
             type: "setCircuitBreaker",
             circuitId: circuit.id,

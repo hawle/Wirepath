@@ -95,7 +95,7 @@ export {
   ruleUnverified,
   verifyRules,
 } from "./rule-numbers.ts";
-export { cableCrossSections, minCrossSection } from "./rules/protection-checks.ts";
+export { breakerRatings, cableCrossSections, minCrossSection } from "./rules/protection-checks.ts";
 export {
   ADD_SWITCH_HEIGHT_MM,
   addSwitchSpot,

@@ -57,6 +57,13 @@ describe("the MCB and phase chips on a card", () => {
     expect(circuit("S3")).toMatchObject({ breaker: { curve: "B", ratingA: 16 }, lockedFields: [] });
   });
 
+  it("offer the rule set's breaker ratings only, B and C: B10, B16, B20, B25", async () => {
+    render(<CircuitsPage />);
+    await userEvent.click(card("S3").getByRole("button", { name: "S3 breaker: B16" }));
+    const items = (await screen.findAllByRole("menuitemradio")).map((i) => i.textContent);
+    expect(items).toEqual(["B10", "B16", "B20", "B25", "C10", "C16", "C20", "C25"]);
+  });
+
   it("change the phase from its dropdown, Locking only the phase", async () => {
     render(<CircuitsPage />);
     const from = circuit("S3").phase!;

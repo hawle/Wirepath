@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   applyEdit,
+  breakerRatings,
   circuitWiring,
   createMemoryFolder,
   createProject,
   derive,
+  minCrossSection,
   type Edit,
   type Plan,
   type Warning,
@@ -147,6 +149,23 @@ describe("Breaker vs Cross-section (red)", () => {
       value: 2.5,
     });
     expect(warningsOf(plan, "breaker-vs-cross-section")).toEqual([]);
+  });
+
+  it("takes its breaker ratings from the rule's table: B10, B16, B20, B25, plus any the plan's rule set adds", () => {
+    expect(breakerRatings(base)).toEqual([10, 16, 20, 25]);
+    const rule = base.ruleSet.rules.find((r) => r.id === "breaker-vs-cross-section")!;
+    const plan: Plan = {
+      ...base,
+      ruleSet: {
+        ...base.ruleSet,
+        rules: base.ruleSet.rules.map((r) =>
+          r === rule ? { ...r, params: { ...r.params, minCrossSectionMm2ForB32: 6 } } : r,
+        ),
+      },
+    };
+    expect(breakerRatings(plan)).toEqual([10, 16, 20, 25, 32]);
+    expect(minCrossSection(plan, 32)).toBe(6);
+    expect(minCrossSection(base, 32)).toBe(Infinity);
   });
 });
 

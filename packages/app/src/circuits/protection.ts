@@ -1,4 +1,4 @@
-import { rcdRules, type Circuit, type Edit, type MeterId, type Plan } from "@wirepath/engine";
+import { breakerRatings, rcdRules, type Circuit, type Edit, type MeterId, type Plan } from "@wirepath/engine";
 import { t, type MessageKey } from "../messages/t.ts";
 import { sessionStore } from "../session/store.ts";
 import { toolStatus } from "../tools/status.ts";
@@ -15,10 +15,12 @@ const METER_NAMES: Record<MeterId, MessageKey> = {
 /** A Meter's name: "Main", "Night", "H-tariff", "Other". */
 export const meterName = (id: MeterId): string => t(METER_NAMES[id]);
 
-/** The MCBs the chip and the Inspector offer: B and C curves, 6 A to 25 A (the catalog cables' range). */
-export const MCB_CHOICES: readonly { readonly curve: "B" | "C"; readonly ratingA: number }[] = (
-  ["B", "C"] as const
-).flatMap((curve) => [6, 10, 13, 16, 20, 25].map((ratingA) => ({ curve, ratingA })));
+/**
+ * The MCBs the chip and the Inspector offer: B and C curves at the ratings the plan's breaker vs
+ * Cross-section rule lists (B10, B16, B20, B25 by default).
+ */
+export const mcbChoices = (plan: Plan): { readonly curve: "B" | "C"; readonly ratingA: number }[] =>
+  (["B", "C"] as const).flatMap((curve) => breakerRatings(plan).map((ratingA) => ({ curve, ratingA })));
 
 /** A breaker as the board reads it: "B16", "C16 3P". */
 export const formatBreaker = (b: Circuit["breaker"]): string =>

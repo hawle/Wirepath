@@ -48,15 +48,28 @@ export function cableCrossSections(plan: Plan): number[] {
 
 /* ---------- Breaker vs Cross-section ---------- */
 
-/** The ratings the rule names a minimum Cross-section for (rule numbers `minCrossSectionMm2ForB<n>`). */
-const BREAKER_STEPS = [10, 16, 20, 25] as const;
+const BREAKER_PARAM = /^minCrossSectionMm2ForB(\d+)$/;
+
+/**
+ * The breaker ratings the plan's breaker vs Cross-section rule names a minimum Cross-section for
+ * (its `minCrossSectionMm2ForB<n>` numbers), ascending: the MCBs the app offers (ADR-0003).
+ */
+export function breakerRatings(plan: Plan): number[] {
+  const rule = plan.ruleSet.rules.find((r) => r.id === "breaker-vs-cross-section");
+  return Object.keys(rule?.params ?? {})
+    .flatMap((key) => {
+      const match = BREAKER_PARAM.exec(key);
+      return match === null ? [] : [Number(match[1])];
+    })
+    .sort((a, b) => a - b);
+}
 
 /**
  * The smallest Cross-section a breaker rating may protect: the minimum of the first listed rating
- * at or above it (B6 takes B10's); above B25 no catalog cable fits (Infinity).
+ * at or above it; above the largest listed rating no catalog cable fits (Infinity).
  */
 export function minCrossSection(plan: Plan, ratingA: number): number {
-  const step = BREAKER_STEPS.find((r) => ratingA <= r);
+  const step = breakerRatings(plan).find((r) => ratingA <= r);
   if (step === undefined) return Infinity;
   return ruleNumber(plan, `breaker-vs-cross-section.minCrossSectionMm2ForB${step}`);
 }
@@ -73,7 +86,7 @@ export function breakerVsCrossSection(plan: Plan): Warning[] {
     const needed = minCrossSection(plan, ratingA);
     if (circuit.crossSectionMm2 >= needed) return [];
     const fixes: WarningFix[] = [];
-    const rating = [...BREAKER_STEPS]
+    const rating = breakerRatings(plan)
       .reverse()
       .find((r) => r < ratingA && minCrossSection(plan, r) <= circuit.crossSectionMm2);
     if (rating !== undefined) fixes.push(useBreakerFix(circuit.id, circuit.breaker, rating));

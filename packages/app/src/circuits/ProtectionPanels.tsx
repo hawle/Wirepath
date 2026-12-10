@@ -125,7 +125,7 @@ function Select({
 
 /** A Circuit's Protection section: Meter, Breaker and Phase, each with a lock, and Unlock all. */
 export function ProtectionSection({ plan, circuit }: { plan: Plan; circuit: Circuit }) {
-  const choices = breakerChoices(circuit.breaker);
+  const choices = breakerChoices(plan, circuit.breaker);
   const n = circuit.lockedFields.length;
   return (
     <Section title={t("protection.title")}>

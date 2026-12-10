@@ -15,7 +15,8 @@ import type { RoutingTestState } from "../src/testHook.ts";
  * - a full route under 3 s;
  * - Warnings equal to the house's exact expected list.
  * The sample house and fp-03 also move one device (only the affected cables re-route, Undo restores
- * the old routes) and Re-optimize (a total no longer than before; Discard keeps the old routes).
+ * the old routes) and Re-optimize (cheaper, a total at most 1 % longer than before unless it splits
+ * the Circuit groups again; Discard keeps the old routes).
  */
 
 declare global {
@@ -339,7 +340,7 @@ async function reoptimize(page: Page) {
   const state = await routingState(page);
   if (state.proposal === null) await expect(page.getByText("No better routes found.")).toBeVisible();
   else await expect(page.getByRole("button", { name: "Accept" })).toBeVisible();
-  return { ms, longest, proposal: state.proposal, current: state.result! };
+  return { ms, longest, proposal: state.proposal, resplit: state.resplit, current: state.result! };
 }
 
 /** Every Warning on screen: the plan's (`warningsOf`) and the routing result's, sorted. */
@@ -408,11 +409,17 @@ export async function acceptance(
     await routed(page);
     expect(routesOf(await planOf(page))).toBe(routesOf(before));
 
-    // Re-optimize: a total no longer than before; Discard keeps the old routes.
+    // Re-optimize: cheaper by the router's cost, and a total at most 1 % longer than before (fp-03's
+    // split Bedrooms sockets, #268, trade 6 m of attic cable for 5 m more in the rooms), unless it
+    // splits the Circuits again (other Cables); Discard keeps the old routes.
     const run = await reoptimize(page);
     longest["re-optimize"] = run.longest;
     if (run.proposal !== null) {
-      expect(run.proposal.summary.totalLengthMm).toBeLessThanOrEqual(run.current.summary.totalLengthMm);
+      expect(run.proposal.cost).toBeLessThan(run.current.cost);
+      if (!run.resplit)
+        expect(run.proposal.summary.totalLengthMm).toBeLessThanOrEqual(
+          run.current.summary.totalLengthMm * 1.01,
+        );
       await page.getByRole("button", { name: "Discard" }).click();
       await expect(page.getByRole("button", { name: "Accept" })).toHaveCount(0);
     }

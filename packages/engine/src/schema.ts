@@ -395,6 +395,12 @@ export const RuleSet = z.object({
   /** Shared numeric parameters, e.g. diversity factors. */
   parameters: z.record(z.string(), z.number()),
   rules: z.array(Rule),
+  /**
+   * The project's own values for rule numbers, apart from the defaults above so those can show in
+   * grey: keyed by parameter name (`diversitySockets`) or `<rule id>.<param>`
+   * (`outlets-per-circuit.maxOutletsGeneral`). See rule-numbers.ts.
+   */
+  overrides: z.record(z.string(), z.number()).default({}),
 });
 
 /* Accepted-result tier: recalculated by the tool, kept as last accepted. `locked` objects survive recalculation. */

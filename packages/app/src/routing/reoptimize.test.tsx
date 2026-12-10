@@ -1,4 +1,6 @@
 import {
+  applyEdit,
+  buildRoutingInput,
   createMemoryFolder,
   createProjectFromSample,
   route,
@@ -230,5 +232,43 @@ describe("Re-optimize", () => {
     act(() => worker().answer(cheaper));
     await act(settled);
     expect(routingStore.getState().proposal).toBeNull();
+  });
+
+  it("splits every Circuit group again, and offers that even when the routes are not cheaper", async () => {
+    renderBar();
+    const original = state().plan!.circuits.length;
+    // A limit of 2 Outlets splits the Bedrooms sockets (3); back at 6 the split stays (no merging by itself).
+    const limit = (value: number | null) =>
+      state().applyEdit({ type: "setRuleNumber", key: "outlets-per-circuit.maxOutletsGeneral", value });
+    act(() => void limit(2));
+    act(() => worker().answer());
+    await act(settled);
+    act(() => void limit(null));
+    act(() => worker().answer());
+    await act(settled);
+    const before = state().plan!;
+    expect(before.circuits.length).toBeGreaterThan(original);
+
+    const { cost } = routingStore.getState().result!;
+    await reoptimize();
+    // The full route is of the Plan split again: its cables, not the current ones.
+    const job = worker().sent.at(-1)!.job;
+    expect(job.previous).toBeUndefined();
+    expect(job.input).toEqual(buildRoutingInput(applyEdit(before, { type: "resplitCircuits" })));
+    expect(job.input).not.toEqual(buildRoutingInput(before));
+    act(() => worker().answer((r) => ({ ...r, cost })));
+    await act(settled);
+    expect(routingStore.getState().proposal!.split).not.toBeNull();
+    expect(screen.getByText("Circuits split again")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Accept" }));
+    await act(settled);
+    expect(state().plan!.circuits.length).toBe(original);
+    // The split's routes, every one for a cable of the split Plan.
+    const cables = new Set(state().plan!.cables.map((c) => c.id));
+    expect(state().plan!.routes.length).toBeGreaterThan(0);
+    expect(state().plan!.routes.every((r) => cables.has(r.cableId))).toBe(true);
+    act(() => state().undo());
+    expect(state().plan).toBe(before);
   });
 });

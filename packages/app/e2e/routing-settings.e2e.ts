@@ -12,6 +12,9 @@ test("a weight change re-routes everything and Undo brings the routes back", asy
   await page.getByRole("button", { name: /Sample house/ }).click();
   await page.getByRole("menuitem", { name: "Project settings…" }).click();
   const dialog = page.getByRole("dialog", { name: "Project settings" });
+  // It opens on its first section, Rules (#268); Routing is the last.
+  await expect(dialog.getByRole("tab", { name: "Rules" })).toHaveAttribute("aria-selected", "true");
+  await dialog.getByRole("tab", { name: "Routing" }).click();
   await expect(dialog.getByRole("tab", { name: "Routing" })).toHaveAttribute("aria-selected", "true");
   await expect(dialog).toBeVisible();
   await page.waitForTimeout(500);

@@ -12,6 +12,8 @@ export interface RoutingTestState {
   /** Re-optimize under way, its proposal, or "No better routes found.". */
   readonly optimizing: boolean;
   readonly proposal: RoutingResult | null;
+  /** The proposal splits the Circuit groups again (#268): its routes are of other Cables, so it may be longer. */
+  readonly resplit: boolean;
   readonly noBetter: boolean;
 }
 
@@ -72,7 +74,14 @@ export function installTestHook(): void {
     view3d: view3dTestApi,
     routing: () => {
       const { running, result, optimizing, proposal, noBetter } = routingStore.getState();
-      return { running, result, optimizing, proposal: proposal?.result ?? null, noBetter };
+      return {
+        running,
+        result,
+        optimizing,
+        proposal: proposal?.result ?? null,
+        resplit: proposal !== null && proposal.split !== null,
+        noBetter,
+      };
     },
   };
 }

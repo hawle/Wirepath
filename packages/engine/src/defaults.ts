@@ -328,7 +328,7 @@ const RULE_SET: RuleSet = {
       id: "outlets-per-circuit",
       scope: "circuit",
       check: "outletsPerCircuit",
-      params: { maxOutletsGeneral: 6, maxOutletsKitchenCounter: 4 },
+      params: { maxOutletsGeneral: 6 },
       message: "Too many outlets on one circuit",
       source: "Common practice",
       verify: true,
@@ -366,6 +366,7 @@ const RULE_SET: RuleSet = {
       verify: false,
     },
   ],
+  overrides: {},
 };
 
 /** Default protection (spec: "Circuits and board"): lights B10 + 1.5 mm², sockets B16 + 2.5 mm². */
@@ -382,7 +383,7 @@ const CIRCUIT_GROUPS: [string, "lights" | "sockets", RoomType[]][] = [
   ["Lighting – Bedrooms", "lights", ["bedroom", "office"]],
   ["Lighting – Outdoor", "lights", ["outdoor"]],
   ["Lighting – Other", "lights", ["garage", "shed", "workshop", "other"]],
-  ["Sockets – Kitchen counter", "sockets", ["kitchen"]],
+  ["Sockets – Kitchen", "sockets", ["kitchen"]],
   ["Sockets – Living/Dining", "sockets", ["living", "dining", "hallway", "stairs", "closet"]],
   ["Sockets – Bedrooms", "sockets", ["bedroom", "office"]],
   ["Sockets – Bathroom", "sockets", ["bathroom", "wc"]],

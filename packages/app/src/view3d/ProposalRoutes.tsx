@@ -21,7 +21,7 @@ export function ProposalRoutes({ materials }: { materials: Materials }) {
   const roof = useView3d((s) => s.roof);
   const build = useMemo(() => {
     if (proposal === null) return null;
-    const plan = sessionStore.getState().plan ?? proposal.plan;
+    const plan = proposal.split ?? sessionStore.getState().plan ?? proposal.plan;
     const { result } = proposal;
     return buildScene({ ...plan, routes: result.routes, routeLegs: result.routeLegs }, materials, {
       layers: [routeLayer, drillLayer, crossingLayer],

@@ -1675,12 +1675,23 @@
             ],
             "additionalProperties": false
           }
+        },
+        "overrides": {
+          "default": {},
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
         }
       },
       "required": [
         "name",
         "parameters",
-        "rules"
+        "rules",
+        "overrides"
       ],
       "additionalProperties": false
     },

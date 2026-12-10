@@ -1382,7 +1382,7 @@ export const SAMPLE_INPUT: SampleInput = {
     },
     {
       "id": "circuit-group-6",
-      "name": "Sockets – Kitchen counter",
+      "name": "Sockets – Kitchen",
       "kind": "sockets",
       "roomTypes": [
         "kitchen"

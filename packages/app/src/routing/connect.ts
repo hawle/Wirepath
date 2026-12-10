@@ -1,4 +1,5 @@
 import {
+  applyEdit,
   buildRoutingInput,
   compareIds,
   rerouteScope,
@@ -198,21 +199,27 @@ export function connectRouting(
     publish(known, plan);
   });
 
-  /** Re-optimize: a full route keeping Waypoints and boxes (they are in the routing input); a proposal only if cheaper. */
+  /**
+   * Re-optimize: every Circuit group split again from scratch (the engine's `resplitCircuits`),
+   * then a full route keeping Waypoints and boxes (they are in the routing input). A proposal when
+   * the split changed the Cables, or else when the routes are cheaper.
+   */
   const reoptimize = async () => {
     const plan = session.getState().plan;
     const { running, optimizing, result: current, resultPlan } = routing.getState();
     if (plan === null || running || optimizing || current === null || resultPlan !== plan) return;
     routing.setState({ optimizing: true, noBetter: false, proposal: null });
-    const result = await client.run({ input: inputOf(plan) });
+    const resplit = applyEdit(plan, { type: "resplitCircuits" });
+    const split = resplit === plan ? null : resplit;
+    const result = await client.run({ input: inputOf(split ?? plan) });
     // An edit (or Undo) meanwhile superseded the run and discarded the preview.
     if (session.getState().plan !== plan || !routing.getState().optimizing) return;
     routing.setState({ optimizing: false });
     if (result === null) return;
-    if (result.cost < current.cost) routing.setState({ proposal: { result, plan } });
+    if (split !== null || result.cost < current.cost) routing.setState({ proposal: { result, plan, split } });
     else routing.setState({ noBetter: true });
   };
-  /** Accept: the proposal's Routes become the Plan's, as one undo step of their own. */
+  /** Accept: the proposal's split and Routes become the Plan's, as one undo step of their own. */
   const acceptProposal = () => {
     const { proposal } = routing.getState();
     const plan = session.getState().plan;
@@ -220,12 +227,20 @@ export function connectRouting(
     if (plan !== proposal.plan) return dropPreview();
     folding = true;
     let failed: string | null;
+    const setRoutes = {
+      type: "setRoutes",
+      routes: proposal.result.routes,
+      routeLegs: proposal.result.routeLegs,
+    } as const;
     try {
-      failed = session.getState().applyEdit({
-        type: "setRoutes",
-        routes: proposal.result.routes,
-        routeLegs: proposal.result.routeLegs,
-      });
+      // The split and its routes are one undo step.
+      failed = session
+        .getState()
+        .applyEdit(
+          proposal.split === null
+            ? setRoutes
+            : { type: "batch", edits: [{ type: "resplitCircuits" }, setRoutes] },
+        );
     } finally {
       folding = false;
     }
@@ -234,7 +249,7 @@ export function connectRouting(
     shareDerivedWarnings(saved, plan);
     results.set(saved, proposal.result);
     bases.set(saved, {
-      input: inputOf(plan),
+      input: inputOf(proposal.split ?? plan),
       previous: { routes: saved.routes, routeLegs: saved.routeLegs },
     });
     publish(proposal.result, saved, { proposal: null, noBetter: false, optimizing: false });

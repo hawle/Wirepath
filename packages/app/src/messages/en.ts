@@ -926,6 +926,9 @@ export const en = {
     "Cable core overflow: the {kindName} needs {cores} cores, laid as {cables} parallel cables",
   "warning.cable-too-few-cores": "Cable has too few cores: {cores} roles on a {typeCores}-core cable",
   "warning.switch-on-two-circuits": "Switch on two Circuits: switch both off before working on it",
+  "warning.locked-order-over-limit": "{circuit}'s Locked order is over its limit: {over}",
+  "warning.locked-order-over-limit.outlets": "{outlets} of {maxOutlets} Outlets",
+  "warning.locked-order-over-limit.load": "{loadKW} of {limitKW} kW",
 
   // Incremental re-route (#188)
   "status.routing": "Routing…",
@@ -960,6 +963,26 @@ export const en = {
   "projectSettings.sections": "Sections",
   "projectSettings.routing": "Routing",
   "projectSettings.bom": "BOM",
+  "projectSettings.rules": "Rules",
+  "ruleSettings.description": "The numbers Circuits are split and checked by, for this project.",
+  "ruleSettings.loads": "Load and Outlets",
+  "ruleSettings.diversitySockets": "Diversity factor, sockets",
+  "ruleSettings.diversitySocketsHint":
+    "The share of a sockets Circuit's Design load assumed to run at once; Continuous loads count in full.",
+  "ruleSettings.diversityLights": "Diversity factor, lights",
+  "ruleSettings.diversityLightsHint": "The share of a lights Circuit's Design load assumed to run at once.",
+  "ruleSettings.diversityDedicated": "Diversity factor, dedicated",
+  "ruleSettings.diversityDedicatedHint":
+    "The share of a Dedicated circuit's Design load assumed to run at once.",
+  "ruleSettings.maxOutlets": "Outlets per Circuit",
+  "ruleSettings.maxOutletsHint": "A sockets Circuit with more Outlets is split; a 2-gang Socket counts 2.",
+  "ruleSettings.loadMargin": "Load margin",
+  "ruleSettings.loadMarginHint":
+    "A Circuit whose assessed load is over its breaker × 230 V × this margin is split.",
+  "ruleSettings.default": "default",
+  "ruleSettings.overridden": "default {value}",
+  "ruleSettings.reset": "Reset",
+  "ruleSettings.resetLabel": "{name}: reset to default",
   "projectSettings.done": "Done",
   "bomSettings.description": "What the BOM adds to each cable piece.",
   "bomSettings.boxSlack": "Box slack",
@@ -1053,7 +1076,9 @@ export const en = {
   "summary.changeDrills": "{delta} Drill points",
   "summary.changeTrunk": "Trunk share {delta} %",
   "reoptimize.label": "Re-optimize",
-  "reoptimize.tip": "Route every cable again, keeping Waypoints and boxes, and show it if it is cheaper",
+  "reoptimize.tip":
+    "Split every Circuit group again and route every cable again, keeping locks, Waypoints and boxes, and show it if it changes or is cheaper",
+  "reoptimize.resplit": "Circuits split again",
   "reoptimize.running": "Re-optimizing…",
   "reoptimize.gain": "Re-optimize: {gain}",
   "reoptimize.gainCheaper": "cheaper routes",

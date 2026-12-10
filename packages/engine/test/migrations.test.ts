@@ -419,10 +419,12 @@ describe("schema v2 to v3", () => {
     const folder = await folderWith({ "plan.json": sampleV2 });
     const project = await open(folder);
     expect(project.plan.schemaVersion).toBe(3);
-    // Only the BOM settings (#261) are new: the defaults fill them in.
-    const { bomSettings, ...rest } = project.plan;
+    // Only the BOM settings (#261) and the rule number overrides (#268) are new: defaults fill them in.
+    const { bomSettings, ruleSet, ...rest } = project.plan;
     expect(bomSettings).toEqual(DEFAULT_BOM_SETTINGS);
-    expect({ ...rest, schemaVersion: 2 }).toEqual(JSON.parse(sampleV2));
+    const { overrides, ...rules } = ruleSet;
+    expect(overrides).toEqual({});
+    expect({ ...rest, ruleSet: rules, schemaVersion: 2 }).toEqual(JSON.parse(sampleV2));
     await project.save();
     const [snap] = await project.listSnapshots();
     expect(snap!.name).toBe("Before upgrade to schema v3");

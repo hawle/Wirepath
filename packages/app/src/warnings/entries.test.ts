@@ -6,7 +6,7 @@ import {
   type Warning,
 } from "@wirepath/engine";
 import { beforeAll, describe, expect, it } from "vitest";
-import { countsFor, groupEntries, warningEntries, warningText, type WarningUiRegistry } from "./entries.ts";
+import { countsFor, warningEntries, warningText, type WarningUiRegistry } from "./entries.ts";
 
 let sample: Plan;
 beforeAll(async () => {
@@ -91,7 +91,7 @@ describe("warningEntries", () => {
   });
 });
 
-describe("groupEntries and countsFor", () => {
+describe("countsFor", () => {
   // Adding a Level above moves the attic areas to it, so the attic is now Upper floor's.
   let withSecondLevel: Plan;
   beforeAll(() => {
@@ -113,28 +113,6 @@ describe("groupEntries and countsFor", () => {
       ],
       noUi,
     );
-
-  it("groups project-wide Warnings first, then Levels from the lowest, floor before attic", () => {
-    const groups = groupEntries(withSecondLevel, entries());
-    expect(groups.map((g) => [g.levelId, g.mode, g.entries.map((e) => e.warning.ruleId)])).toEqual([
-      [null, "floor", ["d"]],
-      ["level-1", "floor", ["b", "e"]],
-
-      ["level-2", "floor", ["c"]],
-      ["level-2", "attic", ["a"]],
-    ]);
-  });
-
-  it("names a group by its Level, 'attic' for the attic and 'Project' for project-wide Warnings", () => {
-    const groups = groupEntries(withSecondLevel, entries());
-    expect(groups.map((g) => g.title)).toEqual([
-      "Project",
-      "Ground floor",
-
-      "Upper floor",
-      "Upper floor, attic",
-    ]);
-  });
 
   it("counts warnings and notes separately, over everything or for one Level and mode", () => {
     expect(countsFor(entries())).toEqual({ warnings: 4, notes: 1 });

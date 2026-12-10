@@ -1,4 +1,5 @@
 import type { Warning } from "../derived.ts";
+import { deleteWaypointsFix } from "../warning-fixes.ts";
 import type { Plan } from "../schema.ts";
 
 /**
@@ -14,6 +15,6 @@ export function waypointHasNoCable(plan: Plan): Warning[] {
       severity: "warning" as const,
       objectIds: [w.id],
       message: "Waypoint has no cable",
-      suggestedFix: "Delete Waypoint",
+      suggestedFix: [deleteWaypointsFix([w.id])],
     }));
 }

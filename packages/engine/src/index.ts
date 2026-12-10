@@ -87,6 +87,7 @@ export {
   Joint,
   WagoSize,
   Warning,
+  WarningFix,
   RouteSummary,
   type Derived,
 } from "./derived.ts";

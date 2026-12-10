@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Edit } from "./edit.ts";
 import { Point3 } from "./schema.ts";
 
 /*
@@ -64,6 +65,17 @@ export const Joint = z.object({
   jumpers: z.int().nonnegative(),
 });
 
+/**
+ * One fix a Warning offers: a Plan edit the user applies with one click (one undo step). `id`
+ * names the kind of fix for the UI's message catalog (`warningFix.<id>`), `label` is the English
+ * fallback. A Warning offers at most two. Keep `edit` plain data: it crosses the routing Worker.
+ */
+export const WarningFix = z.object({
+  id: z.string(),
+  label: z.string(),
+  edit: z.custom<Edit>(),
+});
+
 export const Warning = z.object({
   ruleId: z.string(),
   severity: z.enum(["info", "warning", "error"]),
@@ -72,7 +84,8 @@ export const Warning = z.object({
   params: z.record(z.string(), z.union([z.string(), z.number()])).optional(),
   /** English fallback text. */
   message: z.string(),
-  suggestedFix: z.string().optional(),
+  /** What the user can do about it: at most two fixes, each one Plan edit. Absent: none to offer. */
+  suggestedFix: z.array(WarningFix).max(2).optional(),
 });
 
 export const RouteSummary = z.object({
@@ -82,6 +95,7 @@ export const RouteSummary = z.object({
   drillPoints: z.array(Point3),
 });
 
+export type WarningFix = z.infer<typeof WarningFix>;
 export type ConductorColour = z.infer<typeof ConductorColour>;
 export type ConductorRole = z.infer<typeof ConductorRole>;
 export type Conductor = z.infer<typeof Conductor>;

@@ -6,6 +6,7 @@ import { CircuitsPage } from "../circuits/CircuitsPage.tsx";
 import { BackToBom } from "../bom/BackToBom.tsx";
 import { resetBomUi } from "../bom/bomUiStore.ts";
 import { BomPage } from "../bom/BomPage.tsx";
+import { WarningsDrawer } from "../warnings/WarningsDrawer.tsx";
 import { SplitRoomDialog } from "../rooms/SplitRoomDialog.tsx";
 import { MergeRoomsDialog } from "../rooms/MergeRoomsDialog.tsx";
 import { sessionStore } from "../session/store.ts";
@@ -54,6 +55,7 @@ export function Workbench() {
         {tab === "plan" ? <PlanTab /> : tab === "circuits" ? <CircuitsPage /> : <BomPage />}
       </div>
       <StatusBar />
+      <WarningsDrawer />
       <ShortcutSheet />
       <DiskChangedDialog />
       <MergeRoomsDialog />

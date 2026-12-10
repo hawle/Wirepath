@@ -29,13 +29,13 @@ const roomRows = (el: HTMLElement) =>
     .getAllByRole("listitem")
     .map((row) => row.getAttribute("aria-label"));
 
-describe("Circuits tab", () => {
-  it("lists the sample house's Circuits in three columns, Lights | Sockets | Appliances", () => {
+describe("Circuits page", () => {
+  it("groups the sample house's Circuits by Kind: Lights, Sockets, Appliances, then Not on a circuit", () => {
     render(<CircuitsPage />);
     expect(screen.getByRole("heading", { level: 1, name: "Circuits" })).toBeInTheDocument();
     expect(screen.getByText("14 circuits, suggested from your devices.")).toBeInTheDocument();
-    const columns = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
-    expect(columns).toEqual(["Lights", "Sockets", "Appliances", "Not on a circuit"]);
+    const groups = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"));
+    expect(groups).toEqual(["Lights", "Sockets", "Appliances", "Not on a circuit"]);
     expect(within(column("Lights")).getByText("5 circuits")).toBeInTheDocument();
     expect(
       within(column("Lights"))
@@ -49,6 +49,58 @@ describe("Circuits tab", () => {
       "L5 Lighting – Other",
     ]);
     expect(within(column("Sockets")).getAllByRole("article")).toHaveLength(5);
+  });
+
+  it("shows each card's assessed load, its Outlets x / 6 on a sockets Circuit, and its routed length", () => {
+    const plan = state().plan!;
+    // The Oven's own cable from the board, routed 4.2 m.
+    const oven = plan.circuits.find((c) => c.label === "D3")!;
+    const cable = plan.cables.find((c) => c.circuitId === oven.id)!;
+    show({
+      ...plan,
+      routes: [{ id: "route-oven", cableId: cable.id, legIds: ["leg:oven:1"] }],
+      routeLegs: [
+        {
+          id: "leg:oven:1",
+          routeId: "route-oven",
+          kind: "attic",
+          path: [
+            { x: 0, y: 0, z: 2950 },
+            { x: 4200, y: 0, z: 2950 },
+          ],
+        },
+      ],
+    } as Plan);
+    render(<CircuitsPage />);
+    const numbers = (code: string) =>
+      within(card(new RegExp(`^${code} `))).getByLabelText("Load, outlets and routed length");
+    // Three single sockets, 200 W each at the sockets' Diversity factor 0.5.
+    expect(numbers("S3")).toHaveTextContent("300 W · 3 / 6 outlets · not routed");
+    // Lights count by load only: no Outlets.
+    expect(numbers("L3")).toHaveTextContent("180 W · not routed");
+    expect(numbers("D3")).toHaveTextContent("3.5 kW · 4 m");
+    expect(within(numbers("S3")).queryByText(/./, { selector: "[data-over]" })).toBeNull();
+  });
+
+  it("turns a number amber when the Circuit is over its limit", () => {
+    const plan = state().plan!;
+    // Seven more Outlets on S3, kept as they are (a plan file would hold them).
+    const s3 = plan.circuits.find((c) => c.label === "S3")!;
+    const socket = plan.devices.find((d) => d.id === s3.deviceIds[0])!;
+    show({
+      ...plan,
+      devices: plan.devices.map((d) => (d === socket ? { ...socket, gangs: 4 } : d)),
+    });
+    render(<CircuitsPage />);
+    const numbers = within(card(/^S3 /)).getByLabelText("Load, outlets and routed length");
+    expect(numbers).toHaveTextContent("6 / 6 outlets");
+    act(() =>
+      show({
+        ...state().plan!,
+        devices: state().plan!.devices.map((d) => (d.id === socket.id ? { ...socket, gangs: 5 } : d)),
+      }),
+    );
+    expect(within(numbers).getByText("7 / 6 outlets")).toHaveAttribute("data-over", "true");
   });
 
   it("lists each Circuit's devices by room in cable order, with the Feeder cable and its boxes", () => {
@@ -66,22 +118,37 @@ describe("Circuits tab", () => {
     ).toEqual(["Socket"]);
   });
 
-  it("puts the one-device Circuits as rows in one Appliances card, which ends with Not on a circuit", () => {
+  it("shows the one-device Circuits as cards under Appliances, symbols not draggable", () => {
     render(<CircuitsPage />);
     const appliances = column("Appliances");
     expect(within(appliances).getByText("4 circuits")).toBeInTheDocument();
-    const list = within(appliances).getByRole("list", { name: "One-device circuits" });
-    const rows = within(list).getAllByRole("listitem");
-    expect(rows.map((r) => r.getAttribute("aria-label"))).toEqual([
+    const cards = within(appliances).getAllByRole("article");
+    expect(cards.map((r) => r.getAttribute("aria-label"))).toEqual([
       "D1 Washing machine",
       "D2 Cooktop (3-phase)",
       "D3 Oven",
       "D4 Dishwasher",
     ]);
-    expect(within(rows[0]!).getByText("Laundry · own circuit")).toBeInTheDocument();
-    expect(within(rows[2]!).getByText("Kitchen · direct from the board")).toBeInTheDocument();
-    const off = within(appliances).getByRole("region", { name: "Not on a circuit" });
+    expect(roomRows(cards[0]!)).toEqual(["Laundry"]);
+    expect(within(cards[0]!).getByRole("img", { name: "Washing machine" })).toHaveAttribute(
+      "draggable",
+      "false",
+    );
+    const off = screen.getByRole("region", { name: "Not on a circuit" });
     expect(within(off).getByText("Every device on the plan is on a circuit.")).toBeInTheDocument();
+  });
+
+  it("picks a Circuit from its card's header for the docked Inspector", async () => {
+    render(<CircuitsPage />);
+    const inspector = screen.getByRole("complementary", { name: "Inspector" });
+    expect(within(inspector).getByText("Nothing picked")).toBeInTheDocument();
+    const pick = screen.getByRole("button", { name: "Show L3 Lighting – Bedrooms in the Inspector" });
+    await userEvent.click(pick);
+    expect(pick).toHaveAttribute("aria-pressed", "true");
+    expect(card(/^L3 /)).toHaveAttribute("aria-current", "true");
+    expect(
+      within(inspector).getByRole("heading", { level: 2, name: "Lighting – Bedrooms" }),
+    ).toBeInTheDocument();
   });
 
   it("lists the devices on no Circuit, by room", () => {
@@ -120,11 +187,11 @@ describe("Circuits tab", () => {
     expect(state().selection).toEqual([{ kind: "device", id: light.id }]);
   });
 
-  it("shows the board Warnings above the columns, with their fix", async () => {
+  it("shows the board Warnings above the groups, with their fix", async () => {
     const plan = state().plan!;
     show({ ...plan, devices: plan.devices.filter((d) => d.type !== "board") });
     render(<CircuitsPage />);
-    // Above the columns, so the first note on the page.
+    // Above the groups, so the first note on the page.
     const note = screen.getAllByRole("note")[0]!;
     expect(note).toHaveTextContent("No main board");
     await userEvent.click(within(note).getByRole("button", { name: "Place the main board" }));
@@ -270,9 +337,11 @@ describe("Hand-made Circuits (#177)", () => {
     expect(screen.getByRole("button", { name: /New lights circuit/ })).toBeInTheDocument();
     await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "laundry");
     expect(screen.queryByRole("button", { name: /New lights circuit/ })).not.toBeInTheDocument();
-    expect(within(column("Appliances")).getAllByRole("listitem")[0]).toHaveAccessibleName(
-      "D1 Washing machine",
-    );
+    expect(
+      within(column("Appliances"))
+        .getAllByRole("article")
+        .map((a) => a.getAttribute("aria-label")),
+    ).toEqual(["D1 Washing machine"]);
     await userEvent.clear(screen.getByRole("searchbox", { name: "Search" }));
     await userEvent.type(screen.getByRole("searchbox", { name: "Search" }), "zzzz");
     expect(screen.getByText("No circuit matches “zzzz”")).toBeInTheDocument();
@@ -285,7 +354,7 @@ describe("Hand-made Circuits (#177)", () => {
     expect(within(feeds).getByRole("button", { name: "Lights" })).toHaveAttribute("aria-pressed", "true");
   });
 
-  it("renames a dedicated Circuit from its row", async () => {
+  it("renames a dedicated Circuit from its card", async () => {
     render(<CircuitsPage />);
     await userEvent.click(screen.getByRole("button", { name: /^Edit D1 / }));
     const dialog = screen.getByRole("dialog");
@@ -294,7 +363,7 @@ describe("Hand-made Circuits (#177)", () => {
     await userEvent.clear(name);
     await userEvent.type(name, "Washer");
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
-    expect(screen.getByRole("listitem", { name: "D1 Washer" })).toBeInTheDocument();
+    expect(screen.getByRole("article", { name: "D1 Washer" })).toBeInTheDocument();
   });
 });
 

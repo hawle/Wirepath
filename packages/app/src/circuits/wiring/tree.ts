@@ -7,11 +7,12 @@ import {
   type Circuit,
   type Plan,
 } from "@wirepath/engine";
-import { circuitHeading, type CircuitHeading } from "../circuits/heading.ts";
-import { t } from "../messages/t.ts";
+import { circuitHeading, type CircuitHeading } from "../heading.ts";
+import { t } from "../../messages/t.ts";
 
 /*
- * What the Circuit diagram tab shows (PRD #172 stories 23–24), read from the engine: the Circuits
+ * What a Circuit's wiring shows (the Circuits page's Inspector; first the Milestone 4 Circuit
+ * diagram, PRD #172 stories 23–24), read from the engine: the Circuits
  * in board order, each Circuit's boxes in Feeder / Hub link order with their chains and switches
  * (`circuitWiring`, read from the Cables), and the notes on switching. Nothing here proposes
  * topology; it names and groups what the Plan holds.

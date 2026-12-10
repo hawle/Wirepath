@@ -1,5 +1,5 @@
 import type { DragEvent } from "react";
-import { sessionStore } from "../session/store.ts";
+import { sessionStore } from "../../session/store.ts";
 import type { TreeBox, TreeCircuit } from "./tree.ts";
 
 /*

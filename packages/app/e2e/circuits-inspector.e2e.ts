@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { newSampleProject } from "./helpers.ts";
 
-test("Circuit diagram: docked inspector, Move down pins the order; the Box tool places a box", async ({
+test("Circuits page: docked Inspector, Move down locks the order; the Box tool places a box", async ({
   page,
 }) => {
   await newSampleProject(page);
@@ -15,18 +15,21 @@ test("Circuit diagram: docked inspector, Move down pins the order; the Box tool 
   await page.mouse.move(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
   // The ghost of the box that a click would place.
   await expect(page.locator('[data-tool-overlay="box"] rect.fill-\\(--color-accent\\)\\/30')).toHaveCount(1);
-  await page.screenshot({ path: "/tmp/s180/ghost.png" });
   await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + canvas.height / 2);
   await expect.poll(placed).toBeGreaterThan(0);
   await page.keyboard.press("Escape");
 
-  await page.getByRole("tab", { name: "Circuit diagram" }).click();
-  const l3 = page.getByRole("group", { name: /^L3 / });
-  await l3.getByRole("listitem", { name: "1, Bedroom 1 box" }).click();
+  await page.getByRole("tab", { name: "Circuits" }).click();
+  await page.getByRole("button", { name: /^Show L3 .* in the Inspector$/ }).click();
   const inspector = page.getByRole("complementary", { name: "Inspector" });
+  const wiring = inspector.getByRole("region", { name: "Wiring" });
+  await expect(inspector.getByRole("region", { name: "Load" })).toContainText("Assessed load");
+  await wiring.getByRole("listitem", { name: "1, Bedroom 1 box" }).getByText("Bedroom 1 box").click();
   await expect(inspector.getByRole("heading", { level: 2, name: "Bedroom 1 box" })).toBeVisible();
-  await page.screenshot({ path: "/tmp/s180/diagram.png" });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/box.png` });
   await inspector.getByRole("button", { name: "Move down" }).click();
-  await expect(l3.getByRole("listitem").first()).toHaveAttribute("aria-label", "1, Bedroom 3 box");
-  await page.screenshot({ path: "/tmp/s180/moved.png" });
+  await inspector.getByRole("button", { name: /^L3 / }).click();
+  await expect(wiring.getByRole("listitem").first()).toHaveAttribute("aria-label", "1, Bedroom 3 box");
+  await expect(wiring.getByText("Order locked")).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/circuit.png` });
 });

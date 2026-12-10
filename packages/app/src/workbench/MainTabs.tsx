@@ -7,17 +7,16 @@ import type { MainTab } from "./layoutStore.ts";
 import { TOP_BAR_PLAN_ITEMS } from "./topBarItems.ts";
 import { layoutStore, useLayout } from "./layoutStore.ts";
 
-const TABS: readonly [MainTab, "tabs.plan" | "tabs.circuits" | "tabs.diagram" | "tabs.bom"][] = [
+const TABS: readonly [MainTab, "tabs.plan" | "tabs.circuits" | "tabs.bom"][] = [
   ["plan", "tabs.plan"],
   ["circuits", "tabs.circuits"],
-  ["diagram", "tabs.diagram"],
   ["bom", "tabs.bom"],
 ];
 
 /** The id of a main tab's trigger, which names its page (`aria-labelledby`). */
 export const mainTabId = (tab: MainTab) => `main-tab-${tab}`;
 
-/** Plan | Circuits | Circuit diagram | BOM. The Workbench shows the chosen tab's page below the bar. */
+/** Plan | Circuits | BOM. The Workbench shows the chosen tab's page below the bar. */
 export function MainTabsList() {
   const tab = useLayout((s) => s.tab);
   return (

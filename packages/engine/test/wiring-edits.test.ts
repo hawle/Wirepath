@@ -151,6 +151,17 @@ describe("editing the wiring order", () => {
     const moved = applyEdit(plan, { type: "moveBox", circuitId: c, boxId: B_BOX, index: 0 });
     expect(applyEdit(moved, { type: "unlockOrder", circuitId: c })).toEqual(plan);
   });
+
+  it("locks the order as it is, which Unlock lets go again", () => {
+    const plan = sockets();
+    const c = plan.circuits[0]!.id;
+    const before = wiringOf(plan);
+    const locked = applyEdit(plan, { type: "lockOrder", circuitId: c });
+    expect(locked.circuits[0]!.lockedOrder).toEqual({ boxIds: before.boxIds, chains: before.chains });
+    expect(wiringOf(locked)).toEqual(before);
+    expect(applyEdit(locked, { type: "unlockOrder", circuitId: c })).toEqual(plan);
+    expect(() => applyEdit(plan, { type: "lockOrder", circuitId: "circuit-99" })).toThrow(/does not exist/);
+  });
 });
 
 describe("isPlacedBox", () => {

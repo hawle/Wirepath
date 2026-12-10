@@ -8,8 +8,10 @@ import {
   derive,
   meterLoads,
   Plan as PlanSchema,
+  serializePlan,
   type Plan,
 } from "../src/index.ts";
+import { parsePlan } from "../src/serialize.ts";
 import { deepFreeze } from "./helpers.ts";
 
 /*
@@ -287,6 +289,14 @@ describe("Meters in Project settings → Supply", () => {
     plan = applyEdit(plan, { type: "setMeter", meterId: "night", phases: 3, mainFuseA: 20 });
     expect(plan.meters[1]).toEqual({ id: "night", phases: 3, mainFuseA: 20 });
     expect(() => applyEdit(plan, { type: "setMeter", meterId: "night", mainFuseA: 0 })).toThrow();
+  });
+
+  it("saves and opens a project with all four Meters, in their order (not sorted by id)", () => {
+    let plan = base;
+    for (const meterId of ["night", "h-tariff", "other"] as const)
+      plan = applyEdit(plan, { type: "addMeter", meterId });
+    const reopened = parsePlan(serializePlan(plan));
+    expect(reopened.meters.map((m) => m.id)).toEqual(["main", "night", "h-tariff", "other"]);
   });
 
   it("moves a Circuit onto a Meter by hand, Locking only its Meter; its phase follows the Meter", () => {

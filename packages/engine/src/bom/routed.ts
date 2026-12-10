@@ -36,14 +36,17 @@ const LABEL_RANK: Record<string, number> = { L: 0, S: 1, D: 2 };
 
 /** BOM order of cables: Circuit by label in board order (L1, L2…, S1…, D1…), cable kind, id. */
 export function cableOrder(plan: Plan): (a: Cable, b: Cable) => number {
+  const byCircuit = circuitOrder(plan);
+  return (a, b) =>
+    byCircuit(a.circuitId, b.circuitId) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || compareIds(a.id, b.id);
+}
+
+/** Board order of Circuits by id: by label (L1, L2…, S1…, D1…), then id. */
+export function circuitOrder(plan: Plan): (a: string, b: string) => number {
   const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
   const rank = (circuitId: string) => LABEL_RANK[(label.get(circuitId) ?? "")[0] ?? ""] ?? 3;
   return (a, b) =>
-    rank(a.circuitId) - rank(b.circuitId) ||
-    compareIds(label.get(a.circuitId) ?? "", label.get(b.circuitId) ?? "") ||
-    compareIds(a.circuitId, b.circuitId) ||
-    KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
-    compareIds(a.id, b.id);
+    rank(a) - rank(b) || compareIds(label.get(a) ?? "", label.get(b) ?? "") || compareIds(a, b);
 }
 
 const dist = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) =>

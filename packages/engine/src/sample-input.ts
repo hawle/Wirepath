@@ -20,7 +20,13 @@ export const SAMPLE_INPUT: SampleInput = {
   "bomSettings": {
     "boxSlackMm": 200,
     "boardSlackMm": 1000,
-    "cableWastePercent": 10
+    "cableWastePercent": 10,
+    "conduitWastePercent": 10,
+    "fillLimitOnePercent": 53,
+    "fillLimitTwoPercent": 31,
+    "fillLimitThreePlusPercent": 40,
+    "atticConduitDuty": "medium",
+    "wallConduitDuty": "light"
   },
   "preferences": {
     "noMixingCrossSections": true,

@@ -3,6 +3,8 @@ import { useGlobalKeys } from "../keymap/useGlobalKeys.ts";
 import { AddSwitchToast } from "../circuits/AddSwitch.tsx";
 import { PinToast } from "../routing/PinToast.tsx";
 import { CircuitsPage } from "../circuits/CircuitsPage.tsx";
+import { BackToBom } from "../bom/BackToBom.tsx";
+import { resetBomUi } from "../bom/bomUiStore.ts";
 import { BomPage } from "../bom/BomPage.tsx";
 import { DiagramPage } from "../diagram/DiagramPage.tsx";
 import { SplitRoomDialog } from "../rooms/SplitRoomDialog.tsx";
@@ -43,6 +45,7 @@ export function Workbench() {
     resetLayout();
     routingStore.getState().resetLegend();
     routingStore.getState().clearPick();
+    resetBomUi();
   }, []);
   const tab = useLayout((s) => s.tab);
   return (
@@ -66,6 +69,7 @@ export function Workbench() {
       <SplitRoomDialog />
       <AddSwitchToast />
       <PinToast />
+      <BackToBom />
     </div>
   );
 }

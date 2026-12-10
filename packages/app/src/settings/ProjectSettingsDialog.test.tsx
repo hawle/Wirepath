@@ -97,4 +97,41 @@ describe("Project settings", () => {
     await userEvent.click(screen.getByRole("button", { name: "Cable waste: reset to default" }));
     expect(settings().cableWastePercent).toBe(10);
   });
+
+  it("holds the Conduit waste, the fill limits and the grade per place, each with Reset", async () => {
+    await openAt("bom");
+    expect(screen.getByRole("textbox", { name: "Conduit waste" })).toHaveValue("10 %");
+    expect(screen.getByRole("textbox", { name: "Fill limit, 1 cable" })).toHaveValue("53 %");
+    expect(screen.getByRole("textbox", { name: "Fill limit, 2 cables" })).toHaveValue("31 %");
+    expect(screen.getByRole("textbox", { name: "Fill limit, 3 or more" })).toHaveValue("40 %");
+    const attic = screen.getByRole("combobox", { name: "Conduit in the attic" });
+    expect(attic).toHaveValue("medium");
+    // The attic is walked on: MÜ I or MÜ II, never the very light MÜ III.
+    expect(
+      within(attic)
+        .getAllByRole("option")
+        .map((o) => o.getAttribute("value")),
+    ).toEqual(["medium", "light"]);
+
+    // MÜ III in the walls: the Drops and Device stubs take MÜ III sizes.
+    await userEvent.selectOptions(
+      screen.getByRole("combobox", { name: "Conduit in the walls" }),
+      "very-light",
+    );
+    expect(settings().wallConduitDuty).toBe("very-light");
+    const segments = bom(state().plan!).segments.segments;
+    expect(segments.filter((s) => s.kind === "drop").every((s) => s.conduit?.name.startsWith("MÜ III"))).toBe(
+      true,
+    );
+
+    // A fill limit is a share of the inner area: over 100 % keeps the old value.
+    await type(screen.getByRole("textbox", { name: "Fill limit, 3 or more" }), "120 %");
+    expect(settings().fillLimitThreePlusPercent).toBe(40);
+    await type(screen.getByRole("textbox", { name: "Fill limit, 3 or more" }), "35");
+    expect(settings().fillLimitThreePlusPercent).toBe(35);
+
+    await userEvent.click(screen.getByRole("button", { name: "Conduit in the walls: reset to default" }));
+    await userEvent.click(screen.getByRole("button", { name: "Fill limit, 3 or more: reset to default" }));
+    expect(settings()).toEqual(DEFAULT_BOM_SETTINGS);
+  });
 });

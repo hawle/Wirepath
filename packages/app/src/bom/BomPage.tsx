@@ -1,8 +1,10 @@
 import { bom as computeBom } from "@wirepath/engine";
+import { useLayoutEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
 import { projectSettingsStore } from "../settings/projectSettingsStore.ts";
+import { bomUiStore } from "./bomUiStore.ts";
 import { NoRouteBanner } from "./NoRouteBanner.tsx";
 import { BOM_SECTIONS } from "./sections.tsx";
 
@@ -13,6 +15,14 @@ import { BOM_SECTIONS } from "./sections.tsx";
  */
 export function BomPage() {
   const plan = useSession((s) => s.plan);
+  const scroller = useRef<HTMLDivElement>(null);
+  // Back to BOM (and any return to the tab) comes back to where the page was.
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (el === null) return;
+    el.scrollTop = bomUiStore.getState().scrollTop;
+    return () => bomUiStore.getState().setScrollTop(el.scrollTop);
+  }, [plan === null]);
   if (plan === null) return null;
   const bom = computeBom(plan);
   const unrouted = bom.unrouted.length;
@@ -43,7 +53,7 @@ export function BomPage() {
           ))}
         </ul>
       </nav>
-      <div className="min-h-0 overflow-auto">
+      <div ref={scroller} data-bom-scroll="" className="min-h-0 overflow-auto">
         <div className="mx-auto flex max-w-4xl flex-col gap-8 px-8 pt-5 pb-32">
           <header className="flex flex-col gap-1">
             <h1 className="text-lg leading-6 font-semibold tracking-tight">{t("bom.title")}</h1>

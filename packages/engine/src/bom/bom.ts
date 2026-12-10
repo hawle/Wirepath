@@ -1,6 +1,8 @@
 import type { BomSettings, Plan } from "../schema.ts";
 import { cableSection, type CableSection } from "./cables.ts";
+import { conduitSection, type ConduitSection } from "./conduit.ts";
 import { routedCables, type UnroutedCable } from "./routed.ts";
+import { segmentSection, type SegmentSection } from "./segments.ts";
 
 /*
  * The bill of materials (PRD #256 stories 15–33, spec "Bill of materials"): derived tier
@@ -20,6 +22,8 @@ export interface Bom {
   /** Cables with no route, in BOM order: left out of every total. */
   readonly unrouted: readonly UnroutedCable[];
   readonly cable: CableSection;
+  readonly conduit: ConduitSection;
+  readonly segments: SegmentSection;
 }
 
 const cache = new WeakMap<Plan, Bom>();
@@ -30,11 +34,14 @@ export function bom(plan: Plan): Bom {
   if (cached !== undefined) return cached;
   const settings = plan.bomSettings;
   const routed = routedCables(plan);
+  const segments = segmentSection(plan, routed, settings);
   const result: Bom = {
     settings,
     cableCount: plan.cables.length,
     unrouted: routed.unrouted,
     cable: cableSection(plan, routed, settings),
+    conduit: conduitSection(plan, segments.segments, settings),
+    segments,
   };
   cache.set(plan, result);
   return result;

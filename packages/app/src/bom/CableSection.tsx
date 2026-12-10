@@ -10,6 +10,9 @@ import { colourText, roleText } from "../ui/conductorText.ts";
 import { ConductorSwatch } from "../ui/ConductorSwatch.tsx";
 import { Tip } from "../ui/Tip.tsx";
 import { CircuitChip } from "./CircuitChip.tsx";
+import { SegmentChip } from "./SegmentChip.tsx";
+import { openSegmentRow } from "./SegmentsSection.tsx";
+import { segmentNo } from "./segmentText.ts";
 import { buyHint, metres, tenths } from "./format.ts";
 import type { BomSectionProps } from "./sections.tsx";
 import { num, td, th } from "./table.ts";
@@ -17,8 +20,8 @@ import { num, td, th } from "./table.ts";
 /**
  * The Cable section: one row per catalog type (pieces, metres needed, the buy hint on a lighter
  * line); opening a type lists its pieces with their Conductors and colours. A Single cores type
- * is a row per colour ("MCu 1.5 blue"), its metres counting every wire of that colour; #265 adds
- * the Segments a piece runs through.
+ * is a row per colour ("MCu 1.5 blue"), its metres counting every wire of that colour. A piece
+ * lists the Segments it runs through; each opens its Segment row.
  */
 export function CableSection({ bom, plan }: BomSectionProps) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -77,7 +80,12 @@ export function CableSection({ bom, plan }: BomSectionProps) {
               {isOpen && (
                 <tr className="border-b bg-muted/20">
                   <td colSpan={3} className="px-2 pt-1 pb-2 pl-7">
-                    <PiecesTable type={type} plan={plan} settings={bom.settings} />
+                    <PiecesTable
+                      type={type}
+                      plan={plan}
+                      settings={bom.settings}
+                      segmentsOf={bom.segments.ofCable}
+                    />
                   </td>
                 </tr>
               )}
@@ -89,7 +97,17 @@ export function CableSection({ bom, plan }: BomSectionProps) {
   );
 }
 
-function PiecesTable({ type, plan, settings }: { type: CableTypeTotal; plan: Plan; settings: BomSettings }) {
+function PiecesTable({
+  type,
+  plan,
+  settings,
+  segmentsOf,
+}: {
+  type: CableTypeTotal;
+  plan: Plan;
+  settings: BomSettings;
+  segmentsOf: ReadonlyMap<string, readonly number[]>;
+}) {
   const colors = circuitColors(plan);
   const label = new Map(plan.circuits.map((c) => [c.id, c.label]));
   const inMetres = (mm: number) => t("bom.metres", { m: tenths(mm) });
@@ -115,6 +133,7 @@ function PiecesTable({ type, plan, settings }: { type: CableTypeTotal; plan: Pla
             </th>
           </Tip>
           <th className={cn(th, "h-7 text-right")}>{t("bom.pieces.length")}</th>
+          <th className={cn(th, "h-7")}>{t("bom.pieces.segments")}</th>
         </tr>
       </thead>
       <tbody>
@@ -136,10 +155,35 @@ function PiecesTable({ type, plan, settings }: { type: CableTypeTotal; plan: Pla
               {inMetres(p.lengthMm)}
               {wires(p) > 1 && <span className="font-normal text-muted-foreground"> × {wires(p)}</span>}
             </td>
+            <td className={cn(td, "py-1")}>
+              <PieceSegments numbers={segmentsOf.get(p.cableId) ?? []} />
+            </td>
           </tr>
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** The Segments a piece runs through, in route order: each chip opens its Segment row. */
+function PieceSegments({ numbers }: { numbers: readonly number[] }) {
+  return (
+    <span
+      aria-label={t("bom.pieces.segmentsLabel", { numbers: numbers.map(segmentNo).join(" ") })}
+      className="flex flex-wrap gap-0.5"
+    >
+      {numbers.map((n) => (
+        <button
+          key={n}
+          type="button"
+          aria-label={segmentNo(n)}
+          onClick={() => openSegmentRow(n)}
+          className="rounded-[5px] hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <SegmentChip number={n} />
+        </button>
+      ))}
+    </span>
   );
 }
 

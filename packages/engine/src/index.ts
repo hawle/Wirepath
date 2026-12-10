@@ -23,7 +23,7 @@ export { checkMeasurementOffPercent } from "./rules/check-measurement.ts";
 export { PlanVersionError } from "./migrate.ts";
 export { PlanInvalidError, serializePlan } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, CableType, RuleSet, SCHEMA_VERSION } from "./schema.ts";
-export type { AtticArea } from "./schema.ts";
+export type { AtticArea, ConduitDuty, ConduitType } from "./schema.ts";
 export {
   BomSettings,
   DEFAULT_BOM_SETTINGS,
@@ -72,6 +72,22 @@ export {
 export { bom, type Bom } from "./bom/bom.ts";
 export type { CablePiece, CableSection, CableTypeTotal } from "./bom/cables.ts";
 export type { UnroutedCable } from "./bom/routed.ts";
+export {
+  fitConduit,
+  type ConduitFit,
+  type ConduitPiece,
+  type ConduitSection,
+  type ConduitTotal,
+  type FillLimits,
+} from "./bom/conduit.ts";
+export type {
+  Segment,
+  SegmentCables,
+  SegmentKind,
+  SegmentPlace,
+  SegmentSection,
+  WallSide,
+} from "./bom/segments.ts";
 export { derive } from "./derive.ts";
 export {
   outerWallFaceIds,

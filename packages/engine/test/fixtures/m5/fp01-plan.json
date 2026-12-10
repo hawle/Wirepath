@@ -13,7 +13,13 @@
   "bomSettings": {
     "boxSlackMm": 200,
     "boardSlackMm": 1000,
-    "cableWastePercent": 10
+    "cableWastePercent": 10,
+    "conduitWastePercent": 10,
+    "fillLimitOnePercent": 53,
+    "fillLimitTwoPercent": 31,
+    "fillLimitThreePlusPercent": 40,
+    "atticConduitDuty": "medium",
+    "wallConduitDuty": "light"
   },
   "preferences": {
     "noMixingCrossSections": true,
@@ -2079,74 +2085,157 @@
     ],
     "conduitTypes": [
       {
-        "id": "m20-corrugated",
-        "name": "M20 corrugated",
+        "id": "mu3-13.5",
+        "name": "MÜ III 13.5",
+        "duty": "very-light",
+        "nominalMm": 13.5,
+        "innerDiameterMm": 13.5,
+        "outerDiameterMm": 14.6,
+        "soldLengthM": 2.5
+      },
+      {
+        "id": "mu3-16",
+        "name": "MÜ III 16",
+        "duty": "very-light",
+        "nominalMm": 16,
+        "innerDiameterMm": 16,
+        "outerDiameterMm": 17.2,
+        "soldLengthM": 2.5
+      },
+      {
+        "id": "mu3-23",
+        "name": "MÜ III 23",
+        "duty": "very-light",
+        "nominalMm": 23,
+        "innerDiameterMm": 23,
+        "outerDiameterMm": 24.4,
+        "soldLengthM": 2.5
+      },
+      {
+        "id": "mu3-29",
+        "name": "MÜ III 29",
+        "duty": "very-light",
+        "nominalMm": 29,
+        "innerDiameterMm": 29,
+        "outerDiameterMm": 30.8,
+        "soldLengthM": 2.5
+      },
+      {
+        "id": "mu3-36",
+        "name": "MÜ III 36",
+        "duty": "very-light",
+        "nominalMm": 36,
+        "innerDiameterMm": 36,
+        "outerDiameterMm": 38.2,
+        "soldLengthM": 2.5
+      },
+      {
+        "id": "mu2-16",
+        "name": "MÜ II 16",
+        "duty": "light",
+        "nominalMm": 16,
+        "innerDiameterMm": 13.7,
+        "outerDiameterMm": 16,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu2-20",
+        "name": "MÜ II 20",
+        "duty": "light",
         "nominalMm": 20,
-        "innerDiameterMm": 14.1,
-        "kind": "corrugated"
+        "innerDiameterMm": 17.4,
+        "outerDiameterMm": 20,
+        "soldLengthM": 3
       },
       {
-        "id": "m20-rigid",
-        "name": "M20 rigid",
+        "id": "mu2-25",
+        "name": "MÜ II 25",
+        "duty": "light",
+        "nominalMm": 25,
+        "innerDiameterMm": 22.1,
+        "outerDiameterMm": 25,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu2-32",
+        "name": "MÜ II 32",
+        "duty": "light",
+        "nominalMm": 32,
+        "innerDiameterMm": 28.6,
+        "outerDiameterMm": 32,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu2-40",
+        "name": "MÜ II 40",
+        "duty": "light",
+        "nominalMm": 40,
+        "innerDiameterMm": 35.8,
+        "outerDiameterMm": 40,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu2-50",
+        "name": "MÜ II 50",
+        "duty": "light",
+        "nominalMm": 50,
+        "innerDiameterMm": 45.1,
+        "outerDiameterMm": 50,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu1-16",
+        "name": "MÜ I 16",
+        "duty": "medium",
+        "nominalMm": 16,
+        "innerDiameterMm": 13,
+        "outerDiameterMm": 16,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu1-20",
+        "name": "MÜ I 20",
+        "duty": "medium",
         "nominalMm": 20,
-        "innerDiameterMm": 16.9,
-        "kind": "rigid"
+        "innerDiameterMm": 16.8,
+        "outerDiameterMm": 20,
+        "soldLengthM": 3
       },
       {
-        "id": "m25-corrugated",
-        "name": "M25 corrugated",
+        "id": "mu1-25",
+        "name": "MÜ I 25",
+        "duty": "medium",
         "nominalMm": 25,
-        "innerDiameterMm": 18.3,
-        "kind": "corrugated"
+        "innerDiameterMm": 21.4,
+        "outerDiameterMm": 25,
+        "soldLengthM": 3
       },
       {
-        "id": "m25-rigid",
-        "name": "M25 rigid",
-        "nominalMm": 25,
-        "innerDiameterMm": 20.4,
-        "kind": "rigid"
-      },
-      {
-        "id": "m32-corrugated",
-        "name": "M32 corrugated",
+        "id": "mu1-32",
+        "name": "MÜ I 32",
+        "duty": "medium",
         "nominalMm": 32,
-        "innerDiameterMm": 24.3,
-        "kind": "corrugated"
+        "innerDiameterMm": 27.8,
+        "outerDiameterMm": 32,
+        "soldLengthM": 3
       },
       {
-        "id": "m32-rigid",
-        "name": "M32 rigid",
-        "nominalMm": 32,
-        "innerDiameterMm": 28.4,
-        "kind": "rigid"
-      },
-      {
-        "id": "m40-corrugated",
-        "name": "M40 corrugated",
+        "id": "mu1-40",
+        "name": "MÜ I 40",
+        "duty": "medium",
         "nominalMm": 40,
-        "innerDiameterMm": 32,
-        "kind": "corrugated"
+        "innerDiameterMm": 35.4,
+        "outerDiameterMm": 40,
+        "soldLengthM": 3
       },
       {
-        "id": "m40-rigid",
-        "name": "M40 rigid",
-        "nominalMm": 40,
-        "innerDiameterMm": 36.4,
-        "kind": "rigid"
-      },
-      {
-        "id": "m50-corrugated",
-        "name": "M50 corrugated",
+        "id": "mu1-50",
+        "name": "MÜ I 50",
+        "duty": "medium",
         "nominalMm": 50,
-        "innerDiameterMm": 39.6,
-        "kind": "corrugated"
-      },
-      {
-        "id": "m50-rigid",
-        "name": "M50 rigid",
-        "nominalMm": 50,
-        "innerDiameterMm": 46.4,
-        "kind": "rigid"
+        "innerDiameterMm": 44.3,
+        "outerDiameterMm": 50,
+        "soldLengthM": 3
       }
     ]
   },

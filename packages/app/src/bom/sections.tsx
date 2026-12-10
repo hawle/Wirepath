@@ -2,7 +2,9 @@ import type { Bom, Plan } from "@wirepath/engine";
 import type { ComponentType } from "react";
 import type { MessageKey } from "../messages/t.ts";
 import { CableSection } from "./CableSection.tsx";
+import { ConduitSection } from "./ConduitSection.tsx";
 import { metres } from "./format.ts";
+import { SegmentsSection } from "./SegmentsSection.tsx";
 
 export interface BomSectionProps {
   readonly bom: Bom;
@@ -39,5 +41,21 @@ export const BOM_SECTIONS: readonly BomSection[] = [
     count: (bom) => metres(bom.cable.totalM),
     total: { value: (bom) => metres(bom.cable.totalM) },
     Component: CableSection,
+  },
+  {
+    id: "bom-conduit",
+    title: "bom.conduit",
+    meta: "bom.conduit.meta",
+    count: (bom) => metres(bom.conduit.totalM),
+    total: { value: (bom) => metres(bom.conduit.totalM) },
+    Component: ConduitSection,
+  },
+  {
+    id: "bom-segments",
+    title: "bom.segments",
+    meta: "bom.segments.meta",
+    count: (bom) => String(bom.segments.segments.length),
+    total: { value: (bom) => String(bom.segments.segments.length) },
+    Component: SegmentsSection,
   },
 ];

@@ -211,6 +211,16 @@ describe("Sticky splits", () => {
     expect(circuitsOf(plan)).toEqual(["S1 Sockets – Bedrooms: Bed 1 ×3, Bed 2 ×3"]);
   });
 
+  it("drops an emptied proposed Circuit even when its breaker is Locked", () => {
+    let plan = split();
+    const s2 = boardOrder(plan).find((c) => c.label === "S2")!;
+    plan = applyEdit(plan, { type: "setCircuitBreaker", circuitId: s2.id, curve: "B", ratingA: 10 });
+    expect(plan.circuits.find((c) => c.id === s2.id)!.lockedFields).toEqual(["breaker"]);
+    plan = applyEdit(plan, { type: "deleteDevices", deviceIds: idsOn(plan, "S2") });
+    expect(circuitsOf(plan)).toEqual(["S1 Sockets – Bedrooms: Bed 1 ×3, Bed 2 ×3"]);
+    expect(plan.circuits.some((c) => c.id === s2.id)).toBe(false);
+  });
+
   it("puts a new device on its room's Circuit", () => {
     let plan = split();
     plan = sockets(plan, 3, 1);

@@ -395,15 +395,12 @@ describe("Editing protection", () => {
     );
   });
 
-  it("keeps a Circuit with a Locked field when its last device goes", () => {
+  it("drops a proposed Circuit with a Locked field when its last device goes (story 44)", () => {
     let plan = add(base, "dishwasher");
     const id = last(plan).id;
     plan = applyEdit(plan, { type: "setCircuitBreaker", circuitId: id, curve: "B", ratingA: 20 });
     plan = applyEdit(plan, { type: "deleteDevices", deviceIds: [plan.devices.at(-1)!.id] });
-    expect(plan.circuits.find((c) => c.id === id)).toMatchObject({
-      deviceIds: [],
-      breaker: { ratingA: 20 },
-    });
+    expect(plan.circuits.find((c) => c.id === id)).toBeUndefined();
   });
 
   it("goes back to the proposal when a field is unlocked", () => {

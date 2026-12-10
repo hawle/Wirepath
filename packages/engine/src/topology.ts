@@ -84,7 +84,8 @@ export interface TopologyOptions {
  *
  * A Circuit keeps its id, its Locked devices and its Locked order; a group's proposed Circuits take
  * its breaker and Cross-section. A proposed Circuit is dropped once it has no devices, no Locked
- * devices and no Locked order; a Circuit the user added stays.
+ * devices and no Locked order, whatever protection fields it has Locked; a Circuit the user added
+ * stays.
  */
 export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topology {
   const counters = { ...plan.counters };
@@ -217,10 +218,8 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
   const planOrder = new Map(plan.devices.map((d, i) => [d.id, i]));
   const split = [...plan.circuits, ...fresh].flatMap((circuit): Circuit[] => {
     const deviceIds = (members.get(circuit.id) ?? []).sort((x, y) => planOrder.get(x)! - planOrder.get(y)!);
-    const locked =
-      circuit.lockedDeviceIds.length > 0 ||
-      circuit.lockedOrder !== undefined ||
-      circuit.lockedFields.length > 0;
+    // Locked protection fields don't keep an emptied Circuit (story 44): only Locked devices or order.
+    const locked = circuit.lockedDeviceIds.length > 0 || circuit.lockedOrder !== undefined;
     if (deviceIds.length === 0 && !locked && circuit.user !== true) return [];
     return [sameJson(deviceIds, circuit.deviceIds) ? circuit : { ...circuit, deviceIds }];
   });

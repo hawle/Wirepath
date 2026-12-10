@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bom, buildRoutingInput, DRILL_KINDS, route, type Plan } from "../src/index.ts";
+import { applyEdit, bom, buildRoutingInput, DRILL_KINDS, route, type Plan } from "../src/index.ts";
 import { at, attic, drop, HUB, load, onlyRoutes, SWITCH } from "./bom-routes.ts";
 
 /*
@@ -141,4 +141,24 @@ describe("Drill points: deterministic", () => {
       expect(bom({ ...plan }).drills).toEqual(bom(plan).drills);
     });
   }
+});
+
+describe("Drill points: the graph kept from the BOM before", () => {
+  it("gives what a fresh build gives, after a Cross-section edit that moves or renames junction boxes", () => {
+    const before = load("fp03");
+    const other = load("sample");
+    for (const circuit of before.circuits.filter((c) => c.crossSectionMm2 === 1.5)) {
+      const after = applyEdit(before, {
+        type: "setCircuitCrossSection",
+        circuitId: circuit.id,
+        crossSectionMm2: 2.5,
+      });
+      // Built fresh: the last graph is another house's.
+      bom({ ...other });
+      const fresh = bom({ ...after }).drills;
+      // Built after the Plan before the edit, whose graph may be kept (same building, boxes renamed).
+      bom({ ...before });
+      expect(bom({ ...after }).drills).toEqual(fresh);
+    }
+  });
 });

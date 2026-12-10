@@ -1,8 +1,8 @@
 import {
   applyEdit,
-  buildRoutingInput,
   compareIds,
   rerouteScope,
+  routingInputOf,
   type Plan,
   type PreviousRoutes,
   type RoutingInput,
@@ -77,15 +77,8 @@ export function connectRouting(
    * its own result arrives; so a superseded edit's changes count for the next edit too.
    */
   const bases = new WeakMap<Plan, Basis>();
-  /** Each Plan's routing input, built once. */
-  const inputs = new WeakMap<Plan, RoutingInput>();
-  const inputOf = (plan: Plan) => {
-    let input = inputs.get(plan);
-    if (input === undefined) inputs.set(plan, (input = buildRoutingInput(plan)));
-    return input;
-  };
   const savedBasis = (plan: Plan): Basis => ({
-    input: inputOf(plan),
+    input: routingInputOf(plan),
     previous: { routes: plan.routes, routeLegs: plan.routeLegs },
   });
   /** The run under way, and the Plan it routes. */
@@ -94,7 +87,7 @@ export function connectRouting(
   let folding = false;
 
   const jobFor = (plan: Plan, kind: RunKind): RoutingJob => {
-    const input = inputOf(plan);
+    const input = routingInputOf(plan);
     const previous = { routes: plan.routes, routeLegs: plan.routeLegs };
     if (kind === "missing") return { input, previous };
     const basis = bases.get(plan);
@@ -211,7 +204,7 @@ export function connectRouting(
     routing.setState({ optimizing: true, noBetter: false, proposal: null });
     const resplit = applyEdit(plan, { type: "resplitCircuits" });
     const split = resplit === plan ? null : resplit;
-    const result = await client.run({ input: inputOf(split ?? plan) });
+    const result = await client.run({ input: routingInputOf(split ?? plan) });
     // An edit (or Undo) meanwhile superseded the run and discarded the preview.
     if (session.getState().plan !== plan || !routing.getState().optimizing) return;
     routing.setState({ optimizing: false });
@@ -249,7 +242,7 @@ export function connectRouting(
     shareDerivedWarnings(saved, plan);
     results.set(saved, proposal.result);
     bases.set(saved, {
-      input: inputOf(proposal.split ?? plan),
+      input: routingInputOf(proposal.split ?? plan),
       previous: { routes: saved.routes, routeLegs: saved.routeLegs },
     });
     publish(proposal.result, saved, { proposal: null, noBetter: false, optimizing: false });

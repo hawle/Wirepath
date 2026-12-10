@@ -51,12 +51,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # The self-hosted runner keeps ~/.cache/ms-playwright between runs, so this downloads Chromium only
-      # when Playwright's version changes. The system libraries need sudo; without it the runner's
-      # already-installed libraries are used.
+      # when Playwright's version changes. Chromium's system libraries are installed on the runner once
+      # (`sudo npx playwright install-deps chromium`); installing them here as root hangs on the runner.
       - name: Playwright browser
-        run: |
-          pnpm --filter @wirepath/app exec playwright install --with-deps chromium \
-            || pnpm --filter @wirepath/app exec playwright install chromium
+        timeout-minutes: 10
+        run: pnpm --filter @wirepath/app exec playwright install chromium
       # Playwright cuts the spec list into 4 consecutive slices of equal test count, but the slow
       # specs sit side by side, so equal counts leave one shard twice as long as another.
       # PWTEST_SHARD_WEIGHTS sets the slices' sizes (tests per shard: 19:8:22:37 of today's 86,

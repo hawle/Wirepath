@@ -10,10 +10,14 @@ import { defineConfig, devices } from "@playwright/test";
  */
 const PORT = Number(process.env.E2E_PORT ?? 5217);
 const PREVIEW = process.env.E2E_PREVIEW === "1";
+// The house specs open their saved trace; their mouse traces are tagged @trace and left out of an
+// ordinary run. `pnpm e2e:trace` (E2E_TRACE=1) runs only those, and rewrites the saved traces.
+const TRACE = process.env.E2E_TRACE === "1";
 
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.e2e.ts",
+  ...(TRACE ? { grep: /@trace/ } : { grepInvert: /@trace/ }),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

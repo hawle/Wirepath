@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
 
+# A new push to a pull request cancels that pull request's older run; a push to main never cancels one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -25,10 +30,18 @@ jobs:
           pnpm generate:sample
           git diff --exit-code
 
-  # One headless Chromium run of the app, about a minute. Runs beside `check`, so a red end-to-end
-  # test never hides the result of the other checks.
+  # The end-to-end tests: headless Chromium against the app, in 4 parallel shards (every spec runs
+  # in exactly one). Runs beside `check`, so a red end-to-end test never hides the result of the
+  # other checks, and a red shard never hides the others. The house specs open their saved traces;
+  # their mouse traces (`@trace`) are left out, see e2e-trace.yml.
   e2e:
+    name: e2e (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -37,5 +50,32 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @wirepath/app exec playwright install --with-deps chromium
-      - run: pnpm e2e
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(pnpm --filter @wirepath/app exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - name: Playwright browser cache
+        id: browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # The browser download is cached; the system libraries are not, so they are installed either way.
+      - if: steps.browsers.outputs.cache-hit != 'true'
+        run: pnpm --filter @wirepath/app exec playwright install --with-deps chromium
+      - if: steps.browsers.outputs.cache-hit == 'true'
+        run: pnpm --filter @wirepath/app exec playwright install-deps chromium
+      # Playwright cuts the spec list into 4 consecutive slices of equal test count, but the slow
+      # specs sit side by side, so equal counts leave one shard twice as long as another.
+      # PWTEST_SHARD_WEIGHTS sets the slices' sizes (tests per shard: 19:8:22:37 of today's 86,
+      # about 4 min each). Retune it when the spec list changes a lot (`playwright test --list
+      # --shard=n/4` counts a shard); a stale or ignored weight only unbalances the shards, it never
+      # drops or doubles a spec.
+      - run: pnpm e2e --shard=${{ matrix.shard }}/4
+        env:
+          PWTEST_SHARD_WEIGHTS: "19:8:22:37"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failures-shard-${{ matrix.shard }}
+          path: packages/app/test-results
+          retention-days: 7

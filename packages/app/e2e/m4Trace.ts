@@ -394,14 +394,16 @@ export const summary = (plan: Plan) => ({
 });
 
 /**
- * Save the finished plan as the engine fixture `packages/engine/test/fixtures/m4/<house>-plan.json`
- * for the router house tests: devices, areas and the proposed topology, no routes.
+ * Save the finished plan as an engine fixture, `packages/engine/test/fixtures/<milestone>/<house>-plan.json`.
+ * Milestone 4's are for the router house tests: devices, areas and the proposed topology, no routes.
+ * Milestone 5's (#258) are the finished plan as the user would save it, routes included, for the
+ * wiring, BOM and circuit tests.
  */
-export function saveFixture(house: string, plan: Plan) {
-  // The fixture holds devices, areas and topology only: routes the Worker
-  // may already have folded in are stripped, not asserted away.
-  plan = { ...plan, routes: [], segments: [] };
-  const dir = new URL("../../engine/test/fixtures/m4/", import.meta.url);
+export function saveFixture(house: string, plan: Plan, milestone: "m4" | "m5" = "m4") {
+  // The Milestone 4 fixture holds devices, areas and topology only: routes the Worker may
+  // already have folded in are stripped, not asserted away.
+  if (milestone === "m4") plan = { ...plan, routes: [], segments: [] };
+  const dir = new URL(`../../engine/test/fixtures/${milestone}/`, import.meta.url);
   mkdirSync(dir, { recursive: true });
   writeFileSync(new URL(`${house}-plan.json`, dir), serializePlan(plan));
 }

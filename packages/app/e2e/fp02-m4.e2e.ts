@@ -1,44 +1,27 @@
 import { expect, test } from "@playwright/test";
-import {
-  CALIBRATION,
-  CHECK_MEASUREMENT,
-  DIVIDERS,
-  EAVES,
-  FP02_IMAGE,
-  OPENINGS,
-  OPEN_PLAN,
-  ROOF,
-  ROOMS,
-  WALLS,
-} from "./fp02House.ts";
+import { EAVES, ROOF } from "./fp02House.ts";
 import { AREAS, DEVICES, HAND_EDITS, WARNINGS } from "./fp02M4House.ts";
+import { traceFp02 } from "./houseTraces.ts";
 import { acceptance, watchLongTasks } from "./m4Acceptance.ts";
 import {
-  addOpenings,
   addOutdoorSwitch,
   attic,
-  calibrate,
-  driver,
   expected,
-  makeRooms,
   newEmptyProject,
   placeDevices,
   placed,
   planOf,
   saveFixture,
   summary,
-  traceWalls,
   warningsOf,
 } from "./m4Trace.ts";
 
 /*
- * Milestone 4 (#193): docs/fp-02.jpg traced again through the UI, with the Milestone 4 devices
- * and attic areas (fp02M4House.ts); the topology is the tool's proposal. The finished plan is the
- * engine fixture fixtures/m4/fp02-plan.json, which the router house tests route. The Milestone 3
- * spec (fp02.e2e.ts) stays as it is.
+ * Milestone 4 (#193): docs/fp-02.jpg traced again through the UI (houseTraces.ts), with the
+ * Milestone 4 devices and attic areas (fp02M4House.ts); the topology is the tool's proposal. The
+ * finished plan is the engine fixture fixtures/m4/fp02-plan.json, which the router house tests
+ * route. The Milestone 3 spec (fp02.e2e.ts) stays as it is.
  */
-
-const IMAGE = new URL(`../../../${FP02_IMAGE.file}`, import.meta.url).href;
 
 // A tall window for the tall plan, as the Milestone 3 spec has it.
 test.use({ viewport: { width: 1500, height: 2400 } });
@@ -49,15 +32,7 @@ test("fp-02, Milestone 4: trace it, place the devices and areas, save the router
   test.setTimeout(300_000);
   await watchLongTasks(page);
   await newEmptyProject(page);
-  const d = driver(page, FP02_IMAGE.width);
-  await calibrate(page, d, IMAGE, CALIBRATION, CHECK_MEASUREMENT);
-  await traceWalls(page, d, WALLS);
-  await makeRooms(page, d, [
-    { room: OPEN_PLAN, at: OPEN_PLAN.at },
-    ...DIVIDERS.map((x) => ({ divider: x.polyline, room: x.room })),
-    ...ROOMS.map((r) => ({ room: r, at: r.at })),
-  ]);
-  await addOpenings(page, d, OPENINGS);
+  const d = await traceFp02(page);
   await placeDevices(page, d, DEVICES);
   await expect(page.getByRole("button", { name: /^Main board/ })).toBeDisabled();
   await attic(page, d, ROOF, EAVES, AREAS);

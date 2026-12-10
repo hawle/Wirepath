@@ -94,6 +94,7 @@ export const WARNING_UI: WarningUiRegistry = {
   // Splitting (#268): a Circuit Warning, shown on its card; its "Split circuit" fix comes with #274.
   "locked-order-over-limit": {
     marked: false,
+    screen: "circuits",
     params: (w) => {
       const p = w.params ?? {};
       const kW = (watts: unknown) => (Number(watts) / 1000).toFixed(1);

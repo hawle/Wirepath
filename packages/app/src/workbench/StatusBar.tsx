@@ -4,10 +4,9 @@ import { ToolStatusText } from "../tools/ToolStatusText.tsx";
 import { useToolHint } from "../tools/useToolHint.ts";
 import { SaveStatus } from "./SaveStatus.tsx";
 import { RoutingStatus } from "../routing/RoutingStatus.tsx";
-import { WarningsStatus } from "../warnings/WarningsStatus.tsx";
 import { useView3d } from "../view3d/view3dStore.ts";
 
-/** The tool hint and the scale (the 3D help text instead while only 3D shows). Snap state, typed value, save state and warnings join as their tickets land. */
+/** The tool hint and the scale (the 3D help text instead while only 3D shows). Snap state and typed value join as their tickets land. */
 export function StatusBar() {
   const tool = useSession((s) => s.tool);
   const panning = useSession((s) => s.spaceHeld);
@@ -26,7 +25,6 @@ export function StatusBar() {
       {!only3d && (
         <span className="tabular-nums">{t("status.scale", { pixels: Math.round(scale * 1000) })}</span>
       )}
-      <WarningsStatus />
     </footer>
   );
 }

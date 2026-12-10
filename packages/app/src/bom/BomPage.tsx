@@ -1,5 +1,5 @@
 import { bom as computeBom } from "@wirepath/engine";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useDeferredValue, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
@@ -14,9 +14,11 @@ import { BOM_SECTIONS } from "./sections.tsx";
  * The BOM tab (#234 layout A): one page that reads like the printout, with a contents rail. A
  * title and the cable count, the totals row, the no-route banner, then each of `BOM_SECTIONS`.
  * Everything comes from the engine's `bom(plan)`, recomputed when the Plan (and its routes) change.
+ * The page follows the Plan deferred: an edit's own frame (the edit, its Warnings, the routing run
+ * it starts) stays short, and the BOM is computed and drawn in a frame after it.
  */
 export function BomPage() {
-  const plan = useSession((s) => s.plan);
+  const plan = useDeferredValue(useSession((s) => s.plan));
   const scroller = useRef<HTMLDivElement>(null);
   const [csvOpen, setCsvOpen] = useState(false);
   // Back to BOM (and any return to the tab) comes back to where the page was.

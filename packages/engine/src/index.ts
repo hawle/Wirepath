@@ -230,6 +230,7 @@ export { cornerOf, partnerEnds, trimToLast, type FaceEnds } from "./wall-pair.ts
 export { wallJoinAt, type WallJoin } from "./wall-joins.ts";
 export {
   buildRoutingInput,
+  routingInputOf,
   type RoutingCable,
   type RoutingInput,
   type RoutingLevel,

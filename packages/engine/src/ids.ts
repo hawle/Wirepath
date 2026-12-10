@@ -17,15 +17,38 @@ export function lastIssuedId(counters: Record<string, number>, type: string): st
  * Works for counter IDs and derived IDs alike; equal-looking IDs fall back to plain string order.
  */
 export function compareIds(a: string, b: string): number {
-  const partsA = a.match(/\d+|\D+/g) ?? [];
-  const partsB = b.match(/\d+|\D+/g) ?? [];
-  for (let i = 0; i < Math.min(partsA.length, partsB.length); i++) {
-    const [x, y] = [partsA[i]!, partsB[i]!];
-    if (x === y) continue;
-    const bothNumbers = /^\d/.test(x) && /^\d/.test(y);
-    if (bothNumbers && Number(x) !== Number(y)) return Number(x) - Number(y);
-    if (!bothNumbers) return x < y ? -1 : 1;
+  if (a === b) return 0;
+  // Part by part, scanned in place: sorting IDs is on every derived path, so no regex per call.
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    const numberA = isDigit(a, i);
+    const numberB = isDigit(b, j);
+    const endA = partEnd(a, i, numberA);
+    const endB = partEnd(b, j, numberB);
+    const x = a.slice(i, endA);
+    const y = b.slice(j, endB);
+    if (x !== y) {
+      if (!(numberA && numberB)) return x < y ? -1 : 1;
+      if (Number(x) !== Number(y)) return Number(x) - Number(y);
+    }
+    i = endA;
+    j = endB;
   }
-  if (partsA.length !== partsB.length) return partsA.length - partsB.length;
+  // The one with parts left over comes after.
+  if (i < a.length) return 1;
+  if (j < b.length) return -1;
   return a < b ? -1 : a > b ? 1 : 0;
+}
+
+const isDigit = (s: string, i: number) => {
+  const c = s.charCodeAt(i);
+  return c >= 48 && c <= 57;
+};
+
+/** Where the digit run (or the run of non-digits) starting at `i` ends. */
+function partEnd(s: string, i: number, digits: boolean): number {
+  let end = i + 1;
+  while (end < s.length && isDigit(s, end) === digits) end++;
+  return end;
 }

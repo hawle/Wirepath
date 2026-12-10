@@ -3,7 +3,7 @@ import { deriveId } from "../derived-ids.ts";
 import { pointInRing } from "../geometry.ts";
 import { compareIds } from "../ids.ts";
 import { levelsByElevation } from "../levels.ts";
-import { buildRoutingInput, type RoutingStretch } from "../routing/input.ts";
+import { routingInputOf, type RoutingStretch } from "../routing/input.ts";
 import type { BomSettings, CableKind, ConduitDuty, ConduitType, Plan } from "../schema.ts";
 import { typeOrder } from "./cables.ts";
 import { dutyOf, fillLimits, fitConduit, type ConduitFit } from "./conduit.ts";
@@ -318,7 +318,7 @@ export function segmentSection(plan: Plan, routed: RoutedCables, settings: BomSe
       step++;
     }
 
-  const stretches = buildRoutingInput(plan).stretches;
+  const stretches = routingInputOf(plan).stretches;
   const rooms = plan.spaces.filter(
     (s): s is Extract<Plan["spaces"][number], { kind: "room" }> => s.kind === "room",
   );

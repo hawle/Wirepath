@@ -18,7 +18,16 @@ import {
   openTrace,
   saveTrace,
 } from "./m4Trace.ts";
-import { AREAS, DEVICES, HAND_EDITS, RULE_WARNINGS, WARNINGS } from "./sampleM5House.ts";
+import { fixIpWarnings, shownWarnings } from "./m5Checks.ts";
+import {
+  AREAS,
+  DEVICES,
+  FINAL_WARNINGS,
+  HAND_EDITS,
+  IP_WARNINGS,
+  RULE_WARNINGS,
+  WARNINGS,
+} from "./sampleM5House.ts";
 
 /*
  * Milestone 5 (#258, PRD #256 "Testing Decisions" → End to end): the sample house traced again
@@ -29,6 +38,8 @@ import { AREAS, DEVICES, HAND_EDITS, RULE_WARNINGS, WARNINGS } from "./sampleM5H
  * Since #286 an ordinary run opens the saved trace (fixtures/traces/sample-m5.plan.json) and runs the
  * acceptance checks on it; the `@trace` test below is the mouse trace that rewrites it, run on demand
  * (`pnpm e2e:trace`). It carries the routes the trace had, so the acceptance run starts where the trace did.
+ * Milestone 5's own checks follow (#277, m5Checks.ts): the IP Warnings fixed first, then the list
+ * the untouched proposal leaves (the sample house has no trigger edit).
  */
 
 test.use({ viewport: { width: 1600, height: 1000 } });
@@ -54,6 +65,12 @@ test(
 
     // The proposed topology, the four hand edits, every cable routed, the exact Warnings.
     await acceptance(page, testInfo, HAND_EDITS, WARNINGS);
+
+    // Milestone 5 (#277): the IP Warnings first, each fixed with Set IP44 (Unverified: the IP rule
+    // is not confirmed here). The sample house has no trigger edit: what is left is the untouched
+    // proposal's own Warnings.
+    await fixIpWarnings(page, { count: IP_WARNINGS, unverified: true });
+    expect(await shownWarnings(page)).toEqual(FINAL_WARNINGS);
   },
 );
 

@@ -1,6 +1,6 @@
 import { compareIds } from "../ids.ts";
 import { buildGraph, KIND_WALL_ZONE, type Graph } from "../routing/graph.ts";
-import { buildRoutingInput } from "../routing/input.ts";
+import { routingInputOf, type RoutingInput } from "../routing/input.ts";
 import { outerWallFaceIds } from "../rooms.ts";
 import type { Plan } from "../schema.ts";
 import type { P3, Segment, SegmentKind } from "./segments.ts";
@@ -144,11 +144,40 @@ function holesRunAround(graph: Graph): Set<number> {
 
 const cellOf = (x: number, y: number) => `${Math.floor(x / BUCKET_MM)},${Math.floor(y / BUCKET_MM)}`;
 
+/**
+ * The routing input as far as the holes go: everything but the cable ends' and Cables' own IDs.
+ * The holes and the edges past them follow where things are, not what they are called, and an
+ * edit that only renames a box (a Cross-section change gives its room's junction box a new ID)
+ * keeps them. The order stays, so a rename that reorders the ends counts as another building.
+ */
+const holesKey = (input: RoutingInput) =>
+  JSON.stringify({
+    ...input,
+    terminals: input.terminals.map(({ id: _, ...where }) => where),
+    cables: input.cables.map((c) => c.waypoints),
+  });
+
+let lastHoles: { key: string; graph: Graph; runAround: Set<number> } | null = null;
+
+/**
+ * The router's graph of the Plan and the holes a plain run covers. Building the graph is most of
+ * the section's time, so the last one is kept (a memo: the same key gives the same holes) and the
+ * BOM after an edit or a routing result that leaves the building as it was skips it.
+ */
+function holesOf(plan: Plan): { graph: Graph; runAround: Set<number> } {
+  const input = routingInputOf(plan);
+  const key = holesKey(input);
+  if (lastHoles?.key !== key) {
+    const graph = buildGraph(input);
+    lastHoles = { key, graph, runAround: holesRunAround(graph) };
+  }
+  return lastHoles;
+}
+
 /** The BOM's Drill points section, from the saved Route legs and the Segments. */
 export function drillSection(plan: Plan, segments: readonly Segment[]): DrillSection {
-  const graph = buildGraph(buildRoutingInput(plan));
+  const { graph, runAround } = holesOf(plan);
   const drills = graph.drills;
-  const runAround = holesRunAround(graph);
   const buckets = new Map<string, number[]>();
   drills.forEach((d, i) => {
     const k = cellOf(d.at.x, d.at.y);

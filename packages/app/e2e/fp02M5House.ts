@@ -177,3 +177,39 @@ export const WARNINGS: readonly string[] = [
   "ip-rating-by-room-type: IP rating too low: Switch in Ldry is IP20, needs IP44 (Ldry switch)",
   "main-fuse-exceeded: Main fuse exceeded: the main Meter's L1 carries 25.7 A on 25 A",
 ];
+
+/* ---------- Milestone 5 acceptance (#277) ---------- */
+
+/** The IP Warnings, the first rows of the list: each fixed with its Set IP44. */
+export const IP_WARNINGS = 13;
+
+/** After the IP fixes and the four trigger edits (see fp02-m5.e2e.ts). */
+export const TRIGGERED_WARNINGS: readonly string[] = [
+  // Trigger: the oven and dishwasher locked onto the Kitchen sockets Circuit.
+  "assessed-load-vs-breaker: Load over the breaker: S2 has 3.1 kW, B16 carries 2.9 kW",
+  // Side effect of the 2-gang Entry switch: each gang runs two-way, so its Switch cable needs 8 cores.
+  "cable-core-overflow: Cable core overflow: the Switch cable needs 8 cores, laid as 2 parallel cables",
+  // Trigger: the Kitchen–Dining two-way Hub link set to a 3-core cable.
+  "cable-too-few-cores: Cable has too few cores: 6 roles on a 3-core cable",
+  // Trigger: the seven bedroom sockets on one user Circuit.
+  "outlets-per-circuit: Too many Outlets: S4 has 7 (max 6)",
+  // Trigger: the Entry switch's second gang drives the Garage light, on another Circuit.
+  "switch-on-two-circuits: Switch on two Circuits (Entry switch)",
+  // Side effect of the load trigger: oven and dishwasher on a 2.5 mm² sockets run.
+  "voltage-drop: Voltage drop on S2: 6.71 %, over its 5 % limit",
+  // Side effect of the edits: three acceptance Waypoints end up with no cable through them.
+  "waypoint-has-no-cable: Waypoint has no cable",
+  "waypoint-has-no-cable: Waypoint has no cable",
+  "waypoint-has-no-cable: Waypoint has no cable",
+];
+
+/** After each trigger Warning's first fix (Split circuit, twice). */
+export const FINAL_WARNINGS: readonly string[] = [
+  // No fix offered (the ticket's "no fix" rows) and their side effects stay listed.
+  "cable-core-overflow: Cable core overflow: the Switch cable needs 8 cores, laid as 2 parallel cables",
+  "cable-too-few-cores: Cable has too few cores: 6 roles on a 3-core cable",
+  "switch-on-two-circuits: Switch on two Circuits (Entry switch)",
+  "waypoint-has-no-cable: Waypoint has no cable",
+  "waypoint-has-no-cable: Waypoint has no cable",
+  "waypoint-has-no-cable: Waypoint has no cable",
+];

@@ -1,5 +1,6 @@
 import type { BomSettings, Plan } from "../schema.ts";
 import { cableSection, type CableSection } from "./cables.ts";
+import { devicesSection, type DevicesSection } from "./devices.ts";
 import { jointsSection, type JointsSection } from "./joints.ts";
 import { routedCables, type UnroutedCable } from "./routed.ts";
 
@@ -21,6 +22,7 @@ export interface Bom {
   /** Cables with no route, in BOM order: left out of every total. */
   readonly unrouted: readonly UnroutedCable[];
   readonly cable: CableSection;
+  readonly devices: DevicesSection;
   readonly joints: JointsSection;
 }
 
@@ -37,6 +39,7 @@ export function bom(plan: Plan): Bom {
     cableCount: plan.cables.length,
     unrouted: routed.unrouted,
     cable: cableSection(plan, routed, settings),
+    devices: devicesSection(plan),
     joints: jointsSection(plan),
   };
   cache.set(plan, result);

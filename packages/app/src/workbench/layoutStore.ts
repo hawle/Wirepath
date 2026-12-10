@@ -6,7 +6,7 @@ import { createStore, useStore } from "zustand";
  * 3D), the camera, Roof and Show Levels up to … are in `view3dStore`.
  */
 
-export type MainTab = "plan" | "circuits" | "diagram";
+export type MainTab = "plan" | "circuits" | "diagram" | "bom";
 
 /** What Isolate shows: one room, or one device's Supply path (#187). */
 export type IsolateTarget =

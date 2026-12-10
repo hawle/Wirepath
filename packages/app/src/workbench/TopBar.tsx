@@ -28,7 +28,8 @@ import { Wordmark } from "../ui/Wordmark.tsx";
 import { useEscapeShield } from "../ui/useEscapeShield.ts";
 import { TextInput } from "../ui/TextInput.tsx";
 import { SnapshotsPopover } from "./SnapshotsPopover.tsx";
-import { RoutingSettingsDialog } from "../routing/RoutingSettingsDialog.tsx";
+import { ProjectSettingsDialog } from "../settings/ProjectSettingsDialog.tsx";
+import { projectSettingsStore } from "../settings/projectSettingsStore.ts";
 import { TopBarViews } from "./MainTabs.tsx";
 import { ThemeToggle } from "../theme/ThemeToggle.tsx";
 
@@ -57,7 +58,6 @@ export function TopBar() {
 
   const [projectOpen, setProjectOpen] = useState(false);
   const [levelOpen, setLevelOpen] = useState(false);
-  const [routingOpen, setRoutingOpen] = useState(false);
   useEscapeShield(projectOpen, () => setProjectOpen(false));
   useEscapeShield(levelOpen, () => setLevelOpen(false));
 
@@ -142,10 +142,10 @@ export function TopBar() {
           <DropdownMenuItem
             onClick={() => {
               setProjectOpen(false);
-              setRoutingOpen(true);
+              projectSettingsStore.getState().openAt();
             }}
           >
-            {t("routingSettings.open")}
+            {t("projectSettings.open")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>
@@ -239,7 +239,7 @@ export function TopBar() {
         <Separator orientation="vertical" className="mx-1 h-4 self-center" />
         <ThemeToggle />
       </div>
-      <RoutingSettingsDialog open={routingOpen} onOpenChange={setRoutingOpen} />
+      <ProjectSettingsDialog />
     </header>
   );
 }

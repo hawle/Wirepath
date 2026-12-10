@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { newSampleProject, routed } from "./helpers.ts";
 
-/* Routing settings (#192): edit a weight in the project menu's dialog, every cable re-routes, Undo restores. */
+/* Routing settings (#192), in Project settings (#261): edit a weight, every cable re-routes, Undo restores. */
 
 test("a weight change re-routes everything and Undo brings the routes back", async ({ page }) => {
   await newSampleProject(page);
@@ -10,8 +10,9 @@ test("a weight change re-routes everything and Undo brings the routes back", asy
   const before = await plan();
 
   await page.getByRole("button", { name: /Sample house/ }).click();
-  await page.getByRole("menuitem", { name: "Routing settings…" }).click();
-  const dialog = page.getByRole("dialog", { name: "Routing settings" });
+  await page.getByRole("menuitem", { name: "Project settings…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Project settings" });
+  await expect(dialog.getByRole("tab", { name: "Routing" })).toHaveAttribute("aria-selected", "true");
   await expect(dialog).toBeVisible();
   await page.waitForTimeout(500);
   await page.screenshot({ path: "test-results/routing-settings.png" });

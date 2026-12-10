@@ -1,13 +1,5 @@
 import { DEFAULT_ROUTING_WEIGHTS, type RoutingWeights, type WallZoneMode } from "@wirepath/engine";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { t, type MessageKey } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
@@ -116,18 +108,12 @@ function WeightField({ row, weights, unit }: { row: Row; weights: RoutingWeights
 }
 
 /**
- * The Routing section of project settings: the attic and room weights from the cost table
+ * The Routing section of Project settings: the attic and room weights from the cost table
  * (factors as ×0.4, costs as lengths in the project unit) with Reset to defaults, and the
  * project's Wall-zone default. Each change is one `setPreferences` edit; the engine re-routes
  * every cable for it.
  */
-export function RoutingSettingsDialog({
-  open,
-  onOpenChange,
-}: {
-  open: boolean;
-  onOpenChange(open: boolean): void;
-}) {
+export function RoutingSettingsSection() {
   const preferences = useSession((s) => s.plan?.preferences);
   const applyEdit = useSession((s) => s.applyEdit);
   if (preferences === undefined) return null;
@@ -135,60 +121,54 @@ export function RoutingSettingsDialog({
   const isDefault = JSON.stringify(weights) === JSON.stringify(DEFAULT_ROUTING_WEIGHTS);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("routingSettings.title")}</DialogTitle>
-          <DialogDescription>{t("routingSettings.description")}</DialogDescription>
-        </DialogHeader>
-        <div className="grid grid-cols-[minmax(0,1fr)_11rem] items-center gap-2">
-          <Tip text={t("routingSettings.wallZoneDefaultHint")} side="left">
-            <label htmlFor="wall-zone-default" className="text-muted-foreground">
-              {t("routingSettings.wallZoneDefault")}
-            </label>
-          </Tip>
-          <NativeSelect
-            id="wall-zone-default"
-            className="w-full"
-            value={wallZoneDefault}
-            onChange={(e) =>
-              applyEdit({
-                type: "setPreferences",
-                preferences: { wallZoneDefault: e.target.value as WallZoneMode },
-              })
-            }
-          >
-            {WALL_ZONE_MODES.map((mode) => (
-              <NativeSelectOption key={mode} value={mode}>
-                {wallZoneLabel(mode)}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
-        {(["attic", "room"] as const).map((stage) => (
-          <section key={stage} aria-label={stageLabel(stage)} className="grid gap-2">
-            <h3 className="font-heading text-xs font-medium">{stageLabel(stage)}</h3>
-            {ROWS[stage].map((row) => (
-              <WeightField key={row.key} row={row} weights={weights} unit={lengthUnit} />
-            ))}
-          </section>
-        ))}
-        <DialogFooter>
-          <Button
-            variant="outline"
-            disabled={isDefault}
-            onClick={() =>
-              applyEdit({
-                type: "setPreferences",
-                preferences: { routingWeights: structuredClone(DEFAULT_ROUTING_WEIGHTS) },
-              })
-            }
-          >
-            {t("routingSettings.reset")}
-          </Button>
-          <Button onClick={() => onOpenChange(false)}>{t("routingSettings.done")}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <div className="grid gap-4">
+      <p className="text-muted-foreground">{t("routingSettings.description")}</p>
+      <div className="grid grid-cols-[minmax(0,1fr)_11rem] items-center gap-2">
+        <Tip text={t("routingSettings.wallZoneDefaultHint")} side="left">
+          <label htmlFor="wall-zone-default" className="text-muted-foreground">
+            {t("routingSettings.wallZoneDefault")}
+          </label>
+        </Tip>
+        <NativeSelect
+          id="wall-zone-default"
+          className="w-full"
+          value={wallZoneDefault}
+          onChange={(e) =>
+            applyEdit({
+              type: "setPreferences",
+              preferences: { wallZoneDefault: e.target.value as WallZoneMode },
+            })
+          }
+        >
+          {WALL_ZONE_MODES.map((mode) => (
+            <NativeSelectOption key={mode} value={mode}>
+              {wallZoneLabel(mode)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </div>
+      {(["attic", "room"] as const).map((stage) => (
+        <section key={stage} aria-label={stageLabel(stage)} className="grid gap-2">
+          <h3 className="font-heading text-xs font-medium">{stageLabel(stage)}</h3>
+          {ROWS[stage].map((row) => (
+            <WeightField key={row.key} row={row} weights={weights} unit={lengthUnit} />
+          ))}
+        </section>
+      ))}
+      <div>
+        <Button
+          variant="outline"
+          disabled={isDefault}
+          onClick={() =>
+            applyEdit({
+              type: "setPreferences",
+              preferences: { routingWeights: structuredClone(DEFAULT_ROUTING_WEIGHTS) },
+            })
+          }
+        >
+          {t("routingSettings.reset")}
+        </Button>
+      </div>
+    </div>
   );
 }

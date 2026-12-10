@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
-import { RoutingSettingsDialog } from "./RoutingSettingsDialog.tsx";
+import { RoutingSettingsSection } from "./RoutingSettingsSection.tsx";
 import { formatFactor, parseFactor } from "./routingSettings.ts";
 
 let sample: Awaited<ReturnType<typeof createProjectFromSample>>;
@@ -22,7 +22,7 @@ async function type(field: HTMLElement, text: string) {
   await userEvent.clear(field);
   await userEvent.type(field, `${text}{Enter}`);
 }
-const open = () => render(<RoutingSettingsDialog open onOpenChange={() => {}} />);
+const open = () => render(<RoutingSettingsSection />);
 
 describe("factors", () => {
   it("shows percent as a multiplier and reads typed multipliers", () => {

@@ -18,7 +18,8 @@ export const projectSettingsEdits = {
   /** Set some of the project's BOM settings (slack, waste); the others stay. Below zero is refused. */
   setBomSettings(plan: Plan, { bomSettings }: { bomSettings: Partial<BomSettings> }): Plan {
     const parsed = BomSettings.safeParse({ ...plan.bomSettings, ...bomSettings });
-    if (!parsed.success) throw new EditError(`invalid BOM settings: ${formatIssues(parsed.error).join("; ")}`);
+    if (!parsed.success)
+      throw new EditError(`invalid BOM settings: ${formatIssues(parsed.error).join("; ")}`);
     return { ...plan, bomSettings: parsed.data };
   },
 } satisfies EditHandlers;

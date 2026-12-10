@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyEdit, boardOrder, bom, DEFAULT_BOM_SETTINGS, type Plan, type RouteLeg } from "../src/index.ts";
+import { applyEdit, boardOrder, bom, DEFAULT_BOM_SETTINGS, type Plan } from "../src/index.ts";
 import { parseAnyPlan } from "../src/migrate.ts";
 import { deepFreeze } from "./helpers.ts";
 
@@ -22,7 +22,7 @@ const FEEDER = "cable:circuit-1:feeder:device-1:box%3Aspace-2%3Aroom-junction%3A
 const HOP = "cable:circuit-2:chain-hop:device-5:device-4:1";
 const SWITCH = "cable:circuit-1:switch-cable:box%3Aspace-2%3Aroom-junction%3A1.5:device-3:1";
 
-type Leg = { kind: RouteLeg["kind"]; path: { x: number; y: number; z: number }[] };
+type Leg = { kind: Plan["routeLegs"][number]["kind"]; path: { x: number; y: number; z: number }[] };
 
 /** The plan with one cable's route replaced by these legs (or removed, with none). */
 function withRoute(plan: Plan, cableId: string, legs: readonly Leg[] | null): Plan {

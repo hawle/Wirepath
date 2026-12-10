@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { bom, boxesAndJoints, type Joint } from "../src/index.ts";
+import { parseAnyPlan } from "../src/migrate.ts";
 import { SAMPLE_HAND_COUNT, type BoxKind, type CableSize } from "./fixtures/m5/sample-hand-count.ts";
 
 /*
@@ -64,5 +66,44 @@ describe("the sample house hand count", () => {
 
   it("gives every row a reason", () => {
     for (const row of [...boxes, ...joints, ...cables]) expect(row.reason.trim()).not.toBe("");
+  });
+});
+
+/* #264: the engine's Joints Per box view and its derived boxes against the hand count, row by row. */
+const loaded = parseAnyPlan(
+  JSON.parse(readFileSync(new URL("./fixtures/m5/sample-plan.json", import.meta.url), "utf8")),
+).plan;
+const labelOf = new Map(loaded.circuits.map((c) => [c.id, c.label]));
+const roleName = (j: Joint) => (j.role === "traveler" ? `Traveler ${j.traveler}` : j.role);
+const sortBy = <T>(rows: readonly T[], key: (row: T) => string) =>
+  [...rows].sort((a, b) => key(a).localeCompare(key(b)));
+
+describe("the engine against the sample house hand count", () => {
+  it("gives the hand count's Joints in the BOM's Per box view, jumpers included", () => {
+    const engine = bom(loaded).joints.perBox.flatMap((box) =>
+      box.lines.flatMap((line) =>
+        line.joints.map((j) => ({
+          at: box.deviceId ?? box.boxId,
+          circuit: labelOf.get(line.circuitId) ?? "?",
+          role: roleName(j),
+          conductors: j.conductors,
+          wagos: j.wagos,
+          jumper: j.jumpers > 0,
+        })),
+      ),
+    );
+    const key = (r: { at: string; circuit: string; role: string }) => `${r.at} ${r.circuit} ${r.role}`;
+    const byHand = joints.map(({ reason: _, ...row }) => row);
+    expect(sortBy(engine, key)).toEqual(sortBy(byHand, key));
+  });
+
+  it("gives the hand count's Wago totals: both Wagos of a linked pair, no jumpers", () => {
+    expect(bom(loaded).joints.wagos).toEqual(totals.wagos);
+  });
+
+  it("gives the hand count's boxes: one per Room junction box and wall device, kind and boxes bought", () => {
+    const engine = boxesAndJoints(loaded).boxes.map((b) => ({ at: b.deviceId ?? b.id, kind: b.kind, count: b.count }));
+    const byHand = boxes.map(({ at, kind, count }) => ({ at, kind, count }));
+    expect(sortBy(engine, (r) => r.at)).toEqual(sortBy(byHand, (r) => r.at));
   });
 });

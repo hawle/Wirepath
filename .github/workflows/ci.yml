@@ -33,7 +33,8 @@ jobs:
   # The end-to-end tests: headless Chromium against the app, in 4 parallel shards (every spec runs
   # in exactly one). Runs beside `check`, so a red end-to-end test never hides the result of the
   # other checks, and a red shard never hides the others. The house specs open their saved traces;
-  # their mouse traces (`@trace`) are left out, see e2e-trace.yml.
+  # their mouse traces (`@trace`) are left out, see e2e-trace.yml. The specs with a timing budget
+  # (`@timing`) are left out too: they run in `e2e-timing` below.
   e2e:
     name: e2e (shard ${{ matrix.shard }}/4)
     runs-on: self-hosted
@@ -58,18 +59,51 @@ jobs:
         run: pnpm --filter @wirepath/app exec playwright install chromium
       # Playwright cuts the spec list into 4 consecutive slices of equal test count, but the slow
       # specs sit side by side, so equal counts leave one shard twice as long as another.
-      # PWTEST_SHARD_WEIGHTS sets the slices' sizes (tests per shard: 19:8:22:37 of today's 86,
-      # about 4 min each). Retune it when the spec list changes a lot (`playwright test --list
+      # PWTEST_SHARD_WEIGHTS sets the slices' sizes (tests per shard: 20:8:25:25 of today's 78,
+      # the 5 slow M3 trace specs sit in shard 2). Retune it when the spec list changes a lot (`playwright test --list
       # --shard=n/4` counts a shard); a stale or ignored weight only unbalances the shards, it never
       # drops or doubles a spec.
       - run: pnpm e2e --shard=${{ matrix.shard }}/4
         env:
-          PWTEST_SHARD_WEIGHTS: "19:8:22:37"
+          PWTEST_SHARD_WEIGHTS: "20:8:25:25"
           # One port per shard, so shards on several runners of one machine never share a port.
           E2E_PORT: "52${{ matrix.shard }}7"
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-failures-shard-${{ matrix.shard }}
+          path: packages/app/test-results
+          retention-days: 7
+
+  # The specs with a time budget (a full route under 3 s, no main-thread task over 100 ms): tagged
+  # `@timing`, left out of the shards because four shards share this one machine and the contention
+  # makes a budget overrun by chance. They run here one at a time (one worker, no retry) once the
+  # shards are done, so nothing else is using the machine.
+  e2e-timing:
+    needs: e2e
+    if: ${{ !cancelled() }}
+    runs-on: self-hosted
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright browser
+        timeout-minutes: 10
+        run: pnpm --filter @wirepath/app exec playwright install chromium
+      # Time budgets are measured on the production build (E2E_PREVIEW=1, with the test hook built in):
+      # React's development build is several times slower, see playwright.config.ts.
+      - run: pnpm e2e:timing
+        env:
+          E2E_PORT: "5257"
+          E2E_PREVIEW: "1"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-timing-failures
           path: packages/app/test-results
           retention-days: 7

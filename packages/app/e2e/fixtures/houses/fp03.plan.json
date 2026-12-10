@@ -1,11 +1,13 @@
 {
   "schemaVersion": 2,
   "name": "FP-03 two-storey (prototype)",
-  "supply": {
-    "phases": 3,
-    "voltageV": 230,
-    "mainFuseA": 25
-  },
+  "meters": [
+    {
+      "id": "main",
+      "phases": 3,
+      "mainFuseA": 25
+    }
+  ],
   "defaults": {
     "ceilingHeightMm": 2700,
     "wallThicknessMm": 100

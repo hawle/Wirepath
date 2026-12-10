@@ -12,7 +12,7 @@ export interface ProjectSettingsState {
 }
 
 /** The first section of PROJECT_SETTINGS_SECTIONS (not imported: its components read this store). */
-const FIRST_SECTION: ProjectSettingsSectionId = "rules";
+const FIRST_SECTION: ProjectSettingsSectionId = "supply";
 
 export const projectSettingsStore = createStore<ProjectSettingsState>()((set) => ({
   open: false,

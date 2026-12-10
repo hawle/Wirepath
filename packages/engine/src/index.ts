@@ -57,6 +57,15 @@ export {
   type LoadRules,
 } from "./circuit-load.ts";
 export { circuitLength, circuitLengths, type CircuitLength } from "./circuit-length.ts";
+export {
+  DEDICATED_BREAKERS,
+  MAX_CATALOG_RATING_A,
+  dedicatedCrossSection,
+  meterLoads,
+  type MeterLoad,
+} from "./protection.ts";
+export { CIRCUIT_FIELDS, METER_IDS, type CircuitField, type Meter, type MeterId } from "./schema.ts";
+export { MAIN_METER, NEW_METER } from "./defaults.ts";
 export { ruleNumber, ruleNumberDefault, ruleNumberOverridden, ruleNumberProblem } from "./rule-numbers.ts";
 export {
   ADD_SWITCH_HEIGHT_MM,

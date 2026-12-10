@@ -163,7 +163,8 @@ async function extraCircuit(page: Page, edit: M4HandEdits["circuit"], commit: Co
       .getByRole("listitem", { name: edit.socketsFrom, exact: true })
       .getByRole("img", { name: "Socket", exact: true })
       .first();
-    await commit(() => socket.dragTo(card));
+    // Drop on the card's head: its middle can sit below the fold, and a scroll mid-drag loses the drop.
+    await commit(() => socket.dragTo(card, { targetPosition: { x: 40, y: 12 } }));
     await expect
       .poll(async () => {
         const p = await planOf(page);
@@ -411,15 +412,16 @@ export async function acceptance(
 
     // Re-optimize: cheaper by the router's cost, and a total at most 1 % longer than before (fp-03's
     // split Bedrooms sockets, #268, trade 6 m of attic cable for 5 m more in the rooms), unless it
-    // splits the Circuits again (other Cables); Discard keeps the old routes.
+    // splits the Circuits or balances the phases again (#270); Discard keeps the old routes.
     const run = await reoptimize(page);
     longest["re-optimize"] = run.longest;
     if (run.proposal !== null) {
-      expect(run.proposal.cost).toBeLessThan(run.current.cost);
-      if (!run.resplit)
+      if (!run.resplit) {
+        expect(run.proposal.cost).toBeLessThan(run.current.cost);
         expect(run.proposal.summary.totalLengthMm).toBeLessThanOrEqual(
           run.current.summary.totalLengthMm * 1.01,
         );
+      }
       await page.getByRole("button", { name: "Discard" }).click();
       await expect(page.getByRole("button", { name: "Accept" })).toHaveCount(0);
     }

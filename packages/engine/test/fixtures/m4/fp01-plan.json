@@ -1,11 +1,13 @@
 {
   "schemaVersion": 3,
   "name": "Untitled project",
-  "supply": {
-    "phases": 3,
-    "voltageV": 230,
-    "mainFuseA": 25
-  },
+  "meters": [
+    {
+      "id": "main",
+      "phases": 3,
+      "mainFuseA": 25
+    }
+  ],
   "defaults": {
     "ceilingHeightMm": 2700,
     "wallThicknessMm": 100
@@ -2076,49 +2078,58 @@
     ],
     "conduitTypes": [
       {
-        "id": "mu3-13.5",
-        "name": "MÜ III 13.5",
-        "duty": "very-light",
-        "nominalMm": 13.5,
-        "innerDiameterMm": 13.5,
-        "outerDiameterMm": 14.6,
-        "soldLengthM": 2.5
-      },
-      {
-        "id": "mu3-16",
-        "name": "MÜ III 16",
-        "duty": "very-light",
+        "id": "mu1-16",
+        "name": "MÜ I 16",
+        "duty": "medium",
         "nominalMm": 16,
-        "innerDiameterMm": 16,
-        "outerDiameterMm": 17.2,
-        "soldLengthM": 2.5
+        "innerDiameterMm": 13,
+        "outerDiameterMm": 16,
+        "soldLengthM": 3
       },
       {
-        "id": "mu3-23",
-        "name": "MÜ III 23",
-        "duty": "very-light",
-        "nominalMm": 23,
-        "innerDiameterMm": 23,
-        "outerDiameterMm": 24.4,
-        "soldLengthM": 2.5
+        "id": "mu1-20",
+        "name": "MÜ I 20",
+        "duty": "medium",
+        "nominalMm": 20,
+        "innerDiameterMm": 16.8,
+        "outerDiameterMm": 20,
+        "soldLengthM": 3
       },
       {
-        "id": "mu3-29",
-        "name": "MÜ III 29",
-        "duty": "very-light",
-        "nominalMm": 29,
-        "innerDiameterMm": 29,
-        "outerDiameterMm": 30.8,
-        "soldLengthM": 2.5
+        "id": "mu1-25",
+        "name": "MÜ I 25",
+        "duty": "medium",
+        "nominalMm": 25,
+        "innerDiameterMm": 21.4,
+        "outerDiameterMm": 25,
+        "soldLengthM": 3
       },
       {
-        "id": "mu3-36",
-        "name": "MÜ III 36",
-        "duty": "very-light",
-        "nominalMm": 36,
-        "innerDiameterMm": 36,
-        "outerDiameterMm": 38.2,
-        "soldLengthM": 2.5
+        "id": "mu1-32",
+        "name": "MÜ I 32",
+        "duty": "medium",
+        "nominalMm": 32,
+        "innerDiameterMm": 27.8,
+        "outerDiameterMm": 32,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu1-40",
+        "name": "MÜ I 40",
+        "duty": "medium",
+        "nominalMm": 40,
+        "innerDiameterMm": 35.4,
+        "outerDiameterMm": 40,
+        "soldLengthM": 3
+      },
+      {
+        "id": "mu1-50",
+        "name": "MÜ I 50",
+        "duty": "medium",
+        "nominalMm": 50,
+        "innerDiameterMm": 44.3,
+        "outerDiameterMm": 50,
+        "soldLengthM": 3
       },
       {
         "id": "mu2-16",
@@ -2175,58 +2186,49 @@
         "soldLengthM": 3
       },
       {
-        "id": "mu1-16",
-        "name": "MÜ I 16",
-        "duty": "medium",
+        "id": "mu3-13.5",
+        "name": "MÜ III 13.5",
+        "duty": "very-light",
+        "nominalMm": 13.5,
+        "innerDiameterMm": 13.5,
+        "outerDiameterMm": 14.6,
+        "soldLengthM": 2.5
+      },
+      {
+        "id": "mu3-16",
+        "name": "MÜ III 16",
+        "duty": "very-light",
         "nominalMm": 16,
-        "innerDiameterMm": 13,
-        "outerDiameterMm": 16,
-        "soldLengthM": 3
+        "innerDiameterMm": 16,
+        "outerDiameterMm": 17.2,
+        "soldLengthM": 2.5
       },
       {
-        "id": "mu1-20",
-        "name": "MÜ I 20",
-        "duty": "medium",
-        "nominalMm": 20,
-        "innerDiameterMm": 16.8,
-        "outerDiameterMm": 20,
-        "soldLengthM": 3
+        "id": "mu3-23",
+        "name": "MÜ III 23",
+        "duty": "very-light",
+        "nominalMm": 23,
+        "innerDiameterMm": 23,
+        "outerDiameterMm": 24.4,
+        "soldLengthM": 2.5
       },
       {
-        "id": "mu1-25",
-        "name": "MÜ I 25",
-        "duty": "medium",
-        "nominalMm": 25,
-        "innerDiameterMm": 21.4,
-        "outerDiameterMm": 25,
-        "soldLengthM": 3
+        "id": "mu3-29",
+        "name": "MÜ III 29",
+        "duty": "very-light",
+        "nominalMm": 29,
+        "innerDiameterMm": 29,
+        "outerDiameterMm": 30.8,
+        "soldLengthM": 2.5
       },
       {
-        "id": "mu1-32",
-        "name": "MÜ I 32",
-        "duty": "medium",
-        "nominalMm": 32,
-        "innerDiameterMm": 27.8,
-        "outerDiameterMm": 32,
-        "soldLengthM": 3
-      },
-      {
-        "id": "mu1-40",
-        "name": "MÜ I 40",
-        "duty": "medium",
-        "nominalMm": 40,
-        "innerDiameterMm": 35.4,
-        "outerDiameterMm": 40,
-        "soldLengthM": 3
-      },
-      {
-        "id": "mu1-50",
-        "name": "MÜ I 50",
-        "duty": "medium",
-        "nominalMm": 50,
-        "innerDiameterMm": 44.3,
-        "outerDiameterMm": 50,
-        "soldLengthM": 3
+        "id": "mu3-36",
+        "name": "MÜ III 36",
+        "duty": "very-light",
+        "nominalMm": 36,
+        "innerDiameterMm": 36,
+        "outerDiameterMm": 38.2,
+        "soldLengthM": 2.5
       }
     ]
   },
@@ -2888,12 +2890,14 @@
       "id": "circuit-1",
       "label": "L3",
       "groupId": "circuit-group-3",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "phase": 3,
       "deviceIds": [
         "device-2",
         "device-3",
@@ -2903,18 +2907,21 @@
         "device-18"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-2",
       "label": "S4",
       "groupId": "circuit-group-8",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 3,
       "deviceIds": [
         "device-4",
         "device-5",
@@ -2922,18 +2929,21 @@
         "device-13"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-3",
       "label": "L1",
       "groupId": "circuit-group-1",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "phase": 2,
       "deviceIds": [
         "device-6",
         "device-7",
@@ -2951,18 +2961,21 @@
         "device-34"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-4",
       "label": "L2",
       "groupId": "circuit-group-2",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "phase": 2,
       "deviceIds": [
         "device-14",
         "device-15",
@@ -2970,44 +2983,52 @@
         "device-28"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-5",
       "label": "S5",
       "groupId": "circuit-group-9",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 2,
       "deviceIds": [
         "device-16"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-6",
       "label": "S3",
       "groupId": "circuit-group-7",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 2,
       "deviceIds": [
         "device-29",
         "device-30"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-7",
       "label": "D1",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
@@ -3018,33 +3039,39 @@
         "device-35"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-8",
       "label": "D2",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 1,
       "deviceIds": [
         "device-36"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-9",
       "label": "S1",
       "groupId": "circuit-group-6",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 3,
       "deviceIds": [
         "device-37",
         "device-38",
@@ -3052,39 +3079,46 @@
         "device-40"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-10",
       "label": "L4",
       "groupId": "circuit-group-4",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
         "poles": 1
       },
       "crossSectionMm2": 1.5,
+      "phase": 2,
       "deviceIds": [
         "device-41",
         "device-43"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-11",
       "label": "S6",
       "groupId": "circuit-group-11",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 3,
       "deviceIds": [
         "device-42"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
@@ -3093,12 +3127,14 @@
       "name": "Master Bedroom sockets",
       "user": true,
       "groupId": "circuit-group-6",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
         "poles": 1
       },
       "crossSectionMm2": 2.5,
+      "phase": 2,
       "deviceIds": [
         "device-19",
         "device-20"
@@ -3107,6 +3143,7 @@
         "device-19",
         "device-20"
       ],
+      "lockedFields": [],
       "starWiring": false
     }
   ],

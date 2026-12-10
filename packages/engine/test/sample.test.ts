@@ -171,9 +171,11 @@ describe("sample project", () => {
         plan.openings.find((o) => o.type === opening.type && o.widthMm === opening.widthMm),
       ).toBeDefined();
     }
-    // Every catalog device type, one main board, each device in its room (exterior ones Outdoor).
+    // Every catalog device type but Milestone 5's AC unit and Boiler (they go on extra Meters, which
+    // the sample has none of), one main board, each device in its room (exterior ones Outdoor).
+    const extraMeterTypes = new Set(["ac-unit", "boiler"]);
     expect(new Set(plan.devices.map((d) => d.type))).toEqual(
-      new Set(plan.catalog.deviceTypes.map((t) => t.id)),
+      new Set(plan.catalog.deviceTypes.map((t) => t.id).filter((id) => !extraMeterTypes.has(id))),
     );
     expect(plan.devices.filter((d) => d.type === "board")).toHaveLength(1);
     expect(

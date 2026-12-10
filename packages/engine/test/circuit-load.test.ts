@@ -109,12 +109,19 @@ describe("Assessed load", () => {
   });
 
   it("counts a dedicated appliance at the dedicated factor, over its breaker when it is", () => {
-    const plan = applyEdit(base, {
+    let plan = applyEdit(base, {
       type: "addDevice",
       deviceType: "oven",
       mount: "wall",
       wallFaceId: "wall-face-5",
       offsetMm: 1000,
+    });
+    // The proposal sizes it B20 (protection.ts); the user's B16 is too small for 3.5 kW.
+    plan = applyEdit(plan, {
+      type: "setCircuitBreaker",
+      circuitId: boardOrder(plan)[0]!.id,
+      curve: "B",
+      ratingA: 16,
     });
     const [circuit] = boardOrder(plan);
     expect(circuitLoad(plan, circuit!.id)).toMatchObject({

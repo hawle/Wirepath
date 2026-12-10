@@ -170,6 +170,10 @@ describe("Re-optimize", () => {
   });
 
   it("says 'No better routes found.' in the status bar when it is not cheaper", async () => {
+    // Circuits already split and phases balanced as Re-optimize would, so only the routes can gain.
+    act(() => state().commitPlan(applyEdit(state().plan!, { type: "resplitCircuits" })));
+    act(() => worker().answer());
+    await act(settled);
     renderBar();
     const { cost } = routingStore.getState().result!;
     await reoptimize();
@@ -259,7 +263,7 @@ describe("Re-optimize", () => {
     act(() => worker().answer((r) => ({ ...r, cost })));
     await act(settled);
     expect(routingStore.getState().proposal!.split).not.toBeNull();
-    expect(screen.getByText("Circuits split again")).toBeInTheDocument();
+    expect(screen.getByText("Circuits split and phases balanced again")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Accept" }));
     await act(settled);

@@ -17,6 +17,7 @@ import type { CardDevice, CircuitCard, RoomRow } from "./cards.ts";
 import type { CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { circuitColors } from "./colors.ts";
 import { formatCardMetres, formatLoad } from "./numbers.ts";
+import { ProtectionChips } from "./ProtectionChips.tsx";
 import { SWITCH_RULES, SwitchNote } from "./SwitchNote.tsx";
 
 /*
@@ -26,8 +27,10 @@ import { SWITCH_RULES, SwitchNote } from "./SwitchNote.tsx";
  * A symbol drags onto another card of its kind, which moves the device there and Locks it. The
  * header picks the Circuit for the docked Inspector.
  *
- * Slots for later tickets: the MCB / RCD / phase chips go before the numbers (#270, #271), ΔU after
- * the length (#272), and the header becomes a drag source onto an RCD, RCBO or Meter (#270).
+ * The MCB and phase chips (dropdowns, ProtectionChips.tsx) come before the numbers.
+ *
+ * Slots for later tickets: the RCD chip joins the chips (#271), ΔU goes after the length (#272), and
+ * in Board grouping the header becomes a drag source onto an RCD, RCBO or Meter (#271).
  */
 
 export const count = (n: number, one: MessageKey, many: MessageKey) =>
@@ -308,7 +311,8 @@ export function CircuitCardView({
         </Button>
       </div>
       <div className="mt-0.5 text-xs leading-4 text-muted-foreground">{meta}</div>
-      <div className="mt-2">
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <ProtectionChips plan={plan} circuit={card.circuit} />
         <CircuitNumbers plan={plan} circuitId={card.circuit.id} />
       </div>
       <div className="mt-2.5">

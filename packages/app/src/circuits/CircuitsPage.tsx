@@ -11,6 +11,7 @@ import { CircuitCardView, count, NotOnACircuit, WarningNote } from "./CircuitCar
 import { circuitCards, type CircuitCard } from "./cards.ts";
 import { CircuitEditDialog, type CircuitDialogTarget } from "./CircuitEditDialog.tsx";
 import { CircuitsInspector, type CircuitsSelection } from "./CircuitsInspector.tsx";
+import { MeterHeads } from "./MeterHeads.tsx";
 import { cardGroups, type CardGroup } from "./groups.ts";
 import { diagramTree } from "./wiring/tree.ts";
 
@@ -21,9 +22,11 @@ import { diagramTree } from "./wiring/tree.ts";
  * grid of Circuit cards per group (Kind: Lights / Sockets / Appliances), Not on a circuit, and the
  * docked Inspector on the right.
  *
+ * A row of Meter heads above the groups picks a Meter for the Inspector (its phases).
+ *
  * Slots for later tickets: the Group by Board | Kind switch and the RCD groups | RCBO per circuit
- * switch go in the header before Back to suggestions (#270, #271); the board strip per Meter (main
- * switch, SPD, RCD brackets of Circuit chips, phase bars) goes above the groups (#271).
+ * switch go in the header before Back to suggestions (#271); the Meter heads grow into the board
+ * strip per Meter (main switch, SPD, RCD brackets of Circuit chips, phase bars) (#271).
  */
 
 export function CircuitsPage() {
@@ -95,6 +98,11 @@ export function CircuitsPage() {
             </Button>
           </div>
         </header>
+        <MeterHeads
+          plan={plan}
+          picked={selection?.kind === "meter" ? selection.meterId : null}
+          onPick={(meterId) => setSelection({ kind: "meter", meterId })}
+        />
         {boardWarnings.length > 0 && (
           <div className="px-6 pb-4">
             <WarningNote entries={boardWarnings} className="max-w-xl rounded-xl" />

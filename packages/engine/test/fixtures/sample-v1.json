@@ -1,11 +1,13 @@
 {
   "schemaVersion": 1,
   "name": "Sample house",
-  "supply": {
-    "phases": 3,
-    "voltageV": 230,
-    "mainFuseA": 25
-  },
+  "meters": [
+    {
+      "id": "main",
+      "phases": 3,
+      "mainFuseA": 25
+    }
+  ],
   "defaults": {
     "ceilingHeightMm": 2700,
     "wallThicknessMm": 100
@@ -1906,6 +1908,7 @@
     {
       "id": "circuit-1",
       "label": "L1",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
@@ -1918,11 +1921,13 @@
         "device-7"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-2",
       "label": "L2",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
@@ -1936,11 +1941,13 @@
         "device-6"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-3",
       "label": "L3",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
@@ -1954,11 +1961,13 @@
         "device-11"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-4",
       "label": "L4",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 10,
@@ -1970,11 +1979,13 @@
         "device-13"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-5",
       "label": "S1",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
@@ -1987,11 +1998,13 @@
         "device-16"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-6",
       "label": "S2",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
@@ -2006,11 +2019,13 @@
         "device-21"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-7",
       "label": "S3",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
@@ -2027,11 +2042,13 @@
         "device-28"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-8",
       "label": "S4",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
@@ -2043,11 +2060,13 @@
         "device-30"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-9",
       "label": "S5",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
@@ -2059,11 +2078,13 @@
         "device-32"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-10",
       "label": "D1",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
@@ -2074,11 +2095,13 @@
         "device-41"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-11",
       "label": "D2",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
@@ -2089,11 +2112,13 @@
         "device-42"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-12",
       "label": "D3",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
@@ -2104,11 +2129,13 @@
         "device-44"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     },
     {
       "id": "circuit-13",
       "label": "D4",
+      "meterId": "main",
       "breaker": {
         "curve": "B",
         "ratingA": 16,
@@ -2119,6 +2146,7 @@
         "device-43"
       ],
       "lockedDeviceIds": [],
+      "lockedFields": [],
       "starWiring": false
     }
   ],

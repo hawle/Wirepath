@@ -1,5 +1,6 @@
-import { circuitLoads } from "../circuit-load.ts";
+import { circuitLoads, loadLimitW, loadRules } from "../circuit-load.ts";
 import type { Warning } from "../derived.ts";
+import { MAX_CATALOG_RATING_A, overCatalog } from "../protection.ts";
 import type { Plan } from "../schema.ts";
 
 /*
@@ -36,6 +37,35 @@ export function lockedOrderOverLimit(plan: Plan): Warning[] {
           limitW: Math.round(load.limitW),
         },
         message: `${circuit.label}'s Locked order is over its limit: ${over}`,
+      },
+    ];
+  });
+}
+
+/**
+ * A dedicated Circuit whose assessed load needs more than B25, the largest rating a catalog cable
+ * (4 mm²) carries (PRD #256 story 50): a red Safety Warning. The proposal keeps B25 on 4 mm².
+ */
+export function noCatalogCable(plan: Plan): Warning[] {
+  const loads = circuitLoads(plan);
+  const rules = loadRules(plan);
+  return plan.circuits.flatMap((circuit): Warning[] => {
+    const load = loads.get(circuit.id);
+    if (load === undefined || (load.feeds !== "dedicated" && load.feeds !== "direct")) return [];
+    if (!overCatalog(rules, load.assessedLoadW, load.phases)) return [];
+    const limitW = loadLimitW(rules, MAX_CATALOG_RATING_A, load.phases);
+    return [
+      {
+        ruleId: "no-catalog-cable",
+        severity: "error",
+        objectIds: [circuit.id],
+        params: {
+          circuit: circuit.label,
+          loadW: Math.round(load.assessedLoadW),
+          limitW: Math.round(limitW),
+          ratingA: MAX_CATALOG_RATING_A,
+        },
+        message: `No catalog cable for this load: ${circuit.label} needs ${kW(load.assessedLoadW)} kW, B${MAX_CATALOG_RATING_A} on 4 mm² carries ${kW(limitW)} kW`,
       },
     ];
   });

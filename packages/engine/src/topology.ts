@@ -1,6 +1,7 @@
 import { loadRules } from "./circuit-load.ts";
 import { SOCKETS } from "./defaults.ts";
 import { compareIds, nextId } from "./ids.ts";
+import { proposeProtection } from "./protection.ts";
 import { removeObjects } from "./references.ts";
 import type { Circuit, CircuitGroup, Plan } from "./schema.ts";
 import { splitGroup } from "./splitting.ts";
@@ -33,7 +34,7 @@ export interface Topology {
 type Device = Plan["devices"][number];
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
 
-/** Breaker and cross-section of a dedicated Circuit, as for sockets (spec: "Default protection"). */
+/** A new dedicated Circuit starts as for sockets; protection.ts sizes it by its load. */
 const DEDICATED_RATING_A = SOCKETS.breaker.ratingA;
 const DEDICATED_CROSS_SECTION_MM2 = SOCKETS.crossSectionMm2;
 
@@ -60,7 +61,10 @@ function groupOf(plan: Plan, device: Device, type: DeviceType): CircuitGroup | u
 
 /** Options of a proposal. */
 export interface TopologyOptions {
-  /** Split every Circuit group again from scratch (Re-optimize), instead of stickily. */
+  /**
+   * Split every Circuit group again from scratch and redo every unlocked phase (Re-optimize),
+   * instead of stickily.
+   */
   readonly resplit?: boolean;
 }
 
@@ -95,10 +99,12 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
     id: nextId(counters, "circuit"),
     label: "",
     groupId: group.id,
+    meterId: "main",
     breaker: structuredClone(group.breaker),
     crossSectionMm2: group.crossSectionMm2,
     deviceIds: [],
     lockedDeviceIds: [],
+    lockedFields: [],
     starWiring: false,
   });
 
@@ -107,15 +113,19 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
   /** Put an unlocked device on its own Circuit, or in its group's split. */
   const place = (device: Device, type: DeviceType) => {
     if (dedicatedFeeds(device, type) !== undefined) {
-      const circuit = dedicatedOf.get(device.id) ?? {
-        id: nextId(counters, "circuit"),
-        label: "",
-        breaker: { curve: "B", ratingA: DEDICATED_RATING_A, poles: type.phases },
-        crossSectionMm2: DEDICATED_CROSS_SECTION_MM2,
-        deviceIds: [],
-        lockedDeviceIds: [],
-        starWiring: false,
-      };
+      const circuit =
+        dedicatedOf.get(device.id) ??
+        ({
+          id: nextId(counters, "circuit"),
+          label: "",
+          meterId: "main",
+          breaker: { curve: "B", ratingA: DEDICATED_RATING_A, poles: type.phases },
+          crossSectionMm2: DEDICATED_CROSS_SECTION_MM2,
+          deviceIds: [],
+          lockedDeviceIds: [],
+          lockedFields: [],
+          starWiring: false,
+        } satisfies Circuit);
       if (!existing.has(circuit.id)) fresh.push(circuit);
       add(circuit.id, device.id);
       return;
@@ -196,20 +206,17 @@ export function proposeTopology(plan: Plan, options: TopologyOptions = {}): Topo
   note();
 
   const planOrder = new Map(plan.devices.map((d, i) => [d.id, i]));
-  const kept = [...plan.circuits, ...fresh].flatMap((circuit): Circuit[] => {
+  const split = [...plan.circuits, ...fresh].flatMap((circuit): Circuit[] => {
     const deviceIds = (members.get(circuit.id) ?? []).sort((x, y) => planOrder.get(x)! - planOrder.get(y)!);
-    const locked = circuit.lockedDeviceIds.length > 0 || circuit.lockedOrder !== undefined;
+    const locked =
+      circuit.lockedDeviceIds.length > 0 ||
+      circuit.lockedOrder !== undefined ||
+      circuit.lockedFields.length > 0;
     if (deviceIds.length === 0 && !locked && circuit.user !== true) return [];
-    // The Cross-section follows the Circuit group (a dedicated Circuit keeps 2.5 mm²), and so
-    // does a proposed Circuit's breaker.
-    const group = plan.circuitGroups.find((g) => g.id === circuit.groupId);
-    const crossSectionMm2 = group?.crossSectionMm2 ?? circuit.crossSectionMm2;
-    const breaker =
-      group === undefined || circuit.user === true || sameJson(group.breaker, circuit.breaker)
-        ? circuit.breaker
-        : structuredClone(group.breaker);
-    return [{ ...circuit, breaker, crossSectionMm2, deviceIds }];
+    return [sameJson(deviceIds, circuit.deviceIds) ? circuit : { ...circuit, deviceIds }];
   });
+  // Meter, breaker, Cross-section and phase (protection.ts).
+  const kept = proposeProtection(plan, split, { rebalance: options.resplit === true });
 
   // Labels in board order: L1…, S1…, D1… (dedicated and direct share D). The Plan keeps
   // Circuits in id order, as a saved plan does.

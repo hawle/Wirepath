@@ -73,13 +73,47 @@ describe("Circuits page", () => {
     } as Plan);
     render(<CircuitsPage />);
     const numbers = (code: string) =>
-      within(card(new RegExp(`^${code} `))).getByLabelText("Load, outlets and routed length");
+      within(card(new RegExp(`^${code} `))).getByLabelText("Load, outlets, routed length and voltage drop");
     // Three single sockets, 200 W each at the sockets' Diversity factor 0.5.
     expect(numbers("S3")).toHaveTextContent("300 W · 3 / 6 Outlets · not routed");
     // Lights count by load only: no Outlets.
     expect(numbers("L3")).toHaveTextContent("180 W · not routed");
-    expect(numbers("D3")).toHaveTextContent("3.5 kW · 4 m");
+    // Routed 4.2 m + 1.2 m of slack at 15.2 A on 4 mm²: 0.4 % + 1 % upstream. Not routed: no drop.
+    expect(numbers("D3")).toHaveTextContent("3.5 kW · 4 m · ΔU 1.4 %");
+    expect(numbers("S3")).not.toHaveTextContent("ΔU");
     expect(within(numbers("S3")).queryByText(/./, { selector: "[data-over]" })).toBeNull();
+  });
+
+  it("turns the voltage drop amber over the Circuit's own limit, 3 % for lights and 5 % for the rest", () => {
+    const plan = state().plan!;
+    const oven = plan.circuits.find((c) => c.label === "D3")!;
+    const cable = plan.cables.find((c) => c.circuitId === oven.id)!;
+    const routed = {
+      ...plan,
+      routes: [{ id: "route-oven", cableId: cable.id, legIds: ["leg:oven:1"] }],
+      routeLegs: [
+        {
+          id: "leg:oven:1",
+          routeId: "route-oven",
+          kind: "attic",
+          path: [
+            { x: 0, y: 0, z: 2950 },
+            { x: 4200, y: 0, z: 2950 },
+          ],
+        },
+      ],
+    } as Plan;
+    const overrides = (o: Record<string, number>) => ({
+      ...routed,
+      ruleSet: { ...routed.ruleSet, overrides: o },
+    });
+    show(overrides({ "voltage-drop.maxDropPercentLighting": 0.5 }));
+    render(<CircuitsPage />);
+    const drop = () => within(card(/^D3 /)).getByText("ΔU 1.4 %");
+    // The lighting limit does not apply to the oven's Circuit.
+    expect(drop()).not.toHaveAttribute("data-over");
+    act(() => show(overrides({ "voltage-drop.maxDropPercentOther": 1.2 })));
+    expect(drop()).toHaveAttribute("data-over", "true");
   });
 
   it("turns a number amber when the Circuit is over its limit", () => {
@@ -92,7 +126,7 @@ describe("Circuits page", () => {
       devices: plan.devices.map((d) => (d === socket ? { ...socket, gangs: 4 } : d)),
     });
     render(<CircuitsPage />);
-    const numbers = within(card(/^S3 /)).getByLabelText("Load, outlets and routed length");
+    const numbers = within(card(/^S3 /)).getByLabelText("Load, outlets, routed length and voltage drop");
     expect(numbers).toHaveTextContent("6 / 6 Outlets");
     act(() =>
       show({

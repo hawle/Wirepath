@@ -20,11 +20,16 @@ export interface CircuitLength {
 
 const cache = new WeakMap<Plan, ReadonlyMap<string, CircuitLength>>();
 
-/** Every Circuit's routed length to its farthest device, by Circuit id (cached per Plan). */
-export function circuitLengths(plan: Plan): ReadonlyMap<string, CircuitLength> {
-  const cached = cache.get(plan);
-  if (cached !== undefined) return cached;
-  const routedMm = new Map(routedCables(plan).cables.map((c) => [c.cable.id, c.routedMm]));
+/** What one cable adds to a way: its routed length, or that and its slack (voltage drop). */
+type Measure = (cable: Plan["cables"][number], routedMm: number, boardIds: ReadonlySet<string>) => number;
+
+/**
+ * Every Circuit's longest way from the board to a device it feeds, each cable measured by `measure`
+ * (its routed length, or that plus slack). Not cached: the callers cache.
+ */
+export function farthestWays(plan: Plan, measure: Measure): ReadonlyMap<string, CircuitLength> {
+  const { cables: routed, boardIds } = routedCables(plan);
+  const routedMm = new Map(routed.map((c) => [c.cable.id, measure(c.cable, c.routedMm, boardIds)]));
   const switchTypes = new Set(plan.catalog.deviceTypes.filter((t) => t.kind === "switch").map((t) => t.id));
   const switches = new Set(plan.devices.filter((d) => switchTypes.has(d.type)).map((d) => d.id));
   const cablesOf = new Map<string, Plan["cables"][number][]>();
@@ -74,6 +79,14 @@ export function circuitLengths(plan: Plan): ReadonlyMap<string, CircuitLength> {
         : { circuitId: circuit.id, farthestMm, farthestDeviceId },
     );
   }
+  return out;
+}
+
+/** Every Circuit's routed length to its farthest device, by Circuit id (cached per Plan). */
+export function circuitLengths(plan: Plan): ReadonlyMap<string, CircuitLength> {
+  const cached = cache.get(plan);
+  if (cached !== undefined) return cached;
+  const out = farthestWays(plan, (_cable, routedMm) => routedMm);
   cache.set(plan, out);
   return out;
 }

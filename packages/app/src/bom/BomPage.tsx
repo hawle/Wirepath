@@ -7,6 +7,7 @@ import { projectSettingsStore } from "../settings/projectSettingsStore.ts";
 import { bomUiStore } from "./bomUiStore.ts";
 import { ExportCsvDialog } from "./ExportCsvDialog.tsx";
 import { NoRouteBanner } from "./NoRouteBanner.tsx";
+import { PrintButton } from "./PrintButton.tsx";
 import { BOM_SECTIONS } from "./sections.tsx";
 
 /**
@@ -64,6 +65,7 @@ export function BomPage() {
                 <Button variant="outline" size="sm" onClick={() => setCsvOpen(true)}>
                   {t("bom.csv.button")}
                 </Button>
+                <PrintButton plan={plan} bom={bom} />
               </div>
             </div>
             <p className="text-muted-foreground">

@@ -27,6 +27,7 @@ export type { AtticArea, ConduitDuty, ConduitType } from "./schema.ts";
 export {
   BomSettings,
   DEFAULT_BOM_SETTINGS,
+  AtticOutsideAreas,
   DEFAULT_ROUTING_WEIGHTS,
   Preferences,
   RoutingWeights,

@@ -392,8 +392,8 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A wall device is reached either by a **Drop** straight above it continuing as its **Device stub**, or along a horizontal **Wall zone** and then its **Device stub**; **Drill point** cost decides
 - Restoring a **Snapshot** replaces the **Working state**; saving creates a new **Snapshot** whose parent is the one restored, so **Snapshots** form a tree and none is ever lost
 - Cables are the only routed things; **Trunk areas**, **Avoid areas** and **Keep-out areas** only steer them and keep no tie to any cable
-- Cables may run anywhere in the attic except **Keep-out areas**; inside a **Trunk area** they cost less
-- To stop cables crossing an **Avoid area**, the user makes it a **Keep-out area**; the router then goes around, or warns when no route exists
+- Cables may run anywhere in the attic except **Keep-out areas**; inside a **Trunk area** they cost less. The project setting "Attic outside any area" decides the attic no area covers: Neutral (plain length cost, the default), Avoid (priced like an **Avoid area**), or Keep-out (never used, except the short way from the nearest **Trunk area** or **Avoid area** to each **Drop**, priced like a **Crossing**)
+- To stop cables crossing an **Avoid area**, the user makes it a **Keep-out area**, or turns off the project setting "Allow Crossings of Avoid areas" to treat every **Avoid area** so; the router then goes around, or warns when no route exists
 - **Waypoints** and **Room junction boxes** are the only routing locks; a **Waypoint** whose cable no longer exists is kept and raises a **Warning**
 - Attic areas may overlap; where they do, the strongest kind applies: **Keep-out area** over **Avoid area** over **Trunk area**
 - Attic areas belong to the top Level; adding a Level above moves them, with the roof, to the new top Level, and its **Eave faces** must be clicked again

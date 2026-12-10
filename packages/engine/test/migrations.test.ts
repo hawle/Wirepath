@@ -421,8 +421,18 @@ describe("schema v2 to v3", () => {
     const project = await open(folder);
     expect(project.plan.schemaVersion).toBe(3);
     // Only the BOM settings (#261), the rule number overrides (#268), the RCD groups and the RCBO
-    // choice (#271) and the confirmed rules (#274) are new: defaults fill them in.
-    const { bomSettings, ruleSet, rcdGroups, ...rest } = project.plan;
+    // choice (#271), the confirmed rules (#274) and the attic area settings (#314) are new:
+    // defaults fill them in.
+    const { bomSettings, ruleSet, rcdGroups, ...opened } = project.plan;
+    const { outsideAreas, allowCrossings, ...attic } = opened.preferences.routingWeights.attic;
+    expect([outsideAreas, allowCrossings]).toEqual(["neutral", true]);
+    const rest = {
+      ...opened,
+      preferences: {
+        ...opened.preferences,
+        routingWeights: { ...opened.preferences.routingWeights, attic },
+      },
+    };
     expect(bomSettings).toEqual(DEFAULT_BOM_SETTINGS);
     expect(rcdGroups).toEqual([]);
     const { overrides, rcboPerCircuit, confirmed, ...rules } = ruleSet;

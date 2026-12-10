@@ -164,6 +164,17 @@ describe("rerouteScope: a full route instead", () => {
     expect(scopeOf(hall, plan)).toEqual({ kind: "full", reason: "weights" });
   });
 
+  it("when an attic area setting changes (#314)", () => {
+    const weights = hall.preferences.routingWeights;
+    for (const change of [{ outsideAreas: "keep-out" as const }, { allowCrossings: false }]) {
+      const plan = after(hall, {
+        type: "setPreferences",
+        preferences: { routingWeights: { ...weights, attic: { ...weights.attic, ...change } } },
+      });
+      expect(scopeOf(hall, plan)).toEqual({ kind: "full", reason: "weights" });
+    }
+  });
+
   it("when the Wall-zone default changes", () => {
     const plan = after(hall, { type: "setPreferences", preferences: { wallZoneDefault: "vertical+upper" } });
     expect(scopeOf(hall, plan)).toEqual({ kind: "full", reason: "wall-zone-default" });

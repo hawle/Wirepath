@@ -401,6 +401,179 @@ describe("route: attic areas", () => {
   });
 });
 
+/** The plan with some of the attic routing settings changed (Project settings → Routing). */
+const withAttic = (plan: Plan, attic: Partial<Plan["preferences"]["routingWeights"]["attic"]>) => {
+  const weights = plan.preferences.routingWeights;
+  return applyEdit(plan, {
+    type: "setPreferences",
+    preferences: { routingWeights: { ...weights, attic: { ...weights.attic, ...attic } } },
+  });
+};
+const insideRect = (p: Pt, x0: number, y0: number, x1: number, y1: number) =>
+  p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1;
+
+describe("route: Allow Crossings of Avoid areas (#314)", () => {
+  it("off, never enters an Avoid area: No route found when there is no way round", () => {
+    const wide = withArea(hall, "avoid", rectangle(4000, -500, 6000, 6500));
+    expect(routed(wide).crossings).toHaveLength(1);
+    const off = routed(withAttic(wide, { allowCrossings: false }));
+    expect(off.crossings).toEqual([]);
+    expect(off.routes).toEqual([]);
+    expect(off.warnings.map((w) => [w.ruleId, w.objectIds])).toEqual([
+      ["no-route-found", [direct(wide, "device-2")]],
+      ["no-route-found", [direct(wide, "device-3")]],
+    ]);
+  });
+
+  it("off, goes round an Avoid area it would cross when crossing is cheap", () => {
+    // At ×1 an Avoid area costs no more than open attic, so the cable runs straight through it.
+    const plan = withAttic(withArea(hall, "avoid", rectangle(4000, 1000, 6000, 5000)), {
+      avoidAreaPercent: 100,
+    });
+    const cable = direct(plan, "device-2");
+    expect(routed(plan).crossings.map((c) => c.cableIds)).toContainEqual([cable, direct(plan, "device-3")]);
+    const off = routed(withAttic(plan, { allowCrossings: false }));
+    expect(off.crossings).toEqual([]);
+    expect(off.warnings).toEqual([]);
+    expect(atticPoints(off, cable).some((p) => insideRect(p, 4000, 1000, 6000, 5000))).toBe(false);
+  });
+
+  it("off, lets the cable with a Waypoint inside an Avoid area pass it, with its Warning", () => {
+    const wide = withAttic(withArea(hall, "avoid", rectangle(4000, -500, 6000, 6500)), {
+      allowCrossings: false,
+    });
+    const cable = direct(wide, "device-2");
+    const at = { x: 5000, y: 3000, z: 2950 };
+    const plan: Plan = { ...wide, waypoints: [{ id: "waypoint-1", cableId: cable, position: at }] };
+    const result = routed(plan);
+    expect(atticPoints(result, cable)).toContainEqual(at);
+    expect(result.warnings.map((w) => [w.ruleId, w.objectIds])).toEqual([
+      ["route-through-keep-out", [cable, "waypoint-1"]],
+      ["no-route-found", [direct(plan, "device-3")]],
+    ]);
+    // It still passes an Avoid area: a Crossing.
+    expect(result.crossings.map((c) => c.cableIds)).toEqual([[cable]]);
+  });
+});
+
+/** Attic cable outside Trunk areas. */
+const outsideTrunks = (result: RoutingResult) => result.summary.atticLengthMm - result.summary.trunkLengthMm;
+
+/**
+ * A cable's attic route in route order as lattice steps, split into the open attic before the
+ * first step that touches one of the rectangles (`x0, y0, x1, y1`, border included), the steps
+ * from there to the last such step, and the open attic after it; lengths in whole mm per step.
+ */
+function atticStretches(result: RoutingResult, cableId: string, rects: number[][]) {
+  const routeOf = result.routes.find((r) => r.cableId === cableId)!;
+  const steps: { p: Pt; q: Pt; mm: number; inArea: boolean }[] = [];
+  const within = (p: Pt) =>
+    rects.some(([x0, y0, x1, y1]) => p.x >= x0! && p.x <= x1! && p.y >= y0! && p.y <= y1!);
+  for (const id of routeOf.legIds) {
+    const leg = result.routeLegs.find((l) => l.id === id)!;
+    if (leg.kind !== "attic") continue;
+    for (let i = 1; i < leg.path.length; i++) {
+      const [a, b] = [leg.path[i - 1]!, leg.path[i]!];
+      const n = Math.round(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) / 100);
+      for (let k = 0; k < n; k++) {
+        const p = { x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n };
+        const q = { x: a.x + ((b.x - a.x) * (k + 1)) / n, y: a.y + ((b.y - a.y) * (k + 1)) / n };
+        steps.push({
+          p,
+          q,
+          mm: Math.round(Math.hypot(q.x - p.x, q.y - p.y)),
+          inArea: within(p) || within(q),
+        });
+      }
+    }
+  }
+  const first = steps.findIndex((s) => s.inArea);
+  const last = steps.map((s) => s.inArea).lastIndexOf(true);
+  const mm = (list: typeof steps) => list.reduce((sum, s) => sum + s.mm, 0);
+  return {
+    before: mm(steps.slice(0, first)),
+    between: steps.slice(first, last + 1),
+    after: mm(steps.slice(last + 1)),
+  };
+}
+
+describe("route: Attic outside any area (#314)", () => {
+  it("Avoid prices it like an Avoid area: less attic cable outside the Trunk area", () => {
+    // A Trunk area along the far Wall, at the edge of what the searches look at.
+    const plan = withArea(hall, "trunk", rectangle(1000, 5500, 9000, 5900));
+    const neutral = routed(plan);
+    const avoid = routed(withAttic(plan, { outsideAreas: "avoid" }));
+    expect(avoid.summary.trunkLengthMm).toBeGreaterThan(neutral.summary.trunkLengthMm);
+    expect(outsideTrunks(avoid)).toBeLessThan(outsideTrunks(neutral));
+    // Open attic priced like an Avoid area is not an Avoid area: no Crossings.
+    expect(avoid.crossings).toEqual([]);
+    expect(avoid.warnings).toEqual([]);
+  });
+
+  /** Two Trunk areas along the far Wall with a 1 m gap between them, x 4500..5500. */
+  const T1 = [500, 4500, 4500, 5000];
+  const T2 = [5500, 4500, 9500, 5000];
+  const BRIDGE = [4500, 4500, 5500, 5000];
+  const trunks = () =>
+    withArea(
+      withArea(hall, "trunk", rectangle(...(T1 as [number, number, number, number]))),
+      "trunk",
+      rectangle(...(T2 as [number, number, number, number])),
+    );
+
+  it("Keep-out with no Trunk or Avoid area drawn leaves no way through the attic", () => {
+    const plan = withAttic(hall, { outsideAreas: "keep-out" });
+    expect(routed(plan).summary.noRouteCount).toBe(2);
+  });
+
+  it("Keep-out leaves open attic off the way between areas: No route found across the gap", () => {
+    const plan = withAttic(trunks(), { outsideAreas: "keep-out" });
+    const result = routed(plan);
+    expect(result.warnings.map((w) => [w.ruleId, w.objectIds])).toEqual([
+      ["no-route-found", [direct(plan, "device-2")]],
+      ["no-route-found", [direct(plan, "device-3")]],
+    ]);
+    // Priced like an Avoid area instead, the cables cross the gap.
+    expect(routed(withAttic(plan, { outsideAreas: "avoid" })).warnings).toEqual([]);
+  });
+
+  it("Keep-out uses it only for the short way from the nearest Trunk or Avoid area to each Drop", () => {
+    const keepOut = withAttic(trunks(), { outsideAreas: "keep-out" });
+    const plan = withArea(keepOut, "avoid", rectangle(...(BRIDGE as [number, number, number, number])));
+    const result = routed(plan);
+    expect(result.warnings).toEqual([]);
+    const cooktop = direct(plan, "device-2");
+    const oven = direct(plan, "device-3");
+    expect(result.crossings.map((c) => c.cableIds)).toEqual([[cooktop, oven]]);
+    // The board's Drop (0,3000) to the nearest Trunk lattice step, (400,4400)→(500,4500): 4 diagonal
+    // steps and 10 straight ones. The cooktop's (10000,2500) to (9600,4400)→(9500,4500): 4 and 15,
+    // the oven's (10000,3500): 4 and 5. In between the cable never leaves the areas.
+    for (const [cable, end] of [
+      [cooktop, 4 * 141 + 15 * 100],
+      [oven, 4 * 141 + 5 * 100],
+    ] as const) {
+      const { before, between, after } = atticStretches(result, cable, [T1, T2, BRIDGE]);
+      expect([before, after]).toEqual([4 * 141 + 10 * 100, end]);
+      expect(between.every((s) => s.inArea)).toBe(true);
+    }
+    // With Crossings off the Avoid area is closed too.
+    expect(routed(withAttic(plan, { allowCrossings: false })).summary.noRouteCount).toBe(2);
+  });
+
+  it("Keep-out lets the cable with a Waypoint in open attic pass it, with its Warning", () => {
+    const keepOut = withAttic(trunks(), { outsideAreas: "keep-out" });
+    const cable = direct(keepOut, "device-2");
+    const at = { x: 5000, y: 3000, z: 2950 };
+    const plan: Plan = { ...keepOut, waypoints: [{ id: "waypoint-1", cableId: cable, position: at }] };
+    const result = routed(plan);
+    expect(atticPoints(result, cable)).toContainEqual(at);
+    expect(result.warnings.map((w) => [w.ruleId, w.objectIds])).toEqual([
+      ["route-through-keep-out", [cable, "waypoint-1"]],
+      ["no-route-found", [direct(plan, "device-3")]],
+    ]);
+  });
+});
+
 describe("route: pins", () => {
   it("ends a cable at a locked box wherever the user put it", () => {
     let plan = ceiling(base, { x: 1500, y: 1500 });

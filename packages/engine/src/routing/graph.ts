@@ -1,6 +1,7 @@
 import { deriveId } from "../derived-ids.ts";
 import { pointInRing } from "../geometry.ts";
 import { compareIds } from "../ids.ts";
+import { Heap } from "./heap.ts";
 import type { P2, P3, RoutingInput, RoutingLevel, RoutingStretch, RoutingTerminal } from "./input.ts";
 
 /*
@@ -9,7 +10,9 @@ import type { P2, P3, RoutingInput, RoutingLevel, RoutingStretch, RoutingTermina
  * - The attic lattice: 100 mm on the top Level's cable plane, aligned to the dominant Wall face
  *   direction, 8-connected, clipped to the building. A lattice edge costs 100 (straight) or 141
  *   (diagonal) whatever the rotation. Edges touching a Keep-out area are flagged and skipped
- *   (only a cable with a Waypoint in a Keep-out area may use them, at ×1000).
+ *   (only a cable with a Waypoint in a Keep-out area may use them, at ×1000); so are Avoid areas
+ *   while Crossings are off, and, with attic outside any area set to Keep-out, the open attic but
+ *   for the short way from the nearest area to each Drop (`openDropAccess`).
  * - Off-lattice attic points (Drops, ceiling devices, Waypoints) join the 4 lattice points around
  *   them through escape edges. Every edge that is not a lattice edge costs its rounded straight
  *   length, `Math.round(Math.sqrt(dx² + dy² + dz²))` of its end points.
@@ -393,10 +396,22 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
     y1: Math.max(...a.polygon.map((p) => p.y)),
   }));
   const w = input.weights.attic;
+  /**
+   * The attic the router does not use (only a cable with a Waypoint in it, at ×1000): Keep-out
+   * areas, Avoid areas while Crossings are off, and with outside set to Keep-out the attic outside
+   * any area (but for the short way to each Drop, `openDropAccess`).
+   */
+  const forbidden = {
+    trunk: false,
+    avoid: !w.allowCrossings,
+    "keep-out": true,
+    outside: w.outsideAreas === "keep-out",
+  };
   const areaPercentOf = {
     trunk: w.trunkAreaPercent,
-    avoid: w.avoidAreaPercent,
+    avoid: forbidden.avoid ? KEEP_OUT_PERCENT : w.avoidAreaPercent,
     "keep-out": KEEP_OUT_PERCENT,
+    outside: { neutral: 100, avoid: w.avoidAreaPercent, "keep-out": KEEP_OUT_PERCENT }[w.outsideAreas],
   };
 
   /**
@@ -435,10 +450,11 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
     const q = { x: b.x[c]!, y: b.y[c]! };
     const i = areaOf(p, q);
     const kind = i < 0 ? AREA_NONE : AREA_RANK[areas[i]!.kind];
+    const of = i < 0 ? "outside" : areas[i]!.kind;
     b.edge(a, c, KIND_ATTIC, costLen, {
-      areaPercent: i < 0 ? 100 : areaPercentOf[areas[i]!.kind],
+      areaPercent: areaPercentOf[of],
       headPercent: headPercentAt({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }),
-      keepOut: kind === AREA_KEEP_OUT,
+      keepOut: forbidden[of],
       area: i,
       areaKind: kind,
       unique,
@@ -704,7 +720,7 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
     let ok = true;
     for (const wp of ordered) {
       if (attic !== null && Math.abs(wp.at.z - attic.planeMm) <= WAYPOINT_HEIGHT_MM) {
-        const inKeepOut = areas.some((a) => a.kind === "keep-out" && pointInRing(wp.at, a.polygon));
+        const inKeepOut = areas.some((a) => forbidden[a.kind] && pointInRing(wp.at, a.polygon));
         places.push({ id: wp.id, attic: { x: wp.at.x, y: wp.at.y }, inKeepOut });
         continue;
       }
@@ -964,8 +980,13 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
     }
   }
 
+  // Attic outside any area set to Keep-out: the short way to each Drop opens. Before the Waypoint
+  // nodes, so a Waypoint never opens a way of its own.
+  if (forbidden.outside && attic !== null) openDropAccess(b, planeZ, w.avoidAreaPercent);
+
   // --- Waypoint nodes.
   const waypoints = new Map<string, WaypointPlace[] | null>();
+  const atticPlaces: WaypointPlace[] = [];
   for (const [cableId, places] of placedWaypoints) {
     waypoints.set(
       cableId,
@@ -974,7 +995,9 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
         : places.map((p) => {
             if ("attic" in p) {
               const node = atticNode(p.attic);
-              return { id: p.id, node, stops: [node], inKeepOut: p.inKeepOut };
+              const place = { id: p.id, node, stops: [node], inKeepOut: p.inKeepOut };
+              atticPlaces.push(place);
+              return place;
             }
             const node = wallNode(p.g, p.s, p.z);
             // A moved Drop: the cable end reaches the hole along the wall zone and goes up through it.
@@ -983,6 +1006,14 @@ export function buildGraph(input: RoutingInput, cache?: GraphCache): Graph {
             return { id: p.id, node, stops, inKeepOut: false };
           }),
     );
+  }
+  if (forbidden.outside && atticPlaces.length > 0) {
+    // A Waypoint in open attic off every Drop's short way is in Keep-out attic too.
+    const usable = new Uint8Array(b.x.length);
+    for (let e = 0; e < b.ea.length; e++) {
+      if (b.kind[e] === KIND_ATTIC && b.keepOut[e] === 0) usable[b.ea[e]!] = usable[b.eb[e]!] = 1;
+    }
+    for (const place of atticPlaces) if (usable[place.node] === 0) place.inKeepOut = true;
   }
 
   return finish(b, { ux, uy, areaIds, terminalNode, dropNode, waypoints });
@@ -1013,6 +1044,94 @@ function blockingOpening(g: StretchGeometry, s0: number, s1: number, z0: number,
 }
 const openingBlocks = (g: StretchGeometry, s0: number, s1: number, z0: number, z1: number) =>
   blockingOpening(g, s0, s1, z0, z1) !== undefined;
+
+/**
+ * Attic outside any area set to Keep-out (#314): open the short way from the nearest Trunk or Avoid
+ * area to each Drop, or every Drop outside the drawn areas would be unreachable. Each open-attic
+ * edge on a shortest way (by cost length: area and Headroom left out) from the top of a Drop to the
+ * nearest node of an area edge the router may use is opened, priced like an Avoid Crossing (its
+ * Headroom kept); every other open-attic edge stays Keep-out. All the shortest ways are opened, not
+ * one, so the search can still take the one with the fewest bends. One Dijkstra from every area
+ * node at once, then one walk down from the Drops: the edges opened depend on the graph alone,
+ * never on the order anything is visited in.
+ */
+function openDropAccess(b: Builder, planeZ: number, avoidPercent: number) {
+  const nodeCount = b.x.length;
+  const edgeCount = b.ea.length;
+  const openAttic = (e: number) => b.kind[e] === KIND_ATTIC && b.areaKind[e] === AREA_NONE;
+  const offsets = new Int32Array(nodeCount + 1);
+  for (let e = 0; e < edgeCount; e++) {
+    if (!openAttic(e)) continue;
+    offsets[b.ea[e]! + 1]!++;
+    offsets[b.eb[e]! + 1]!++;
+  }
+  for (let n = 0; n < nodeCount; n++) offsets[n + 1]! += offsets[n]!;
+  const fill = offsets.slice(0, nodeCount);
+  const out = new Int32Array(offsets[nodeCount]!);
+  for (let e = 0; e < edgeCount; e++) {
+    if (!openAttic(e)) continue;
+    out[fill[b.ea[e]!]!++] = e;
+    out[fill[b.eb[e]!]!++] = e;
+  }
+  // Whole mm: `lenAH` is cost length × factor, both whole numbers.
+  const length = (e: number) => b.lenAH[e]! / b.factor[e]!;
+  const other = (e: number, n: number) => (b.ea[e] === n ? b.eb[e]! : b.ea[e]!);
+
+  const dist = new Float64Array(nodeCount).fill(Infinity);
+  const heap = new Heap();
+  for (let e = 0; e < edgeCount; e++) {
+    if (b.kind[e] !== KIND_ATTIC || b.areaKind[e] === AREA_NONE || b.keepOut[e] === 1) continue;
+    for (const n of [b.ea[e]!, b.eb[e]!]) {
+      if (dist[n] === 0) continue;
+      dist[n] = 0;
+      heap.push(0, 0, n);
+    }
+  }
+  while (heap.size > 0) {
+    const d = heap.f[0]!;
+    const n = heap.s[0]!;
+    heap.pop();
+    if (d > dist[n]!) continue;
+    for (let k = offsets[n]!; k < offsets[n + 1]!; k++) {
+      const e = out[k]!;
+      const m = other(e, n);
+      const nd = d + length(e);
+      if (nd < dist[m]!) {
+        dist[m] = nd;
+        heap.push(nd, 0, m);
+      }
+    }
+  }
+
+  const seen = new Uint8Array(nodeCount);
+  const stack: number[] = [];
+  for (let e = 0; e < edgeCount; e++) {
+    if (b.kind[e] !== KIND_DROP) continue;
+    for (const n of [b.ea[e]!, b.eb[e]!]) {
+      if (b.z[n] !== planeZ || seen[n] === 1 || dist[n] === 0 || dist[n] === Infinity) continue;
+      seen[n] = 1;
+      stack.push(n);
+    }
+  }
+  while (stack.length > 0) {
+    const n = stack.pop()!;
+    for (let k = offsets[n]!; k < offsets[n + 1]!; k++) {
+      const e = out[k]!;
+      const m = other(e, n);
+      if (dist[m]! + length(e) !== dist[n]) continue;
+      if (b.keepOut[e] === 1) {
+        const len = length(e);
+        b.factor[e] = (b.factor[e]! / KEEP_OUT_PERCENT) * avoidPercent;
+        b.lenAH[e] = len * b.factor[e]!;
+        b.keepOut[e] = 0;
+      }
+      if (seen[m] === 0 && dist[m] !== 0) {
+        seen[m] = 1;
+        stack.push(m);
+      }
+    }
+  }
+}
 
 function finish(
   b: Builder,

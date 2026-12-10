@@ -229,6 +229,9 @@ export const WARNINGS: readonly string[] = [
   "ip-rating-by-room-type: IP rating too low: Switch in Store is IP20, needs IP44 (Store switch)",
   "main-fuse-exceeded: Main fuse exceeded: the main Meter's L1 carries 25.7 A on 25 A",
   "voltage-drop: Voltage drop on L2: 3.07 %, over its 3 % limit",
+  // Re-optimize (accepted) splits the groups again from scratch, Waypoints or not: the dragged
+  // Waypoint's cable is gone after it.
+  "waypoint-has-no-cable: Waypoint has no cable",
 ];
 
 /* ---------- Milestone 5 acceptance (#277) ---------- */
@@ -251,19 +254,27 @@ export const TRIGGERED_WARNINGS: readonly string[] = [
   "phase-imbalance: Phases of the main Meter differ by 5.0 kVA (max 4.6 kVA)",
   // The untouched L2 (3.07 % on the 3 % limit) still over the lowered limit.
   "voltage-drop: Voltage drop on L2: 3.07 %, over its 1.65 % limit",
-  "voltage-drop: Voltage drop on L3: 1.69 %, over its 1.65 % limit",
+  "voltage-drop: Voltage drop on L3: 1.68 %, over its 1.65 % limit",
+  // The acceptance's dragged Waypoint, its cable gone after the accepted Re-optimize.
+  "waypoint-has-no-cable: Waypoint has no cable",
 ];
 
-/** After each trigger Warning's first fix (Add to RCD n, Use 2.5 mm²). */
+/**
+ * After each trigger Warning's first fix (Add to RCD n, Use 2.5 mm² on L3 and on L2, Rebalance
+ * phases, which keeps the Locked L1s).
+ */
 export const FINAL_WARNINGS: readonly string[] = [
   // No fix offered (the ticket's "no fix" rows): the Feeder overflow from the three Impulse relays.
   "cable-core-overflow: Cable core overflow: the Feeder needs 9 cores, laid as 2 parallel cables",
   // No fix offered: the main-Meter appliances Locked onto L1.
   "main-fuse-exceeded: Main fuse exceeded: the main Meter's L1 carries 34.3 A on 32 A",
-  // Same cause; its Rebalance phases fix is not clicked, it would undo the L1 Locks.
-  "phase-imbalance: Phases of the main Meter differ by 5.0 kVA (max 4.6 kVA)",
-  // Untouched proposal row: L2 is just over 3 % before any edit, so the lowered limit keeps it.
-  "voltage-drop: Voltage drop on L2: 3.04 %, over its 1.65 % limit",
-  // Side effect of the edits: an acceptance Waypoint ends up with no cable through it.
+  // L2 on 2.5 mm²: a smaller drop, still over the lowered 1.65 % limit (the 1 % upstream drop is most of it).
+  "voltage-drop: Voltage drop on L2: 2.22 %, over its 1.65 % limit",
+  // The acceptance's dragged Waypoint, its cable gone after the accepted Re-optimize.
+  "waypoint-has-no-cable: Waypoint has no cable",
+  // L2 on 2.5 mm² moves its cables to the rooms' 2.5 mm² boxes: the three Waypoints on its old
+  // cables have no cable now.
+  "waypoint-has-no-cable: Waypoint has no cable",
+  "waypoint-has-no-cable: Waypoint has no cable",
   "waypoint-has-no-cable: Waypoint has no cable",
 ];

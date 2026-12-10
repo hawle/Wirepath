@@ -1,6 +1,7 @@
 import { compareIds } from "../ids.ts";
 import { buildGraph, KIND_WALL_ZONE, type Graph } from "../routing/graph.ts";
 import { buildRoutingInput } from "../routing/input.ts";
+import { outerWallFaceIds } from "../rooms.ts";
 import type { Plan } from "../schema.ts";
 import type { P3, Segment, SegmentKind } from "./segments.ts";
 
@@ -9,8 +10,9 @@ import type { P3, Segment, SegmentKind } from "./segments.ts";
  * Route legs pass, merged where several cables pass one hole as in Milestone 4 (the router's graph
  * names each hole by where it is and the ceiling or Wall it passes). A hole is passed when a leg's
  * straight piece runs through the graph's hole position: a Drop that rises through a ceiling hole,
- * a Wall zone leg that crosses a partition Wall, a Device stub through an exterior Wall. The kind
- * follows the leg; the drill size is the outer Ø of the Conduit of the Segment through the hole
+ * a Wall zone leg or Device stub that runs through a Wall. The kind follows what the hole goes
+ * through: a ceiling, or a Wall, which is an exterior Wall when one of its faces is an outer face
+ * of its Level (`outerWallFaceIds`) and a partition Wall otherwise. The drill size is the outer Ø of the Conduit of the Segment through the hole
  * + 10 mm, one hole per Conduit laid side by side. Derived, never saved.
  */
 
@@ -65,11 +67,23 @@ const ON_MM = 1;
 const ON_CEILING_MM = 0.5;
 const BUCKET_MM = 1000;
 
-const segmentKindOf: Record<DrillKind, SegmentKind> = {
-  ceiling: "drop",
-  "partition-wall": "wall-zone",
-  "exterior-wall": "device-stub",
-};
+/** The kind of a hole the router's graph names: a ceiling, or the Wall it passes by that Wall's own faces. */
+function kindsOfHoles(plan: Plan): (hole: { kind: "ceiling" | "wall"; surfaceId: string }) => DrillKind {
+  const levelOfFace = new Map(plan.wallFaces.map((f) => [f.id, f.levelId]));
+  const outer = new Map<string, ReadonlySet<string>>();
+  const wallById = new Map(plan.walls.map((w) => [w.id, w]));
+  return (hole) => {
+    if (hole.kind === "ceiling") return "ceiling";
+    const wall = wallById.get(hole.surfaceId);
+    const exterior = (wall?.faceIds ?? []).some((face) => {
+      const levelId = levelOfFace.get(face);
+      if (levelId === undefined) return false;
+      if (!outer.has(levelId)) outer.set(levelId, outerWallFaceIds(plan, levelId));
+      return outer.get(levelId)!.has(face);
+    });
+    return exterior ? "exterior-wall" : "partition-wall";
+  };
+}
 
 /** Distance from `at` to the piece p→q, and where along it (0…1). */
 function along(p: P3, q: P3, at: P3): { dist: number; t: number } {
@@ -144,8 +158,9 @@ export function drillSection(plan: Plan, segments: readonly Segment[]): DrillSec
   });
 
   const cableOfRoute = new Map(plan.routes.map((r) => [r.id, r.cableId]));
-  /** Per hole: its kind (by the leg that passes it) and the cables through it. */
-  const passed = new Map<number, { kind: DrillKind; cables: Set<string> }>();
+  const kindOf = kindsOfHoles(plan);
+  /** Per hole: the Segment kinds of the legs that pass it and the cables through it. */
+  const passed = new Map<number, { legKinds: Set<SegmentKind>; cables: Set<string> }>();
   for (const leg of plan.routeLegs) {
     const cableId = cableOfRoute.get(leg.routeId);
     if (cableId === undefined || leg.kind === "attic") continue;
@@ -168,23 +183,18 @@ export function drillSection(plan: Plan, segments: readonly Segment[]): DrillSec
             const d = drills[h]!;
             const hit = along(p, q, d.at);
             if (hit.dist > (d.kind === "ceiling" ? ON_CEILING_MM : ON_MM)) continue;
-            let kind: DrillKind;
             if (d.kind === "ceiling") {
               // A Drop that rises from the hole (or through it); one that only ends there does not pass it.
               if (leg.kind !== "drop" || !(d.at.z < zHigh - ON_MM && d.at.z >= zLow - ON_MM)) continue;
-              kind = "ceiling";
-            } else if (leg.kind === "device-stub") kind = "exterior-wall";
-            else if (leg.kind === "wall-zone") kind = "partition-wall";
-            else continue;
-            if (runAround.has(h) && kind === "partition-wall") continue;
+            } else if (leg.kind !== "device-stub" && leg.kind !== "wall-zone") continue;
+            if (runAround.has(h) && leg.kind === "wall-zone") continue;
             if (d.kind === "wall") {
               // Through the Wall: the hole lies strictly inside the piece.
               const len = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z);
               if (hit.t * len <= ON_MM || (1 - hit.t) * len <= ON_MM) continue;
             }
-            const entry = passed.get(h) ?? { kind, cables: new Set<string>() };
-            // One hole has one kind whatever order its legs come in.
-            if (DRILL_KINDS.indexOf(kind) < DRILL_KINDS.indexOf(entry.kind)) entry.kind = kind;
+            const entry = passed.get(h) ?? { legKinds: new Set<SegmentKind>(), cables: new Set<string>() };
+            entry.legKinds.add(leg.kind);
             entry.cables.add(cableId);
             passed.set(h, entry);
           }
@@ -192,14 +202,15 @@ export function drillSection(plan: Plan, segments: readonly Segment[]): DrillSec
   }
 
   const points: BomDrillPoint[] = [...passed]
-    .map(([i, { kind, cables }]): BomDrillPoint => {
+    .map(([i, { legKinds, cables }]): BomDrillPoint => {
       const d = drills[i]!;
+      const kind = kindOf(d);
       const cableIds = [...cables].sort(compareIds);
       // The Segment through the hole: of its kind, a piece within 1 mm of it (Segments snap points
       // that close together), carrying all its cables and as few others as possible; then the
       // closest piece, the widest Conduit, the lowest number.
       const ranked = segments
-        .filter((s) => s.kind === segmentKindOf[kind] && s.cableIds.some((c) => cables.has(c)))
+        .filter((s) => legKinds.has(s.kind) && s.cableIds.some((c) => cables.has(c)))
         .map((s) => ({
           s,
           dist: Math.min(...s.pieces.map(([a, b]) => along(a, b, d.at).dist)),

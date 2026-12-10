@@ -64,6 +64,33 @@ describe("Drill points: kind and drill size", () => {
     expect(rows).toContainEqual({ kind: "partition-wall", drillMm: 50, holes: 2, points: 1 });
   });
 
+  // The kind follows the Wall the hole goes through, not the leg that passes it: an exterior Wall
+  // (one of its faces is an outer face) and a partition Wall, each passed by a Wall zone leg and by a Device stub.
+  for (const legKind of ["wall-zone", "device-stub"] as const) {
+    it(`a ${legKind} leg through an exterior Wall hole is an exterior-wall hole, through a partition Wall hole a partition-wall hole`, () => {
+      const points = bom(sample).drills.points;
+      const through = (kind: string) => points.find((p) => p.kind === kind)!;
+      for (const [kind, hole] of [
+        ["exterior-wall", through("exterior-wall")],
+        ["partition-wall", through("partition-wall")],
+      ] as const) {
+        const { x, y, z } = hole.position;
+        const plan = onlyRoutes(sample, {
+          [SWITCH]: [
+            {
+              kind: legKind,
+              path: [
+                { x: x - 50, y, z },
+                { x: x + 50, y, z },
+              ],
+            },
+          ],
+        });
+        expect(bom(plan).drills.points, `${kind} by ${legKind}`).toMatchObject([{ id: hole.id, kind }]);
+      }
+    });
+  }
+
   it("a hole no catalog Conduit fits has no size, and still counts as one hole to drill", () => {
     const plan = onlyRoutes(
       { ...sample, catalog: { ...sample.catalog, conduitTypes: [] } },
@@ -78,10 +105,10 @@ describe("Drill points: kind and drill size", () => {
   for (const house of HOUSES) {
     it(`${house}: every hole is sized by the Conduit of the Segment of its kind through it`, () => {
       const result = bom(load(house));
-      const kinds = { ceiling: "drop", "partition-wall": "wall-zone", "exterior-wall": "device-stub" };
+      const kinds = { ceiling: ["drop"], "partition-wall": ["wall-zone"], "exterior-wall": ["device-stub"] };
       for (const p of result.drills.points) {
         const segment = result.segments.segments.find((s) => s.number === p.segment)!;
-        expect(segment.kind).toBe(kinds[p.kind]);
+        expect(kinds[p.kind]).toContain(segment.kind);
         expect(segment.conduit).not.toBeNull();
         expect(p.drillMm).toBe(Math.ceil(segment.conduit!.outerDiameterMm + 10));
         expect(p.holes).toBe(segment.conduit!.count);

@@ -82,3 +82,26 @@ test("a Segment row shows its Conduit fill, Show on plan draws it with its numbe
   await expect(segments.getByText(/ mm² \(limit \d+ %\)$/)).toBeVisible();
   expect(await scroller.evaluate((el) => el.scrollTop)).toBe(scrolled);
 });
+
+test("Print opens an A4 preview that, in print media, shows only light sheets", async ({ page }) => {
+  await newSampleProject(page);
+  await routed(page);
+  await page.getByRole("tab", { name: "BOM" }).click();
+  await page.getByRole("button", { name: "Print" }).click();
+  const preview = page.getByRole("dialog", { name: "Print preview" });
+  await expect(preview.getByRole("region", { name: "Shopping list" })).toBeVisible();
+
+  await page.emulateMedia({ media: "print", colorScheme: "dark" });
+  await expect(preview.getByRole("button", { name: "Close" })).toBeHidden();
+  await expect(page.getByRole("tab", { name: "BOM" })).toBeHidden();
+  const sheets = preview.getByRole("region");
+  expect(await sheets.count()).toBeGreaterThan(3);
+  await expect(sheets.first()).toBeVisible();
+  const look = await sheets.first().evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { bg: s.backgroundColor, height: el.getBoundingClientRect().height };
+  });
+  expect(look.bg).toBe("rgb(255, 255, 255)");
+  // 296 mm at 96 dpi.
+  expect(Math.round(look.height)).toBe(Math.round((296 / 25.4) * 96));
+});

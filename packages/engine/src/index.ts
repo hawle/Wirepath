@@ -21,7 +21,7 @@ export { clampedOnFaces, type PointMove } from "./edits/points.ts";
 export { alignUnderlayBlocker, mmPerPixel, originOffset, type AlignBlocker } from "./edits/underlays.ts";
 export { checkMeasurementOffPercent } from "./rules/check-measurement.ts";
 export { PlanVersionError } from "./migrate.ts";
-export { PlanInvalidError, serializePlan } from "./serialize.ts";
+export { PlanInvalidError, parsePlan, serializePlan } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, CableType, RuleSet, SCHEMA_VERSION } from "./schema.ts";
 export type { AtticArea, ConduitDuty, ConduitType } from "./schema.ts";
 export {

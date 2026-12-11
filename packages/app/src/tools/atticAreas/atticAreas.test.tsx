@@ -6,6 +6,7 @@ import { clearCorner } from "../../attic/cornerSelection.ts";
 import { PlanCanvas } from "../../canvas/PlanCanvas.tsx";
 import { useGlobalKeys } from "../../keymap/useGlobalKeys.ts";
 import { sessionStore } from "../../session/store.ts";
+import { resetView3d, view3dStore } from "../../view3d/view3dStore.ts";
 import { Inspector } from "../../workbench/Inspector.tsx";
 import { StatusBar } from "../../workbench/StatusBar.tsx";
 
@@ -61,6 +62,7 @@ function Editor() {
 }
 
 beforeEach(() => {
+  resetView3d();
   state().closeProject();
   clearCorner();
   state().openProject(house);
@@ -424,5 +426,49 @@ describe("Warning: attic area outside the building", () => {
     drag([9000, 1500], [6000, 1500]);
     expect(warnings()).toHaveLength(0);
     expect(container.querySelector("[data-warning-area]")).toBeNull();
+  });
+});
+
+describe("the Attic areas switch", () => {
+  const square = [
+    { x: 1000, y: 1000 },
+    { x: 5000, y: 1000 },
+    { x: 5000, y: 3000 },
+    { x: 1000, y: 3000 },
+  ];
+
+  it("is on when the app opens; off draws no area in 2D", () => {
+    expect(view3dStore.getState().atticAreas).toBe(true);
+    addArea("trunk", square);
+    const { container } = render(<Editor />);
+    expect(container.querySelector("[data-attic-areas]")).not.toBeNull();
+    act(() => view3dStore.getState().setAtticAreas(false));
+    expect(container.querySelector("[data-attic-areas]")).toBeNull();
+    act(() => view3dStore.getState().setAtticAreas(true));
+    expect(container.querySelector("[data-attic-areas]")).not.toBeNull();
+  });
+
+  it("hidden areas cannot be selected", () => {
+    addArea("trunk", square);
+    render(<Editor />);
+    act(() => view3dStore.getState().setAtticAreas(false));
+    click(3000, 2000);
+    expect(state().selection).toEqual([]);
+  });
+
+  it("arming a Trunk, Avoid or Keep-out tool turns it back on", () => {
+    for (const tool of ["trunk", "avoid", "keepOut"] as const) {
+      act(() => view3dStore.getState().setAtticAreas(false));
+      act(() => state().setTool(tool));
+      expect(view3dStore.getState().atticAreas).toBe(true);
+      act(() => state().setTool("select"));
+    }
+  });
+
+  it("does not change what routing sees", () => {
+    addArea("keep-out", square);
+    const before = state().plan!.atticAreas;
+    act(() => view3dStore.getState().setAtticAreas(false));
+    expect(state().plan!.atticAreas).toBe(before);
   });
 });

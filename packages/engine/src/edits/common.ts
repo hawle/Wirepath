@@ -1,3 +1,4 @@
+import { topLevel } from "../levels.ts";
 import type { Plan } from "../schema.ts";
 
 /** An edit refused because it would break one of its rules; the Plan is left as it was. */
@@ -23,10 +24,10 @@ export function requireLevel(plan: Plan, levelId: string) {
   return level;
 }
 
-/** The Level, which must be the one with the highest elevation: the roof and the attic belong to the top Level. */
+/** The Level, which must be the top Level (see `topLevel`): the roof and the attic belong to it. */
 export function requireTopLevel(plan: Plan, levelId: string) {
   const level = requireLevel(plan, levelId);
-  if (plan.levels.some((l) => l.elevationMm > level.elevationMm)) {
+  if (topLevel(plan) !== level) {
     throw new EditError(`${level.name} is not the top Level; only the top Level has a roof and an attic`);
   }
   return level;

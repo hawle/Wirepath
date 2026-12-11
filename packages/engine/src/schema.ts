@@ -13,14 +13,21 @@ export const Point3 = z.object({ x: mm, y: mm, z: mm });
 const Polygon = z.array(Point).min(3);
 const Polyline = z.array(Point).min(2);
 
-/** One pitch and one Knee wall height for the whole roof; a flat roof uses neither pitch nor Eave faces. */
+/**
+ * One pitch and one Knee wall height for the whole roof; a flat roof uses neither pitch nor Eave
+ * faces. What the tool reads is `levelRoof` (roof.ts): this is only what the user set.
+ */
 export const Roof = z.object({
   kind: z.enum(["gable", "flat"]),
   pitchDegrees: z.number().min(0).max(90),
   /** Clear height at the Eave faces, measured from the attic cable plane. */
   kneeWallMm: mm,
-  /** The outer Wall faces of this Level that carry a roof eave; the other outer faces are gable ends. */
-  eaveWallFaceIds: z.array(z.string()),
+  /**
+   * The outer Wall faces of this Level that carry a roof eave, as the user picked them: Locked, so
+   * wall edits keep them. Absent while the tool proposes them (`proposedEaveFaces`). The other
+   * outer faces are gable ends.
+   */
+  eaveWallFaceIds: z.array(z.string()).optional(),
 });
 
 /** The attic cable plane's default height above the ceiling. */
@@ -31,6 +38,10 @@ export const Level = z.object({
   name: z.string(),
   elevationMm: mm,
   ceilingHeightMm: mm.positive(),
+  /**
+   * The roof's values the user set; only the top Level has a roof. Absent there until the user
+   * changes one: the tool then proposes `DEFAULT_ROOF` (see `levelRoof`).
+   */
   roof: Roof.optional(),
   /**
    * Height of the attic cable plane above this Level's floor, in mm (the routers' trunk level);

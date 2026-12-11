@@ -134,3 +134,86 @@ describe("where a device goes", () => {
     expect(at("switch")).toMatchObject({ edit: null, refusal: expect.stringMatching(/Opening/) });
   });
 });
+
+describe("placing a device by a wall device: a Device group", () => {
+  /** The plan with a socket on the top inner face (wall-face-1), 1000 mm along it. */
+  const withSocket = () =>
+    applyEdit(plan, {
+      type: "addDevice",
+      deviceType: "socket",
+      mount: "wall",
+      wallFaceId: "wall-face-1",
+      offsetMm: 1000,
+    });
+  const near = (p: Plan, id: string, x: number, alt = false) =>
+    placementAt(p, "level-1", type(id), { point: { x, y: 90 }, scale: 0.1, alt });
+
+  it("snaps a socket within about 10 cm of a socket beside it: the ghost shows the slot", () => {
+    const { edit, ghost, refusal } = near(withSocket(), "socket", 1060);
+    expect(refusal).toBeNull();
+    expect(edit).toEqual({
+      type: "addDevice",
+      deviceType: "socket",
+      mount: "wall",
+      wallFaceId: "wall-face-1",
+      offsetMm: 1071,
+      groupWith: "device-1",
+    });
+    expect(ghost).toMatchObject({
+      offsetMm: 1071,
+      heightMm: 300,
+      group: { arrangement: "horizontal", deviceIds: ["device-1"], index: 1 },
+    });
+  });
+
+  it("snaps a switch onto a socket on its line, at the switch's height", () => {
+    const { edit, ghost } = near(withSocket(), "switch", 1040);
+    expect(edit).toMatchObject({ offsetMm: 1000, groupWith: "device-1" });
+    expect(edit).not.toHaveProperty("heightMm");
+    expect(ghost).toMatchObject({
+      offsetMm: 1000,
+      heightMm: 1050,
+      group: { arrangement: "vertical", deviceIds: ["device-1"], index: 1 },
+    });
+  });
+
+  it("snaps a wall light onto a switch: any wall device but the board groups", () => {
+    const withSwitch = applyEdit(plan, {
+      type: "addDevice",
+      deviceType: "switch",
+      mount: "wall",
+      wallFaceId: "wall-face-1",
+      offsetMm: 1000,
+    });
+    const { edit, ghost } = near(withSwitch, "light-wall", 1050);
+    expect(edit).toMatchObject({ offsetMm: 1000, groupWith: "device-1" });
+    expect(ghost).toMatchObject({ heightMm: 2000, group: { arrangement: "vertical", index: 1 } });
+    expect(near(withSwitch, "board", 1000).edit).not.toHaveProperty("groupWith");
+  });
+
+  it("places freely with Alt held, and further than about 10 cm away", () => {
+    const alt = near(withSocket(), "socket", 1040, true);
+    expect(alt.edit).toMatchObject({ offsetMm: 1040, heightMm: 300 });
+    expect(alt.edit).not.toHaveProperty("groupWith");
+    expect(alt.ghost).not.toHaveProperty("group");
+    expect(near(withSocket(), "socket", 1150).edit).not.toHaveProperty("groupWith");
+  });
+
+  it("refuses a sixth position with a hint: a frame holds five", () => {
+    let full = withSocket();
+    for (let n = 0; n < 4; n++) {
+      full = applyEdit(full, {
+        type: "addDevice",
+        deviceType: "socket",
+        mount: "wall",
+        wallFaceId: "wall-face-1",
+        offsetMm: 2000,
+        groupWith: "device-1",
+      });
+    }
+    const { edit, ghost, refusal } = near(full, "socket", 1000);
+    expect(edit).toBeNull();
+    expect(refusal).toMatch(/frame holds 5/);
+    expect(ghost).toMatchObject({ refusal: expect.stringMatching(/frame holds 5/) });
+  });
+});

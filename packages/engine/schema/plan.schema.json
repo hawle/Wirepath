@@ -1196,6 +1196,39 @@
         ]
       }
     },
+    "deviceGroups": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^device-group-[1-9]\\d*$"
+          },
+          "arrangement": {
+            "type": "string",
+            "enum": [
+              "horizontal",
+              "vertical"
+            ]
+          },
+          "deviceIds": {
+            "minItems": 2,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "arrangement",
+          "deviceIds"
+        ],
+        "additionalProperties": false
+      }
+    },
     "circuitGroups": {
       "type": "array",
       "items": {
@@ -2466,6 +2499,7 @@
     "openings",
     "atticAreas",
     "devices",
+    "deviceGroups",
     "circuitGroups",
     "waypoints",
     "catalog",

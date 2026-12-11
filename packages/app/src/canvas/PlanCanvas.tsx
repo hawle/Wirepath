@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useStore } from "zustand";
 import { useAtticView } from "../attic/atticStore.ts";
 import { useView3d } from "../view3d/view3dStore.ts";
 import { AtticAreaLayer } from "../attic/AtticAreaLayer.tsx";
@@ -15,6 +16,7 @@ import { ModeToggle } from "./ModeToggle.tsx";
 import styles from "./PlanCanvas.module.css";
 import { PlanDrawing } from "./PlanDrawing.tsx";
 import { ZoomControl } from "./ZoomControl.tsx";
+import { deviceDraft } from "../tools/device/state.ts";
 import { CANVAS_TOOLS, resetToolsOnChange } from "../tools/registry.ts";
 import { ToolOptions } from "../tools/ToolOptions.tsx";
 import { ToolOverlay } from "../tools/ToolOverlay.tsx";
@@ -69,6 +71,9 @@ export function PlanCanvas() {
   // The Plan for the layers that never draw Routes: kept while only the Routes change.
   const drawn = useSameUnlessRoutes(plan);
   const forRoutes = useSameForRoutes(plan);
+  // The devices the Device tool's ghost draws as the group it would join: the plan leaves them out.
+  const joiningKey = useStore(deviceDraft, (s) => s.ghost?.group?.deviceIds.join(" ") ?? "");
+  const joining = useMemo(() => (joiningKey === "" ? [] : joiningKey.split(" ")), [joiningKey]);
 
   const stage = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -174,7 +179,9 @@ export function PlanCanvas() {
           <SupplyPathVeil />
           <MemoRoutesLayer plan={forRoutes!} levelId={levelId} mode={mode} scale={view.scale} />
           {mode === "floor" && <PlanCircuitLines plan={plan} levelId={levelId} scale={view.scale} />}
-          {mode === "floor" && <MemoDevicesLayer plan={drawn} levelId={levelId} scale={view.scale} />}
+          {mode === "floor" && (
+            <MemoDevicesLayer plan={drawn} levelId={levelId} scale={view.scale} hiddenIds={joining} />
+          )}
           {warningPlan !== null && (
             <WarningMarkers
               plan={warningPlan}

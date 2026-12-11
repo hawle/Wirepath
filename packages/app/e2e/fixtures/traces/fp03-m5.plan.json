@@ -2827,6 +2827,7 @@
       "heightMm": 1050
     }
   ],
+  "deviceGroups": [],
   "circuitGroups": [
     {
       "id": "circuit-group-1",

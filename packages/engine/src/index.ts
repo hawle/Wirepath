@@ -17,6 +17,26 @@ export {
   pointAlongFace,
 } from "./openings.ts";
 export { assignDeviceSpaces, clampDevices, deviceFacing, deviceSpaceId } from "./devices.ts";
+export {
+  DEVICE_BOX_PITCH_MM,
+  FRAME_POSITIONS,
+  GROUP_SNAP_MM,
+  deviceGroupOf,
+  deviceGroupSlot,
+  deviceGroupTarget,
+  boxPositions,
+  framePositions,
+  groupMembers,
+  groupPlacements,
+  isGroupableType,
+  neighbourSpacingMm,
+  type GroupMoveRefusal,
+  type GroupSlot,
+  type GroupSlotRefusal,
+  type WallDevice,
+  type WallSpot,
+} from "./device-groups.ts";
+export type { DeviceGroup, DeviceGroupArrangement } from "./schema.ts";
 export { clampedOnFaces, type PointMove } from "./edits/points.ts";
 export { alignUnderlayBlocker, mmPerPixel, originOffset, type AlignBlocker } from "./edits/underlays.ts";
 export { checkMeasurementOffPercent } from "./rules/check-measurement.ts";

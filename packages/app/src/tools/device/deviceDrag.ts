@@ -1,4 +1,4 @@
-import { outerWallFaceIds, type Edit, type Plan } from "@wirepath/engine";
+import { deviceGroupOf, distanceAlongFace, outerWallFaceIds, type Edit, type Plan } from "@wirepath/engine";
 import { deviceAt } from "../../canvas/hitTest.ts";
 import type { SnapResult } from "../../canvas/snapping.ts";
 import { t } from "../../messages/t.ts";
@@ -17,11 +17,16 @@ export const DEVICE_RADIUS_PX = 11;
 /** A press moves a device only after the pointer has gone this far, in pixels. */
 const DRAG_PX = 3;
 
-/** A device being dragged: where the press went down, and whether it has moved far enough to count. */
+/**
+ * A device being dragged: where the press went down, and whether it has moved far enough to count.
+ * `grabMm` is how far along the face from the device the press was: a Device group is pressed
+ * anywhere in its drawing, and slides by as far as the pointer goes rather than jumping to it.
+ */
 interface Drag {
   readonly id: string;
   readonly origin: { x: number; y: number };
   readonly moved: boolean;
+  readonly grabMm: number;
 }
 
 let drag: Drag | null = null;
@@ -36,13 +41,15 @@ const basePlan = (): Plan | null => session().history?.gestureBase ?? session().
  * snap it took. A wall device slides along its face (5 cm steps), and onto another face when the
  * pointer is near one of the same kind (inner for a wall device); a ceiling device follows the
  * pointer, snapping to the room centre, the room's ½, ⅓ and ¼ guides and in line with other
- * devices, and may leave the rooms (a Warning then). Alt turns the snaps off.
+ * devices, and may leave the rooms (a Warning then). Alt turns the snaps off. A wall device
+ * stands `grabMm` before the pointer along the face (see `Drag`).
  */
 export function deviceDragEdit(
   plan: Plan,
   levelId: string,
   device: Device,
   pointer: ToolPointer,
+  grabMm = 0,
 ): { edit: Edit | null; refusal: string | null; snap: SnapResult | null } {
   const alt = pointer.alt;
   if (device.mount === "ceiling") {
@@ -59,7 +66,7 @@ export function deviceDragEdit(
   const target = faceTarget(plan, levelId, { point: pointer.point, alt });
   const sameKind = target !== null && outer.has(target.face.id) === (device.mount === "exterior-wall");
   const face = sameKind ? target.face : current;
-  const offsetMm = sameKind ? target.offsetMm : offsetOn(current, pointer.point, alt);
+  const offsetMm = offsetOn(face, pointer.point, alt, grabMm);
   if (inOpening(plan, face.id, offsetMm, device.heightMm)) {
     return { edit: null, refusal: t("device.refuse.opening"), snap: null };
   }
@@ -68,8 +75,9 @@ export function deviceDragEdit(
 }
 
 /**
- * A press on a device's symbol (Floor mode): selects it and starts a drag that becomes a move
- * once the pointer has gone a few pixels. With Shift it adds a device of the same type to the
+ * A press on a device's symbol (Floor mode): selects it (a Device group whole) and starts a drag
+ * that becomes a move once the pointer has gone a few pixels; moving a group member moves the
+ * whole group (the engine's `updateDevice`). With Shift it adds a device of the same type to the
  * selection instead. Returns whether a device was under the pointer.
  */
 export function startDeviceDrag(plan: Plan, levelId: string, pointer: ToolPointer): boolean {
@@ -84,9 +92,21 @@ export function startDeviceDrag(plan: Plan, levelId: string, pointer: ToolPointe
       session().select([...selected, { kind: "device", id }]);
     return true;
   }
-  if (selected.length !== 1 || selected[0]!.id !== id) session().select([{ kind: "device", id }]);
-  drag = { id, origin: pointer.point, moved: false };
+  // A device of a Device group selects the whole group (the session adds the other members).
+  const memberIds = deviceGroupOf(plan, id)?.deviceIds ?? [id];
+  const alreadySelected =
+    selected.length === memberIds.length && selected.every((i) => memberIds.includes(i.id));
+  if (!alreadySelected) session().select([{ kind: "device", id }]);
+  drag = { id, origin: pointer.point, moved: false, grabMm: grabOf(plan, id, pointer.point) };
   return true;
+}
+
+/** How far along its face from a grouped wall device a press at `point` was; 0 for a lone device. */
+function grabOf(plan: Plan, id: string, point: ToolPointer["point"]): number {
+  const device = plan.devices.find((d) => d.id === id);
+  if (device === undefined || device.mount === "ceiling" || deviceGroupOf(plan, id) === undefined) return 0;
+  const face = plan.wallFaces.find((f) => f.id === device.wallFaceId);
+  return face === undefined ? 0 : distanceAlongFace(face, point) - device.offsetMm;
 }
 
 /** Move the dragged device, previewed from the engine. False when no device is being dragged. */
@@ -102,7 +122,7 @@ export function moveDeviceDrag(pointer: ToolPointer): boolean {
   const levelId = session().activeLevelId;
   const device = plan?.devices.find((d) => d.id === drag!.id);
   if (plan === null || levelId === null || device === undefined) return true;
-  const { edit, refusal, snap } = deviceDragEdit(plan, levelId, device, pointer);
+  const { edit, refusal, snap } = deviceDragEdit(plan, levelId, device, pointer, drag.grabMm);
   dragSnap.setState({ snap });
   showDeviceSnap(snap, pointer.alt);
   const engineRefusal = previewEdit(session(), edit);
@@ -124,7 +144,7 @@ export function endDeviceDrag(pointer: ToolPointer): boolean {
     cancelEdit(session());
     return true;
   }
-  const { edit, refusal } = deviceDragEdit(plan, levelId, device, pointer);
+  const { edit, refusal } = deviceDragEdit(plan, levelId, device, pointer, d.grabMm);
   if (edit === null) {
     cancelEdit(session());
     status().setRefusal(refusal);

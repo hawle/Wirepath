@@ -1,12 +1,14 @@
 import { useStore } from "zustand";
-import { pointAlongFace } from "@wirepath/engine";
+import { groupMembers, pointAlongFace, type Plan, type WallDevice } from "@wirepath/engine";
 import { Label } from "../../canvas/marks.tsx";
 import { SnapGuides } from "../../canvas/SnapGuides.tsx";
-import { DeviceGlyph } from "../../devices/DevicesLayer.tsx";
+import { DeviceGlyph, GroupGlyph } from "../../devices/DevicesLayer.tsx";
 import { devicePose } from "../../devices/geometry.ts";
+import { groupDrawing } from "../../devices/groupDrawing.ts";
 import { useSession } from "../../session/store.ts";
 import { formatLength } from "../../units/length.ts";
 import { committedPlan } from "../../warnings/useWarnings.ts";
+import type { Ghost } from "./placement.ts";
 import { deviceDraft } from "./state.ts";
 
 /**
@@ -47,6 +49,8 @@ export function DeviceOverlay({ scale }: { scale: number }) {
           { span: { fromMm: ghost.offsetMm, toMm: length }, text: Math.round(length - ghost.offsetMm) },
         ].filter(({ span }) => span.toMm - span.fromMm >= 1);
 
+  const joined = device.mount === "ceiling" ? null : joinedDrawing(plan, ghost, device);
+
   return (
     <g data-tool-overlay="device">
       {face !== undefined &&
@@ -60,9 +64,24 @@ export function DeviceOverlay({ scale }: { scale: number }) {
           />
         ))}
       <SnapGuides snap={ghost.snap} scale={scale} />
-      <DeviceGlyph type={type} at={pose.at} angleDeg={pose.angleDeg} scale={scale} tone={tone} />
+      {joined === null ? (
+        <DeviceGlyph type={type} at={pose.at} angleDeg={pose.angleDeg} scale={scale} tone={tone} />
+      ) : (
+        <GroupGlyph drawing={joined} scale={scale} tone={tone} unit={unit} showHeights />
+      )}
     </g>
   );
+}
+
+/**
+ * The Device group the ghost would make, drawn whole (the plan leaves those members to the
+ * overlay meanwhile): its members with the ghost in its slot. Null when it joins none.
+ */
+function joinedDrawing(plan: Plan, ghost: Ghost, device: WallDevice) {
+  if (ghost.group === undefined) return null;
+  const members = groupMembers(plan, ghost.group);
+  members.splice(ghost.group.index, 0, device);
+  return groupDrawing(plan, members, ghost.group.arrangement);
 }
 
 /** The middle of a stretch of a face, a little out from it on the side the device faces. */

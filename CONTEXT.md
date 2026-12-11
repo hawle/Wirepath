@@ -214,6 +214,22 @@ _Avoid_: splice, connection, termination
 The box behind a wall device (socket, switch, wall light), derived from the device and never placed by the user. A **Deep box** when it holds Wagos (mid-chain); a **Connection box** for a hardwired appliance.
 _Avoid_: back box, flush box, pattress
 
+**Device group**:
+Two or more wall or exterior-wall devices of any kind but the main board (sockets, switches, wall lights, appliances) on one spot of one **Wall face**, such as a switch above a socket, a wall light above a switch, or sockets side by side in one frame. Its members stay ordinary devices, each with its own type, **Gangs**, **Circuit** and **Device box**; the group says where they sit (**Horizontal** or **Vertical**).
+_Avoid_: cluster, combo, gang (a **Gang** is one switch of a switch device), multi-socket
+
+**Horizontal**:
+A **Device group** whose members sit side by side along the face at one height, one box (71 mm) apart; its sockets and switches share one frame, which holds up to 5 positions, one per **Gang**. Any other member takes one box beside them and no frame position.
+_Avoid_: row, side-by-side group
+
+**Vertical**:
+A **Device group** whose members sit on one line (one offset along the face), each at its own height, no two closer than one box.
+_Avoid_: column, stack
+
+**Same kind**:
+Two devices of the same device kind (socket, switch, light, appliance), whatever their gangs or catalog type. Placing a device by one of the same kind starts a **Horizontal** group; by one of another kind, a **Vertical** group.
+_Avoid_: same type (a type is one catalog entry)
+
 **Deep box**:
 A **Device box** deep enough to hold Wago **Joints**, used for a device in the middle of a chain.
 _Avoid_: junction box (that is the **Room junction box**)
@@ -349,6 +365,8 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A device's mount follows from where it is placed: on an inner **Wall face** it is a wall device, on an outer face an exterior-wall device, elsewhere in a room a ceiling device; each catalog type lists the mounts it allows
 - A wall device is attached to one **Wall face** at an offset and a height above the floor, and moves with that face; placing it inside an **Opening** is refused, and ending up inside one after a later edit raises a **Warning**
 - A device belongs to the room it is in (a wall device: the room on its face's side); this is never picked by the user
+- A wall device (any but the main board) placed within about 10 cm of another on the same **Wall face** joins its **Device group** (or starts one with it): a group it joins keeps its **Horizontal** or **Vertical** arrangement; a new one is **Horizontal** for the **Same kind**, else **Vertical**; holding Alt places it apart
+- A **Device group** has 2 or more members: a device left on its own is a plain device again, where it stands; clicking a member selects the whole group, and moving a member moves the whole group
 - A project has exactly one main board
 - Every **Meter** feeds a part of the one main board; a **Circuit** belongs to exactly one **Meter** (the main Meter unless the user moves it), and phase balance and the main fuse check run per **Meter**
 - Every **Circuit** sits in an **RCD group** or has its own RCBO; an **RCD group** holds **Circuits** of one **Meter** only

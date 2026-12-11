@@ -139,7 +139,17 @@ const stageWeights = {
   bend90: z.int().nonnegative(),
 };
 
-/** The router's cost table (PRD #172 "Cost model"); length itself always costs 1 per mm. */
+/**
+ * How the router uses attic that no Trunk, Avoid or Keep-out area covers: `neutral` at plain length
+ * cost; `avoid` like an Avoid area, at its cost; `keep-out` never, except the short way from the
+ * nearest Trunk or Avoid area to each Drop, priced like a Crossing.
+ */
+export const AtticOutsideAreas = z.enum(["neutral", "avoid", "keep-out"]);
+
+/**
+ * The router's cost table (PRD #172 "Cost model"); length itself always costs 1 per mm. The attic
+ * stage also holds its two area settings (#314), so changing them re-routes everything too.
+ */
 export const RoutingWeights = z.object({
   attic: z.object({
     ...stageWeights,
@@ -149,6 +159,10 @@ export const RoutingWeights = z.object({
     headroomBelow500Percent: z.int().positive(),
     /** Headroom from 0.5 m to under 1.2 m. */
     headroomBelow1200Percent: z.int().positive(),
+    /** Attic outside any area. */
+    outsideAreas: AtticOutsideAreas.default("neutral"),
+    /** Crossings of Avoid areas allowed; off, the router uses every drawn Avoid area like a Keep-out area. */
+    allowCrossings: z.boolean().default(true),
   }),
   room: z.object(stageWeights),
 });
@@ -163,6 +177,8 @@ export const DEFAULT_ROUTING_WEIGHTS: z.infer<typeof RoutingWeights> = {
     avoidAreaPercent: 1000,
     headroomBelow500Percent: 150,
     headroomBelow1200Percent: 120,
+    outsideAreas: "neutral",
+    allowCrossings: true,
   },
   room: { sharedEdgePercent: 90, drillPoint: 1500, bend45: 150, bend90: 300 },
 };
@@ -715,6 +731,7 @@ export type Preferences = z.infer<typeof Preferences>;
 export type BomSettings = z.infer<typeof BomSettings>;
 export type RoutingWeights = z.infer<typeof RoutingWeights>;
 export type WallZoneMode = z.infer<typeof WallZoneMode>;
+export type AtticOutsideAreas = z.infer<typeof AtticOutsideAreas>;
 export type RoomType = z.infer<typeof RoomType>;
 export type CircuitGroup = z.infer<typeof CircuitGroup>;
 export type Circuit = z.infer<typeof Circuit>;

@@ -86,6 +86,47 @@ describe("Routing settings", () => {
     expect(prefs().routingWeights.room.drillPoint).toBe(2000);
   });
 
+  it("sets how cables use attic outside any area, as one undoable edit", async () => {
+    open();
+    const select = screen.getByRole("combobox", { name: "Attic outside any area" });
+    expect(select).toHaveValue("neutral");
+    expect([...select.querySelectorAll("option")].map((o) => o.textContent)).toEqual([
+      "Neutral",
+      "Avoid",
+      "Keep-out",
+    ]);
+    await userEvent.selectOptions(select, "keep-out");
+    expect(prefs().routingWeights.attic.outsideAreas).toBe("keep-out");
+    state().undo();
+    expect(prefs().routingWeights.attic.outsideAreas).toBe("neutral");
+  });
+
+  it("turns Crossings of Avoid areas off, and the Avoid cost with them while it prices nothing else", async () => {
+    open();
+    const crossings = screen.getByRole("switch", { name: "Allow Crossings of Avoid areas" });
+    const avoid = screen.getByRole("textbox", { name: "Attic, Avoid area" });
+    expect(crossings).toBeChecked();
+    expect(avoid).toBeEnabled();
+    await userEvent.click(crossings);
+    expect(prefs().routingWeights.attic.allowCrossings).toBe(false);
+    expect(screen.getByRole("switch", { name: "Allow Crossings of Avoid areas" })).not.toBeChecked();
+    expect(screen.getByRole("textbox", { name: "Attic, Avoid area" })).toBeDisabled();
+    // Attic outside any area priced like an Avoid area still uses the Avoid cost.
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Attic outside any area" }), "avoid");
+    expect(screen.getByRole("textbox", { name: "Attic, Avoid area" })).toBeEnabled();
+    state().undo();
+    state().undo();
+    expect(prefs().routingWeights.attic.allowCrossings).toBe(true);
+  });
+
+  it("resets the attic area settings with the weights", async () => {
+    open();
+    await userEvent.click(screen.getByRole("switch", { name: "Allow Crossings of Avoid areas" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Attic outside any area" }), "avoid");
+    await userEvent.click(screen.getByRole("button", { name: "Reset to defaults" }));
+    expect(prefs().routingWeights.attic).toMatchObject({ outsideAreas: "neutral", allowCrossings: true });
+  });
+
   it("sets the project Wall-zone default", async () => {
     open();
     const select = screen.getByRole("combobox", { name: "Wall-zone default" });

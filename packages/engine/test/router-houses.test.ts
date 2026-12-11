@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildRoutingInput, route, type Plan } from "../src/index.ts";
+import { applyEdit, buildRoutingInput, route, type Plan, type RoutingResult } from "../src/index.ts";
 import { parseAnyPlan } from "../src/migrate.ts";
+import { areaStretches, atticSettings, type Rect } from "./attic-settings.ts";
 import { deepFreeze } from "./helpers.ts";
 
 /*
@@ -72,4 +73,66 @@ describe("route: the four houses", () => {
       expect(route(buildRoutingInput(reversed))).toEqual(result);
     }, 20_000);
   }
+});
+
+/*
+ * Project settings → Routing on fp-01 (#314): a Trunk area along the middle of the house (x 600..
+ * 11600, y 5200..5500), an Avoid area over a room (x 6704..8138, y 1232..4517) with a ceiling light
+ * under it (device-14), and a Keep-out area. Its Waypoints are left out, so no cable is held outside
+ * the areas.
+ */
+describe("route: the attic area settings on fp-01", () => {
+  const TRUNK: Rect = { x0: 600, y0: 5200, x1: 11600, y1: 5500 };
+  const AVOID: Rect = { x0: 6704, y0: 1232, x1: 8138, y1: 4517 };
+  const plan: Plan = { ...load("fp01"), waypoints: [] };
+  const routedWith = (attic: Parameters<typeof atticSettings>[1]) =>
+    route(buildRoutingInput(applyEdit(plan, atticSettings(plan, attic))));
+  const outsideTrunk = (r: RoutingResult) => r.summary.atticLengthMm - r.summary.trunkLengthMm;
+  const neutral = route(buildRoutingInput(plan));
+  /** The 8-way lattice distance from a point to the nearest rectangle, plus a step for the lattice. */
+  const reach = (p: { x: number; y: number }, rects: Rect[]) =>
+    Math.min(
+      ...rects.map((r) => {
+        const dx = Math.max(r.x0 - p.x, 0, p.x - r.x1);
+        const dy = Math.max(r.y0 - p.y, 0, p.y - r.y1);
+        return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy) + 150;
+      }),
+    );
+
+  it("Avoid: every cable routed, with less attic cable outside the Trunk area", () => {
+    const avoid = routedWith({ outsideAreas: "avoid" });
+    expect(avoid.warnings).toEqual([]);
+    expect(outsideTrunk(avoid)).toBeLessThan(outsideTrunk(neutral) * 0.75);
+  });
+
+  it("Keep-out: every cable routed, outside the areas only on the short way from one to a Drop", () => {
+    const result = routedWith({ outsideAreas: "keep-out" });
+    expect(result.warnings).toEqual([]);
+    expect(outsideTrunk(result)).toBeLessThan(outsideTrunk(neutral));
+    // Each attic Route leg runs from a Drop to a Drop: outside the areas no longer than the way from
+    // that Drop to the nearest one, then only the areas, then outside them again to the other Drop.
+    const areas = [TRUNK, AVOID];
+    for (const leg of result.routeLegs.filter((l) => l.kind === "attic")) {
+      const { before, between, after } = areaStretches(leg.path, areas);
+      const [start, end] = [reach(leg.path[0]!, areas), reach(leg.path.at(-1)!, areas)];
+      if (between.length === 0) {
+        expect(before).toBeLessThanOrEqual(start + end);
+        continue;
+      }
+      expect(before).toBeLessThanOrEqual(start);
+      expect(between.every((s) => s.inArea)).toBe(true);
+      expect(after).toBeLessThanOrEqual(end);
+    }
+  });
+
+  it("Crossings off: no route enters the Avoid area, and the light under it gets No route found", () => {
+    const result = routedWith({ allowCrossings: false });
+    expect(neutral.crossings).not.toEqual([]);
+    expect(result.crossings).toEqual([]);
+    const lit = plan.cables.filter((c) => c.to === "device-14" || c.from === "device-14").map((c) => c.id);
+    expect(lit.length).toBeGreaterThan(0);
+    expect(result.warnings).toEqual(
+      lit.sort().map((id) => expect.objectContaining({ ruleId: "no-route-found", objectIds: [id] })),
+    );
+  });
 });

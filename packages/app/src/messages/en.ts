@@ -1068,6 +1068,17 @@ export const en = {
   "routingSettings.headroomMid": "Headroom 0.5 to 1.2 m",
   "routingSettings.headroomHint": "Length cost where the attic is this low.",
   "routingSettings.reset": "Reset to defaults",
+  // Attic area settings (#314)
+  "routingSettings.outsideAreas": "Attic outside any area",
+  "routingSettings.outsideAreasHint":
+    "Attic no area covers. Neutral costs plain length; Avoid costs like an Avoid area; Keep-out is never used, but for the short way from the nearest Trunk or Avoid area down to each Drop, so draw those areas first.",
+  "routingSettings.outsideAreas.neutral": "Neutral",
+  "routingSettings.outsideAreas.avoid": "Avoid",
+  "routingSettings.outsideAreas.keep-out": "Keep-out",
+  "routingSettings.allowCrossings": "Allow Crossings of Avoid areas",
+  "routingSettings.allowCrossingsHint":
+    "Off, cables never pass through an Avoid area: they go around it, or get No route found.",
+  "routingSettings.avoidAreaOffHint": "Crossings of Avoid areas are off, so this cost is not used.",
 
   // Project settings (#261): one dialog, a section per subject
   "projectSettings.open": "Project settings…",

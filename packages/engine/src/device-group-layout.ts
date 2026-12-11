@@ -3,9 +3,10 @@ import {
   DEVICE_BOX_PITCH_MM,
   fits,
   groupMembers,
-  neighbourSpacingMm,
   overlaps,
   pastFullFrame,
+  sideBySideMm,
+  type LaidOut,
   type WallDevice,
   type WallSpot,
 } from "./device-groups.ts";
@@ -30,9 +31,7 @@ export function alignedGroup(
   plan: Plan,
   group: DeviceGroup,
   alignment: DeviceGroupAlignment,
-):
-  | { ok: true; spots: ReadonlyMap<string, WallSpot>; deviceIds: readonly string[] }
-  | { ok: false; reason: AlignRefusal } {
+): LaidOut<AlignRefusal> {
   const members = groupMembers(plan, group);
   const first = members[0]!;
   const spots = new Map<string, WallSpot>();
@@ -40,11 +39,10 @@ export function alignedGroup(
   if (alignment === "horizontal") {
     if (pastFullFrame(plan, members)) return { ok: false, reason: "frame-full" };
     ordered = members;
-    let offsetMm = first.offsetMm;
-    members.forEach((m, i) => {
-      if (i > 0) offsetMm += neighbourSpacingMm(boxPositions(plan, members[i - 1]!), boxPositions(plan, m));
-      spots.set(m.id, { wallFaceId: first.wallFaceId, offsetMm, heightMm: first.heightMm });
-    });
+    const offsets = sideBySideMm(plan, members, first.offsetMm);
+    members.forEach((m, i) =>
+      spots.set(m.id, { wallFaceId: first.wallFaceId, offsetMm: offsets[i]!, heightMm: first.heightMm }),
+    );
   } else {
     ordered = members
       .map((m, i) => ({ m, i }))

@@ -28,14 +28,19 @@ export {
   framePositions,
   groupMembers,
   groupPlacements,
+  isGangedKind,
   isGroupableType,
   neighbourSpacingMm,
+  type GroupLayout,
   type GroupMoveRefusal,
   type GroupSlot,
   type GroupSlotRefusal,
+  type LaidOut,
   type WallDevice,
   type WallSpot,
 } from "./device-groups.ts";
+export { alignedGroup, type AlignRefusal } from "./device-group-layout.ts";
+export { withDeviceType } from "./edits/devices.ts";
 export type { DeviceGroup, DeviceGroupAlignment } from "./schema.ts";
 export { clampedOnFaces, type PointMove } from "./edits/points.ts";
 export { alignUnderlayBlocker, mmPerPixel, originOffset, type AlignBlocker } from "./edits/underlays.ts";

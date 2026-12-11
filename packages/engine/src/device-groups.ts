@@ -104,6 +104,26 @@ export const pastFullFrame = (plan: Plan, members: readonly Sized[]): boolean =>
 export const neighbourSpacingMm = (a: number, b: number): number =>
   Math.round(((a + b) * DEVICE_BOX_PITCH_MM) / 2);
 
+/** The offsets of members laid side by side (Horizontal) in slot order from `firstMm`, one box apart. */
+export function sideBySideMm(plan: Plan, members: readonly Sized[], firstMm: number): number[] {
+  const offsets = [firstMm];
+  for (let i = 1; i < members.length; i++) {
+    const spacing = neighbourSpacingMm(boxPositions(plan, members[i - 1]!), boxPositions(plan, members[i]!));
+    offsets.push(offsets[i - 1]! + spacing);
+  }
+  return offsets;
+}
+
+/** Where every member of a group goes, by device ID, with the members in their new slot order. */
+export interface GroupLayout {
+  readonly ok: true;
+  readonly spots: ReadonlyMap<string, WallSpot>;
+  readonly deviceIds: readonly string[];
+}
+
+/** A group laid out again, or why it cannot be. */
+export type LaidOut<Refusal extends string> = GroupLayout | { readonly ok: false; readonly reason: Refusal };
+
 /** The Device group a device is in, if any. */
 export function deviceGroupOf(plan: Plan, deviceId: string): DeviceGroup | undefined {
   return plan.deviceGroups.find((g) => g.deviceIds.includes(deviceId));
@@ -308,9 +328,7 @@ export function groupPlacements(
   plan: Plan,
   group: DeviceGroup,
   updated: WallDevice,
-):
-  | { ok: true; spots: ReadonlyMap<string, WallSpot>; deviceIds: readonly string[] }
-  | { ok: false; reason: GroupMoveRefusal } {
+): LaidOut<GroupMoveRefusal> {
   const members = groupMembers(plan, group);
   const deviceId = updated.id;
   const moved = members.find((m) => m.id === deviceId)!;
@@ -335,12 +353,8 @@ export function groupPlacements(
   if (boxPositions(plan, updated) !== boxPositions(plan, moved)) {
     const now = members.map((m) => (m.id === deviceId ? updated : m));
     if (pastFullFrame(plan, now)) return { ok: false, reason: "frame-full" };
-    const boxes = now.map((m) => boxPositions(plan, m));
-    let offsetMm = spots.get(members[0]!.id)!.offsetMm;
-    members.forEach((m, i) => {
-      if (i > 0) offsetMm += neighbourSpacingMm(boxes[i - 1]!, boxes[i]!);
-      spots.set(m.id, { ...spots.get(m.id)!, offsetMm });
-    });
+    const offsets = sideBySideMm(plan, now, spots.get(members[0]!.id)!.offsetMm);
+    members.forEach((m, i) => spots.set(m.id, { ...spots.get(m.id)!, offsetMm: offsets[i]! }));
   }
   return { ok: true, spots, deviceIds: members.map((m) => m.id) };
 }

@@ -124,16 +124,18 @@ export function overlaps(plan: Plan, spot: WallSpot, positions: number, other: W
 /**
  * The wall device that a device of `deviceType` placed `offsetMm` along a face would join: the
  * groupable wall device on that face whose centre is nearest, within GROUP_SNAP_MM (the lower ID
- * on a tie). Null when there is none, or when the placed type does not go into groups.
+ * on a tie), never `placed.deviceId`: a device already placed that moves (dragged) does not join
+ * itself. Null when there is none, or when the placed type does not go into groups.
  */
 export function deviceGroupTarget(
   plan: Plan,
-  placed: { deviceType: string; wallFaceId: string; offsetMm: number },
+  placed: { deviceType: string; wallFaceId: string; offsetMm: number; deviceId?: string },
 ): string | null {
   if (!isGroupableType(typeOf(plan, placed.deviceType))) return null;
   let best: { id: string; d: number } | null = null;
   for (const device of plan.devices) {
     if (device.mount === "ceiling" || device.wallFaceId !== placed.wallFaceId) continue;
+    if (device.id === placed.deviceId) continue;
     if (!isGroupableType(typeOf(plan, device.type))) continue;
     const d = Math.abs(device.offsetMm - placed.offsetMm);
     if (d > GROUP_SNAP_MM) continue;
@@ -173,12 +175,13 @@ export type GroupSlot =
  *   not free, at the nearest free spot one box above or below a box there (above on a tie).
  *
  * A free spot lies on the face, between floor and ceiling, outside every Opening, and overlaps no
- * device's box on the face, member or not (a device placed apart beside the group counts too).
+ * device's box on the face, member or not (a device placed apart beside the group counts too),
+ * but `placed.deviceId`'s own: a device already placed that moves in (dragged onto the group).
  * Members already in the group never move. Pure; `offsetMm` only says which side.
  */
 export function deviceGroupSlot(
   plan: Plan,
-  placed: { deviceType: string; gangs?: number },
+  placed: { deviceType: string; gangs?: number; deviceId?: string },
   withDeviceId: string,
   offsetMm: number,
 ): GroupSlot {
@@ -196,7 +199,7 @@ export function deviceGroupSlot(
   const sized = { type: placed.deviceType, ...(placed.gangs === undefined ? {} : { gangs: placed.gangs }) };
   const own = boxPositions(plan, sized);
   const onFace = plan.devices.filter(
-    (d): d is WallDevice => d.mount !== "ceiling" && d.wallFaceId === wallFaceId,
+    (d): d is WallDevice => d.mount !== "ceiling" && d.wallFaceId === wallFaceId && d.id !== placed.deviceId,
   );
   const free = (spot: WallSpot) => fits(plan, spot) && !onFace.some((d) => overlaps(plan, spot, own, d));
 

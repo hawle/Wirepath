@@ -19,16 +19,19 @@ const onSegment = (p: Pt, a: Pt, b: Pt) => {
 };
 
 /**
- * The sample house without its devices, the Device tool armed, and a way to point at the longest
- * outline edge of Bedroom 1 with no Opening on it (inner Wall faces): `at(t, px)` is the screen
- * point `t` of the way along it, `px` pixels from it into the room.
+ * The sample house without its devices (but its main board with `keepBoard`, so new devices are
+ * wired and routed), the Device tool armed, and a way to point at the longest outline edge of
+ * Bedroom 1 with no Opening on it (inner Wall faces): `at(t, px)` is the screen point `t` of the
+ * way along it, `px` pixels from it into the room; `other(t, px)` the same on the next longest.
  */
-async function bedroomFace(page: Page) {
+async function bedroomFace(page: Page, { keepBoard = false } = {}) {
   await newSampleProject(page);
-  await page.evaluate(() => {
+  await page.evaluate((keepBoard) => {
     const p = window.__wirepath!.plan()!;
-    window.__wirepath!.edit({ type: "deleteDevices", deviceIds: p.devices.map((d) => d.id) });
-  });
+    const boards = new Set(p.catalog.deviceTypes.filter((t) => t.kind === "board").map((t) => t.id));
+    const deviceIds = p.devices.filter((d) => !(keepBoard && boards.has(d.type))).map((d) => d.id);
+    window.__wirepath!.edit({ type: "deleteDevices", deviceIds });
+  }, keepBoard);
   const p = await plan(page);
   const space = p.spaces.find((s) => s.kind === "room" && s.name === "Bedroom 1")!;
   if (space.kind === "outdoor") throw new Error("not a room");
@@ -48,9 +51,9 @@ async function bedroomFace(page: Page) {
   const clear = edges.filter((edge) =>
     [0.28, 0.3, 0.32, 0.48, 0.5, 0.52, 0.68, 0.7, 0.72].every((t) => clearAt(along(edge, t))),
   );
-  const [edgeA, edgeB] = clear.sort(
+  const [longest, next] = clear.sort(
     ([a, b], [c, d]) => Math.hypot(d.x - c.x, d.y - c.y) - Math.hypot(b.x - a.x, b.y - a.y),
-  )[0]!;
+  );
   const box = (await page.locator(`[data-room="${space.id}"]`).boundingBox())!;
   const xs = outline.map((q) => q.x);
   const ys = outline.map((q) => q.y);
@@ -59,19 +62,24 @@ async function bedroomFace(page: Page) {
     x: box.x + (q.x - Math.min(...xs)) * scale,
     y: box.y + (q.y - Math.min(...ys)) * scale,
   });
-  const a = screen(edgeA);
-  const b = screen(edgeB);
   const inside = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  const inward = { x: inside.x - mid.x, y: inside.y - mid.y };
-  const norm = Math.hypot(inward.x, inward.y) || 1;
-  const at = (t: number, px = 3): Pt => ({
-    x: a.x + (b.x - a.x) * t + (inward.x / norm) * px,
-    y: a.y + (b.y - a.y) * t + (inward.y / norm) * px,
-  });
-  const lengthPx = Math.hypot(b.x - a.x, b.y - a.y);
+  /** Points along an outline edge, `px` pixels from it into the room. */
+  const pointer = ([edgeA, edgeB]: readonly [Pt, Pt]) => {
+    const a = screen(edgeA);
+    const b = screen(edgeB);
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const inward = { x: inside.x - mid.x, y: inside.y - mid.y };
+    const norm = Math.hypot(inward.x, inward.y) || 1;
+    const at = (t: number, px = 3): Pt => ({
+      x: a.x + (b.x - a.x) * t + (inward.x / norm) * px,
+      y: a.y + (b.y - a.y) * t + (inward.y / norm) * px,
+    });
+    return { at, lengthPx: Math.hypot(b.x - a.x, b.y - a.y) };
+  };
+  const { at, lengthPx } = pointer(longest!);
+  const other = next === undefined ? null : pointer(next).at;
   await page.keyboard.press("e");
-  return { at, lengthPx, scale };
+  return { at, other, lengthPx, scale };
 }
 
 async function clickAt(page: Page, p: Pt) {
@@ -221,4 +229,100 @@ test("the Inspector arranges a group: Alignment, a member's height, Ungroup", as
   expect(await spots(page)).toEqual(before);
   await page.keyboard.press("ControlOrMeta+z");
   expect((await plan(page)).deviceGroups).toHaveLength(1);
+});
+
+/** Press at `from`, drag to `to` and release, with Alt held throughout when `alt`. */
+async function dragFrom(page: Page, from: Pt, to: Pt, { alt = false } = {}) {
+  if (alt) await page.keyboard.down("Alt");
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 5 });
+  await page.mouse.move(to.x, to.y, { steps: 5 });
+  await page.mouse.up();
+  if (alt) await page.keyboard.up("Alt");
+}
+
+/** Where the routes on screen run once routing is done (their legs, as JSON to compare), or null while it runs. */
+const routesNow = (page: Page) =>
+  page.evaluate(() => {
+    const r = window.__wirepath!.routing();
+    return r.running || r.result === null ? null : JSON.stringify(r.result.routeLegs);
+  });
+
+/** Wait for the routes to settle different from `before`, and return them. */
+async function routesChanged(page: Page, before: string | null) {
+  await expect.poll(async () => ((await routesNow(page)) ?? before) !== before).toBe(true);
+  return (await routesNow(page))!;
+}
+
+test("dragging moves a whole group; Alt pulls one member out; a plain device dropped by another joins it", async ({
+  page,
+}) => {
+  const { at, other, lengthPx, scale } = await bedroomFace(page, { keepBoard: true });
+  expect(other).not.toBeNull();
+  const nudge = (40 * scale) / lengthPx;
+  const newest = async () => (await plan(page)).devices.at(-1)!.id;
+  const spotOf = async (id: string) => {
+    const d = (await plan(page)).devices.find((x) => x.id === id)!;
+    return d.mount === "ceiling" ? null : { face: d.wallFaceId, offset: d.offsetMm, height: d.heightMm };
+  };
+  const groups = async () => (await plan(page)).deviceGroups.map((g) => [g.arrangement, g.deviceIds]);
+
+  // A switch onto a socket (a Vertical group), and a second switch on its own further along.
+  await page.getByRole("button", { name: /^Socket/ }).click();
+  await clickAt(page, at(0.3));
+  const socket = await newest();
+  await page.getByRole("button", { name: /^Switch/ }).click();
+  await clickAt(page, at(0.3 + nudge));
+  const upper = await newest();
+  await clickAt(page, at(0.7));
+  const lone = await newest();
+  expect(await groups()).toEqual([["vertical", [socket, upper]]]);
+  const home = (await spotOf(socket))!;
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("v");
+  await expect.poll(() => routesNow(page)).not.toBeNull();
+  let routes = await routesNow(page);
+
+  // The whole group onto another face of the room: both move, on one line, heights kept; its
+  // routes follow (as after every drop below); one undo step takes both back.
+  await dragFrom(page, at(0.3, 7), other!(0.5));
+  const moved = (await spotOf(socket))!;
+  expect(moved.face).not.toBe(home.face);
+  expect(await spotOf(upper)).toEqual({ face: moved.face, offset: moved.offset, height: 1050 });
+  expect(moved.height).toBe(300);
+  expect(await groups()).toEqual([["vertical", [socket, upper]]]);
+  routes = await routesChanged(page, routes);
+  await page.keyboard.press("ControlOrMeta+z");
+  expect(await spotOf(socket)).toEqual(home);
+  expect(await spotOf(upper)).toEqual({ ...home, height: 1050 });
+  routes = await routesChanged(page, routes);
+
+  // Alt pulls the switch (its icon beyond the socket's, out from the wall) out of the pair: both
+  // are plain devices, the switch where it was dropped, at its height.
+  await dragFrom(page, at(0.3, 23), at(0.5), { alt: true });
+  expect(await groups()).toEqual([]);
+  expect(await spotOf(socket)).toEqual(home);
+  expect(await spotOf(upper)).toMatchObject({ face: home.face, height: 1050 });
+  expect((await spotOf(upper))!.offset).not.toBe(home.offset);
+  routes = await routesChanged(page, routes);
+
+  // The lone switch dropped by the plain socket joins it: a Vertical group, on its line at 1050 mm.
+  await dragFrom(page, at(0.7, 7), at(0.3));
+  expect(await groups()).toEqual([["vertical", [socket, lone]]]);
+  expect(await spotOf(lone)).toEqual({ ...home, height: 1050 });
+  routes = await routesChanged(page, routes);
+  // The other switch dropped onto that group is its third member, one box (71 mm) above.
+  await dragFrom(page, at(0.5, 7), at(0.3));
+  expect(await groups()).toEqual([["vertical", [socket, lone, upper]]]);
+  expect(await spotOf(upper)).toEqual({ ...home, height: 1121 });
+  routes = await routesChanged(page, routes);
+
+  // Alt pulls the socket (at the wall) out of the three: the two switches stay a group.
+  await dragFrom(page, at(0.3, 7), at(0.6), { alt: true });
+  expect(await groups()).toEqual([["vertical", [lone, upper]]]);
+  expect(await spotOf(socket)).toMatchObject({ face: home.face, height: 300 });
+  expect((await spotOf(socket))!.offset).not.toBe(home.offset);
+  await routesChanged(page, routes);
+  await expect(page.locator("[data-devices] [data-device-group]")).toHaveCount(1);
 });

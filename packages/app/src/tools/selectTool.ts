@@ -8,7 +8,13 @@ import { cancelPinDrag, endPinDrag, movePinDrag, startPinDragAt } from "../routi
 import { routingStore } from "../routing/routingStore.ts";
 import { sessionStore } from "../session/store.ts";
 import { atticAreaSelect } from "./atticAreas/areaSelect.ts";
-import { cancelDeviceDrag, endDeviceDrag, moveDeviceDrag, startDeviceDrag } from "./device/deviceDrag.ts";
+import {
+  cancelDeviceDrag,
+  endDeviceDrag,
+  groupUnder,
+  moveDeviceDrag,
+  startDeviceDrag,
+} from "./device/deviceDrag.ts";
 import { cancelEdit, commitEdit, previewEdit } from "./gesture.ts";
 import { dragSnap, jambContext, jambSnapResult, showJambSnap, snapStretch } from "./opening/jambSnap.ts";
 import { cancelCornerDrag, endCornerDrag, moveCornerDrag, startCornerDrag } from "./select/cornerDrag.ts";
@@ -208,8 +214,10 @@ export const selectTool: CanvasTool = {
     const { plan, activeLevelId } = session();
     if (plan === null || activeLevelId === null) return;
     toolStatus.getState().clear();
-    // Drag and pin (#190): a run's handle, a Waypoint, or Alt on a run sit over everything.
-    if (startPinDragAt(plan, activeLevelId, pointer)) return;
+    // Drag and pin (#190): a run's handle, a Waypoint, or Alt on a run sit over everything; but Alt
+    // on a Device group's drawing pulls a member out of it (#319), not the run under it.
+    const altOnGroup = pointer.alt && session().mode === "floor" && groupUnder(plan, activeLevelId, pointer);
+    if (startPinDragAt(plan, activeLevelId, altOnGroup ? { ...pointer, alt: false } : pointer)) return;
     // Attic mode: the Attic areas are what Select works on (Wall faces are dimmed references there).
     // Areas drag whole, by a corner or by an edge, so they keep their own handler (areaSelect.ts)
     // rather than an entry in HIT_TESTS.

@@ -24,7 +24,7 @@ const withSpots = (devices: Plan["devices"], spots: ReadonlyMap<string, WallSpot
 
 /*
  * The Inspector's Device group section: the Alignment switch and Ungroup. (Edits that move a
- * single member in or out of a group live with the device edits.)
+ * single member in or out of a group live in device-group-membership.ts.)
  */
 export const deviceGroupArrangementEdits = {
   /**

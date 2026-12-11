@@ -81,9 +81,7 @@ describe("BOM: frames", () => {
     });
     const plan: Plan = {
       ...apart,
-      deviceGroups: [
-        { id: "device-group-1", alignment: "horizontal", deviceIds: ["device-1", "device-2"] },
-      ],
+      deviceGroups: [{ id: "device-group-1", alignment: "horizontal", deviceIds: ["device-1", "device-2"] }],
     };
     expect(frames(plan)).toEqual(["horizontal 2 x1"]);
     expect(bom(plan).devices.devices.map((d) => `${d.kind} ${d.gangs} x${d.count}`)).toEqual([

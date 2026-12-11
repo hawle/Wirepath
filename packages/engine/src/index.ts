@@ -12,6 +12,7 @@ export {
   clampOpenings,
   openingAt,
   distanceAlongFace,
+  faceLength,
   openingEnds,
   openingPlacement,
   pointAlongFace,

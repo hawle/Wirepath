@@ -3,6 +3,7 @@ import {
   deviceGroupSlot,
   deviceGroupTarget,
   distanceAlongFace,
+  faceLength,
   FRAME_POSITIONS,
   openingAt,
   outerWallFaceIds,
@@ -87,8 +88,7 @@ export function offsetOn(face: Face, point: Point, alt: boolean, behindMm = 0): 
 }
 
 /** The furthest offset along a face a device may take, in whole mm. */
-export const faceSpanMm = (face: Face): number =>
-  Math.floor(Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y));
+export const faceSpanMm = (face: Face): number => Math.floor(faceLength(face));
 
 /** The nearest Wall face within reach and the offset along it. */
 export function faceTarget(

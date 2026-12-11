@@ -71,7 +71,9 @@ type Sized = { type: string; gangs?: number; ending?: "socket" | "hardwired" };
  */
 function inFrame(type: DeviceType | undefined, device: Sized): boolean {
   if (type === undefined) return false;
-  return isGangedKind(type.kind) || (type.kind === "appliance" && (device.ending ?? type.ending) === "socket");
+  return (
+    isGangedKind(type.kind) || (type.kind === "appliance" && (device.ending ?? type.ending) === "socket")
+  );
 }
 
 /**
@@ -266,9 +268,7 @@ export function deviceGroupSlot(
     };
     const sides = offsetMm < (first.offsetMm + last.offsetMm) / 2 ? [before, after] : [after, before];
     const side = sides.find((s) => free(s.spot));
-    return side === undefined
-      ? { ok: false, reason: "no-room" }
-      : { ok: true, alignment, groupId, ...side };
+    return side === undefined ? { ok: false, reason: "no-room" } : { ok: true, alignment, groupId, ...side };
   }
 
   const line = target.offsetMm;

@@ -44,7 +44,11 @@ const MOVE_REFUSALS: Record<GroupMoveRefusal, () => string> = {
 };
 
 /** Why the engine would refuse laying `group` out as `alignment`, in the catalog's words; null when it would not. */
-export function alignmentRefusal(plan: Plan, group: DeviceGroup, alignment: DeviceGroupAlignment): string | null {
+export function alignmentRefusal(
+  plan: Plan,
+  group: DeviceGroup,
+  alignment: DeviceGroupAlignment,
+): string | null {
   if (alignment === group.alignment) return null;
   const laid = alignedGroup(plan, group, alignment);
   return laid.ok ? null : ALIGN_REFUSALS[laid.reason]();

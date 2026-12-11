@@ -145,7 +145,10 @@ export function withGroupLaidOut(
   plan: Plan,
   group: DeviceGroup,
   layout: GroupLayout,
-  { alignment = group.alignment, updated }: { alignment?: DeviceGroup["alignment"]; updated?: WallDevice } = {},
+  {
+    alignment = group.alignment,
+    updated,
+  }: { alignment?: DeviceGroup["alignment"]; updated?: WallDevice } = {},
 ): Plan {
   const devices = plan.devices.map((d) => {
     const own = d.id === updated?.id ? updated : d;
@@ -156,8 +159,7 @@ export function withGroupLaidOut(
     checkWall(plan, own.mount, at);
     return { ...own, ...at };
   });
-  const kept =
-    alignment === group.alignment && layout.deviceIds.every((id, i) => group.deviceIds[i] === id);
+  const kept = alignment === group.alignment && layout.deviceIds.every((id, i) => group.deviceIds[i] === id);
   const deviceGroups = kept
     ? plan.deviceGroups
     : plan.deviceGroups.map((g) => (g === group ? { ...g, alignment, deviceIds: [...layout.deviceIds] } : g));

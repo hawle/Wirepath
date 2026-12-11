@@ -139,13 +139,11 @@ describe("the Device group section", () => {
     const before = spots();
     await userEvent.click(screen.getByRole("button", { name: "Delete Member 2" }));
     expect(plan().devices.map((d) => d.id)).toEqual(["device-1", "device-3"]);
-    expect(plan().deviceGroups).toEqual([
-      expect.objectContaining({ deviceIds: ["device-1", "device-3"] }),
-    ]);
+    expect(plan().deviceGroups).toEqual([expect.objectContaining({ deviceIds: ["device-1", "device-3"] })]);
     expect(spots()).toEqual([before[0], before[2]]);
-    expect(within(screen.getByRole("region", { name: "Device group" })).getAllByRole("listitem")).toHaveLength(
-      2,
-    );
+    expect(
+      within(screen.getByRole("region", { name: "Device group" })).getAllByRole("listitem"),
+    ).toHaveLength(2);
     act(() => sessionStore.getState().undo());
     expect(plan().devices).toHaveLength(3);
     expect(plan().deviceGroups[0]!.deviceIds).toHaveLength(3);

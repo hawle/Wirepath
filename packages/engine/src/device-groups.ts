@@ -56,28 +56,40 @@ export const GROUP_SNAP_MM = 100;
 export const isGroupableType = (type: DeviceType | undefined): type is DeviceType =>
   type !== undefined && type.kind !== "board" && type.mounts.some((m) => m !== "ceiling");
 
-/** Whether devices of this type sit behind a frame (sockets and switches), one position per gang. */
-const inFrame = (type: DeviceType | undefined) => type?.kind === "socket" || type?.kind === "switch";
+/** Whether devices of this kind have Gangs, one box (and one frame position) each: sockets and switches. */
+export const isGangedKind = (kind: DeviceType["kind"] | undefined): boolean =>
+  kind === "socket" || kind === "switch";
 
 const typeOf = (plan: Plan, typeId: string) => plan.catalog.deviceTypes.find((t) => t.id === typeId);
 
-type Sized = { type: string; gangs?: number };
+type Sized = { type: string; gangs?: number; ending?: "socket" | "hardwired" };
 
 /**
- * How many boxes wide a member is along the face, which spaces a group: a socket or switch one per
- * gang, any other wall device one (its one Device or Connection box).
+ * Whether a device has an insert that sits in a frame: a socket or switch, or an appliance with a
+ * socket ending (a dishwasher plugs into a socket, which the BOM counts as a socket insert).
  */
-export function boxPositions(plan: Plan, device: Sized): number {
-  const type = typeOf(plan, device.type);
-  return inFrame(type) ? Math.max(1, device.gangs ?? type?.gangs ?? 1) : 1;
+function inFrame(type: DeviceType | undefined, device: Sized): boolean {
+  if (type === undefined) return false;
+  return isGangedKind(type.kind) || (type.kind === "appliance" && (device.ending ?? type.ending) === "socket");
 }
 
 /**
- * The positions a device takes in a frame, which FRAME_POSITIONS limits (and the BOM's frames
- * count): a socket or switch one per gang; any other wall device none, as it has no frame.
+ * How many boxes wide a member is along the face, which spaces a group and fills its frame's
+ * FRAME_POSITIONS: a device with an insert in a frame (a socket, a switch, a socket-ending
+ * appliance) one per gang, any other wall device one (its one Device or Connection box).
+ */
+export function boxPositions(plan: Plan, device: Sized): number {
+  const type = typeOf(plan, device.type);
+  return inFrame(type, device) ? Math.max(1, device.gangs ?? type?.gangs ?? 1) : 1;
+}
+
+/**
+ * The positions a device's insert takes in its frame, which the BOM's frames count: one per gang
+ * of a socket or switch, a socket-ending appliance's socket the same; any other wall device none,
+ * as nothing of it sits in a frame.
  */
 export function framePositions(plan: Plan, device: Sized): number {
-  return inFrame(typeOf(plan, device.type)) ? boxPositions(plan, device) : 0;
+  return inFrame(typeOf(plan, device.type), device) ? boxPositions(plan, device) : 0;
 }
 
 /** Centre to centre of two Horizontal neighbours taking `a` and `b` positions, in whole mm. */

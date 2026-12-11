@@ -119,8 +119,28 @@ describe("BOM: frames", () => {
     expect(frames(almost)).toEqual(["horizontal 1 x2"]);
   });
 
-  it("gives a wall light or an appliance no frame", () => {
+  it("gives a wall light or a hardwired appliance no frame", () => {
     const plan = place(place(base, "light-wall", 1000), "boiler", 3000);
     expect(frames(plan)).toEqual([]);
+  });
+
+  it("gives a socket-ending appliance (a dishwasher) a frame for its socket insert, plain or grouped", () => {
+    const plain = place(base, "dishwasher", 1000);
+    expect(bom(plain).devices.devices.map((d) => `${d.kind} ${d.gangs} x${d.count}`)).toEqual([
+      "socket 1 x1",
+    ]);
+    expect(frames(plain)).toEqual(["horizontal 1 x1"]);
+    // Beside a socket (another kind: Vertical, one box apart) the two boxes touch: one vertical frame.
+    let grouped = place(base, "socket", 1000, { heightMm: 300 });
+    grouped = place(grouped, "dishwasher", 1000, { groupWith: "device-1" });
+    expect(grouped.deviceGroups[0]?.arrangement).toBe("vertical");
+    expect(frames(grouped)).toEqual(["vertical 2 x1"]);
+    // Set hardwired, it has a Connection box and no insert, so no frame position.
+    const hardwired = applyEdit(grouped, {
+      type: "updateDevice",
+      deviceId: "device-2",
+      changes: { overrides: { ending: "hardwired" } },
+    });
+    expect(frames(hardwired)).toEqual(["horizontal 1 x1"]);
   });
 });

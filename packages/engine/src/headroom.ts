@@ -1,4 +1,5 @@
 import { distanceToSegment } from "./geometry.ts";
+import { levelRoof } from "./roof.ts";
 import type { Plan } from "./schema.ts";
 
 export { distanceToSegment };
@@ -18,21 +19,21 @@ export function headroomBand(headroomMm: number): HeadroomBand {
   return headroomMm < CRAWL_BELOW_MM ? "crawl" : "walk";
 }
 
-/** The Eave faces of a Level that exist as Wall faces of it, as segments. */
+/** The Eave faces of a Level (Locked or proposed, see `levelRoof`) that exist as Wall faces of it, as segments. */
 export function eaveSegments(plan: Plan, levelId: string): { a: Point; b: Point }[] {
-  const ids = new Set(plan.levels.find((l) => l.id === levelId)?.roof?.eaveWallFaceIds ?? []);
+  const ids = new Set(levelRoof(plan, levelId)?.eaveWallFaceIds ?? []);
   return plan.wallFaces.filter((f) => f.levelId === levelId && ids.has(f.id));
 }
 
 /**
  * The Headroom of a Level as a function of a point, with the roof and its Eave faces read once:
  * for a roof's many points (the 3D roof grid) instead of `headroomAt` at each. It gives exactly
- * what `headroomAt` gives. Null where `headroomAt` is null everywhere: the Level has no roof, or
- * a gable roof has no Eave faces.
+ * what `headroomAt` gives. Null where `headroomAt` is null everywhere: the Level has no roof (see
+ * `levelRoof`), or a gable roof has no Eave faces.
  */
 export function headroomFunction(plan: Plan, levelId: string): ((point: Point) => number) | null {
-  const roof = plan.levels.find((l) => l.id === levelId)?.roof;
-  if (roof === undefined) return null;
+  const roof = levelRoof(plan, levelId);
+  if (roof === null) return null;
   const knee = roof.kneeWallMm;
   if (roof.kind === "flat") return () => knee;
   const eaves = eaveSegments(plan, levelId);

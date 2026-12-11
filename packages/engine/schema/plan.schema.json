@@ -542,8 +542,7 @@
             "required": [
               "kind",
               "pitchDegrees",
-              "kneeWallMm",
-              "eaveWallFaceIds"
+              "kneeWallMm"
             ],
             "additionalProperties": false
           },

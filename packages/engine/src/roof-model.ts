@@ -2,7 +2,9 @@ import { buildingFootprint } from "./building.ts";
 import type { FloorSlab } from "./building-model.ts";
 import type { Ring } from "./geometry.ts";
 import { distanceToSegment, eaveSegments, headroomFunction } from "./headroom.ts";
+import { topLevel } from "./levels.ts";
 import { faceLength, pointAlongFace } from "./openings.ts";
+import { levelRoof } from "./roof.ts";
 import { outerWallFaceIds } from "./rooms.ts";
 import type { Plan } from "./schema.ts";
 
@@ -83,13 +85,6 @@ export interface RoofModel {
 }
 
 const STRENGTH = { trunk: 0, avoid: 1, "keep-out": 2 } as const;
-
-/** The Level with the highest elevation (the last of equals in Plan order), or undefined. */
-export function topLevel(plan: Plan): Level | undefined {
-  let top: Level | undefined;
-  for (const l of plan.levels) if (top === undefined || l.elevationMm >= top.elevationMm) top = l;
-  return top;
-}
 
 /** The bounding box of rings, or null if they have no points. */
 function bounds(rings: readonly (readonly Point[])[]) {
@@ -185,10 +180,10 @@ function build(plan: Plan, top: Level): RoofModel {
     .filter((a) => a.levelId === top.id)
     .sort((a, b) => STRENGTH[a.kind] - STRENGTH[b.kind])
     .map((a) => ({ atticAreaId: a.id, kind: a.kind, polygon: a.polygon, heightMm: plane }));
-  const roof = top.roof;
+  const roof = levelRoof(plan, top.id);
   const headroom = headroomFunction(plan, top.id);
-  const built = roof !== undefined && headroom !== null ? surfaceOf(footprint, plane, headroom) : null;
-  if (roof === undefined || headroom === null || built === null) {
+  const built = roof !== null && headroom !== null ? surfaceOf(footprint, plane, headroom) : null;
+  if (roof === null || headroom === null || built === null) {
     return {
       levelId: top.id,
       cablePlaneMm: plane,
@@ -276,8 +271,8 @@ export function roofModel(plan: Plan): RoofModel | null {
  */
 export function roofTooSteep(plan: Plan): string | null {
   const top = topLevel(plan);
-  const roof = top?.roof;
-  if (top === undefined || roof === undefined) return null;
+  const roof = top === undefined ? null : levelRoof(plan, top.id);
+  if (top === undefined || roof === null) return null;
   if (roof.kind === "gable") {
     const eaves = eaveSegments(plan, top.id);
     if (eaves.length === 0) return null;

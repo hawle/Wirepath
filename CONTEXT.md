@@ -107,7 +107,7 @@ A second known edge measured after **Calibration** to verify the scale; more tha
 _Avoid_: verification line, second calibration
 
 **Eave face**:
-An outer **Wall face** of the top Level that the user marks as carrying a roof eave; the other outer faces are gable ends.
+An outer **Wall face** of the top Level that carries a roof eave; the other outer faces are gable ends. The tool proposes them, the outer faces along the building's long sides, and the user may change them: picking or unpicking one makes them **Locked**.
 _Avoid_: eave line, gutter edge
 
 **Knee wall height**:
@@ -360,6 +360,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - Aligning an **Underlay** by its **Alignment point** is a button the user presses; it moves only the image, never the traced Wall faces, and an **Underlay** without a point is simply not aligned
 - Recalibrating an **Underlay** after tracing either scales the traced plan with the image or keeps the plan and moves the image; replacing the image never scales the plan
 - The attic belongs to the top Level; its roof is gable or flat, with one pitch and one **Knee wall height** for the whole house
+- A top Level with outer **Wall faces** always has a roof, a 35° gable with a 300 mm **Knee wall height** until the user changes it; its **Eave faces** are a **Proposal** that follows wall edits until the user locks them
 - **Headroom** rises from the **Knee wall height** at the nearest **Eave face** at the roof pitch; a flat roof has the **Knee wall height** everywhere
 
 - A **Circuit** has one **Feeder** (more when the cores overflow; none for a **Direct connection**) and zero or more **Hub links**
@@ -396,7 +397,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - To stop cables crossing an **Avoid area**, the user makes it a **Keep-out area**; the router then goes around, or warns when no route exists
 - **Waypoints** and **Room junction boxes** are the only routing locks; a **Waypoint** whose cable no longer exists is kept and raises a **Warning**
 - Attic areas may overlap; where they do, the strongest kind applies: **Keep-out area** over **Avoid area** over **Trunk area**
-- Attic areas belong to the top Level; adding a Level above moves them, with the roof, to the new top Level, and its **Eave faces** must be clicked again
+- Attic areas belong to the top Level; adding a Level above moves them, with the roof, to the new top Level, where its **Eave faces** are proposed afresh
 - A **Room junction box** position is proposed once, when the room first needs that box, and is **Locked** from then on; the user may drag it, or unlock it so the tool proposes again
 - A **Wall** is **Locked** by default: editing **Wall faces** re-pairs only the **Walls** whose faces changed, and the user's thickness and material stay on every **Wall** whose faces remain
 - A cable run is a **Proposal** until the user locks it; unlocked runs are kept as last routed, but any re-route may change them

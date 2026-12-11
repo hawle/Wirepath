@@ -65,7 +65,7 @@ const gableFace = () => {
   return plan().wallFaces.find((f) => !eaves.has(f.id) && f.a.x === f.b.x)!.id;
 };
 const withoutEaves = (p: Plan): Plan =>
-  p.levels[0]!.roof!.eaveWallFaceIds.reduce(
+  p.levels[0]!.roof!.eaveWallFaceIds!.reduce(
     (acc, faceId) => applyEdit(acc, { type: "setEaveFace", faceId, eave: false }),
     p,
   );
@@ -106,7 +106,7 @@ describe("Eave face tool", () => {
 
   it("draws the Eave faces marked in the plan", () => {
     const { container } = render(<Editor />);
-    for (const id of roof().eaveWallFaceIds) {
+    for (const id of roof().eaveWallFaceIds!) {
       expect(container.querySelector(`[data-face="${id}"]`)?.getAttribute("data-eave")).toBe("true");
     }
   });
@@ -221,7 +221,7 @@ describe("Roof and attic inspector section", () => {
     expect(screen.getByText("Roof and attic").closest("details")).not.toHaveAttribute("open");
     act(() => state().setMode("attic"));
     expect(section()).toHaveAttribute("open");
-    expect(within(section()).getByText(`${roof().eaveWallFaceIds.length} marked`)).toBeInTheDocument();
+    expect(within(section()).getByText(`${roof().eaveWallFaceIds!.length} marked`)).toBeInTheDocument();
   });
 
   it("Pick goes to Attic mode and arms the Eave face tool", async () => {
@@ -232,13 +232,79 @@ describe("Roof and attic inspector section", () => {
     expect(state().tool).toBe("eave");
   });
 
-  it("offers a default roof to a top Level that has none", async () => {
+  /** The sample with no roof saved: the tool proposes one from its walls. */
+  const proposed = () => {
     const { roof: _roof, ...bare } = sample.plan.levels[0]!;
     act(() => state().commitPlan({ ...sample.plan, levels: [bare] }));
+  };
+  /** The faces the canvas draws as Eave faces. */
+  const drawnEaves = (container: HTMLElement) =>
+    [...container.querySelectorAll('[data-face][data-eave="true"]')].map((e) => e.getAttribute("data-face"));
+
+  it("shows the proposed roof of a top Level with walls and no saved roof, with an open padlock", () => {
+    proposed();
+    act(() => state().setMode("attic"));
+    const { container } = render(<Editor />);
+    const inside = within(section());
+    expect(inside.queryByRole("button", { name: "Add roof" })).toBeNull();
+    expect(inside.getByRole("combobox", { name: "Roof" })).toHaveValue("gable");
+    expect(inside.getByRole("textbox", { name: "Pitch" })).toHaveValue("35°");
+    expect(drawnEaves(container).length).toBeGreaterThan(0);
+    expect(inside.getByText(`${drawnEaves(container).length} proposed`)).toBeInTheDocument();
+    expect(inside.getByRole("button", { name: "Lock the Eave faces" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
+
+  it("locks the proposed Eave faces as they are with the padlock, and unlocks them again", async () => {
+    proposed();
+    act(() => state().setMode("attic"));
+    const { container } = render(<Editor />);
+    const shown = drawnEaves(container);
+    await userEvent.click(within(section()).getByRole("button", { name: "Lock the Eave faces" }));
+    expect(roof().eaveWallFaceIds).toEqual(shown);
+    expect(within(section()).getByText(`${shown.length} marked`)).toBeInTheDocument();
+    await userEvent.click(within(section()).getByRole("button", { name: "Unlock the Eave faces" }));
+    expect(roof().eaveWallFaceIds).toBeUndefined();
+    expect(within(section()).getByText(`${shown.length} proposed`)).toBeInTheDocument();
+  });
+
+  it("locks the Eave faces when the Eave face tool picks one", () => {
+    proposed();
+    act(() => {
+      state().setMode("attic");
+      state().setTool("eave");
+    });
+    const { container } = render(<Editor />);
+    const face = plan().wallFaces.find((f) => f.a.x === f.b.x && !drawnEaves(container).includes(f.id))!.id;
+    click(midpoint(face));
+    expect(roof().eaveWallFaceIds).toContain(face);
+    expect(within(section()).getByRole("button", { name: "Unlock the Eave faces" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("offers a default roof to a top Level whose walls propose none", async () => {
+    // A Level with no Wall faces yet: nothing to put a roof on.
+    const { roof: _roof, ...bare } = sample.plan.levels[0]!;
+    act(() =>
+      state().commitPlan({
+        ...sample.plan,
+        levels: [bare],
+        wallFaces: [],
+        walls: [],
+        openings: [],
+        devices: [],
+        roomDividers: [],
+        atticAreas: [],
+      }),
+    );
     act(() => state().setMode("attic"));
     render(<Editor />);
     await userEvent.click(within(section()).getByRole("button", { name: "Add roof" }));
-    expect(roof()).toMatchObject({ kind: "gable", pitchDegrees: 35, kneeWallMm: 300 });
+    expect(roof()).toEqual({ kind: "gable", pitchDegrees: 35, kneeWallMm: 300 });
   });
 
   it("is not shown on a Level below the top one", () => {

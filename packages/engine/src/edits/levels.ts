@@ -17,7 +17,9 @@ function topLevel(levels: readonly Level[]): Level | undefined {
 
 /**
  * The roof and the Attic areas belong to the top Level. When another Level becomes the top one,
- * they move up to it; its Eave faces are cleared, as the old ones were faces of another Level.
+ * they move up to it: the roof keeps the user's kind, pitch and Knee wall height, and its Eave
+ * faces are proposed afresh from the new top Level's walls (the old ones were faces of another
+ * Level, so a lock on them goes too).
  */
 function moveAtticUp(plan: Plan, levels: Level[], from: Level, to: Level): Plan {
   const atticAreas = plan.atticAreas.some((a) => a.levelId === from.id)
@@ -30,7 +32,8 @@ function moveAtticUp(plan: Plan, levels: Level[], from: Level, to: Level): Plan 
     levels: levels.map((l) => {
       if (l.id === from.id) return withoutRoof(l);
       if (l.id !== to.id) return l;
-      return { ...l, roof: to.roof ?? { ...from.roof!, eaveWallFaceIds: [] } };
+      const { eaveWallFaceIds: _theirs, ...roof } = from.roof!;
+      return { ...l, roof: to.roof ?? roof };
     }),
   };
 }
@@ -52,7 +55,7 @@ export const levelEdits = {
     });
     if (!parsed.success) throw new EditError(`invalid Level: ${formatIssues(parsed.error).join("; ")}`);
     // A new Level has no Wall faces yet, so none can be an Eave face.
-    if ((parsed.data.roof?.eaveWallFaceIds.length ?? 0) > 0) {
+    if ((parsed.data.roof?.eaveWallFaceIds?.length ?? 0) > 0) {
       throw new EditError("a new Level has no Wall faces to mark as Eave faces");
     }
     const outdoor = {

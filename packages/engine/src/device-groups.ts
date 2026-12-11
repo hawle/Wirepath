@@ -124,19 +124,18 @@ export function overlaps(plan: Plan, spot: WallSpot, positions: number, other: W
 /**
  * The wall device that a device of `deviceType` placed `offsetMm` along a face would join: the
  * groupable wall device on that face whose centre is nearest, within GROUP_SNAP_MM (the lower ID
- * on a tie), apart from the devices in `ignoreIds` (a dragged device skips itself). Null when there
- * is none, or when the placed type does not go into groups.
+ * on a tie), never `placed.deviceId`: a device already placed that moves (dragged) does not join
+ * itself. Null when there is none, or when the placed type does not go into groups.
  */
 export function deviceGroupTarget(
   plan: Plan,
-  placed: { deviceType: string; wallFaceId: string; offsetMm: number },
-  ignoreIds: readonly string[] = [],
+  placed: { deviceType: string; wallFaceId: string; offsetMm: number; deviceId?: string },
 ): string | null {
   if (!isGroupableType(typeOf(plan, placed.deviceType))) return null;
   let best: { id: string; d: number } | null = null;
   for (const device of plan.devices) {
     if (device.mount === "ceiling" || device.wallFaceId !== placed.wallFaceId) continue;
-    if (ignoreIds.includes(device.id)) continue;
+    if (device.id === placed.deviceId) continue;
     if (!isGroupableType(typeOf(plan, device.type))) continue;
     const d = Math.abs(device.offsetMm - placed.offsetMm);
     if (d > GROUP_SNAP_MM) continue;

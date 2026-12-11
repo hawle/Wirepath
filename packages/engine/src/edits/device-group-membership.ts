@@ -47,7 +47,7 @@ export const deviceGroupMembershipEdits = {
       throw new EditError(`device ${deviceId} is already in a Device group: it leaves it first`);
     const slot = deviceGroupSlot(
       plan,
-      { deviceType: device.type, deviceId, ...(device.gangs === undefined ? {} : { gangs: device.gangs }) },
+      { deviceType: device.type, gangs: device.gangs, deviceId },
       withDeviceId,
       offsetMm,
     );

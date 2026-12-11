@@ -180,7 +180,8 @@ export function memberAt(
     const face = plan.wallFaces.find((f) => f.id === m.wallFaceId);
     return face === undefined ? Infinity : Math.abs(distanceAlongFace(face, point) - m.offsetMm);
   };
-  return members.reduce((best, m) => (distance(m) <= distance(best) ? m : best));
+  const scored = members.map((m) => ({ m, d: distance(m) }));
+  return scored.reduce((best, next) => (next.d <= best.d ? next : best)).m;
 }
 
 /** The Device groups with a member on a Level, each with its members in slot order. */

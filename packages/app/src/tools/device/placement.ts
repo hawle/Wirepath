@@ -160,10 +160,14 @@ function wallGhost(
 }
 
 /** The status-bar hint for a slot the engine refuses (a type that never groups just places apart). */
+const SLOT_REFUSALS: Record<Exclude<GroupSlotRefusal, "not-groupable">, () => string> = {
+  "frame-full": () => t("device.refuse.frameFull", { count: FRAME_POSITIONS }),
+  "no-room": () => t("device.refuse.noRoom"),
+};
+
+/** The hint for a slot the engine refuses, placing or dragging a device into a Device group. */
 export const slotRefusal = (reason: Exclude<GroupSlotRefusal, "not-groupable">): string =>
-  reason === "frame-full"
-    ? t("device.refuse.frameFull", { count: FRAME_POSITIONS })
-    : t("device.refuse.noRoom");
+  SLOT_REFUSALS[reason]();
 
 /**
  * Placing a wall device (any but the main board) within about 10 cm of another on the same face

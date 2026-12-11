@@ -285,7 +285,7 @@ test("dragging moves a whole group; Alt pulls one member out; a plain device dro
   let routes = await routesNow(page);
 
   // The whole group onto another face of the room: both move, on one line, heights kept; its
-  // routes follow; one undo step takes both back.
+  // routes follow (as after every drop below); one undo step takes both back.
   await dragFrom(page, at(0.3, 7), other!(0.5));
   const moved = (await spotOf(socket))!;
   expect(moved.face).not.toBe(home.face);
@@ -296,6 +296,7 @@ test("dragging moves a whole group; Alt pulls one member out; a plain device dro
   await page.keyboard.press("ControlOrMeta+z");
   expect(await spotOf(socket)).toEqual(home);
   expect(await spotOf(upper)).toEqual({ ...home, height: 1050 });
+  routes = await routesChanged(page, routes);
 
   // Alt pulls the switch (its icon beyond the socket's, out from the wall) out of the pair: both
   // are plain devices, the switch where it was dropped, at its height.
@@ -304,19 +305,20 @@ test("dragging moves a whole group; Alt pulls one member out; a plain device dro
   expect(await spotOf(socket)).toEqual(home);
   expect(await spotOf(upper)).toMatchObject({ face: home.face, height: 1050 });
   expect((await spotOf(upper))!.offset).not.toBe(home.offset);
+  routes = await routesChanged(page, routes);
 
   // The lone switch dropped by the plain socket joins it: a Vertical group, on its line at 1050 mm.
   await dragFrom(page, at(0.7, 7), at(0.3));
   expect(await groups()).toEqual([["vertical", [socket, lone]]]);
   expect(await spotOf(lone)).toEqual({ ...home, height: 1050 });
+  routes = await routesChanged(page, routes);
   // The other switch dropped onto that group is its third member, one box (71 mm) above.
   await dragFrom(page, at(0.5, 7), at(0.3));
   expect(await groups()).toEqual([["vertical", [socket, lone, upper]]]);
   expect(await spotOf(upper)).toEqual({ ...home, height: 1121 });
+  routes = await routesChanged(page, routes);
 
-  // Alt pulls the socket (at the wall) out of the three: the two switches stay a group, and the
-  // socket's route follows it.
-  routes = (await routesNow(page)) ?? routes;
+  // Alt pulls the socket (at the wall) out of the three: the two switches stay a group.
   await dragFrom(page, at(0.3, 7), at(0.6), { alt: true });
   expect(await groups()).toEqual([["vertical", [lone, upper]]]);
   expect(await spotOf(socket)).toMatchObject({ face: home.face, height: 300 });

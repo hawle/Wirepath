@@ -14,6 +14,7 @@ import { deviceAt } from "../../canvas/hitTest.ts";
 import type { SnapResult } from "../../canvas/snapping.ts";
 import { groupDrawing, memberAt } from "../../devices/groupDrawing.ts";
 import { t } from "../../messages/t.ts";
+import type { SelectionItem } from "../../session/selection.ts";
 import { sessionStore } from "../../session/store.ts";
 import { cancelEdit, commitEdit, previewEdit } from "../gesture.ts";
 import { dragSnap } from "../opening/jambSnap.ts";
@@ -67,7 +68,7 @@ const basePlan = (): Plan | null => session().history?.gestureBase ?? session().
  * stands `grabMm` before the pointer along the face (see `Drag`).
  *
  * A Device group member moves its whole group, which stops at the face's ends like a lone device
- * and is refused when any member would stand in an Opening. A plain wall device dropped within
+ * and is refused when any member would stand in an Opening, or on a face shorter than the group. A plain wall device dropped within
  * about 10 cm of another on the face joins its group, or starts one, in the slot placing it there
  * would give (`joinDeviceGroup`), refused with the placing hint when there is none; Alt drops it
  * apart.
@@ -100,6 +101,7 @@ export function deviceDragEdit(
   const along = members.map((m) => m.offsetMm - device.offsetMm);
   const lowest = -Math.min(...along);
   const highest = faceSpanMm(face) - Math.max(...along);
+  if (lowest > highest) return { edit: null, refusal: t("device.refuse.groupTooLong"), snap: null };
   const offsetMm = Math.max(lowest, Math.min(highest, offsetOn(face, pointer.point, alt, grabMm)));
   if (group === undefined && !alt) {
     const joined = joinEdit(plan, device, face.id, offsetMm);
@@ -117,17 +119,10 @@ export function deviceDragEdit(
  * (`deviceGroupTarget`, never itself), or why it cannot; null when it lands by none.
  */
 function joinEdit(plan: Plan, device: WallDevice, wallFaceId: string, offsetMm: number): DragEdit | null {
-  const withDeviceId = deviceGroupTarget(plan, { deviceType: device.type, wallFaceId, offsetMm }, [
-    device.id,
-  ]);
+  const moving = { deviceType: device.type, gangs: device.gangs, deviceId: device.id };
+  const withDeviceId = deviceGroupTarget(plan, { ...moving, wallFaceId, offsetMm });
   if (withDeviceId === null) return null;
-  const sized = { deviceType: device.type, deviceId: device.id };
-  const slot = deviceGroupSlot(
-    plan,
-    device.gangs === undefined ? sized : { ...sized, gangs: device.gangs },
-    withDeviceId,
-    offsetMm,
-  );
+  const slot = deviceGroupSlot(plan, moving, withDeviceId, offsetMm);
   if (!slot.ok) {
     if (slot.reason === "not-groupable") return null;
     return { edit: null, refusal: slotRefusal(slot.reason), snap: null };
@@ -144,7 +139,7 @@ function joinEdit(plan: Plan, device: WallDevice, wallFaceId: string, offsetMm: 
  * that member leaves its group (`leaveDeviceGroup`) and moves alone, as a plain device dropped
  * apart; otherwise the pressed device moves, a group member with its whole group.
  */
-function dragEdit(
+function gestureEdit(
   plan: Plan,
   levelId: string,
   d: Drag,
@@ -163,9 +158,15 @@ function dragEdit(
   return { ...deviceDragEdit(plan, levelId, device, pointer, d.grabMm), deviceId: d.id };
 }
 
-/** Whether a device's symbol (or a Device group's drawing) is under the pointer: a press there takes it. */
-export const deviceUnder = (plan: Plan, levelId: string, pointer: ToolPointer): boolean =>
-  deviceAt(plan, levelId, pointer.point, DEVICE_RADIUS_PX / pointer.scale) !== null;
+/** Whether a Device group's drawing is under the pointer: a press there takes a member (with Alt, out of it). */
+export function groupUnder(plan: Plan, levelId: string, pointer: ToolPointer): boolean {
+  const id = deviceAt(plan, levelId, pointer.point, DEVICE_RADIUS_PX / pointer.scale);
+  return id !== null && deviceGroupOf(plan, id) !== undefined;
+}
+
+/** Whether the selection is exactly the devices `ids`, in any order. */
+const selectsExactly = (selected: readonly SelectionItem[], ids: readonly string[]): boolean =>
+  selected.length === ids.length && selected.every((i) => i.kind === "device" && ids.includes(i.id));
 
 /**
  * A press on a device's symbol (Floor mode): selects it (a Device group whole) and starts a drag
@@ -187,10 +188,8 @@ export function startDeviceDrag(plan: Plan, levelId: string, pointer: ToolPointe
     return true;
   }
   // A device of a Device group selects the whole group (the session adds the other members).
-  const memberIds = deviceGroupOf(plan, id)?.deviceIds ?? [id];
-  const alreadySelected =
-    selected.length === memberIds.length && selected.every((i) => memberIds.includes(i.id));
-  if (!alreadySelected) session().select([{ kind: "device", id }]);
+  if (!selectsExactly(selected, deviceGroupOf(plan, id)?.deviceIds ?? [id]))
+    session().select([{ kind: "device", id }]);
   drag = {
     id,
     memberId: memberUnder(plan, id, pointer),
@@ -225,11 +224,8 @@ function memberUnder(plan: Plan, id: string, pointer: ToolPointer): string {
 function selectDragged(id: string) {
   const plan = session().plan;
   if (plan === null) return;
-  const ids = deviceGroupOf(plan, id)?.deviceIds ?? [id];
-  const selected = session().selection;
-  if (selected.length === ids.length && selected.every((i) => i.kind === "device" && ids.includes(i.id)))
-    return;
-  session().select([{ kind: "device", id }]);
+  if (!selectsExactly(session().selection, deviceGroupOf(plan, id)?.deviceIds ?? [id]))
+    session().select([{ kind: "device", id }]);
 }
 
 /** Move the dragged device, previewed from the engine. False when no device is being dragged. */
@@ -244,7 +240,7 @@ export function moveDeviceDrag(pointer: ToolPointer): boolean {
   const plan = basePlan();
   const levelId = session().activeLevelId;
   if (plan === null || levelId === null) return true;
-  const { edit, refusal, snap, deviceId } = dragEdit(plan, levelId, drag, pointer);
+  const { edit, refusal, snap, deviceId } = gestureEdit(plan, levelId, drag, pointer);
   dragSnap.setState({ snap });
   showDeviceSnap(snap, pointer.alt);
   const engineRefusal = previewEdit(session(), edit);
@@ -266,7 +262,7 @@ export function endDeviceDrag(pointer: ToolPointer): boolean {
     cancelEdit(session());
     return true;
   }
-  const { edit, refusal, deviceId } = dragEdit(plan, levelId, d, pointer);
+  const { edit, refusal, deviceId } = gestureEdit(plan, levelId, d, pointer);
   if (edit === null) {
     cancelEdit(session());
     status().setRefusal(refusal);

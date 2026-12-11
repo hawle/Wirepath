@@ -111,19 +111,18 @@ describe("the device a placed device would join", () => {
     expect(at(place(base, "socket", 1000), 1000, "boiler")).toBe("device-1");
   });
 
-  it("skips the devices it is told to: a dragged device never joins itself", () => {
+  it("is never the device being moved itself (a dragged device)", () => {
     const plan = place(place(base, "socket", 1000), "socket", 1060);
+    const dragged = (offsetMm: number) =>
+      deviceGroupTarget(plan, {
+        deviceType: "socket",
+        wallFaceId: "wall-face-1",
+        offsetMm,
+        deviceId: "device-2",
+      });
     expect(at(plan, 1050)).toBe("device-2");
-    expect(
-      deviceGroupTarget(plan, { deviceType: "socket", wallFaceId: "wall-face-1", offsetMm: 1050 }, [
-        "device-2",
-      ]),
-    ).toBe("device-1");
-    expect(
-      deviceGroupTarget(plan, { deviceType: "socket", wallFaceId: "wall-face-1", offsetMm: 1170 }, [
-        "device-2",
-      ]),
-    ).toBeNull();
+    expect(dragged(1050)).toBe("device-1");
+    expect(dragged(1170)).toBeNull();
   });
 
   it("is none for the main board, or beside it", () => {

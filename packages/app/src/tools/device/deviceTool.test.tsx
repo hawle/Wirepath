@@ -387,6 +387,35 @@ describe("Select with devices", () => {
     expect(spots().map((s) => s?.[1])).toEqual([3929, undefined, 4000]);
   });
 
+  it("refuses a group onto a face shorter than the group, with a hint", () => {
+    withSocketAndLight();
+    // Five sockets side by side: 284 mm from the first centre to the last.
+    addWall(
+      ...[1, 3, 4, 5].map((n): [string, string, number, string] => [
+        "socket",
+        "wall-face-1",
+        1300,
+        `device-${n}`,
+      ]),
+    );
+    // A 200 mm face standing in the room.
+    act(() => {
+      state().applyEdit({
+        type: "addWallFaces",
+        levelId: "level-1",
+        faces: [{ a: { x: 1000, y: 1500 }, b: { x: 1200, y: 1500 } }],
+      });
+    });
+    const short = state().plan!.wallFaces.at(-1)!.id;
+    render(<Editor />);
+    down(1142, 60);
+    move(1100, 900);
+    move(1100, 1460);
+    expect(screen.getByRole("status")).toHaveTextContent("longer than that Wall face");
+    up(1100, 1460);
+    expect(spots().some((s) => s?.[0] === short)).toBe(false);
+  });
+
   it("refuses a group where any member would stand in an Opening", () => {
     withSocketAndLight();
     // A switch above a socket: at the window (2500 to 3700 along, from 900 mm up) the switch is in
@@ -400,7 +429,7 @@ describe("Select with devices", () => {
     expect(spots().map((s) => s?.[1])).toEqual([1000, undefined, 1000]);
   });
 
-  it("refuses a socket dragged onto a full frame, with the hint, and leaves it where it was", () => {
+  it("refuses a switch dragged onto a full frame of sockets, with the hint, and leaves it where it was", () => {
     withSocketAndLight();
     addWall(
       ...[1, 3, 4, 5].map((n): [string, string, number, string] => [
@@ -409,7 +438,7 @@ describe("Select with devices", () => {
         1300,
         `device-${n}`,
       ]),
-      ["socket", "wall-face-1", 2500],
+      ["switch", "wall-face-1", 2500],
     );
     render(<Editor />);
     expect(state().plan!.deviceGroups[0]!.deviceIds).toHaveLength(5);
@@ -418,7 +447,7 @@ describe("Select with devices", () => {
     move(1350, 40);
     expect(screen.getByRole("status")).toHaveTextContent("A frame holds 5 positions at most");
     up(1350, 40);
-    expect(spots()[6]).toEqual(["wall-face-1", 2500, 300]);
+    expect(spots()[6]).toEqual(["wall-face-1", 2500, 1050]);
     expect(state().plan!.deviceGroups[0]!.deviceIds).toHaveLength(5);
   });
 

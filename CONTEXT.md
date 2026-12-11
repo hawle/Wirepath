@@ -373,7 +373,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A device belongs to the room it is in (a wall device: the room on its face's side); this is never picked by the user
 - A wall device (any but the main board) placed within about 10 cm of another on the same **Wall face** joins its **Device group** (or starts one with it): a group it joins keeps its **Horizontal** or **Vertical** arrangement; a new one is **Horizontal** for the **Same kind**, else **Vertical**; holding Alt places it apart
 - A **Device group** has 2 or more members: a device left on its own is a plain device again, where it stands; clicking a member selects the whole group, and moving a member moves the whole group
-- Dragging with Alt held pulls only the member pressed out of its **Device group**, as a plain device where it is dropped; a plain wall device dragged within about 10 cm of another on a face joins it as placing does (refused when the frame is full or there is no free spot), and with Alt it is dropped apart
+- Dragging with Alt held pulls only the member pressed out of its **Device group**, as a plain device where it is dropped (Alt on a group's drawing takes the member, not a run beneath it); a plain wall device dragged within about 10 cm of another on a face joins it as placing does (refused when the frame is full or there is no free spot), and with Alt it is dropped apart
 - A project has exactly one main board
 - Every **Meter** feeds a part of the one main board; a **Circuit** belongs to exactly one **Meter** (the main Meter unless the user moves it), and phase balance and the main fuse check run per **Meter**
 - Every **Circuit** sits in an **RCD group** or has its own RCBO; an **RCD group** holds **Circuits** of one **Meter** only

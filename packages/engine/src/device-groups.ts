@@ -101,7 +101,7 @@ export function groupMembers(plan: Plan, group: { readonly deviceIds: readonly s
 }
 
 /** Whether a spot lies on its face, between the floor and the ceiling, and outside every Opening. */
-function fits(plan: Plan, spot: WallSpot): boolean {
+export function fits(plan: Plan, spot: WallSpot): boolean {
   const face = plan.wallFaces.find((f) => f.id === spot.wallFaceId);
   const level = plan.levels.find((l) => l.id === face?.levelId);
   if (face === undefined || level === undefined) return false;
@@ -114,7 +114,7 @@ function fits(plan: Plan, spot: WallSpot): boolean {
  * Whether a device taking `positions` at `spot` would overlap the box of `other`: closer along the
  * face than one box apart (`neighbourSpacingMm`) and closer in height than one box.
  */
-function overlaps(plan: Plan, spot: WallSpot, positions: number, other: WallDevice): boolean {
+export function overlaps(plan: Plan, spot: WallSpot, positions: number, other: WallDevice): boolean {
   if (other.wallFaceId !== spot.wallFaceId) return false;
   const along =
     Math.abs(other.offsetMm - spot.offsetMm) < neighbourSpacingMm(positions, boxPositions(plan, other));

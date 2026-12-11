@@ -530,3 +530,87 @@ describe("a saved Device group is checked on load", () => {
     ]);
   });
 });
+
+describe("arranging a Device group", () => {
+  const horizontal = () => {
+    let plan = place(base, "socket", 1000, { heightMm: 400 });
+    plan = place(plan, "socket", 1000, { groupWith: "device-1" });
+    return place(plan, "socket", 1000, { groupWith: "device-1" });
+  };
+  const vertical = () =>
+    place(place(base, "socket", 1000, { heightMm: 300 }), "switch", 1000, { groupWith: "device-1" });
+  const arrange = (plan: Plan, arrangement: "horizontal" | "vertical") =>
+    applyEdit(plan, { type: "setDeviceGroupArrangement", groupId: "device-group-1", arrangement });
+
+  it("Vertical puts members on the first member's line, stacking those that collide one box apart", () => {
+    const plan = arrange(horizontal(), "vertical");
+    expect(plan.deviceGroups[0]).toMatchObject({
+      arrangement: "vertical",
+      deviceIds: ["device-3", "device-1", "device-2"],
+    });
+    // The first member in slot order (device-3, at 929) keeps its spot; the rest stack above it.
+    expect(spots(plan)).toEqual([
+      ["device-1", "socket", 929, 471],
+      ["device-2", "socket", 929, 542],
+      ["device-3", "socket", 929, 400],
+    ]);
+  });
+
+  it("Horizontal puts members side by side at the first member's height", () => {
+    const plan = arrange(vertical(), "horizontal");
+    expect(plan.deviceGroups[0]!.arrangement).toBe("horizontal");
+    expect(spots(plan)).toEqual([
+      ["device-1", "socket", 1000, 300],
+      ["device-2", "switch", 1071, 300],
+    ]);
+  });
+
+  it("Horizontal is refused past the 5 frame positions", () => {
+    let plan = vertical();
+    for (const id of ["device-1", "device-2"])
+      plan = applyEdit(plan, { type: "updateDevice", deviceId: id, changes: { overrides: { gangs: 3 } } });
+    expect(() => arrange(plan, "horizontal")).toThrow(/holds 5 positions/);
+  });
+
+  it("the arrangement it already has changes nothing", () => {
+    const plan = horizontal();
+    expect(arrange(plan, "horizontal")).toBe(plan);
+  });
+
+  it("changing one member's type changes only that device; a Horizontal group lays out again from its first member", () => {
+    const plan = applyEdit(vertical(), {
+      type: "setDeviceType",
+      deviceId: "device-2",
+      deviceType: "socket",
+    });
+    expect(spots(plan)).toEqual([
+      ["device-1", "socket", 1000, 300],
+      ["device-2", "socket", 1000, 1050],
+    ]);
+    let wide = applyEdit(horizontal(), {
+      type: "updateDevice",
+      deviceId: "device-1",
+      changes: { overrides: { gangs: 3 } },
+    });
+    wide = applyEdit(wide, { type: "setDeviceType", deviceId: "device-2", deviceType: "switch" });
+    expect(wide.devices.map((d) => d.type)).toEqual(["socket", "switch", "socket"]);
+    expect(wide.devices[0]).toMatchObject({ gangs: 3 });
+    expect(wide.devices[1]).not.toHaveProperty("gangs");
+  });
+
+  it("a member's type is refused when it is not a wall device type", () => {
+    expect(() =>
+      applyEdit(vertical(), { type: "setDeviceType", deviceId: "device-2", deviceType: "board" }),
+    ).toThrow();
+    expect(() =>
+      applyEdit(vertical(), { type: "setDeviceType", deviceId: "device-2", deviceType: "light-ceiling" }),
+    ).toThrow(/wall/);
+  });
+
+  it("Ungroup removes the group and leaves every device where it is", () => {
+    const before = horizontal();
+    const plan = applyEdit(before, { type: "ungroupDevices", groupId: "device-group-1" });
+    expect(plan.deviceGroups).toEqual([]);
+    expect(plan.devices).toEqual(before.devices);
+  });
+});

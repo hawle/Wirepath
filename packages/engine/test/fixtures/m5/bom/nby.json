@@ -6,6 +6,10 @@
       "deep × 17",
       "connection × 7"
     ],
+    "frames": [
+      "horizontal 1-position × 36",
+      "horizontal 1-position IP44 × 3"
+    ],
     "devices": [
       "socket gang 1-gang × 23",
       "socket gang 1-gang IP44 × 4",

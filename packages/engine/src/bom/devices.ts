@@ -1,3 +1,4 @@
+import { DEVICE_BOX_PITCH_MM, framePositions, groupMembers } from "../device-groups.ts";
 import { compareIds } from "../ids.ts";
 import type { BoxesAndJoints, BoxKind } from "../joints.ts";
 import type { Plan } from "../schema.ts";
@@ -10,7 +11,11 @@ import type { Plan } from "../schema.ts";
  *
  * - Boxes by kind: Device and Deep boxes one per gang (60 mm coupled boxes), Connection and Room
  *   junction boxes one each.
- * - Sockets by gang count (frame + inserts); a socket-ending appliance (a dishwasher) takes a socket.
+ * - Frames (the cover plates) on rows of their own by positions, the inserts apart: a plain socket
+ *   or switch has a frame of its gangs; a Horizontal Device group has one frame with a position per
+ *   gang of its sockets and switches; Vertical members whose boxes touch (heights exactly one box
+ *   pitch apart) share a vertical frame, the others get one each. A wall light or appliance has none.
+ * - Sockets by gang count (the inserts); a socket-ending appliance (a dishwasher) takes a socket.
  * - Switches by kind: a pushbutton (every switch of an Impulse relay output), two-way (a switch of a
  *   Switched output with travelers and two or more switches), else N-gang. One kind per device;
  *   a pushbutton wins over two-way.
@@ -42,11 +47,30 @@ export interface DeviceRow {
   readonly deviceIds: readonly string[];
 }
 
+/** `horizontal` = positions side by side (or one position); `vertical` = positions one above the other. */
+export type FrameOrientation = "horizontal" | "vertical";
+
+export interface FrameRow {
+  /** Positions of each frame in the row (one per gang). */
+  readonly positions: number;
+  /** A one-position frame is always `horizontal`. */
+  readonly orientation: FrameOrientation;
+  /** A frame with an IP44 (or better) device in it. */
+  readonly ip44: boolean;
+  /** Frames to buy. */
+  readonly count: number;
+  /** The sockets and switches in these frames, by id. */
+  readonly deviceIds: readonly string[];
+}
+
 export interface DevicesSection {
   /** Kinds with at least one box, in `BOX_KIND_ORDER`. */
   readonly boxes: readonly BoxRow[];
   /** All boxes to buy (the totals cell "Boxes"). */
   readonly totalBoxes: number;
+  /** Frames by positions; a vertical frame after a horizontal one; IP44 after plain. */
+  readonly frames: readonly FrameRow[];
+  readonly totalFrames: number;
   /** Sockets, switches, then lights; by kind and gangs within; an IP44 row after its plain row. */
   readonly devices: readonly DeviceRow[];
   readonly totalDevices: number;
@@ -60,6 +84,55 @@ const VARIANT_RANK: Record<DeviceRowVariant, number> = {
   pushbutton: 3,
   outlet: 4,
 };
+
+interface Frame {
+  readonly positions: number;
+  readonly orientation: FrameOrientation;
+  readonly ip44: boolean;
+  readonly ids: readonly string[];
+}
+
+/** The frames of the plan's sockets and switches: one entry per frame to buy. */
+function framesOf(plan: Plan): Frame[] {
+  const types = new Map(plan.catalog.deviceTypes.map((t) => [t.id, t]));
+  type Device = Plan["devices"][number];
+  const frames: Frame[] = [];
+  const make = (members: readonly Device[], orientation: FrameOrientation) => {
+    const parts = members.filter((d) => framePositions(plan, d) > 0);
+    if (parts.length === 0) return;
+    frames.push({
+      positions: parts.reduce((s, d) => s + framePositions(plan, d), 0),
+      orientation: parts.length > 1 ? orientation : "horizontal",
+      ip44: parts.some((d) => (d.ipRating ?? types.get(d.type)?.ipRating ?? 0) >= 44),
+      ids: parts.map((d) => d.id),
+    });
+  };
+  const grouped = new Set<string>();
+  for (const group of plan.deviceGroups) {
+    const members = groupMembers(plan, group);
+    for (const m of members) grouped.add(m.id);
+    if (group.arrangement === "horizontal") {
+      make(members, "horizontal");
+      continue;
+    }
+    // Vertical: from the floor up, a chain whose heights differ by exactly one box pitch is one frame.
+    const rising = members
+      .filter((m) => framePositions(plan, m) > 0)
+      .sort((a, b) => a.heightMm - b.heightMm || compareIds(a.id, b.id));
+    let chain: typeof rising = [];
+    for (const m of rising) {
+      const last = chain[chain.length - 1];
+      if (last !== undefined && m.heightMm - last.heightMm !== DEVICE_BOX_PITCH_MM) {
+        make(chain, "vertical");
+        chain = [];
+      }
+      chain.push(m);
+    }
+    make(chain, "vertical");
+  }
+  for (const d of plan.devices) if (!grouped.has(d.id)) make([d], "horizontal");
+  return frames;
+}
 
 export function devicesSection(plan: Plan, wiring: BoxesAndJoints): DevicesSection {
   const byKind = new Map<BoxKind, number>();
@@ -126,9 +199,35 @@ export function devicesSection(plan: Plan, wiring: BoxesAndJoints): DevicesSecti
         a.gangs - b.gangs ||
         Number(a.ip44) - Number(b.ip44),
     );
+  const frameRows = new Map<string, { frame: Frame; ids: string[]; count: number }>();
+  for (const f of framesOf(plan)) {
+    const key = `${f.positions}|${f.orientation}|${f.ip44}`;
+    const entry = frameRows.get(key);
+    if (entry === undefined) frameRows.set(key, { frame: f, ids: [...f.ids], count: 1 });
+    else {
+      entry.count += 1;
+      entry.ids.push(...f.ids);
+    }
+  }
+  const frames: FrameRow[] = [...frameRows.values()]
+    .map(({ frame, ids, count }) => ({
+      positions: frame.positions,
+      orientation: frame.orientation,
+      ip44: frame.ip44,
+      count,
+      deviceIds: ids.sort(compareIds),
+    }))
+    .sort(
+      (a, b) =>
+        a.positions - b.positions ||
+        Number(a.orientation === "vertical") - Number(b.orientation === "vertical") ||
+        Number(a.ip44) - Number(b.ip44),
+    );
   return {
     boxes,
     totalBoxes: boxes.reduce((s, b) => s + b.count, 0),
+    frames,
+    totalFrames: frames.reduce((s, f) => s + f.count, 0),
     devices,
     totalDevices: devices.reduce((s, d) => s + d.count, 0),
   };

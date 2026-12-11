@@ -4,7 +4,7 @@ import { meterName } from "../circuits/protection.ts";
 import { t } from "../messages/t.ts";
 import { endName } from "../routing/routePick.ts";
 import { colourText, roleText } from "../ui/conductorText.ts";
-import { deviceName } from "./DevicesSection.tsx";
+import { deviceName, frameName } from "./DevicesSection.tsx";
 import { amountText, boxName, roleName, WAGO_SIZES, wagoName } from "./JointsSection.tsx";
 import { labels, partName } from "./ProtectionSection.tsx";
 import { buyHint, circuitLabels, drillText, sticksText, tenths } from "./format.ts";
@@ -63,6 +63,8 @@ function shoppingList(bom: Bom, plan: Plan): CsvCell[][] {
   const devices = t("bom.devices");
   for (const b of bom.devices.boxes)
     rows.push([devices, t(`bom.box.${b.kind}`), t(`bom.devices.boxNote.${b.kind}`), b.count, pcs, ""]);
+  for (const f of bom.devices.frames)
+    rows.push([devices, frameName(f), t("bom.devices.frameNote"), f.count, pcs, ""]);
   for (const d of bom.devices.devices)
     rows.push([devices, deviceName(d), t(`bom.devices.note.${d.kind}`), d.count, pcs, ""]);
 

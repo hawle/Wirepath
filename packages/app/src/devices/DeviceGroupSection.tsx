@@ -1,0 +1,148 @@
+import { useState } from "react";
+import { isGroupableType, type DeviceGroup, type Edit, type Plan } from "@wirepath/engine";
+import { InspectorChoice, InspectorError, InspectorPanel, InspectorRow, Muted } from "@/components/inspector";
+import { Button } from "@/components/ui/button";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { t } from "../messages/t.ts";
+import type { SelectionItem } from "../session/selection.ts";
+import { useSession } from "../session/store.ts";
+import { Tip } from "../ui/Tip.tsx";
+import { LengthInput } from "../ui/LengthInput.tsx";
+import { NumberInput } from "../ui/NumberInput.tsx";
+import { DeviceGlyph } from "./DeviceGlyph.tsx";
+
+/** The Device group whose members are exactly the selected devices (a click selects a whole group). */
+export function selectedGroup(selection: readonly SelectionItem[], plan: Plan): DeviceGroup | undefined {
+  if (selection.length < 2 || !selection.every((i) => i.kind === "device")) return undefined;
+  return plan.deviceGroups.find(
+    (g) =>
+      g.deviceIds.length === selection.length &&
+      g.deviceIds.every((id) => selection.some((i) => i.id === id)),
+  );
+}
+
+/** Whether the selection is one whole Device group (the Inspector then shows this section). */
+export const isGroupSelection = (selection: readonly SelectionItem[], plan: Plan): boolean =>
+  selectedGroup(selection, plan) !== undefined;
+
+/**
+ * A selected Device group: its Alignment (Horizontal | Vertical; switching lays the members out
+ * again), its members in slot order (symbol, catalog type, gangs for a socket or switch, and the
+ * height: one shared height for Horizontal, one per member for Vertical) and Ungroup. Editing a
+ * member changes only that device; a refusal (a height that overlaps another member, a frame past
+ * 5 positions) shows under the controls and changes nothing.
+ */
+export function DeviceGroupSection() {
+  const plan = useSession((s) => s.plan);
+  const selection = useSession((s) => s.selection);
+  const applyEdit = useSession((s) => s.applyEdit);
+  const [error, setError] = useState<string | null>(null);
+  if (plan === null) return null;
+  const group = selectedGroup(selection, plan);
+  if (group === undefined) return null;
+  const unit = plan.preferences.lengthUnit;
+  const members = group.deviceIds.flatMap((id) => {
+    const d = plan.devices.find((x) => x.id === id);
+    return d === undefined || d.mount === "ceiling" ? [] : [d];
+  });
+  if (members.length === 0) return null;
+  const horizontal = group.arrangement === "horizontal";
+
+  const run = (edit: Edit) => setError(applyEdit(edit));
+  const change = (deviceId: string, changes: Extract<Edit, { type: "updateDevice" }>["changes"]) =>
+    run({ type: "updateDevice", deviceId, changes });
+
+  return (
+    <InspectorPanel
+      aria-label={t("deviceGroup.section")}
+      title={t("deviceGroup.section")}
+      action={<Muted>{t("deviceGroup.count", { count: members.length })}</Muted>}
+    >
+      <InspectorChoice
+        label={t("deviceGroup.alignment")}
+        value={group.arrangement}
+        options={(["horizontal", "vertical"] as const).map((a) => ({
+          value: a,
+          label: t(`deviceGroup.alignment.${a}`),
+        }))}
+        onChange={(arrangement) => run({ type: "setDeviceGroupArrangement", groupId: group.id, arrangement })}
+      />
+      {horizontal && (
+        <InspectorRow label={t("deviceGroup.height")} htmlFor="device-group-height">
+          <LengthInput
+            id="device-group-height"
+            label={t("deviceGroup.height")}
+            valueMm={members[0]!.heightMm}
+            unit={unit}
+            validate={(mm) => mm >= 0}
+            onCommit={(heightMm) => change(members[0]!.id, { heightMm })}
+          />
+        </InspectorRow>
+      )}
+      <ol aria-label={t("deviceGroup.members")} className="m-0 flex list-none flex-col gap-2 p-0">
+        {members.map((m, i) => {
+          const type = plan.catalog.deviceTypes.find((x) => x.id === m.type);
+          const gangs = m.gangs ?? type?.gangs ?? 1;
+          const name = t("deviceGroup.member", { n: i + 1 });
+          const options = plan.catalog.deviceTypes.filter(
+            (x) => isGroupableType(x) && x.mounts.includes(m.mount),
+          );
+          return (
+            <li key={m.id} className="flex flex-col gap-1 rounded-md border p-2" aria-label={name}>
+              <div className="flex items-center gap-2">
+                {type !== undefined && <DeviceGlyph type={type} gangs={gangs} className="size-5 shrink-0" />}
+                <NativeSelect
+                  size="sm"
+                  className="min-w-0 flex-1"
+                  aria-label={t("deviceGroup.type", { name })}
+                  value={m.type}
+                  onChange={(e) => run({ type: "setDeviceType", deviceId: m.id, deviceType: e.target.value })}
+                >
+                  {options.map((o) => (
+                    <NativeSelectOption key={o.id} value={o.id}>
+                      {o.name}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </div>
+              {(type?.kind === "socket" || type?.kind === "switch") && (
+                <InspectorRow label={t("device.gangs")} htmlFor={`group-gangs-${m.id}`}>
+                  <NumberInput
+                    id={`group-gangs-${m.id}`}
+                    label={t("deviceGroup.gangs", { name })}
+                    value={gangs}
+                    inherited={m.gangs === undefined}
+                    validate={(n) => n >= 1 && n <= 4}
+                    onCommit={(n) => change(m.id, { overrides: { gangs: n } })}
+                  />
+                </InspectorRow>
+              )}
+              {!horizontal && (
+                <InspectorRow label={t("device.height")} htmlFor={`group-height-${m.id}`}>
+                  <LengthInput
+                    id={`group-height-${m.id}`}
+                    label={t("deviceGroup.memberHeight", { name })}
+                    valueMm={m.heightMm}
+                    unit={unit}
+                    validate={(mm) => mm >= 0}
+                    onCommit={(heightMm) => change(m.id, { heightMm })}
+                  />
+                </InspectorRow>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {error !== null && <InspectorError>{error}</InspectorError>}
+      <Tip text={t("deviceGroup.ungroupHint")}>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => run({ type: "ungroupDevices", groupId: group.id })}
+        >
+          {t("deviceGroup.ungroup")}
+        </Button>
+      </Tip>
+    </InspectorPanel>
+  );
+}

@@ -218,6 +218,8 @@ _Avoid_: back box, flush box, pattress
 Two or more wall or exterior-wall devices of any kind but the main board (sockets, switches, wall lights, appliances) on one spot of one **Wall face**, such as a switch above a socket, a wall light above a switch, or sockets side by side in one frame. Its members stay ordinary devices, each with its own type, **Gangs**, **Circuit** and **Device box**; the group says where they sit (**Horizontal** or **Vertical**).
 _Avoid_: cluster, combo, gang (a **Gang** is one switch of a switch device), multi-socket
 
+The Inspector's **Device group** section sets its **Alignment** (Horizontal or Vertical: switching lays the members out again from the first member, which stays put; Vertical stacks members whose heights collide one box apart), edits each member's catalog type, **Gangs** and height (one shared height when Horizontal, one per member when Vertical), and **Ungroup**s it: every member stays where it is as a plain device.
+
 **Horizontal**:
 A **Device group** whose members sit side by side along the face at one height, one box (71 mm) apart; its sockets and switches share one frame, which holds up to 5 positions, one per **Gang**. Any other member takes one box beside them and no frame position.
 _Avoid_: row, side-by-side group
@@ -225,6 +227,10 @@ _Avoid_: row, side-by-side group
 **Vertical**:
 A **Device group** whose members sit on one line (one offset along the face), each at its own height, no two closer than one box.
 _Avoid_: column, stack
+
+**Frame**:
+The cover plate of a socket or switch, bought on its own BOM row by its number of positions (one per **Gang**) while the inserts (socket, switch) are rows of their own. A plain device has a frame of its gangs; a **Horizontal** group has one frame for all its sockets and switches; **Vertical** members whose boxes touch (heights exactly one box, 71 mm, apart) share one vertical frame, the others get one each. A wall light or appliance has no frame.
+_Avoid_: cover plate, faceplate, surround
 
 **Same kind**:
 Two devices of the same device kind (socket, switch, light, appliance), whatever their gangs or catalog type. Placing a device by one of the same kind starts a **Horizontal** group; by one of another kind, a **Vertical** group.

@@ -10,6 +10,7 @@ export const RECOVERY_DELAY_MS = 500;
 
 /** The copy of a project as it is now, or undefined when its storage can't be copied (a test double). */
 async function copyOf(
+  id: string,
   name: string,
   plan: Plan,
   storage: StorageMode,
@@ -18,6 +19,7 @@ async function copyOf(
   const planText = serializePlan(plan);
   if (storage.kind === "folder") {
     return {
+      id,
       projectName: name,
       savedAt: now,
       source: { kind: "folder", handle: storage.handle, plan: planText },
@@ -30,14 +32,14 @@ async function copyOf(
     if (bytes !== undefined) files.set(path, bytes);
   }
   files.set("plan.json", new TextEncoder().encode(planText));
-  return { projectName: name, savedAt: now, source: { kind: "zip", zip: zipFiles(files) } };
+  return { id, projectName: name, savedAt: now, source: { kind: "zip", zip: zipFiles(files) } };
 }
 
 /**
  * Keeps a background copy of a project with unsaved changes (a zip project not yet downloaded, a
  * folder project whose autosave hasn't finished or has failed): written `delayMs` after each
- * finished change, removed once the project is saved. A copy of another project that was never
- * touched is left alone. Returns a function that stops it.
+ * finished change, removed once the project is saved. Each project has its own copy (named by the
+ * session's `projectKey`); only the copy of the project that was saved is ever removed. Returns a function that stops it.
  */
 export function startRecovery(
   store: StoreApi<Session>,
@@ -46,8 +48,8 @@ export function startRecovery(
 ): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let waitingFor: Plan | null = null;
-  /** This project has a copy in the store, which must go when it is saved. */
-  let wrote = false;
+  /** The project whose copy this recorder wrote (and so must remove when that project is saved). */
+  let wroteFor: string | null = null;
   /** Writes and clears run one after the other. */
   let queue: Promise<unknown> = Promise.resolve();
   const enqueue = (job: () => Promise<void>) => {
@@ -62,16 +64,18 @@ export function startRecovery(
 
   const sync = (s: Session) => {
     const h = s.history;
-    if (s.project === null || h === null || s.storage === null) {
+    const key = s.projectKey;
+    if (wroteFor !== null && wroteFor !== key) wroteFor = null;
+    if (s.project === null || h === null || s.storage === null || key === null) {
       cancel();
-      wrote = false;
       return;
     }
     if (h.present === s.savedPlan) {
       cancel();
-      if (wrote) {
-        wrote = false;
-        enqueue(() => recovery.clear());
+      if (wroteFor !== null) {
+        const id = wroteFor;
+        wroteFor = null;
+        enqueue(() => recovery.clear(id));
       }
       return;
     }
@@ -82,12 +86,12 @@ export function startRecovery(
     timer = setTimeout(() => {
       timer = undefined;
       waitingFor = null;
-      const { history, storage } = store.getState();
-      if (history === null || storage === null) return;
+      const { history, storage, projectKey } = store.getState();
+      if (history === null || storage === null || projectKey === null) return;
       const plan = history.present;
-      wrote = true;
+      wroteFor = projectKey;
       enqueue(async () => {
-        const copy = await copyOf(plan.name, plan, storage, Date.now());
+        const copy = await copyOf(projectKey, plan.name, plan, storage, Date.now());
         if (copy !== undefined) await recovery.save(copy);
       });
     }, delayMs);

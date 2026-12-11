@@ -13,3 +13,7 @@
 - Walls and Room junction boxes are Locked by default; cable runs stay Proposals until locked, and any re-route may change an unlocked run.
 - Recalculated objects need IDs derived from what they connect, so the same cable keeps the same ID across recalculation, Snapshots and git diffs; objects the user creates use never-reused counters.
 - The floor plan image is a separate file in the project folder, referenced by name, so Snapshots do not each carry a copy.
+
+## Amendment 2026-12-11: the roof's Proposal is derived, not saved (#312)
+
+The roof is the one Proposal that is not saved. Its Eave faces are derived on every read (`levelRoof`, engine `roof.ts`) from the Walls until the user locks them, because the Proposal has to follow wall edits: a saved list would go stale the moment a Wall moves, which is the contradiction this ADR avoids for derived data. Only once the user picks or unpicks an Eave face does `Roof.eaveWallFaceIds` get saved, and the roof is then Locked like any other Locked object.

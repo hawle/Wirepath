@@ -51,3 +51,26 @@ test("a downloaded project leaves no copy behind", async ({ page }) => {
   await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   await expect(page.getByText(/Unsaved changes in/)).toBeHidden();
 });
+
+test("the copy of project A survives opening and editing project B, and both are offered", async ({
+  page,
+}) => {
+  await editAndReload(page);
+  await expect(page.getByText(/Unsaved changes in Sample house/)).toBeVisible();
+  // Ignore A's offer, start another project and edit it.
+  await page.getByRole("button", { name: "New project", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Empty", exact: true }).click();
+  await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await page.waitForFunction(() => window.__wirepath !== undefined);
+  await editUnit(page);
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.reload({ waitUntil: "load" });
+  await expect(page.getByText(/Unsaved changes in Sample house/)).toBeVisible();
+  await expect(page.getByText(/Unsaved changes in (?!Sample house)/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Restore" })).toHaveCount(2);
+  // Discarding one leaves the other.
+  await page.getByRole("button", { name: "Discard" }).first().click();
+  await expect(page.getByRole("button", { name: "Restore" })).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Restore" })).toHaveCount(1);
+});

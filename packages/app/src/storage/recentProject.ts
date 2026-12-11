@@ -1,5 +1,5 @@
 import type { FsDirectoryHandle } from "./directoryFolder.ts";
-import { request } from "./indexedDb.ts";
+import { quietStore } from "./indexedDb.ts";
 
 /** The one project the start screen offers to reopen. */
 export interface RecentProject {
@@ -16,6 +16,7 @@ export interface RecentStore {
 }
 
 const KEY = "project";
+const table = quietStore<RecentProject>("recent");
 
 /**
  * The recent project in IndexedDB: a directory handle can be stored there, and keeps working after
@@ -23,29 +24,7 @@ const KEY = "project";
  * recent project: every method then quietly does nothing.
  */
 export const indexedDbRecent: RecentStore = {
-  async load() {
-    try {
-      return await request<RecentProject | undefined>("recent", (s) => s.get(KEY), "readonly");
-    } catch {
-      return undefined;
-    }
-  },
-  async save(recent) {
-    try {
-      await request(
-        "recent",
-        (s) => s.put({ handle: recent.handle, projectName: recent.projectName }, KEY),
-        "readwrite",
-      );
-    } catch {
-      // Not remembering is not a failure worth showing.
-    }
-  },
-  async clear() {
-    try {
-      await request("recent", (s) => s.delete(KEY), "readwrite");
-    } catch {
-      // As above.
-    }
-  },
+  load: () => table.get(KEY),
+  save: (recent) => table.put(KEY, { handle: recent.handle, projectName: recent.projectName }),
+  clear: () => table.delete(KEY),
 };

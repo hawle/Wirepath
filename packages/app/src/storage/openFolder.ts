@@ -2,6 +2,7 @@ import { SCHEMA_VERSION, openProject, type Folder, type Plan, type Project } fro
 import { createDirectoryFolder, ensureReadWrite, type FsDirectoryHandle } from "./directoryFolder.ts";
 import { folderStorage } from "./folderStorage.ts";
 import type { FolderStorage } from "./mode.ts";
+import { indexedDbRecent, type RecentStore } from "./recentProject.ts";
 import type { ZipFolder } from "./zipFolder.ts";
 import { schemaVersionOf, type OpenedProject } from "./openZip.ts";
 
@@ -91,4 +92,31 @@ export async function moveZipProjectToFolder(
   const moved = await openProject(target);
   moved.setPlan(plan);
   return { project: moved, storage: await folderStorage(handle, target) };
+}
+
+/** How moving a zip project into a picked folder ended. */
+export type MoveResult =
+  | { readonly kind: "moved"; readonly project: Project; readonly storage: FolderStorage }
+  | { readonly kind: "notEmpty" }
+  | { readonly kind: "error"; readonly error: unknown };
+
+/**
+ * `moveZipProjectToFolder` for the two places that offer it (the project menu and the start
+ * screen's recovery offer): failures come back as a result, and the folder is remembered as the
+ * recent project once the move worked.
+ */
+export async function moveToFolder(
+  handle: FsDirectoryHandle,
+  zip: ZipFolder,
+  project: Project,
+  plan: Plan,
+  recent: RecentStore = indexedDbRecent,
+): Promise<MoveResult> {
+  try {
+    const moved = await moveZipProjectToFolder(handle, zip, project, plan);
+    void recent.save({ handle, projectName: plan.name });
+    return { kind: "moved", ...moved };
+  } catch (error) {
+    return error instanceof FolderNotEmptyError ? { kind: "notEmpty" } : { kind: "error", error };
+  }
 }

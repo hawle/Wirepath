@@ -20,7 +20,7 @@ test("a Warning's object carries an amber marker in 3D; its row frames it; clear
 
   // Unmark every Eave face: "Roof has no eaves" appears, on the top Level's roof.
   const eaves = await page.evaluate(() =>
-    window.__wirepath!.plan()!.levels[0]!.roof!.eaveWallFaceIds.slice(),
+    window.__wirepath!.plan()!.levels[0]!.roof!.eaveWallFaceIds!.slice(),
   );
   for (const faceId of eaves) {
     await page.evaluate(

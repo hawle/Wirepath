@@ -23,7 +23,8 @@ const empty = (await createProject(createMemoryFolder(), { name: "House" })).pla
 /**
  * One Level at elevation 3000 (ceiling 2700, cable plane 2950 above the floor) with a 6 m by 4 m
  * box of 200 mm Walls: the outer faces wall-face-1..4 (south, east, north, west), the inner ones
- * wall-face-5..8, and the room inside them. No roof yet.
+ * wall-face-5..8, and the room inside them. No roof saved: the tool proposes the default one, its
+ * eaves on the long south and north outer faces.
  */
 const box = (): Plan => {
   let plan = applyEdit(empty, {
@@ -201,14 +202,12 @@ describe("buildingModel: roof shell", () => {
     for (const w of roof.shell) expect(w.profile.every((q) => q.topMm === PLANE + 1200)).toBe(true);
   });
 
-  it("is nothing above the attic floor without a roof, or for a gable without Eave faces", () => {
-    const noEaves = applyEdit(bare, { type: "setRoof", levelId: "level-1", changes: { kind: "gable" } });
-    for (const plan of [bare, noEaves]) {
-      const roof = roofOf(plan);
-      expect(roof.surface).toBeNull();
-      expect(roof.shell).toEqual([]);
-      expect(roof.atticFloor).not.toBeNull();
-    }
+  it("is nothing above the attic floor for a gable whose Locked Eave faces are all cleared", () => {
+    const noEaves = applyEdit(bare, { type: "setEaveFaces", levelId: "level-1", faceIds: [] });
+    const roof = roofOf(noEaves);
+    expect(roof.surface).toBeNull();
+    expect(roof.shell).toEqual([]);
+    expect(roof.atticFloor).not.toBeNull();
   });
 });
 
@@ -290,14 +289,16 @@ describe('Warning rule "Roof too steep to draw"', () => {
     expect(steepWarnings(gable(35))).toEqual([]);
   });
 
-  it("is raised for a flat roof whose knee wall is over 10 m, and never without a roof or eaves", () => {
+  it("is raised for a flat roof whose knee wall is over 10 m, and never without eaves", () => {
     const flat = applyEdit(bare, {
       type: "setRoof",
       levelId: "level-1",
       changes: { kind: "flat", kneeWallMm: 10_500 },
     });
     expect(steepWarnings(flat)).toHaveLength(1);
-    const noEaves = applyEdit(bare, { type: "setRoof", levelId: "level-1", changes: { pitchDegrees: 89 } });
+    const steep = applyEdit(bare, { type: "setRoof", levelId: "level-1", changes: { pitchDegrees: 89 } });
+    expect(steepWarnings(steep)).toHaveLength(1);
+    const noEaves = applyEdit(steep, { type: "setEaveFaces", levelId: "level-1", faceIds: [] });
     expect(steepWarnings(noEaves)).toEqual([]);
     expect(steepWarnings(bare)).toEqual([]);
   });

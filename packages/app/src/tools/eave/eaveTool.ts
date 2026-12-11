@@ -1,3 +1,4 @@
+import { levelRoof } from "@wirepath/engine";
 import { faceAt } from "../../canvas/hitTest.ts";
 import { sessionStore } from "../../session/store.ts";
 import { toolStatus } from "../status.ts";
@@ -15,9 +16,9 @@ function faceUnder({ point, scale }: ToolPointer): string | null {
 }
 
 /**
- * The Eave face tool (Attic mode): click a Wall face of the top Level to mark it as an Eave face,
- * click it again to unmark it. Each click is one undo step. The first Eave face of a Level
- * without a roof starts the default gable roof.
+ * The Eave face tool (Attic mode): click a Wall face of the top Level to pick it as an Eave face,
+ * click it again to unpick it. Each click is one undo step and locks the Eave faces, so wall edits
+ * no longer re-propose them (the Roof and attic padlock unlocks them).
  */
 export const eaveTool: CanvasTool = {
   pointerMove(pointer) {
@@ -28,8 +29,8 @@ export const eaveTool: CanvasTool = {
     const faceId = faceUnder(pointer);
     toolStatus.getState().setRefusal(null);
     if (session.plan === null || faceId === null) return;
-    const level = session.plan.levels.find((l) => l.id === session.activeLevelId);
-    const isEave = level?.roof?.eaveWallFaceIds.includes(faceId) ?? false;
+    const roof = session.activeLevelId === null ? null : levelRoof(session.plan, session.activeLevelId);
+    const isEave = roof?.eaveWallFaceIds.includes(faceId) ?? false;
     toolStatus.getState().setRefusal(session.applyEdit({ type: "setEaveFace", faceId, eave: !isEave }));
   },
   reset() {

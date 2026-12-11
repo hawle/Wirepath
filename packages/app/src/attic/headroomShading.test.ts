@@ -112,11 +112,13 @@ describe("headroomShading", () => {
     });
   });
 
-  it("is null without a roof, without eaves on a gable roof, or without a building", () => {
-    const level = sample.levels[0]!;
-    const { roof: _roof, ...bare } = level;
-    expect(headroomShading({ ...sample, levels: [bare] }, levelId)).toBeNull();
-    const noEaves = sample.levels[0]!.roof!.eaveWallFaceIds.reduce(
+  it("shades a top Level with no saved roof from its proposed roof", () => {
+    const { roof: _roof, ...bare } = sample.levels[0]!;
+    expect(headroomShading({ ...sample, levels: [bare] }, levelId)).toMatchObject({ kind: "eaves" });
+  });
+
+  it("is null without eaves on a gable roof, or without a building", () => {
+    const noEaves = sample.levels[0]!.roof!.eaveWallFaceIds!.reduce(
       (plan, faceId) => applyEdit(plan, { type: "setEaveFace", faceId, eave: false }),
       sample,
     );

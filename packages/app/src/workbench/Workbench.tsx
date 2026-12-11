@@ -20,6 +20,7 @@ import { ShortcutSheet } from "./ShortcutSheet.tsx";
 import { StatusBar } from "./StatusBar.tsx";
 import { TopBar } from "./TopBar.tsx";
 import { useAutosave } from "./useAutosave.ts";
+import { useRecovery } from "./useRecovery.ts";
 import { useLeaveWarning } from "./useLeaveWarning.ts";
 
 /** Arming a drawing tool (by key or from a Warning row) on another tab goes back to Plan. */
@@ -39,6 +40,7 @@ export function Workbench() {
   useGlobalKeys();
   useLeaveWarning();
   useAutosave();
+  useRecovery();
   useToolShowsPlan();
   // A project opens on the Plan tab, the Inspector closed, the bottom drawer peeking, nothing isolated.
   useEffect(() => {

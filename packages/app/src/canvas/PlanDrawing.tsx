@@ -1,4 +1,4 @@
-import type { Plan } from "@wirepath/engine";
+import { levelRoof, type Plan } from "@wirepath/engine";
 import { memo, useMemo } from "react";
 import type { Mode } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
@@ -29,7 +29,8 @@ export const PlanDrawing = memo(function PlanDrawing({ plan, levelId, mode, scal
   const level = useMemo(() => {
     const faces = plan.wallFaces.filter((f) => f.levelId === levelId);
     const faceById = new Map(faces.map((f) => [f.id, f]));
-    const eaves = new Set(plan.levels.find((l) => l.id === levelId)?.roof?.eaveWallFaceIds ?? []);
+    // Only Attic mode marks them (and no Wall face moves there): proposing them traces the Level's outer faces.
+    const eaves = new Set(attic ? (levelRoof(plan, levelId)?.eaveWallFaceIds ?? []) : []);
     const rooms = plan.spaces.flatMap((s) => (s.levelId === levelId && s.kind !== "outdoor" ? [s] : []));
     const bands = plan.walls.flatMap((wall) => {
       const polygon = wallBandPolygon(wall, faceById);
@@ -37,7 +38,7 @@ export const PlanDrawing = memo(function PlanDrawing({ plan, levelId, mode, scal
     });
     const dividers = plan.roomDividers.filter((d) => d.levelId === levelId);
     return { faces, eaves, rooms, bands, dividers };
-  }, [plan, levelId]);
+  }, [plan, levelId, attic]);
 
   return (
     <>

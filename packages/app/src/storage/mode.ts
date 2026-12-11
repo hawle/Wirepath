@@ -1,4 +1,5 @@
 import type { Project } from "@wirepath/engine";
+import type { FsDirectoryHandle } from "./directoryFolder.ts";
 import { downloadFile } from "./download.ts";
 import type { ZipFolder } from "./zipFolder.ts";
 
@@ -12,6 +13,8 @@ export type StorageMode = ZipStorage | FolderStorage;
 /** Zip mode: the project lives in the tab, and saving hands the whole Folder to the browser as a .zip. */
 export interface ZipStorage {
   readonly kind: "zip";
+  /** The in-memory Folder holding the project's files (for moving the project to a folder); test doubles may leave it out. */
+  readonly folder?: ZipFolder;
   /** Called once the Project has written its Folder. Throw to report "Not saved: <reason>". */
   flush(project: Project): Promise<void>;
   /**
@@ -31,6 +34,8 @@ export interface FolderStorage {
   readonly kind: "folder";
   /** The picked folder's name. */
   readonly name: string;
+  /** The picked directory (kept in the recovery copy, to save into it again after a reload). */
+  readonly handle: FsDirectoryHandle;
   /** Called once the Project has written plan.json: remembers its last-modified time. */
   flush(project: Project): Promise<void>;
   /** After a Snapshot was taken or restored (plan.json was written too): the project counts as saved. */
@@ -65,6 +70,7 @@ export function zipStorage(
 ): ZipStorage {
   return {
     kind: "zip",
+    folder,
     async flush(project) {
       download(folder.toZip(), zipFileName(project.plan.name));
     },

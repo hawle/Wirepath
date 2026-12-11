@@ -40,7 +40,7 @@ export { clampedOnFaces, type PointMove } from "./edits/points.ts";
 export { alignUnderlayBlocker, mmPerPixel, originOffset, type AlignBlocker } from "./edits/underlays.ts";
 export { checkMeasurementOffPercent } from "./rules/check-measurement.ts";
 export { PlanVersionError } from "./migrate.ts";
-export { PlanInvalidError, serializePlan } from "./serialize.ts";
+export { PlanInvalidError, parsePlan, serializePlan } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, CableType, RuleSet, SCHEMA_VERSION } from "./schema.ts";
 export type { AtticArea, ConduitDuty, ConduitType } from "./schema.ts";
 export {
@@ -230,7 +230,7 @@ export {
 export { groundLevel, levelsByElevation } from "./levels.ts";
 export { floorThicknesses, type FloorThicknesses } from "./edits/floor-thickness.ts";
 export { MIN_ATTIC_AREA_MM2 } from "./edits/attic-areas.ts";
-export { DEFAULT_ROOF } from "./edits/roof.ts";
+export { DEFAULT_ROOF, levelRoof, type LevelRoof } from "./roof.ts";
 export {
   cableId,
   conductorId,

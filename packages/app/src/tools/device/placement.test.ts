@@ -162,7 +162,7 @@ describe("placing a device by a wall device: a Device group", () => {
     expect(ghost).toMatchObject({
       offsetMm: 1071,
       heightMm: 300,
-      group: { arrangement: "horizontal", deviceIds: ["device-1"], index: 1 },
+      group: { alignment: "horizontal", deviceIds: ["device-1"], index: 1 },
     });
   });
 
@@ -173,7 +173,7 @@ describe("placing a device by a wall device: a Device group", () => {
     expect(ghost).toMatchObject({
       offsetMm: 1000,
       heightMm: 1050,
-      group: { arrangement: "vertical", deviceIds: ["device-1"], index: 1 },
+      group: { alignment: "vertical", deviceIds: ["device-1"], index: 1 },
     });
   });
 
@@ -187,7 +187,7 @@ describe("placing a device by a wall device: a Device group", () => {
     });
     const { edit, ghost } = near(withSwitch, "light-wall", 1050);
     expect(edit).toMatchObject({ offsetMm: 1000, groupWith: "device-1" });
-    expect(ghost).toMatchObject({ heightMm: 2000, group: { arrangement: "vertical", index: 1 } });
+    expect(ghost).toMatchObject({ heightMm: 2000, group: { alignment: "vertical", index: 1 } });
     expect(near(withSwitch, "board", 1000).edit).not.toHaveProperty("groupWith");
   });
 

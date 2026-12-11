@@ -45,7 +45,7 @@ describe("csvFiles", () => {
     const [first, second] = plan.devices.filter((d) => d.type === "socket");
     const grouped: Plan = {
       ...plan,
-      deviceGroups: [{ id: "device-group-1", arrangement: "horizontal", deviceIds: [first!.id, second!.id] }],
+      deviceGroups: [{ id: "device-group-1", alignment: "horizontal", deviceIds: [first!.id, second!.id] }],
     };
     const frames = (p: Plan) =>
       csvFiles(bom(p), p, "one")[0]!

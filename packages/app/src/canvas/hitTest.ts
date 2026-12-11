@@ -78,7 +78,7 @@ export function deviceAt(plan: Plan, levelId: string, point: Point, radiusMm: nu
   const grouped = new Set<string>();
   for (const { group, members } of groupsOnLevel(plan, levelId)) {
     for (const m of members) grouped.add(m.id);
-    const drawing = groupDrawing(plan, members, group.arrangement);
+    const drawing = groupDrawing(plan, members, group.alignment);
     if (drawing === null || !insideDrawing(drawing, point, scale, GROUP_SLACK_PX)) continue;
     const { outline } = drawing;
     const middle = drawingPoint(

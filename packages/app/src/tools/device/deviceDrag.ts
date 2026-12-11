@@ -13,8 +13,8 @@ import {
 import { deviceAt } from "../../canvas/hitTest.ts";
 import type { SnapResult } from "../../canvas/snapping.ts";
 import { groupDrawing, memberAt } from "../../devices/groupDrawing.ts";
+import { selectsExactly } from "../../devices/groupSelection.ts";
 import { t } from "../../messages/t.ts";
-import type { SelectionItem } from "../../session/selection.ts";
 import { sessionStore } from "../../session/store.ts";
 import { cancelEdit, commitEdit, previewEdit } from "../gesture.ts";
 import { dragSnap } from "../opening/jambSnap.ts";
@@ -164,10 +164,6 @@ export function groupUnder(plan: Plan, levelId: string, pointer: ToolPointer): b
   return id !== null && deviceGroupOf(plan, id) !== undefined;
 }
 
-/** Whether the selection is exactly the devices `ids`, in any order. */
-const selectsExactly = (selected: readonly SelectionItem[], ids: readonly string[]): boolean =>
-  selected.length === ids.length && selected.every((i) => i.kind === "device" && ids.includes(i.id));
-
 /**
  * A press on a device's symbol (Floor mode): selects it (a Device group whole) and starts a drag
  * that becomes a move once the pointer has gone a few pixels; moving a group member moves the
@@ -213,7 +209,7 @@ function memberUnder(plan: Plan, id: string, pointer: ToolPointer): string {
   const group = deviceGroupOf(plan, id);
   if (group === undefined) return id;
   const members = groupMembers(plan, group);
-  const drawing = groupDrawing(plan, members, group.arrangement);
+  const drawing = groupDrawing(plan, members, group.alignment);
   return drawing === null ? id : memberAt(plan, drawing, members, pointer.point, pointer.scale).id;
 }
 

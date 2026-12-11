@@ -1,13 +1,13 @@
 import { compareIds, nextId } from "./ids.ts";
 import { faceLength, openingAt } from "./openings.ts";
-import type { DeviceGroup, DeviceGroupArrangement, Plan } from "./schema.ts";
+import type { DeviceGroup, DeviceGroupAlignment, Plan } from "./schema.ts";
 
 /*
  * Device groups: two or more wall devices (any kind but the main board) on one spot, so a switch
  * can sit above a socket, a wall light above a switch, or sockets side by side in one frame,
  * without their symbols lying on top of each other.
  *
- * A group stores only its arrangement and its members in slot order (`Plan.deviceGroups`). Each
+ * A group stores only its alignment and its members in slot order (`Plan.deviceGroups`). Each
  * member is an ordinary device that keeps its own stored face, offset and height, so the router,
  * the Device boxes, the BOM and the 3D view read members like any other device. The group edits
  * lay members out:
@@ -15,8 +15,9 @@ import type { DeviceGroup, DeviceGroupArrangement, Plan } from "./schema.ts";
  * - Horizontal: one height; along the face, neighbours are one box apart, centre to centre
  *   `neighbourSpacingMm(a, b)` = (a + b) / 2 × DEVICE_BOX_PITCH_MM, where `a` and `b` are the
  *   boxes of the two neighbours (`boxPositions`: a socket or switch one per gang, any other wall
- *   device one), rounded to whole mm. The frame of its sockets and switches holds FRAME_POSITIONS
- *   positions at most (`framePositions`; other kinds take none).
+ *   device one), rounded to whole mm. Its members take FRAME_POSITIONS positions at most, one per
+ *   box, whatever their kind (`pastFullFrame`); the BOM's frame holds only their inserts
+ *   (`framePositions`).
  * - Vertical: one offset; each member at its own height, no two closer than one box
  *   (DEVICE_BOX_PITCH_MM), so their boxes never overlap.
  *
@@ -43,7 +44,7 @@ export interface WallSpot {
  * standard coupled flush boxes (60 mm boxes on a 71 mm pitch), which multi-gang frames are made for.
  */
 export const DEVICE_BOX_PITCH_MM = 71;
-/** The most positions one Horizontal frame holds. */
+/** The most positions one Horizontal group takes, one per box of each member. */
 export const FRAME_POSITIONS = 5;
 /** How near, centre to centre along the face, a placed device must come to a wall device to join it (about 10 cm). */
 export const GROUP_SNAP_MM = 100;
@@ -56,33 +57,75 @@ export const GROUP_SNAP_MM = 100;
 export const isGroupableType = (type: DeviceType | undefined): type is DeviceType =>
   type !== undefined && type.kind !== "board" && type.mounts.some((m) => m !== "ceiling");
 
-/** Whether devices of this type sit behind a frame (sockets and switches), one position per gang. */
-const inFrame = (type: DeviceType | undefined) => type?.kind === "socket" || type?.kind === "switch";
+/** Whether devices of this kind have Gangs, one box (and one frame position) each: sockets and switches. */
+export const isGangedKind = (kind: DeviceType["kind"] | undefined): boolean =>
+  kind === "socket" || kind === "switch";
 
 const typeOf = (plan: Plan, typeId: string) => plan.catalog.deviceTypes.find((t) => t.id === typeId);
 
-type Sized = { type: string; gangs?: number };
+type Sized = { type: string; gangs?: number; ending?: "socket" | "hardwired" };
 
 /**
- * How many boxes wide a member is along the face, which spaces a group: a socket or switch one per
- * gang, any other wall device one (its one Device or Connection box).
+ * Whether a device has an insert that sits in a frame: a socket or switch, or an appliance with a
+ * socket ending (a dishwasher plugs into a socket, which the BOM counts as a socket insert).
+ */
+function inFrame(type: DeviceType | undefined, device: Sized): boolean {
+  if (type === undefined) return false;
+  return (
+    isGangedKind(type.kind) || (type.kind === "appliance" && (device.ending ?? type.ending) === "socket")
+  );
+}
+
+/**
+ * How many boxes wide a member is along the face, which spaces a group and fills its frame's
+ * FRAME_POSITIONS: a device with an insert in a frame (a socket, a switch, a socket-ending
+ * appliance) one per gang, any other wall device one (its one Device or Connection box).
  */
 export function boxPositions(plan: Plan, device: Sized): number {
   const type = typeOf(plan, device.type);
-  return inFrame(type) ? Math.max(1, device.gangs ?? type?.gangs ?? 1) : 1;
+  return inFrame(type, device) ? Math.max(1, device.gangs ?? type?.gangs ?? 1) : 1;
 }
 
 /**
- * The positions a device takes in a frame, which FRAME_POSITIONS limits (and the BOM's frames
- * count): a socket or switch one per gang; any other wall device none, as it has no frame.
+ * The positions a device's insert takes in its frame, which the BOM's frames count: one per gang
+ * of a socket or switch, a socket-ending appliance's socket the same; any other wall device none,
+ * as nothing of it sits in a frame.
  */
 export function framePositions(plan: Plan, device: Sized): number {
-  return inFrame(typeOf(plan, device.type)) ? boxPositions(plan, device) : 0;
+  return inFrame(typeOf(plan, device.type), device) ? boxPositions(plan, device) : 0;
 }
+
+/**
+ * Whether members side by side (Horizontal) take more than one frame's FRAME_POSITIONS: every
+ * member counts its boxes (`boxPositions`), a wall light or appliance its one box too.
+ */
+export const pastFullFrame = (plan: Plan, members: readonly Sized[]): boolean =>
+  members.reduce((n, m) => n + boxPositions(plan, m), 0) > FRAME_POSITIONS;
 
 /** Centre to centre of two Horizontal neighbours taking `a` and `b` positions, in whole mm. */
 export const neighbourSpacingMm = (a: number, b: number): number =>
   Math.round(((a + b) * DEVICE_BOX_PITCH_MM) / 2);
+
+/** The offsets of members laid side by side (Horizontal) in slot order from `firstMm`, one box apart. */
+export function sideBySideMm(plan: Plan, members: readonly Sized[], firstMm: number): number[] {
+  const offsets = [firstMm];
+  for (let i = 1; i < members.length; i++) {
+    const spacing = neighbourSpacingMm(boxPositions(plan, members[i - 1]!), boxPositions(plan, members[i]!));
+    offsets.push(offsets[i - 1]! + spacing);
+  }
+  return offsets;
+}
+
+/** Where every member of a group goes, by device ID, with the members in their new slot order. */
+export interface GroupLayout {
+  readonly ok: true;
+  readonly spots: ReadonlyMap<string, WallSpot>;
+  readonly deviceIds: readonly string[];
+}
+
+/** A group laid out again, or why it cannot be. */
+export type GroupLayoutResult<Refusal extends string> =
+  GroupLayout | { readonly ok: false; readonly reason: Refusal };
 
 /** The Device group a device is in, if any. */
 export function deviceGroupOf(plan: Plan, deviceId: string): DeviceGroup | undefined {
@@ -152,7 +195,7 @@ export type GroupSlotRefusal = "frame-full" | "no-room" | "not-groupable";
 export type GroupSlot =
   | {
       readonly ok: true;
-      readonly arrangement: DeviceGroupArrangement;
+      readonly alignment: DeviceGroupAlignment;
       /** The group it joins; null when it starts a new group with the device it was placed by. */
       readonly groupId: string | null;
       readonly spot: WallSpot;
@@ -165,12 +208,12 @@ export type GroupSlot =
  * Where a device of `placed.deviceType` (with `placed.gangs`, else its type's) goes when it joins
  * the Device group of `withDeviceId`, or starts one with that device:
  *
- * - Joining a group follows the group's arrangement. Starting one: the same kind (a socket by a
+ * - Joining a group follows the group's alignment. Starting one: the same kind (a socket by a
  *   socket, a switch by a switch) is Horizontal, a different kind (a switch onto a socket) Vertical.
  * - Horizontal: at the group's height, one box apart, at the end of the group nearer `offsetMm`
  *   (before the first member when `offsetMm` is below the group's middle, else after the last), or
- *   at the other end when that spot is not free. Refused when the frame would hold more than
- *   FRAME_POSITIONS positions.
+ *   at the other end when that spot is not free. Refused when the members' boxes would take more
+ *   than FRAME_POSITIONS positions (`pastFullFrame`).
  * - Vertical: on the group's line (its offset) at the type's default height; when that height is
  *   not free, at the nearest free spot one box above or below a box there (above on a tie).
  *
@@ -192,8 +235,8 @@ export function deviceGroupSlot(
   if (!isGroupableType(type) || !isGroupableType(targetType)) return { ok: false, reason: "not-groupable" };
   const group = deviceGroupOf(plan, target.id);
   const members = group === undefined ? [target] : groupMembers(plan, group);
-  const arrangement: DeviceGroupArrangement =
-    group?.arrangement ?? (targetType.kind === type.kind ? "horizontal" : "vertical");
+  const alignment: DeviceGroupAlignment =
+    group?.alignment ?? (targetType.kind === type.kind ? "horizontal" : "vertical");
   const groupId = group?.id ?? null;
   const wallFaceId = target.wallFaceId;
   const sized = { type: placed.deviceType, ...(placed.gangs === undefined ? {} : { gangs: placed.gangs }) };
@@ -203,9 +246,8 @@ export function deviceGroupSlot(
   );
   const free = (spot: WallSpot) => fits(plan, spot) && !onFace.some((d) => overlaps(plan, spot, own, d));
 
-  if (arrangement === "horizontal") {
-    const taken = members.reduce((n, m) => n + framePositions(plan, m), 0);
-    if (taken + framePositions(plan, sized) > FRAME_POSITIONS) return { ok: false, reason: "frame-full" };
+  if (alignment === "horizontal") {
+    if (pastFullFrame(plan, [...members, sized])) return { ok: false, reason: "frame-full" };
     const first = members[0]!;
     const last = members[members.length - 1]!;
     const heightMm = first.heightMm;
@@ -227,9 +269,7 @@ export function deviceGroupSlot(
     };
     const sides = offsetMm < (first.offsetMm + last.offsetMm) / 2 ? [before, after] : [after, before];
     const side = sides.find((s) => free(s.spot));
-    return side === undefined
-      ? { ok: false, reason: "no-room" }
-      : { ok: true, arrangement, groupId, ...side };
+    return side === undefined ? { ok: false, reason: "no-room" } : { ok: true, alignment, groupId, ...side };
   }
 
   const line = target.offsetMm;
@@ -245,7 +285,7 @@ export function deviceGroupSlot(
   const heightMm = candidates[0];
   if (heightMm === undefined) return { ok: false, reason: "no-room" };
   const index = members.filter((m) => m.heightMm < heightMm).length;
-  return { ok: true, arrangement, groupId, spot: { wallFaceId, offsetMm: line, heightMm }, index };
+  return { ok: true, alignment, groupId, spot: { wallFaceId, offsetMm: line, heightMm }, index };
 }
 
 /** The Plan's groups with a device put into the slot `deviceGroupSlot` found for it (a new group gets the next ID). */
@@ -258,7 +298,7 @@ export function joinedGroups(
 ): DeviceGroup[] {
   if (slot.groupId === null) {
     const deviceIds = slot.index === 0 ? [deviceId, withDeviceId] : [withDeviceId, deviceId];
-    const group = { id: nextId(counters, "device-group"), arrangement: slot.arrangement, deviceIds };
+    const group = { id: nextId(counters, "device-group"), alignment: slot.alignment, deviceIds };
     return [...plan.deviceGroups, group];
   }
   return plan.deviceGroups.map((g) => {
@@ -289,9 +329,7 @@ export function groupPlacements(
   plan: Plan,
   group: DeviceGroup,
   updated: WallDevice,
-):
-  | { ok: true; spots: ReadonlyMap<string, WallSpot>; deviceIds: readonly string[] }
-  | { ok: false; reason: GroupMoveRefusal } {
+): GroupLayoutResult<GroupMoveRefusal> {
   const members = groupMembers(plan, group);
   const deviceId = updated.id;
   const moved = members.find((m) => m.id === deviceId)!;
@@ -299,10 +337,10 @@ export function groupPlacements(
   const shift = spot.offsetMm - moved.offsetMm;
   const spots = new Map<string, WallSpot>();
   for (const m of members) {
-    const heightMm = m.id === deviceId || group.arrangement === "horizontal" ? spot.heightMm : m.heightMm;
+    const heightMm = m.id === deviceId || group.alignment === "horizontal" ? spot.heightMm : m.heightMm;
     spots.set(m.id, { wallFaceId: spot.wallFaceId, offsetMm: m.offsetMm + shift, heightMm });
   }
-  if (group.arrangement === "vertical") {
+  if (group.alignment === "vertical") {
     const heights = members.map((m) => spots.get(m.id)!.heightMm);
     const overlap = heights.some((h, i) =>
       heights.some((k, j) => j !== i && Math.abs(h - k) < DEVICE_BOX_PITCH_MM),
@@ -315,14 +353,9 @@ export function groupPlacements(
   }
   if (boxPositions(plan, updated) !== boxPositions(plan, moved)) {
     const now = members.map((m) => (m.id === deviceId ? updated : m));
-    if (now.reduce((n, m) => n + framePositions(plan, m), 0) > FRAME_POSITIONS)
-      return { ok: false, reason: "frame-full" };
-    const boxes = now.map((m) => boxPositions(plan, m));
-    let offsetMm = spots.get(members[0]!.id)!.offsetMm;
-    members.forEach((m, i) => {
-      if (i > 0) offsetMm += neighbourSpacingMm(boxes[i - 1]!, boxes[i]!);
-      spots.set(m.id, { ...spots.get(m.id)!, offsetMm });
-    });
+    if (pastFullFrame(plan, now)) return { ok: false, reason: "frame-full" };
+    const offsets = sideBySideMm(plan, now, spots.get(members[0]!.id)!.offsetMm);
+    members.forEach((m, i) => spots.set(m.id, { ...spots.get(m.id)!, offsetMm: offsets[i]! }));
   }
   return { ok: true, spots, deviceIds: members.map((m) => m.id) };
 }

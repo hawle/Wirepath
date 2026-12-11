@@ -81,9 +81,7 @@ describe("BOM: frames", () => {
     });
     const plan: Plan = {
       ...apart,
-      deviceGroups: [
-        { id: "device-group-1", arrangement: "horizontal", deviceIds: ["device-1", "device-2"] },
-      ],
+      deviceGroups: [{ id: "device-group-1", alignment: "horizontal", deviceIds: ["device-1", "device-2"] }],
     };
     expect(frames(plan)).toEqual(["horizontal 2 x1"]);
     expect(bom(plan).devices.devices.map((d) => `${d.kind} ${d.gangs} x${d.count}`)).toEqual([
@@ -105,7 +103,7 @@ describe("BOM: frames", () => {
       groupWith: "device-1",
     });
     const apart = setHeight(plan, "device-2", 1400);
-    expect(apart.deviceGroups[0]?.arrangement).toBe("vertical");
+    expect(apart.deviceGroups[0]?.alignment).toBe("vertical");
     expect(frames(apart)).toEqual(["horizontal 1 x2"]);
   });
 
@@ -119,8 +117,28 @@ describe("BOM: frames", () => {
     expect(frames(almost)).toEqual(["horizontal 1 x2"]);
   });
 
-  it("gives a wall light or an appliance no frame", () => {
+  it("gives a wall light or a hardwired appliance no frame", () => {
     const plan = place(place(base, "light-wall", 1000), "boiler", 3000);
     expect(frames(plan)).toEqual([]);
+  });
+
+  it("gives a socket-ending appliance (a dishwasher) a frame for its socket insert, plain or grouped", () => {
+    const plain = place(base, "dishwasher", 1000);
+    expect(bom(plain).devices.devices.map((d) => `${d.kind} ${d.gangs} x${d.count}`)).toEqual([
+      "socket 1 x1",
+    ]);
+    expect(frames(plain)).toEqual(["horizontal 1 x1"]);
+    // Beside a socket (another kind: Vertical, one box apart) the two boxes touch: one vertical frame.
+    let grouped = place(base, "socket", 1000, { heightMm: 300 });
+    grouped = place(grouped, "dishwasher", 1000, { groupWith: "device-1" });
+    expect(grouped.deviceGroups[0]?.alignment).toBe("vertical");
+    expect(frames(grouped)).toEqual(["vertical 2 x1"]);
+    // Set hardwired, it has a Connection box and no insert, so no frame position.
+    const hardwired = applyEdit(grouped, {
+      type: "updateDevice",
+      deviceId: "device-2",
+      changes: { overrides: { ending: "hardwired" } },
+    });
+    expect(frames(hardwired)).toEqual(["horizontal 1 x1"]);
   });
 });

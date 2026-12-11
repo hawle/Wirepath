@@ -84,7 +84,7 @@ describe("placing a device into a Device group", () => {
       ["device-2", "socket", 1071, 400],
     ]);
     expect(plan.deviceGroups).toEqual([
-      { id: "device-group-1", arrangement: "horizontal", deviceIds: ["device-1", "device-2"] },
+      { id: "device-group-1", alignment: "horizontal", deviceIds: ["device-1", "device-2"] },
     ]);
   });
 });
@@ -164,7 +164,7 @@ describe("the slot a placed device takes", () => {
       ["device-2", "switch", 1000, 1050],
     ]);
     expect(plan.deviceGroups).toEqual([
-      { id: "device-group-1", arrangement: "vertical", deviceIds: ["device-1", "device-2"] },
+      { id: "device-group-1", alignment: "vertical", deviceIds: ["device-1", "device-2"] },
     ]);
   });
 
@@ -196,7 +196,7 @@ describe("the slot a placed device takes", () => {
     expect(spots(plan)[1]).toEqual(["device-2", "socket", 1107, 300]);
   });
 
-  it("joins an existing group by its arrangement, at the end nearer the click", () => {
+  it("joins an existing group by its alignment, at the end nearer the click", () => {
     let plan = place(place(base, "socket", 1000), "socket", 1050, { groupWith: "device-1" });
     plan = place(plan, "socket", 1100, { groupWith: "device-2" });
     plan = place(plan, "socket", 900, { groupWith: "device-1" });
@@ -204,7 +204,7 @@ describe("the slot a placed device takes", () => {
     expect(plan.deviceGroups).toEqual([
       {
         id: "device-group-1",
-        arrangement: "horizontal",
+        alignment: "horizontal",
         deviceIds: ["device-4", "device-1", "device-2", "device-3"],
       },
     ]);
@@ -237,16 +237,31 @@ describe("the slot a placed device takes", () => {
     for (let n = 1; n < 5; n++) plan = place(plan, "socket", 2000, { groupWith: "device-1" });
     expect(plan.deviceGroups[0]!.deviceIds).toHaveLength(5);
     expect(() => place(plan, "socket", 2000, { groupWith: "device-1" })).toThrow(/frame holds 5 positions/);
-    // A wall light is no frame position: it still joins, one box along, at the group's height.
-    const lit = place(plan, "light-wall", 2000, { groupWith: "device-1" });
-    expect(spots(lit)[5]).toEqual(["device-6", "light-wall", 1355, 300]);
+    // Every member takes its boxes' positions: a wall light is a sixth too.
+    expect(() => place(plan, "light-wall", 2000, { groupWith: "device-1" })).toThrow(
+      /frame holds 5 positions/,
+    );
+  });
+
+  it("counts a wall light's box among the five: four sockets and a light fill a group", () => {
+    let plan = place(base, "socket", 1000);
+    plan = place(plan, "light-wall", 2000, { groupWith: "device-1" });
+    // Another kind starts Vertical; laid side by side, more sockets join along the face.
+    plan = applyEdit(plan, {
+      type: "setDeviceGroupAlignment",
+      groupId: "device-group-1",
+      alignment: "horizontal",
+    });
+    for (let n = 0; n < 3; n++) plan = place(plan, "socket", 2000, { groupWith: "device-1" });
+    expect(plan.deviceGroups[0]!.deviceIds).toHaveLength(5);
+    expect(() => place(plan, "socket", 2000, { groupWith: "device-1" })).toThrow(/frame holds 5 positions/);
   });
 
   it("puts a wall light onto a switch: Vertical, at the light's own height", () => {
     const plan = place(place(base, "switch", 1000), "light-wall", 1000, { groupWith: "device-1" });
     expect(spots(plan)[1]).toEqual(["device-2", "light-wall", 1000, 2000]);
     expect(plan.deviceGroups[0]).toMatchObject({
-      arrangement: "vertical",
+      alignment: "vertical",
       deviceIds: ["device-1", "device-2"],
     });
   });
@@ -256,7 +271,7 @@ describe("the slot a placed device takes", () => {
     expect(spots(boiler)[1]).toEqual(["device-2", "boiler", 1000, 1800]);
     const lights = place(place(base, "light-wall", 1000), "light-wall", 1050, { groupWith: "device-1" });
     expect(spots(lights)[1]).toEqual(["device-2", "light-wall", 1071, 2000]);
-    expect(lights.deviceGroups[0]!.arrangement).toBe("horizontal");
+    expect(lights.deviceGroups[0]!.alignment).toBe("horizontal");
   });
 
   it("groups exterior-wall devices on an outer face too", () => {
@@ -272,7 +287,7 @@ describe("the slot a placed device takes", () => {
       groupWith: "device-1",
     });
     expect(plan.devices.map((d) => d.mount)).toEqual(["exterior-wall", "exterior-wall"]);
-    expect(plan.deviceGroups[0]).toMatchObject({ arrangement: "vertical" });
+    expect(plan.deviceGroups[0]).toMatchObject({ alignment: "vertical" });
   });
 
   it("refuses a device on another face, a height of its own, and the main board", () => {
@@ -380,13 +395,18 @@ describe("a Device group's members", () => {
     expect(() =>
       applyEdit(plan, { type: "updateDevice", deviceId: "device-2", changes: { overrides: { gangs: 4 } } }),
     ).toThrow(/frame holds 5 positions/);
+    // A wall light's box counts too: 3 + 1 + 1 + 1 is past five.
+    const lit = place(plan, "light-wall", 1300, { groupWith: "device-3" });
+    expect(() =>
+      applyEdit(lit, { type: "updateDevice", deviceId: "device-2", changes: { overrides: { gangs: 3 } } }),
+    ).toThrow(/frame holds 5 positions/);
   });
 
   it("keep their group through save and reload, in slot order", () => {
     const plan = place(place(base, "socket", 1000), "socket", 950, { groupWith: "device-1" });
     const reloaded = validatePlan(JSON.parse(serializePlan(plan)));
     expect(reloaded.deviceGroups).toEqual([
-      { id: "device-group-1", arrangement: "horizontal", deviceIds: ["device-2", "device-1"] },
+      { id: "device-group-1", alignment: "horizontal", deviceIds: ["device-2", "device-1"] },
     ]);
   });
 
@@ -406,7 +426,7 @@ describe("a member leaving its Device group", () => {
   it("is a plain device again where it stands; the others keep their group and their spots", () => {
     const plan = applyEdit(three(), { type: "leaveDeviceGroup", deviceId: "device-2" });
     expect(plan.deviceGroups).toEqual([
-      { id: "device-group-1", arrangement: "horizontal", deviceIds: ["device-1", "device-3"] },
+      { id: "device-group-1", alignment: "horizontal", deviceIds: ["device-1", "device-3"] },
     ]);
     expect(spots(plan)).toEqual(spots(three()));
   });
@@ -448,7 +468,7 @@ describe("a plain device joining a Device group", () => {
       ["device-2", "switch", 1000, 1050],
     ]);
     expect(plan.deviceGroups).toEqual([
-      { id: "device-group-1", arrangement: "vertical", deviceIds: ["device-1", "device-2"] },
+      { id: "device-group-1", alignment: "vertical", deviceIds: ["device-1", "device-2"] },
     ]);
   });
 
@@ -457,7 +477,7 @@ describe("a plain device joining a Device group", () => {
     const plan = join(besides, "device-2", "device-1", 1050);
     expect(spots(plan)).toEqual(spots(besides));
     expect(plan.deviceGroups).toEqual([
-      { id: "device-group-1", arrangement: "horizontal", deviceIds: ["device-1", "device-2"] },
+      { id: "device-group-1", alignment: "horizontal", deviceIds: ["device-1", "device-2"] },
     ]);
   });
 
@@ -515,7 +535,7 @@ describe("a saved Device group is checked on load", () => {
   const onWall = { mount: "wall", wallFaceId: "wall-face-1", offsetMm: 1071, heightMm: 300 };
   const group = (deviceIds: string[], id = "device-group-1") => ({
     id,
-    arrangement: "horizontal",
+    alignment: "horizontal",
     deviceIds,
   });
 
@@ -545,7 +565,7 @@ describe("a saved Device group is checked on load", () => {
   });
 });
 
-describe("arranging a Device group", () => {
+describe("aligning a Device group", () => {
   const horizontal = () => {
     let plan = place(base, "socket", 1000, { heightMm: 400 });
     plan = place(plan, "socket", 1000, { groupWith: "device-1" });
@@ -553,16 +573,16 @@ describe("arranging a Device group", () => {
   };
   const vertical = () =>
     place(place(base, "socket", 1000, { heightMm: 300 }), "switch", 1000, { groupWith: "device-1" });
-  const arrange = (plan: Plan, arrangement: "horizontal" | "vertical") =>
-    applyEdit(plan, { type: "setDeviceGroupArrangement", groupId: "device-group-1", arrangement });
+  const align = (plan: Plan, alignment: "horizontal" | "vertical") =>
+    applyEdit(plan, { type: "setDeviceGroupAlignment", groupId: "device-group-1", alignment });
 
-  it("Vertical puts members on the first member's line, stacking those that collide one box apart", () => {
-    const plan = arrange(horizontal(), "vertical");
+  it("Vertical puts members on the first member's line, lifting those that collide one box apart", () => {
+    const plan = align(horizontal(), "vertical");
     expect(plan.deviceGroups[0]).toMatchObject({
-      arrangement: "vertical",
+      alignment: "vertical",
       deviceIds: ["device-3", "device-1", "device-2"],
     });
-    // The first member in slot order (device-3, at 929) keeps its spot; the rest stack above it.
+    // The first member in slot order (device-3, at 929) keeps its spot; the rest go one box above each other.
     expect(spots(plan)).toEqual([
       ["device-1", "socket", 929, 471],
       ["device-2", "socket", 929, 542],
@@ -571,8 +591,8 @@ describe("arranging a Device group", () => {
   });
 
   it("Horizontal puts members side by side at the first member's height", () => {
-    const plan = arrange(vertical(), "horizontal");
-    expect(plan.deviceGroups[0]!.arrangement).toBe("horizontal");
+    const plan = align(vertical(), "horizontal");
+    expect(plan.deviceGroups[0]!.alignment).toBe("horizontal");
     expect(spots(plan)).toEqual([
       ["device-1", "socket", 1000, 300],
       ["device-2", "switch", 1071, 300],
@@ -583,12 +603,21 @@ describe("arranging a Device group", () => {
     let plan = vertical();
     for (const id of ["device-1", "device-2"])
       plan = applyEdit(plan, { type: "updateDevice", deviceId: id, changes: { overrides: { gangs: 3 } } });
-    expect(() => arrange(plan, "horizontal")).toThrow(/holds 5 positions/);
+    expect(() => align(plan, "horizontal")).toThrow(/holds 5 positions/);
+    // A wall light above them is a position too: 4 + 1 + 1.
+    let lit = applyEdit(vertical(), {
+      type: "updateDevice",
+      deviceId: "device-1",
+      changes: { overrides: { gangs: 4 } },
+    });
+    lit = place(lit, "light-wall", 1000, { groupWith: "device-1" });
+    expect(lit.deviceGroups[0]!.deviceIds).toHaveLength(3);
+    expect(() => align(lit, "horizontal")).toThrow(/holds 5 positions/);
   });
 
-  it("the arrangement it already has changes nothing", () => {
+  it("the alignment it already has changes nothing", () => {
     const plan = horizontal();
-    expect(arrange(plan, "horizontal")).toBe(plan);
+    expect(align(plan, "horizontal")).toBe(plan);
   });
 
   it("changing one member's type changes only that device; a Horizontal group lays out again from its first member", () => {

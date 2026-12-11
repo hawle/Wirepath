@@ -3,10 +3,13 @@ import {
   deviceGroupSlot,
   FRAME_POSITIONS,
   groupPlacements,
+  isGroupableType,
   joinedGroups,
+  type GroupLayout,
   type GroupMoveRefusal,
   type GroupSlotRefusal,
   type WallDevice,
+  type WallSpot,
 } from "../device-groups.ts";
 import { assignDeviceSpaces } from "../devices.ts";
 import { nextId } from "../ids.ts";
@@ -19,13 +22,6 @@ import { EditError, requireLevel, type EditHandlers } from "./common.ts";
 type Device = Plan["devices"][number];
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
 type Pt = { x: number; y: number };
-
-/** Where a wall or exterior-wall device is: its face, the offset along it, the height above the floor. */
-interface WallPlacement {
-  wallFaceId: string;
-  offsetMm: number;
-  heightMm: number;
-}
 
 function requireType(plan: Plan, typeId: string): DeviceType {
   const type = plan.catalog.deviceTypes.find((t) => t.id === typeId);
@@ -47,7 +43,7 @@ function checkCeiling(position: Pt) {
  * an inner face (wall) or an outer one (exterior wall), the offset must lie on the face, the
  * height between the floor and the ceiling, and it must not stand inside an Opening.
  */
-export function checkWall(plan: Plan, mount: "wall" | "exterior-wall", at: WallPlacement) {
+export function checkWall(plan: Plan, mount: "wall" | "exterior-wall", at: WallSpot) {
   const face = plan.wallFaces.find((f) => f.id === at.wallFaceId);
   if (face === undefined) throw new EditError(`Wall face ${at.wallFaceId} does not exist`);
   requireWholeMm("offset and height", at.offsetMm, at.heightMm);
@@ -115,6 +111,13 @@ function withOverrides(device: Device, type: DeviceType | undefined, overrides: 
   return next as Device;
 }
 
+/** The device as another catalog type: its overrides (`OVERRIDE_KEYS`) belonged to the old type and are dropped. */
+export function withDeviceType<D extends Device>(device: D, deviceType: string): D {
+  const next: Record<string, unknown> = { ...device, type: deviceType };
+  for (const key of OVERRIDE_KEYS) delete next[key];
+  return next as D;
+}
+
 /** Refuse a mount the type does not allow. */
 function checkMount(type: DeviceType, mount: Device["mount"]) {
   if (!type.mounts.includes(mount)) throw new EditError(`${type.name} cannot be mounted on ${mount}`);
@@ -134,26 +137,43 @@ const MOVE_REFUSALS: Record<GroupMoveRefusal, string> = {
 };
 
 /**
- * The Plan with a Device group member `updated` (its new spot and overrides) and the rest of its
- * group moved with it (`groupPlacements`): every member's spot is checked like a lone device's.
+ * The Plan with `group` laid out as `layout` (every member at its spot, the members in its slot
+ * order) and `alignment`; `updated` is a member as it is to be (its new overrides or type). Every
+ * member that moves is checked like a lone device.
  */
-function withGroupMoved(plan: Plan, group: DeviceGroup, updated: WallDevice): Plan {
-  const placed = groupPlacements(plan, group, updated);
-  if (!placed.ok) throw new EditError(MOVE_REFUSALS[placed.reason]);
+export function withGroupLaidOut(
+  plan: Plan,
+  group: DeviceGroup,
+  layout: GroupLayout,
+  {
+    alignment = group.alignment,
+    updated,
+  }: { alignment?: DeviceGroup["alignment"]; updated?: WallDevice } = {},
+): Plan {
   const devices = plan.devices.map((d) => {
-    const at = placed.spots.get(d.id);
-    if (at === undefined || d.mount === "ceiling") return d;
-    const own = d.id === updated.id ? updated : d;
+    const own = d.id === updated?.id ? updated : d;
+    const at = layout.spots.get(d.id);
+    if (at === undefined || own.mount === "ceiling") return own;
     if (own.wallFaceId === at.wallFaceId && own.offsetMm === at.offsetMm && own.heightMm === at.heightMm)
       return own;
     checkWall(plan, own.mount, at);
     return { ...own, ...at };
   });
-  const orderKept = placed.deviceIds.every((id, i) => group.deviceIds[i] === id);
-  const deviceGroups = orderKept
+  const kept = alignment === group.alignment && layout.deviceIds.every((id, i) => group.deviceIds[i] === id);
+  const deviceGroups = kept
     ? plan.deviceGroups
-    : plan.deviceGroups.map((g) => (g === group ? { ...g, deviceIds: [...placed.deviceIds] } : g));
+    : plan.deviceGroups.map((g) => (g === group ? { ...g, alignment, deviceIds: [...layout.deviceIds] } : g));
   return { ...plan, devices, deviceGroups };
+}
+
+/**
+ * The Plan with a Device group member `updated` (its new spot, overrides or type) and the rest of
+ * its group moved with it (`groupPlacements`).
+ */
+function withGroupMoved(plan: Plan, group: DeviceGroup, updated: WallDevice): Plan {
+  const placed = groupPlacements(plan, group, updated);
+  if (!placed.ok) throw new EditError(MOVE_REFUSALS[placed.reason]);
+  return withGroupLaidOut(plan, group, placed, { updated });
 }
 
 /** Whether a device of a board type is already placed: a project has exactly one main board. */
@@ -289,6 +309,30 @@ export const deviceEdits = {
     if (group !== undefined && updated.mount !== "ceiling")
       return assignDeviceSpaces(withGroupMoved(plan, group, updated));
     return assignDeviceSpaces({ ...plan, devices: plan.devices.map((d) => (d === current ? updated : d)) });
+  },
+
+  /**
+   * Give a wall device another catalog type (the Inspector's per-member type, e.g. a switch for a
+   * socket in a Device group). The device stays at its spot; its overrides (gangs, load, ...)
+   * belonged to the old type and are dropped (`withDeviceType`). The type must allow the device's
+   * mount; a member's must also go into groups. A member's group follows it like any change to a
+   * member (`groupPlacements`): a Horizontal group whose boxes change lays out again from its
+   * first member, refused past FRAME_POSITIONS.
+   */
+  setDeviceType(plan: Plan, { deviceId, deviceType }: { deviceId: string; deviceType: string }): Plan {
+    const device = plan.devices.find((d) => d.id === deviceId);
+    if (device === undefined) throw new EditError(`device ${deviceId} does not exist`);
+    if (device.mount === "ceiling") throw new EditError("only a wall device changes its type here");
+    const type = requireType(plan, deviceType);
+    if (!type.mounts.includes(device.mount))
+      throw new EditError(`${type.name} cannot be mounted on a wall like this one`);
+    const group = deviceGroupOf(plan, deviceId);
+    if (group !== undefined && !isGroupableType(type))
+      throw new EditError("a member of a Device group is a wall device, never the main board");
+    if (device.type === deviceType) return plan;
+    const updated = withDeviceType(device, deviceType);
+    if (group !== undefined) return assignDeviceSpaces(withGroupMoved(plan, group, updated));
+    return assignDeviceSpaces({ ...plan, devices: plan.devices.map((d) => (d === device ? updated : d)) });
   },
 
   /** Delete devices, and what points at them (circuits and cables drop them). */

@@ -2,7 +2,7 @@ import {
   boxPositions,
   distanceAlongFace,
   groupMembers,
-  type DeviceGroupArrangement,
+  type DeviceGroupAlignment,
   type Plan,
   type WallDevice,
 } from "@wirepath/engine";
@@ -71,7 +71,7 @@ export interface GroupDrawing {
 export function groupDrawing(
   plan: Plan,
   members: readonly WallDevice[],
-  arrangement: DeviceGroupArrangement,
+  alignment: DeviceGroupAlignment,
 ): GroupDrawing | null {
   const first = members[0];
   if (first === undefined) return null;
@@ -90,7 +90,7 @@ export function groupDrawing(
   const along = (face.b.x - face.a.x) * Math.cos(radians) + (face.b.y - face.a.y) * Math.sin(radians);
   const sign = along < 0 ? -1 : 1;
 
-  const outward = arrangement === "vertical" && !sameKind;
+  const outward = alignment === "vertical" && !sameKind;
   const icons: GroupIcon[] = sameKind
     ? [{ deviceIds: members.map((m) => m.id), type: types[0]!, gangs: 1, x: 0, y: 0 }]
     : members.map((m, i) => ({
@@ -113,7 +113,7 @@ export function groupDrawing(
     icons,
     count: sameKind ? members.reduce((sum, m) => sum + boxPositions(plan, m), 0) : null,
     outline,
-    heightsMm: arrangement === "horizontal" ? [...new Set(heights)] : [...heights].sort((a, b) => a - b),
+    heightsMm: alignment === "horizontal" ? [...new Set(heights)] : [...heights].sort((a, b) => a - b),
   };
 }
 
@@ -162,7 +162,7 @@ export function insideDrawing(drawing: GroupDrawing, point: Point, scale: number
 /**
  * The member of a group (`members` in slot order, drawn as `drawing`) that a press at `point` takes:
  * with an icon per member, the one whose icon is nearest; with one symbol for them all, the member
- * nearest along the face (the later in slot order on a tie: the top of a Vertical stack).
+ * nearest along the face (the later in slot order on a tie: the highest member of a Vertical group).
  */
 export function memberAt(
   plan: Plan,

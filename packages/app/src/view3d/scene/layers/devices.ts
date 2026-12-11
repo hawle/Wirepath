@@ -3,6 +3,7 @@ import {
   DEVICE_BOX_PITCH_MM,
   deviceFacing,
   deviceGroupOf,
+  isGangedKind,
   pointAlongFace,
   type Plan,
 } from "@wirepath/engine";
@@ -42,7 +43,7 @@ export function deviceBoxSize(kind: DeviceKind, ceiling: boolean, positions = 1,
     width: positions * DEVICE_BOX_PITCH_MM - BOX_GAP_MM,
     height: DEVICE_BOX_PITCH_MM - BOX_GAP_MM,
   };
-  if (grouped && kind !== "socket" && kind !== "switch")
+  if (grouped && !isGangedKind(kind))
     return { ...box, depth: Math.min(deviceBoxSize(kind, ceiling).depth, GROUPED_DEPTH_MM) };
   switch (kind) {
     case "socket":

@@ -3,11 +3,12 @@ import {
   deviceGroupSlot,
   deviceGroupTarget,
   distanceAlongFace,
+  faceLength,
   FRAME_POSITIONS,
   openingAt,
   outerWallFaceIds,
   roomAt,
-  type DeviceGroupArrangement,
+  type DeviceGroupAlignment,
   type Edit,
   type GroupSlotRefusal,
   type Plan,
@@ -60,7 +61,7 @@ export interface Ghost {
 
 /** The Device group a ghost would join: its members now, and the ghost's slot among them. */
 export interface GhostGroup {
-  readonly arrangement: DeviceGroupArrangement;
+  readonly alignment: DeviceGroupAlignment;
   /** The members it joins, in slot order (one device when it starts a group). */
   readonly deviceIds: readonly string[];
   /** The ghost's place in that order. */
@@ -87,8 +88,7 @@ export function offsetOn(face: Face, point: Point, alt: boolean, behindMm = 0): 
 }
 
 /** The furthest offset along a face a device may take, in whole mm. */
-export const faceSpanMm = (face: Face): number =>
-  Math.floor(Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y));
+export const faceSpanMm = (face: Face): number => Math.floor(faceLength(face));
 
 /** The nearest Wall face within reach and the offset along it. */
 export function faceTarget(
@@ -208,7 +208,7 @@ function groupPlacement(
     },
     ghost: {
       ...wallGhost(plan, type, mount, slot.spot, null),
-      group: { arrangement: slot.arrangement, deviceIds: group?.deviceIds ?? [withId], index: slot.index },
+      group: { alignment: slot.alignment, deviceIds: group?.deviceIds ?? [withId], index: slot.index },
     },
     refusal: null,
   };

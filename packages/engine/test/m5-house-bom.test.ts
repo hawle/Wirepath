@@ -201,5 +201,14 @@ describe("the Milestone 5 acceptance houses: BOM and Warnings", () => {
 
       expect(warningsOf(plan)).toEqual([...WARNINGS[house]].sort());
     });
+
+    it(`${house}: every socket and switch insert has its position in a frame`, () => {
+      const { frames, devices } = bom(load(house)).devices;
+      const inFrames = frames.reduce((n, f) => n + f.positions * f.count, 0);
+      const inserts = devices
+        .filter((d) => d.kind === "socket" || d.kind === "switch")
+        .reduce((n, d) => n + d.gangs * d.count, 0);
+      expect(inFrames).toBe(inserts);
+    });
   }
 });

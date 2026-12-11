@@ -2,21 +2,21 @@ import {
   boxPositions,
   DEVICE_BOX_PITCH_MM,
   fits,
-  FRAME_POSITIONS,
-  framePositions,
   groupMembers,
-  neighbourSpacingMm,
   overlaps,
+  pastFullFrame,
+  sideBySideMm,
+  type GroupLayoutResult,
   type WallDevice,
   type WallSpot,
 } from "./device-groups.ts";
-import type { DeviceGroup, DeviceGroupArrangement, Plan } from "./schema.ts";
+import type { DeviceGroup, DeviceGroupAlignment, Plan } from "./schema.ts";
 
-/** Why a group cannot take another arrangement: a frame past FRAME_POSITIONS, or members off the wall or onto a device. */
-export type ArrangeRefusal = "frame-full" | "no-room";
+/** Why a group cannot take another alignment: a frame past FRAME_POSITIONS, or members off the wall or onto a device. */
+export type AlignRefusal = "frame-full" | "no-room";
 
 /**
- * Where every member of `group` goes when the group is laid out again as `arrangement`, anchored
+ * Where every member of `group` goes when the group is laid out again as `alignment`, anchored
  * on its first member (slot order), which stays where it is:
  *
  * - Horizontal: all at the first member's height, one box apart along the face in slot order;
@@ -27,26 +27,22 @@ export type ArrangeRefusal = "frame-full" | "no-room";
  * Refused (`no-room`) when a member would leave the face, the floor-to-ceiling span, sit in an
  * Opening or overlap a device that is not in the group. Pure.
  */
-export function arrangedGroup(
+export function alignedGroup(
   plan: Plan,
   group: DeviceGroup,
-  arrangement: DeviceGroupArrangement,
-):
-  | { ok: true; spots: ReadonlyMap<string, WallSpot>; deviceIds: readonly string[] }
-  | { ok: false; reason: ArrangeRefusal } {
+  alignment: DeviceGroupAlignment,
+): GroupLayoutResult<AlignRefusal> {
   const members = groupMembers(plan, group);
   const first = members[0]!;
   const spots = new Map<string, WallSpot>();
   let ordered: WallDevice[];
-  if (arrangement === "horizontal") {
-    if (members.reduce((n, m) => n + framePositions(plan, m), 0) > FRAME_POSITIONS)
-      return { ok: false, reason: "frame-full" };
+  if (alignment === "horizontal") {
+    if (pastFullFrame(plan, members)) return { ok: false, reason: "frame-full" };
     ordered = members;
-    let offsetMm = first.offsetMm;
-    members.forEach((m, i) => {
-      if (i > 0) offsetMm += neighbourSpacingMm(boxPositions(plan, members[i - 1]!), boxPositions(plan, m));
-      spots.set(m.id, { wallFaceId: first.wallFaceId, offsetMm, heightMm: first.heightMm });
-    });
+    const offsets = sideBySideMm(plan, members, first.offsetMm);
+    members.forEach((m, i) =>
+      spots.set(m.id, { wallFaceId: first.wallFaceId, offsetMm: offsets[i]!, heightMm: first.heightMm }),
+    );
   } else {
     ordered = members
       .map((m, i) => ({ m, i }))

@@ -218,10 +218,10 @@ _Avoid_: back box, flush box, pattress
 Two or more wall or exterior-wall devices of any kind but the main board (sockets, switches, wall lights, appliances) on one spot of one **Wall face**, such as a switch above a socket, a wall light above a switch, or sockets side by side in one frame. Its members stay ordinary devices, each with its own type, **Gangs**, **Circuit** and **Device box**; the group says where they sit (**Horizontal** or **Vertical**).
 _Avoid_: cluster, combo, gang (a **Gang** is one switch of a switch device), multi-socket
 
-The Inspector's **Device group** section sets its **Alignment** (Horizontal or Vertical: switching lays the members out again from the first member, which stays put; Vertical stacks members whose heights collide one box apart), edits each member's catalog type, **Gangs** and height (one shared height when Horizontal, one per member when Vertical), and **Ungroup**s it: every member stays where it is as a plain device.
+The Inspector's **Device group** section sets its **Alignment** (Horizontal or Vertical: switching lays the members out again from the first member, which stays put; Vertical lifts a member whose box would hit the one below it to one box above that one), edits each member's catalog type, **Gangs** and height (one shared height when Horizontal, one per member when Vertical), deletes one member (the others stay where they are; a group left with one is a plain device again), and **Ungroup**s it: every member stays where it is as a plain device.
 
 **Horizontal**:
-A **Device group** whose members sit side by side along the face at one height, one box (71 mm) apart; its sockets and switches share one frame, which holds up to 5 positions, one per **Gang**. Any other member takes one box beside them and no frame position.
+A **Device group** whose members sit side by side along the face at one height, one box (71 mm) apart, and take up to 5 positions, one per box: a socket or switch one per **Gang**, any other member (a wall light, an appliance) its one box. Its inserts share one **Frame**, which counts only their positions.
 _Avoid_: row, side-by-side group
 
 **Vertical**:
@@ -229,7 +229,7 @@ A **Device group** whose members sit on one line (one offset along the face), ea
 _Avoid_: column, stack
 
 **Frame**:
-The cover plate of a socket or switch, bought on its own BOM row by its number of positions (one per **Gang**) while the inserts (socket, switch) are rows of their own. A plain device has a frame of its gangs; a **Horizontal** group has one frame for all its sockets and switches; **Vertical** members whose boxes touch (heights exactly one box, 71 mm, apart) share one vertical frame, the others get one each. A wall light or appliance has no frame.
+What holds the inserts (socket, switch) on the wall, bought on its own BOM row by its number of positions (one per **Gang**) while the inserts are rows of their own. Every insert sits in a frame: a plain socket or switch has a frame of its gangs, a socket-ending appliance (a dishwasher) one for its socket; a **Horizontal** group has one frame for all its inserts; **Vertical** members whose boxes touch (heights exactly one box, 71 mm, apart) share one vertical frame, the others get one each. A wall light or hardwired appliance has no frame.
 _Avoid_: cover plate, faceplate, surround
 
 **Same kind**:
@@ -371,7 +371,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A device's mount follows from where it is placed: on an inner **Wall face** it is a wall device, on an outer face an exterior-wall device, elsewhere in a room a ceiling device; each catalog type lists the mounts it allows
 - A wall device is attached to one **Wall face** at an offset and a height above the floor, and moves with that face; placing it inside an **Opening** is refused, and ending up inside one after a later edit raises a **Warning**
 - A device belongs to the room it is in (a wall device: the room on its face's side); this is never picked by the user
-- A wall device (any but the main board) placed within about 10 cm of another on the same **Wall face** joins its **Device group** (or starts one with it): a group it joins keeps its **Horizontal** or **Vertical** arrangement; a new one is **Horizontal** for the **Same kind**, else **Vertical**; holding Alt places it apart
+- A wall device (any but the main board) placed within about 10 cm of another on the same **Wall face** joins its **Device group** (or starts one with it): a group it joins keeps its **Alignment** (**Horizontal** or **Vertical**); a new one is **Horizontal** for the **Same kind**, else **Vertical**; holding Alt places it apart
 - A **Device group** has 2 or more members: a device left on its own is a plain device again, where it stands; clicking a member selects the whole group, and moving a member moves the whole group
 - Dragging with Alt held pulls only the member pressed out of its **Device group**, as a plain device where it is dropped (Alt on a group's drawing takes the member, not a run beneath it); a plain wall device dragged within about 10 cm of another on a face joins it as placing does (refused when the frame is full or there is no free spot), and with Alt it is dropped apart
 - A project has exactly one main board

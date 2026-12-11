@@ -1,4 +1,4 @@
-import type { Edit, Plan } from "@wirepath/engine";
+import { isGangedKind, type Edit, type Plan } from "@wirepath/engine";
 import { InspectorChoice, InspectorPanel, InspectorRow, Muted } from "@/components/inspector";
 import { Checkbox } from "@/components/ui/checkbox";
 import { t, type MessageKey } from "../messages/t.ts";
@@ -172,8 +172,7 @@ export function DeviceSection() {
               )}
             </>
           )}
-          {(type?.kind === "socket" || type?.kind === "switch") &&
-            numberField("gangs", t("device.gangs"), (n) => n >= 1 && n <= 4)}
+          {isGangedKind(type?.kind) && numberField("gangs", t("device.gangs"), (n) => n >= 1 && n <= 4)}
           {numberField("designLoadW", t("device.designLoad"), () => true)}
           {flagField("continuous", t("device.continuous"))}
           {numberField("ipRating", t("device.ipRating"), () => true)}

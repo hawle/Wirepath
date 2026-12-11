@@ -1,7 +1,7 @@
 import { DEVICE_BOX_PITCH_MM, framePositions, groupMembers } from "../device-groups.ts";
 import { compareIds } from "../ids.ts";
 import type { BoxesAndJoints, BoxKind } from "../joints.ts";
-import type { Plan } from "../schema.ts";
+import type { DeviceGroupAlignment, Plan } from "../schema.ts";
 
 /*
  * The BOM's Boxes and devices section (PRD #256 story 19, spec "Bill of materials"): every box and
@@ -11,10 +11,11 @@ import type { Plan } from "../schema.ts";
  *
  * - Boxes by kind: Device and Deep boxes one per gang (60 mm coupled boxes), Connection and Room
  *   junction boxes one each.
- * - Frames (the cover plates) on rows of their own by positions, the inserts apart: a plain socket
- *   or switch has a frame of its gangs; a Horizontal Device group has one frame with a position per
- *   gang of its sockets and switches; Vertical members whose boxes touch (heights exactly one box
- *   pitch apart) share a vertical frame, the others get one each. A wall light or appliance has none.
+ * - Frames on rows of their own by positions, the inserts apart: every insert sits in a frame
+ *   (`framePositions`). A plain socket or switch has a frame of its gangs, a socket-ending appliance
+ *   one for its socket; a Horizontal Device group has one frame with a position per gang of its
+ *   inserts; Vertical members whose boxes touch (heights exactly one box pitch apart) share a
+ *   vertical frame, the others get one each. A wall light or hardwired appliance has none.
  * - Sockets by gang count (the inserts); a socket-ending appliance (a dishwasher) takes a socket.
  * - Switches by kind: a pushbutton (every switch of an Impulse relay output), two-way (a switch of a
  *   Switched output with travelers and two or more switches), else N-gang. One kind per device;
@@ -47,19 +48,19 @@ export interface DeviceRow {
   readonly deviceIds: readonly string[];
 }
 
-/** `horizontal` = positions side by side (or one position); `vertical` = positions one above the other. */
-export type FrameOrientation = "horizontal" | "vertical";
-
 export interface FrameRow {
   /** Positions of each frame in the row (one per gang). */
   readonly positions: number;
-  /** A one-position frame is always `horizontal`. */
-  readonly orientation: FrameOrientation;
+  /**
+   * `horizontal` = positions side by side (or one position), `vertical` = one above the other,
+   * like a Device group's Alignment. A one-position frame is always `horizontal`.
+   */
+  readonly orientation: DeviceGroupAlignment;
   /** A frame with an IP44 (or better) device in it. */
   readonly ip44: boolean;
   /** Frames to buy. */
   readonly count: number;
-  /** The sockets and switches in these frames, by id. */
+  /** The devices whose inserts sit in these frames (sockets, switches, socket-ending appliances), by id. */
   readonly deviceIds: readonly string[];
 }
 
@@ -87,17 +88,17 @@ const VARIANT_RANK: Record<DeviceRowVariant, number> = {
 
 interface Frame {
   readonly positions: number;
-  readonly orientation: FrameOrientation;
+  readonly orientation: DeviceGroupAlignment;
   readonly ip44: boolean;
   readonly ids: readonly string[];
 }
 
-/** The frames of the plan's sockets and switches: one entry per frame to buy. */
+/** The frames of the plan's inserts (`framePositions`): one entry per frame to buy. */
 function framesOf(plan: Plan): Frame[] {
   const types = new Map(plan.catalog.deviceTypes.map((t) => [t.id, t]));
   type Device = Plan["devices"][number];
   const frames: Frame[] = [];
-  const make = (members: readonly Device[], orientation: FrameOrientation) => {
+  const make = (members: readonly Device[], orientation: DeviceGroupAlignment) => {
     const parts = members.filter((d) => framePositions(plan, d) > 0);
     if (parts.length === 0) return;
     frames.push({
@@ -111,7 +112,7 @@ function framesOf(plan: Plan): Frame[] {
   for (const group of plan.deviceGroups) {
     const members = groupMembers(plan, group);
     for (const m of members) grouped.add(m.id);
-    if (group.arrangement === "horizontal") {
+    if (group.alignment === "horizontal") {
       make(members, "horizontal");
       continue;
     }

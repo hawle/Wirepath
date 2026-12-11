@@ -107,7 +107,7 @@ test("a socket by a socket is a Horizontal group; a switch onto a socket a Verti
   let p = await plan(page);
   expect(p.devices).toHaveLength(2);
   expect(p.deviceGroups).toEqual([
-    { id: "device-group-1", arrangement: "horizontal", deviceIds: expect.any(Array) },
+    { id: "device-group-1", alignment: "horizontal", deviceIds: expect.any(Array) },
   ]);
   const [first, second] = await spots(page);
   expect(first![2]).toBe(300);
@@ -125,7 +125,7 @@ test("a socket by a socket is a Horizontal group; a switch onto a socket a Verti
   p = await plan(page);
   expect(p.deviceGroups).toHaveLength(2);
   const vertical = p.deviceGroups[1]!;
-  expect(vertical.arrangement).toBe("vertical");
+  expect(vertical.alignment).toBe("vertical");
   const members = vertical.deviceIds.map((id) => p.devices.find((d) => d.id === id)!);
   expect(members.map((d) => (d.mount === "ceiling" ? null : [d.type, d.heightMm]))).toEqual([
     ["socket", 300],
@@ -167,7 +167,7 @@ test("a socket by a socket is a Horizontal group; a switch onto a socket a Verti
   await page.keyboard.press("ControlOrMeta+z");
   p = await plan(page);
   expect(p.devices).toHaveLength(3);
-  expect(p.deviceGroups.map((g) => g.arrangement)).toEqual(["horizontal"]);
+  expect(p.deviceGroups.map((g) => g.alignment)).toEqual(["horizontal"]);
 
   // Any wall device but the board groups: a wall light onto a switch is Vertical, at its own 2000 mm.
   await page.keyboard.press("e");
@@ -177,7 +177,7 @@ test("a socket by a socket is a Horizontal group; a switch onto a socket a Verti
   await clickAt(page, at(0.5 + nudge));
   p = await plan(page);
   const lit = p.deviceGroups[1]!;
-  expect(lit.arrangement).toBe("vertical");
+  expect(lit.alignment).toBe("vertical");
   expect(
     lit.deviceIds
       .map((id) => p.devices.find((d) => d.id === id)!)
@@ -188,7 +188,7 @@ test("a socket by a socket is a Horizontal group; a switch onto a socket a Verti
   ]);
 });
 
-test("the Inspector arranges a group: Alignment, a member's height, Ungroup", async ({ page }) => {
+test("the Inspector sets a group's Alignment, a member's height, Ungroup", async ({ page }) => {
   const { at, lengthPx, scale } = await bedroomFace(page);
   const nudge = (40 * scale) / lengthPx;
   await page.getByRole("button", { name: /^Socket/ }).click();
@@ -201,10 +201,10 @@ test("the Inspector arranges a group: Alignment, a member's height, Ungroup", as
   await expect(section).toBeVisible();
   await expect(section.getByRole("button", { name: "Horizontal" })).toHaveAttribute("aria-pressed", "true");
 
-  // Alignment: Vertical stacks the members one box (71 mm) apart on one line, in one undo step.
+  // Alignment: Vertical puts the members on one line, one box (71 mm) apart, in one undo step.
   await section.getByRole("button", { name: "Vertical" }).click();
   let p = await plan(page);
-  expect(p.deviceGroups[0]!.arrangement).toBe("vertical");
+  expect(p.deviceGroups[0]!.alignment).toBe("vertical");
   let heights = p.devices.map((d) => (d.mount === "ceiling" ? 0 : d.heightMm)).sort((a, b) => a - b);
   expect(heights).toEqual([300, 371]);
   expect(new Set(p.devices.map((d) => (d.mount === "ceiling" ? 0 : d.offsetMm))).size).toBe(1);
@@ -229,6 +229,52 @@ test("the Inspector arranges a group: Alignment, a member's height, Ungroup", as
   expect(await spots(page)).toEqual(before);
   await page.keyboard.press("ControlOrMeta+z");
   expect((await plan(page)).deviceGroups).toHaveLength(1);
+});
+
+test("the Inspector deletes one member; deleting down to one dissolves the group", async ({ page }) => {
+  const { at, lengthPx, scale } = await bedroomFace(page);
+  const nudge = (40 * scale) / lengthPx;
+  // Three sockets side by side: one Horizontal group.
+  await page.getByRole("button", { name: /^Socket/ }).click();
+  await clickAt(page, at(0.3));
+  await clickAt(page, at(0.3 + nudge));
+  await clickAt(page, at(0.3 + 2 * nudge));
+  let p = await plan(page);
+  expect(p.deviceGroups.map((g) => g.deviceIds.length)).toEqual([3]);
+  const [first, , third] = p.deviceGroups[0]!.deviceIds;
+  const spotOf = (q: typeof p, id: string | undefined) => {
+    const d = q.devices.find((x) => x.id === id)!;
+    return d.mount === "ceiling" ? null : [d.offsetMm, d.heightMm];
+  };
+  const before = [spotOf(p, first), spotOf(p, third)];
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("v");
+  await clickAt(page, at(0.3, 8));
+  const section = page.getByRole("region", { name: "Device group" });
+  await expect(section.getByRole("listitem")).toHaveCount(3);
+
+  // The middle member goes; the other two keep their group and their spots.
+  await section.getByRole("button", { name: "Delete Member 2" }).click();
+  p = await plan(page);
+  expect(p.deviceGroups.map((g) => g.deviceIds)).toEqual([[first, third]]);
+  expect([spotOf(p, first), spotOf(p, third)]).toEqual(before);
+  await expect(section.getByRole("listitem")).toHaveCount(2);
+
+  // Down to one: the group is gone and the device left is a plain device, still selected.
+  await section.getByRole("button", { name: "Delete Member 1" }).click();
+  p = await plan(page);
+  expect(p.deviceGroups).toEqual([]);
+  expect(p.devices.map((d) => d.id)).toEqual([third]);
+  expect(spotOf(p, third)).toEqual(before[1]);
+  await expect(section).toBeHidden();
+  expect(await page.evaluate(() => window.__wirepath!.selection().map((i) => i.id))).toEqual([third]);
+
+  // Each delete is one undo step.
+  await page.keyboard.press("ControlOrMeta+z");
+  p = await plan(page);
+  expect(p.deviceGroups.map((g) => g.deviceIds)).toEqual([[first, third]]);
+  await page.keyboard.press("ControlOrMeta+z");
+  expect((await plan(page)).deviceGroups.map((g) => g.deviceIds.length)).toEqual([3]);
 });
 
 /** Press at `from`, drag to `to` and release, with Alt held throughout when `alt`. */
@@ -266,7 +312,7 @@ test("dragging moves a whole group; Alt pulls one member out; a plain device dro
     const d = (await plan(page)).devices.find((x) => x.id === id)!;
     return d.mount === "ceiling" ? null : { face: d.wallFaceId, offset: d.offsetMm, height: d.heightMm };
   };
-  const groups = async () => (await plan(page)).deviceGroups.map((g) => [g.arrangement, g.deviceIds]);
+  const groups = async () => (await plan(page)).deviceGroups.map((g) => [g.alignment, g.deviceIds]);
 
   // A switch onto a socket (a Vertical group), and a second switch on its own further along.
   await page.getByRole("button", { name: /^Socket/ }).click();

@@ -114,10 +114,16 @@ describe("the device a placed device would join", () => {
   it("skips the devices it is told to: a dragged device never joins itself", () => {
     const plan = place(place(base, "socket", 1000), "socket", 1060);
     expect(at(plan, 1050)).toBe("device-2");
-    expect(deviceGroupTarget(plan, { deviceType: "socket", wallFaceId: "wall-face-1", offsetMm: 1050 }, ["device-2"])).toBe(
-      "device-1",
-    );
-    expect(deviceGroupTarget(plan, { deviceType: "socket", wallFaceId: "wall-face-1", offsetMm: 1170 }, ["device-2"])).toBeNull();
+    expect(
+      deviceGroupTarget(plan, { deviceType: "socket", wallFaceId: "wall-face-1", offsetMm: 1050 }, [
+        "device-2",
+      ]),
+    ).toBe("device-1");
+    expect(
+      deviceGroupTarget(plan, { deviceType: "socket", wallFaceId: "wall-face-1", offsetMm: 1170 }, [
+        "device-2",
+      ]),
+    ).toBeNull();
   });
 
   it("is none for the main board, or beside it", () => {
@@ -425,9 +431,9 @@ describe("a member leaving its Device group", () => {
   });
 
   it("is refused for a device in no group", () => {
-    expect(() => applyEdit(place(base, "socket", 1000), { type: "leaveDeviceGroup", deviceId: "device-1" })).toThrow(
-      /in no Device group/,
-    );
+    expect(() =>
+      applyEdit(place(base, "socket", 1000), { type: "leaveDeviceGroup", deviceId: "device-1" }),
+    ).toThrow(/in no Device group/);
   });
 });
 
@@ -459,10 +465,19 @@ describe("a plain device joining a Device group", () => {
   it("joins a group from another face, at the end nearer the drop, counting its own gangs", () => {
     let plan = place(place(base, "socket", 1000), "socket", 1100, { groupWith: "device-1" });
     plan = place(plan, "socket", 500, { wallFaceId: "wall-face-2" });
-    plan = applyEdit(plan, { type: "updateDevice", deviceId: "device-3", changes: { overrides: { gangs: 2 } } });
+    plan = applyEdit(plan, {
+      type: "updateDevice",
+      deviceId: "device-3",
+      changes: { overrides: { gangs: 2 } },
+    });
     const joined = join(plan, "device-3", "device-1", 900);
     // (2 + 1) / 2 × 71 = 106.5, rounded to 107 before device-1.
-    expect(joined.devices[2]).toMatchObject({ wallFaceId: "wall-face-1", offsetMm: 893, heightMm: 300, gangs: 2 });
+    expect(joined.devices[2]).toMatchObject({
+      wallFaceId: "wall-face-1",
+      offsetMm: 893,
+      heightMm: 300,
+      gangs: 2,
+    });
     expect(joined.deviceGroups[0]!.deviceIds).toEqual(["device-3", "device-1", "device-2"]);
   });
 

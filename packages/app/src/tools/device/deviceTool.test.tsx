@@ -316,7 +316,11 @@ describe("Select with devices", () => {
       { id: "device-group-1", arrangement: "vertical", deviceIds: ["device-1", "device-3"] },
     ]);
     // The group it joined is selected whole.
-    expect(state().selection.map((i) => i.id).sort()).toEqual(["device-1", "device-3"]);
+    expect(
+      state()
+        .selection.map((i) => i.id)
+        .sort(),
+    ).toEqual(["device-1", "device-3"]);
     act(() => state().undo());
     expect(spots()[2]).toEqual(["wall-face-1", 2000, 1050]);
     expect(state().plan!.deviceGroups).toEqual([]);
@@ -399,7 +403,12 @@ describe("Select with devices", () => {
   it("refuses a socket dragged onto a full frame, with the hint, and leaves it where it was", () => {
     withSocketAndLight();
     addWall(
-      ...[1, 3, 4, 5].map((n): [string, string, number, string] => ["socket", "wall-face-1", 1300, `device-${n}`]),
+      ...[1, 3, 4, 5].map((n): [string, string, number, string] => [
+        "socket",
+        "wall-face-1",
+        1300,
+        `device-${n}`,
+      ]),
       ["socket", "wall-face-1", 2500],
     );
     render(<Editor />);

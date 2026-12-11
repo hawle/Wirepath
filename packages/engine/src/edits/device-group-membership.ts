@@ -16,7 +16,8 @@ export const deviceGroupMembershipEdits = {
    * `applyEdit` drops it). Dragging a member out with Alt is this, then `updateDevice`.
    */
   leaveDeviceGroup(plan: Plan, { deviceId }: { deviceId: string }): Plan {
-    if (!plan.devices.some((d) => d.id === deviceId)) throw new EditError(`device ${deviceId} does not exist`);
+    if (!plan.devices.some((d) => d.id === deviceId))
+      throw new EditError(`device ${deviceId} does not exist`);
     const group = deviceGroupOf(plan, deviceId);
     if (group === undefined) throw new EditError(`device ${deviceId} is in no Device group`);
     const deviceGroups = plan.deviceGroups.map((g) =>

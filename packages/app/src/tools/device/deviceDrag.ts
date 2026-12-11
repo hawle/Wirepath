@@ -117,7 +117,9 @@ export function deviceDragEdit(
  * (`deviceGroupTarget`, never itself), or why it cannot; null when it lands by none.
  */
 function joinEdit(plan: Plan, device: WallDevice, wallFaceId: string, offsetMm: number): DragEdit | null {
-  const withDeviceId = deviceGroupTarget(plan, { deviceType: device.type, wallFaceId, offsetMm }, [device.id]);
+  const withDeviceId = deviceGroupTarget(plan, { deviceType: device.type, wallFaceId, offsetMm }, [
+    device.id,
+  ]);
   if (withDeviceId === null) return null;
   const sized = { deviceType: device.type, deviceId: device.id };
   const slot = deviceGroupSlot(
@@ -142,7 +144,12 @@ function joinEdit(plan: Plan, device: WallDevice, wallFaceId: string, offsetMm: 
  * that member leaves its group (`leaveDeviceGroup`) and moves alone, as a plain device dropped
  * apart; otherwise the pressed device moves, a group member with its whole group.
  */
-function dragEdit(plan: Plan, levelId: string, d: Drag, pointer: ToolPointer): DragEdit & { deviceId: string } {
+function dragEdit(
+  plan: Plan,
+  levelId: string,
+  d: Drag,
+  pointer: ToolPointer,
+): DragEdit & { deviceId: string } {
   if (pointer.alt && deviceGroupOf(plan, d.memberId) !== undefined) {
     const leave: Edit = { type: "leaveDeviceGroup", deviceId: d.memberId };
     const apart = applyEdit(plan, leave);
@@ -155,6 +162,10 @@ function dragEdit(plan: Plan, levelId: string, d: Drag, pointer: ToolPointer): D
   if (device === undefined) return { edit: null, refusal: null, snap: null, deviceId: d.id };
   return { ...deviceDragEdit(plan, levelId, device, pointer, d.grabMm), deviceId: d.id };
 }
+
+/** Whether a device's symbol (or a Device group's drawing) is under the pointer: a press there takes it. */
+export const deviceUnder = (plan: Plan, levelId: string, pointer: ToolPointer): boolean =>
+  deviceAt(plan, levelId, pointer.point, DEVICE_RADIUS_PX / pointer.scale) !== null;
 
 /**
  * A press on a device's symbol (Floor mode): selects it (a Device group whole) and starts a drag

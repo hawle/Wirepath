@@ -1,5 +1,7 @@
+import { Delete02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
-import { isGroupableType, type DeviceGroup, type Edit, type Plan } from "@wirepath/engine";
+import { groupMembers, isGroupableType, type DeviceGroup, type Edit, type Plan } from "@wirepath/engine";
 import { InspectorChoice, InspectorError, InspectorPanel, InspectorRow, Muted } from "@/components/inspector";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -27,10 +29,11 @@ export const isGroupSelection = (selection: readonly SelectionItem[], plan: Plan
 
 /**
  * A selected Device group: its Alignment (Horizontal | Vertical; switching lays the members out
- * again), its members in slot order (symbol, catalog type, gangs for a socket or switch, and the
- * height: one shared height for Horizontal, one per member for Vertical) and Ungroup. Editing a
- * member changes only that device; a refusal (a height that overlaps another member, a frame past
- * 5 positions) shows under the controls and changes nothing.
+ * again), its members in slot order (symbol, catalog type, gangs for a socket or switch, the
+ * height: one shared height for Horizontal, one per member for Vertical, and Delete) and Ungroup.
+ * Editing a member changes only that device; deleting one leaves the others where they are (a
+ * group left with one is a plain device again). A refusal (a height that overlaps another member,
+ * a frame past its positions) shows under the controls and changes nothing.
  */
 export function DeviceGroupSection() {
   const plan = useSession((s) => s.plan);
@@ -41,10 +44,7 @@ export function DeviceGroupSection() {
   const group = selectedGroup(selection, plan);
   if (group === undefined) return null;
   const unit = plan.preferences.lengthUnit;
-  const members = group.deviceIds.flatMap((id) => {
-    const d = plan.devices.find((x) => x.id === id);
-    return d === undefined || d.mount === "ceiling" ? [] : [d];
-  });
+  const members = groupMembers(plan, group);
   if (members.length === 0) return null;
   const horizontal = group.arrangement === "horizontal";
 
@@ -104,6 +104,16 @@ export function DeviceGroupSection() {
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
+                <Tip text={t("deviceGroup.deleteHint")}>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("deviceGroup.delete", { name })}
+                    onClick={() => run({ type: "deleteDevices", deviceIds: [m.id] })}
+                  >
+                    <HugeiconsIcon icon={Delete02Icon} strokeWidth={2} />
+                  </Button>
+                </Tip>
               </div>
               {(type?.kind === "socket" || type?.kind === "switch") && (
                 <InspectorRow label={t("device.gangs")} htmlFor={`group-gangs-${m.id}`}>

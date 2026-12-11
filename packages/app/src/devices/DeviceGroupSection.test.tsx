@@ -114,6 +114,32 @@ describe("the Device group section", () => {
     expect(plan().devices.map((d) => d.type)).toEqual(["socket", "socket"]);
   });
 
+  it("deletes one member, in one undo step: the others keep their group and their spots", async () => {
+    open(applyEdit(vertical(), add("light-wall", { groupWith: "device-1" })));
+    const before = spots();
+    await userEvent.click(screen.getByRole("button", { name: "Delete Member 2" }));
+    expect(plan().devices.map((d) => d.id)).toEqual(["device-1", "device-3"]);
+    expect(plan().deviceGroups).toEqual([
+      expect.objectContaining({ deviceIds: ["device-1", "device-3"] }),
+    ]);
+    expect(spots()).toEqual([before[0], before[2]]);
+    expect(within(screen.getByRole("region", { name: "Device group" })).getAllByRole("listitem")).toHaveLength(
+      2,
+    );
+    act(() => sessionStore.getState().undo());
+    expect(plan().devices).toHaveLength(3);
+    expect(plan().deviceGroups[0]!.deviceIds).toHaveLength(3);
+  });
+
+  it("deleting a member of two dissolves the group: the device left is a plain device where it stands", async () => {
+    open(vertical());
+    const before = spots();
+    await userEvent.click(screen.getByRole("button", { name: "Delete Member 1" }));
+    expect(plan().deviceGroups).toEqual([]);
+    expect(spots()).toEqual([before[1]]);
+    expect(screen.queryByRole("region", { name: "Device group" })).toBeNull();
+  });
+
   it("Ungroup leaves every device in place, in one undo step", async () => {
     open(vertical());
     const before = spots();

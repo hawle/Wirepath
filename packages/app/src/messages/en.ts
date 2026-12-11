@@ -370,6 +370,8 @@ export const en = {
   "deviceGroup.type": "{name} type",
   "deviceGroup.gangs": "{name} gangs",
   "deviceGroup.memberHeight": "{name} height",
+  "deviceGroup.delete": "Delete {name}",
+  "deviceGroup.deleteHint": "Delete this device. A group left with one device is a plain device again.",
   "deviceGroup.ungroup": "Ungroup",
   "deviceGroup.ungroupHint": "Every device stays where it is, as a plain device.",
   "device.mixedTypes": "These devices are of different types, so only one can be edited at a time.",

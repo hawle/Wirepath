@@ -231,6 +231,52 @@ test("the Inspector arranges a group: Alignment, a member's height, Ungroup", as
   expect((await plan(page)).deviceGroups).toHaveLength(1);
 });
 
+test("the Inspector deletes one member; deleting down to one dissolves the group", async ({ page }) => {
+  const { at, lengthPx, scale } = await bedroomFace(page);
+  const nudge = (40 * scale) / lengthPx;
+  // Three sockets side by side: one Horizontal group.
+  await page.getByRole("button", { name: /^Socket/ }).click();
+  await clickAt(page, at(0.3));
+  await clickAt(page, at(0.3 + nudge));
+  await clickAt(page, at(0.3 + 2 * nudge));
+  let p = await plan(page);
+  expect(p.deviceGroups.map((g) => g.deviceIds.length)).toEqual([3]);
+  const [first, , third] = p.deviceGroups[0]!.deviceIds;
+  const spotOf = (q: typeof p, id: string | undefined) => {
+    const d = q.devices.find((x) => x.id === id)!;
+    return d.mount === "ceiling" ? null : [d.offsetMm, d.heightMm];
+  };
+  const before = [spotOf(p, first), spotOf(p, third)];
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("v");
+  await clickAt(page, at(0.3, 8));
+  const section = page.getByRole("region", { name: "Device group" });
+  await expect(section.getByRole("listitem")).toHaveCount(3);
+
+  // The middle member goes; the other two keep their group and their spots.
+  await section.getByRole("button", { name: "Delete Member 2" }).click();
+  p = await plan(page);
+  expect(p.deviceGroups.map((g) => g.deviceIds)).toEqual([[first, third]]);
+  expect([spotOf(p, first), spotOf(p, third)]).toEqual(before);
+  await expect(section.getByRole("listitem")).toHaveCount(2);
+
+  // Down to one: the group is gone and the device left is a plain device, still selected.
+  await section.getByRole("button", { name: "Delete Member 1" }).click();
+  p = await plan(page);
+  expect(p.deviceGroups).toEqual([]);
+  expect(p.devices.map((d) => d.id)).toEqual([third]);
+  expect(spotOf(p, third)).toEqual(before[1]);
+  await expect(section).toBeHidden();
+  expect(await page.evaluate(() => window.__wirepath!.selection().map((i) => i.id))).toEqual([third]);
+
+  // Each delete is one undo step.
+  await page.keyboard.press("ControlOrMeta+z");
+  p = await plan(page);
+  expect(p.deviceGroups.map((g) => g.deviceIds)).toEqual([[first, third]]);
+  await page.keyboard.press("ControlOrMeta+z");
+  expect((await plan(page)).deviceGroups.map((g) => g.deviceIds.length)).toEqual([3]);
+});
+
 /** Press at `from`, drag to `to` and release, with Alt held throughout when `alt`. */
 async function dragFrom(page: Page, from: Pt, to: Pt, { alt = false } = {}) {
   if (alt) await page.keyboard.down("Alt");

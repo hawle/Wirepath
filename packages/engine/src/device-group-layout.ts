@@ -2,11 +2,10 @@ import {
   boxPositions,
   DEVICE_BOX_PITCH_MM,
   fits,
-  FRAME_POSITIONS,
-  framePositions,
   groupMembers,
   neighbourSpacingMm,
   overlaps,
+  pastFullFrame,
   type WallDevice,
   type WallSpot,
 } from "./device-groups.ts";
@@ -39,8 +38,7 @@ export function arrangedGroup(
   const spots = new Map<string, WallSpot>();
   let ordered: WallDevice[];
   if (arrangement === "horizontal") {
-    if (members.reduce((n, m) => n + framePositions(plan, m), 0) > FRAME_POSITIONS)
-      return { ok: false, reason: "frame-full" };
+    if (pastFullFrame(plan, members)) return { ok: false, reason: "frame-full" };
     ordered = members;
     let offsetMm = first.offsetMm;
     members.forEach((m, i) => {

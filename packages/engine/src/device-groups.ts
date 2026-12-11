@@ -15,8 +15,9 @@ import type { DeviceGroup, DeviceGroupArrangement, Plan } from "./schema.ts";
  * - Horizontal: one height; along the face, neighbours are one box apart, centre to centre
  *   `neighbourSpacingMm(a, b)` = (a + b) / 2 × DEVICE_BOX_PITCH_MM, where `a` and `b` are the
  *   boxes of the two neighbours (`boxPositions`: a socket or switch one per gang, any other wall
- *   device one), rounded to whole mm. The frame of its sockets and switches holds FRAME_POSITIONS
- *   positions at most (`framePositions`; other kinds take none).
+ *   device one), rounded to whole mm. Its members take FRAME_POSITIONS positions at most, one per
+ *   box, whatever their kind (`pastFullFrame`); the BOM's frame holds only their inserts
+ *   (`framePositions`).
  * - Vertical: one offset; each member at its own height, no two closer than one box
  *   (DEVICE_BOX_PITCH_MM), so their boxes never overlap.
  *
@@ -43,7 +44,7 @@ export interface WallSpot {
  * standard coupled flush boxes (60 mm boxes on a 71 mm pitch), which multi-gang frames are made for.
  */
 export const DEVICE_BOX_PITCH_MM = 71;
-/** The most positions one Horizontal frame holds. */
+/** The most positions one Horizontal group takes, one per box of each member. */
 export const FRAME_POSITIONS = 5;
 /** How near, centre to centre along the face, a placed device must come to a wall device to join it (about 10 cm). */
 export const GROUP_SNAP_MM = 100;
@@ -91,6 +92,13 @@ export function boxPositions(plan: Plan, device: Sized): number {
 export function framePositions(plan: Plan, device: Sized): number {
   return inFrame(typeOf(plan, device.type), device) ? boxPositions(plan, device) : 0;
 }
+
+/**
+ * Whether members side by side (Horizontal) take more than one frame's FRAME_POSITIONS: every
+ * member counts its boxes (`boxPositions`), a wall light or appliance its one box too.
+ */
+export const pastFullFrame = (plan: Plan, members: readonly Sized[]): boolean =>
+  members.reduce((n, m) => n + boxPositions(plan, m), 0) > FRAME_POSITIONS;
 
 /** Centre to centre of two Horizontal neighbours taking `a` and `b` positions, in whole mm. */
 export const neighbourSpacingMm = (a: number, b: number): number =>
@@ -181,8 +189,8 @@ export type GroupSlot =
  *   socket, a switch by a switch) is Horizontal, a different kind (a switch onto a socket) Vertical.
  * - Horizontal: at the group's height, one box apart, at the end of the group nearer `offsetMm`
  *   (before the first member when `offsetMm` is below the group's middle, else after the last), or
- *   at the other end when that spot is not free. Refused when the frame would hold more than
- *   FRAME_POSITIONS positions.
+ *   at the other end when that spot is not free. Refused when the members' boxes would take more
+ *   than FRAME_POSITIONS positions (`pastFullFrame`).
  * - Vertical: on the group's line (its offset) at the type's default height; when that height is
  *   not free, at the nearest free spot one box above or below a box there (above on a tie).
  *
@@ -216,8 +224,7 @@ export function deviceGroupSlot(
   const free = (spot: WallSpot) => fits(plan, spot) && !onFace.some((d) => overlaps(plan, spot, own, d));
 
   if (arrangement === "horizontal") {
-    const taken = members.reduce((n, m) => n + framePositions(plan, m), 0);
-    if (taken + framePositions(plan, sized) > FRAME_POSITIONS) return { ok: false, reason: "frame-full" };
+    if (pastFullFrame(plan, [...members, sized])) return { ok: false, reason: "frame-full" };
     const first = members[0]!;
     const last = members[members.length - 1]!;
     const heightMm = first.heightMm;
@@ -327,8 +334,7 @@ export function groupPlacements(
   }
   if (boxPositions(plan, updated) !== boxPositions(plan, moved)) {
     const now = members.map((m) => (m.id === deviceId ? updated : m));
-    if (now.reduce((n, m) => n + framePositions(plan, m), 0) > FRAME_POSITIONS)
-      return { ok: false, reason: "frame-full" };
+    if (pastFullFrame(plan, now)) return { ok: false, reason: "frame-full" };
     const boxes = now.map((m) => boxPositions(plan, m));
     let offsetMm = spots.get(members[0]!.id)!.offsetMm;
     members.forEach((m, i) => {

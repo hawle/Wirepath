@@ -237,9 +237,24 @@ describe("the slot a placed device takes", () => {
     for (let n = 1; n < 5; n++) plan = place(plan, "socket", 2000, { groupWith: "device-1" });
     expect(plan.deviceGroups[0]!.deviceIds).toHaveLength(5);
     expect(() => place(plan, "socket", 2000, { groupWith: "device-1" })).toThrow(/frame holds 5 positions/);
-    // A wall light is no frame position: it still joins, one box along, at the group's height.
-    const lit = place(plan, "light-wall", 2000, { groupWith: "device-1" });
-    expect(spots(lit)[5]).toEqual(["device-6", "light-wall", 1355, 300]);
+    // Every member takes its boxes' positions: a wall light is a sixth too.
+    expect(() => place(plan, "light-wall", 2000, { groupWith: "device-1" })).toThrow(
+      /frame holds 5 positions/,
+    );
+  });
+
+  it("counts a wall light's box among the five: four sockets and a light fill a group", () => {
+    let plan = place(base, "socket", 1000);
+    plan = place(plan, "light-wall", 2000, { groupWith: "device-1" });
+    // Another kind starts Vertical; laid side by side, more sockets join along the face.
+    plan = applyEdit(plan, {
+      type: "setDeviceGroupArrangement",
+      groupId: "device-group-1",
+      arrangement: "horizontal",
+    });
+    for (let n = 0; n < 3; n++) plan = place(plan, "socket", 2000, { groupWith: "device-1" });
+    expect(plan.deviceGroups[0]!.deviceIds).toHaveLength(5);
+    expect(() => place(plan, "socket", 2000, { groupWith: "device-1" })).toThrow(/frame holds 5 positions/);
   });
 
   it("puts a wall light onto a switch: Vertical, at the light's own height", () => {
@@ -379,6 +394,11 @@ describe("a Device group's members", () => {
     expect(spots(wider).map((s) => s[2])).toEqual([1000, 1142, 1284]);
     expect(() =>
       applyEdit(plan, { type: "updateDevice", deviceId: "device-2", changes: { overrides: { gangs: 4 } } }),
+    ).toThrow(/frame holds 5 positions/);
+    // A wall light's box counts too: 3 + 1 + 1 + 1 is past five.
+    const lit = place(plan, "light-wall", 1300, { groupWith: "device-3" });
+    expect(() =>
+      applyEdit(lit, { type: "updateDevice", deviceId: "device-2", changes: { overrides: { gangs: 3 } } }),
     ).toThrow(/frame holds 5 positions/);
   });
 
@@ -584,6 +604,15 @@ describe("arranging a Device group", () => {
     for (const id of ["device-1", "device-2"])
       plan = applyEdit(plan, { type: "updateDevice", deviceId: id, changes: { overrides: { gangs: 3 } } });
     expect(() => arrange(plan, "horizontal")).toThrow(/holds 5 positions/);
+    // A wall light above them is a position too: 4 + 1 + 1.
+    let lit = applyEdit(vertical(), {
+      type: "updateDevice",
+      deviceId: "device-1",
+      changes: { overrides: { gangs: 4 } },
+    });
+    lit = place(lit, "light-wall", 1000, { groupWith: "device-1" });
+    expect(lit.deviceGroups[0]!.deviceIds).toHaveLength(3);
+    expect(() => arrange(lit, "horizontal")).toThrow(/holds 5 positions/);
   });
 
   it("the arrangement it already has changes nothing", () => {

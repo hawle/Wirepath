@@ -221,7 +221,7 @@ _Avoid_: cluster, combo, gang (a **Gang** is one switch of a switch device), mul
 The Inspector's **Device group** section sets its **Alignment** (Horizontal or Vertical: switching lays the members out again from the first member, which stays put; Vertical stacks members whose heights collide one box apart), edits each member's catalog type, **Gangs** and height (one shared height when Horizontal, one per member when Vertical), and **Ungroup**s it: every member stays where it is as a plain device.
 
 **Horizontal**:
-A **Device group** whose members sit side by side along the face at one height, one box (71 mm) apart; its sockets and switches share one frame, which holds up to 5 positions, one per **Gang**. Any other member takes one box beside them and no frame position.
+A **Device group** whose members sit side by side along the face at one height, one box (71 mm) apart, and take up to 5 positions, one per box: a socket or switch one per **Gang**, any other member (a wall light, an appliance) its one box. Its inserts share one **Frame**, which counts only their positions.
 _Avoid_: row, side-by-side group
 
 **Vertical**:

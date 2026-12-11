@@ -16,8 +16,8 @@ function faceUnder({ point, scale }: ToolPointer): string | null {
 }
 
 /**
- * The Eave face tool (Attic mode): click a Wall face of the top Level to mark it as an Eave face,
- * click it again to unmark it. Each click is one undo step and locks the Eave faces, so wall edits
+ * The Eave face tool (Attic mode): click a Wall face of the top Level to pick it as an Eave face,
+ * click it again to unpick it. Each click is one undo step and locks the Eave faces, so wall edits
  * no longer re-propose them (the Roof and attic padlock unlocks them).
  */
 export const eaveTool: CanvasTool = {

@@ -1,4 +1,4 @@
-import { DEFAULT_ROOF, levelRoof } from "../roof.ts";
+import { DEFAULT_ROOF, levelRoof, unlockedRoof } from "../roof.ts";
 import { Roof, type Plan } from "../schema.ts";
 import { formatIssues } from "../serialize.ts";
 import { EditError, requireTopLevel, type EditHandlers } from "./common.ts";
@@ -59,14 +59,18 @@ export const roofEdits = {
     const level = requireTopLevel(plan, levelId);
     if (faceIds === null) {
       if (level.roof?.eaveWallFaceIds === undefined) return plan;
-      const { eaveWallFaceIds: _locked, ...roof } = level.roof;
-      return withRoof(plan, levelId, roof);
+      return withRoof(plan, levelId, unlockedRoof(level.roof));
     }
     for (const id of faceIds) {
       if (!plan.wallFaces.some((f) => f.id === id && f.levelId === levelId)) {
         throw new EditError(`Wall face ${id} is not a Wall face of ${level.name}`);
       }
     }
-    return withRoof(plan, levelId, { ...savedRoof(level), eaveWallFaceIds: [...new Set(faceIds)] });
+    const eaveWallFaceIds = [...new Set(faceIds)];
+    const locked = level.roof?.eaveWallFaceIds;
+    if (locked?.length === eaveWallFaceIds.length && locked.every((id, i) => id === eaveWallFaceIds[i])) {
+      return plan;
+    }
+    return withRoof(plan, levelId, { ...savedRoof(level), eaveWallFaceIds });
   },
 } satisfies EditHandlers;

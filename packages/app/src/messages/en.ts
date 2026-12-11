@@ -121,7 +121,7 @@ export const en = {
   "roof.legendNone": "below 0.5 m, no access",
   "roof.legendCrawl": "0.5 to 1.2 m, crawl",
   "roof.legendWalk": "above 1.2 m, walk",
-  "roof.none": "This Level has no roof yet: one is proposed once it has outer walls.",
+  "roof.none": "This Level has no roof yet: one is proposed once it has outer Wall faces.",
   "roof.add": "Add roof",
   "roof.pitchNotAngle": "{value} is not an angle from 0 to 90°",
   "warning.roof-no-eaves": "Roof has no eaves",

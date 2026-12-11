@@ -18,13 +18,15 @@ export const DEFAULT_ROOF: Roof = { kind: "gable", pitchDegrees: 35, kneeWallMm:
 export const EAVE_ANGLE_TOLERANCE_DEGREES = 10;
 
 /** A Level's roof, its Eave faces always given: the user's when Locked, else the Proposal's. */
-export interface LevelRoof {
-  readonly kind: Roof["kind"];
-  readonly pitchDegrees: number;
-  readonly kneeWallMm: number;
+export interface LevelRoof extends Readonly<Omit<Roof, "eaveWallFaceIds">> {
   readonly eaveWallFaceIds: readonly string[];
   /** The user picked or unpicked an Eave face, so wall edits no longer change them. */
   readonly eavesLocked: boolean;
+}
+
+/** A saved roof without its Locked Eave faces: the same values, the Eave faces proposed again. */
+export function unlockedRoof({ eaveWallFaceIds: _locked, ...roof }: Roof): Roof {
+  return roof;
 }
 
 type Face = Plan["wallFaces"][number];
@@ -38,17 +40,27 @@ function direction(face: Face): { ux: number; uy: number } | null {
 }
 
 /**
- * The Eave faces the tool proposes for a Level: the outer Wall faces along the building's long
- * axis. The axis is the long side of the outer faces' bounding rectangle, the smallest one turned
- * to the direction of one of those faces (a house drawn at an angle gets its own axis); a face
- * counts when it runs within EAVE_ANGLE_TOLERANCE_DEGREES of the axis. A rectangle house gets its
- * two long sides, an L-shaped one every outer face parallel to its main axis. Sorted by ID.
+ * The faces a roof stands on: the outer Wall faces of the Level that belong to a Wall (both of
+ * its faces drawn), sorted by ID. A line on its own (a fence, a face still waiting for its
+ * partner) is outer too, but carries no roof.
+ */
+function roofFaces(plan: Plan, levelId: string): Face[] {
+  const outer = outerWallFaceIds(plan, levelId);
+  const paired = new Set(plan.walls.flatMap((w) => (w.faceIds.length === 2 ? w.faceIds : [])));
+  return plan.wallFaces
+    .filter((f) => f.levelId === levelId && outer.has(f.id) && paired.has(f.id) && direction(f) !== null)
+    .sort((a, b) => compareIds(a.id, b.id));
+}
+
+/**
+ * The Eave faces the tool proposes for a Level: the outer faces of its Walls along the building's
+ * long axis. The axis is the long side of those faces' bounding rectangle, the smallest one turned
+ * to the direction of one of them (a house drawn at an angle gets its own axis); a face counts
+ * when it runs within EAVE_ANGLE_TOLERANCE_DEGREES of the axis. A rectangle house gets its two
+ * long sides, an L-shaped one every outer face parallel to its main axis. Sorted by ID.
  */
 export function proposedEaveFaces(plan: Plan, levelId: string): string[] {
-  const outer = outerWallFaceIds(plan, levelId);
-  const faces = plan.wallFaces
-    .filter((f) => f.levelId === levelId && outer.has(f.id) && direction(f) !== null)
-    .sort((a, b) => compareIds(a.id, b.id));
+  const faces = roofFaces(plan, levelId);
   const points = faces.flatMap((f) => [f.a, f.b]);
   let best: { ux: number; uy: number; long: number; short: number; area: number } | null = null;
   for (const face of faces) {
@@ -85,7 +97,7 @@ const roofs = new WeakMap<Plan, Map<string, LevelRoof | null>>();
  * A Level's roof: only the top Level has one. Its kind, pitch and Knee wall height are the saved
  * ones or DEFAULT_ROOF's; its Eave faces the user's Locked ones, or else the Proposal
  * (`proposedEaveFaces`). Null for any other Level, and for a top Level with no saved roof and no
- * outer Wall faces yet (nothing to put a roof on). Cached per Plan.
+ * outer faces of Walls yet (nothing to put a roof on). Cached per Plan.
  */
 export function levelRoof(plan: Plan, levelId: string): LevelRoof | null {
   let perLevel = roofs.get(plan);
@@ -102,7 +114,7 @@ function build(plan: Plan, levelId: string): LevelRoof | null {
   const { kind, pitchDegrees, kneeWallMm, eaveWallFaceIds: locked } = level.roof ?? DEFAULT_ROOF;
   if (locked !== undefined)
     return { kind, pitchDegrees, kneeWallMm, eaveWallFaceIds: locked, eavesLocked: true };
-  if (level.roof === undefined && outerWallFaceIds(plan, levelId).size === 0) return null;
+  if (level.roof === undefined && roofFaces(plan, levelId).length === 0) return null;
   return {
     kind,
     pitchDegrees,

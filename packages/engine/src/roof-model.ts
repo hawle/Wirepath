@@ -271,8 +271,9 @@ export function roofModel(plan: Plan): RoofModel | null {
  */
 export function roofTooSteep(plan: Plan): string | null {
   const top = topLevel(plan);
-  const roof = top === undefined ? null : levelRoof(plan, top.id);
-  if (top === undefined || roof === null) return null;
+  if (top === undefined) return null;
+  const roof = levelRoof(plan, top.id);
+  if (roof === null) return null;
   if (roof.kind === "gable") {
     const eaves = eaveSegments(plan, top.id);
     if (eaves.length === 0) return null;

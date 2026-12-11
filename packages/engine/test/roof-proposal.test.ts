@@ -90,6 +90,28 @@ describe("the roof Proposal", () => {
     );
     expect(levelRoof(plan, "level-1")!.eaveWallFaceIds).toEqual(["wall-face-1"]);
   });
+
+  it("goes by the Walls: a line on its own (a fence, say) neither turns the axis nor carries an eave", () => {
+    const plan = applyEdit(rectangle(), {
+      type: "addWallFaces",
+      levelId: "level-1",
+      faces: [{ a: P(15000, -5000), b: P(15000, 15000) }],
+    });
+    expect(levelRoof(plan, "level-1")!.eaveWallFaceIds).toEqual(["wall-face-1", "wall-face-3"]);
+  });
+
+  it("gives no roof to a top Level whose faces make no Walls yet", () => {
+    let plan = applyEdit(empty, {
+      type: "addLevel",
+      level: { name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 },
+    });
+    plan = applyEdit(plan, {
+      type: "addWallFaces",
+      levelId: "level-1",
+      faces: [{ a: P(0, 0), b: P(5000, 0) }],
+    });
+    expect(levelRoof(plan, "level-1")).toBeNull();
+  });
 });
 
 /** The rectangle stretched 8 m southwards, by moving its outer and inner south faces: now 10 m by 14 m. */

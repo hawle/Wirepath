@@ -1,4 +1,6 @@
 import { nextId } from "../ids.ts";
+import { topLevel } from "../levels.ts";
+import { unlockedRoof } from "../roof.ts";
 import { ATTIC_CABLE_PLANE_ABOVE_CEILING_MM, Level, type Plan } from "../schema.ts";
 import { formatIssues } from "../serialize.ts";
 import { removeObjects } from "../references.ts";
@@ -6,14 +8,6 @@ import { EditError, requireLevel, type EditHandlers } from "./common.ts";
 
 /** A Level to add; its attic cable plane defaults to 250 mm above its ceiling. */
 export type NewLevel = Omit<Level, "id" | "atticCablePlaneMm"> & { atticCablePlaneMm?: number };
-
-/** The Level with the highest elevation: the one the roof and the attic belong to. */
-function topLevel(levels: readonly Level[]): Level | undefined {
-  return levels.reduce<Level | undefined>(
-    (top, l) => (top === undefined || l.elevationMm > top.elevationMm ? l : top),
-    undefined,
-  );
-}
 
 /**
  * The roof and the Attic areas belong to the top Level. When another Level becomes the top one,
@@ -32,8 +26,7 @@ function moveAtticUp(plan: Plan, levels: Level[], from: Level, to: Level): Plan 
     levels: levels.map((l) => {
       if (l.id === from.id) return withoutRoof(l);
       if (l.id !== to.id) return l;
-      const { eaveWallFaceIds: _theirs, ...roof } = from.roof!;
-      return { ...l, roof: to.roof ?? roof };
+      return { ...l, roof: to.roof ?? unlockedRoof(from.roof!) };
     }),
   };
 }
@@ -71,8 +64,9 @@ export const levelEdits = {
       levels: [...plan.levels, parsed.data],
       spaces: [...plan.spaces, outdoor],
     };
-    const top = topLevel(plan.levels);
-    if (top === undefined || parsed.data.elevationMm <= top.elevationMm) return added;
+    // The new Level comes last, so at the top elevation it is the top Level (see `topLevel`).
+    const top = topLevel(plan);
+    if (top === undefined || parsed.data.elevationMm < top.elevationMm) return added;
     return moveAtticUp(added, added.levels, top, parsed.data);
   },
 
@@ -95,8 +89,8 @@ export const levelEdits = {
     const parsed = Level.safeParse({ ...old, ...changes, id: old.id });
     if (!parsed.success) throw new EditError(`invalid Level: ${formatIssues(parsed.error).join("; ")}`);
     const levels = plan.levels.map((l) => (l === old ? parsed.data : l));
-    const before = topLevel(plan.levels)!;
-    const after = topLevel(levels)!;
+    const before = topLevel(plan)!;
+    const after = topLevel({ levels })!;
     const next = { ...plan, levels };
     return before.id === after.id ? next : moveAtticUp(next, levels, before, after);
   },

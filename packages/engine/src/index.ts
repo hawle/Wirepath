@@ -211,13 +211,7 @@ export {
 export { groundLevel, levelsByElevation } from "./levels.ts";
 export { floorThicknesses, type FloorThicknesses } from "./edits/floor-thickness.ts";
 export { MIN_ATTIC_AREA_MM2 } from "./edits/attic-areas.ts";
-export {
-  DEFAULT_ROOF,
-  EAVE_ANGLE_TOLERANCE_DEGREES,
-  levelRoof,
-  proposedEaveFaces,
-  type LevelRoof,
-} from "./roof.ts";
+export { DEFAULT_ROOF, levelRoof, type LevelRoof } from "./roof.ts";
 export {
   cableId,
   conductorId,

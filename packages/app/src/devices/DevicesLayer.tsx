@@ -185,7 +185,7 @@ export function DevicesLayer({
       })}
       {groups.map(({ group, members }) => {
         if (members.some((m) => hidden.has(m.id))) return null;
-        const drawing = groupDrawing(plan, members, group.arrangement);
+        const drawing = groupDrawing(plan, members, group.alignment);
         if (drawing === null) return null;
         const ids = members.map((m) => m.id);
         const isSelected = ids.some((id) => selected.has(id));

@@ -107,7 +107,7 @@ test("a socket by a socket is a Horizontal group; a switch onto a socket a Verti
   let p = await plan(page);
   expect(p.devices).toHaveLength(2);
   expect(p.deviceGroups).toEqual([
-    { id: "device-group-1", arrangement: "horizontal", deviceIds: expect.any(Array) },
+    { id: "device-group-1", alignment: "horizontal", deviceIds: expect.any(Array) },
   ]);
   const [first, second] = await spots(page);
   expect(first![2]).toBe(300);
@@ -125,7 +125,7 @@ test("a socket by a socket is a Horizontal group; a switch onto a socket a Verti
   p = await plan(page);
   expect(p.deviceGroups).toHaveLength(2);
   const vertical = p.deviceGroups[1]!;
-  expect(vertical.arrangement).toBe("vertical");
+  expect(vertical.alignment).toBe("vertical");
   const members = vertical.deviceIds.map((id) => p.devices.find((d) => d.id === id)!);
   expect(members.map((d) => (d.mount === "ceiling" ? null : [d.type, d.heightMm]))).toEqual([
     ["socket", 300],
@@ -167,7 +167,7 @@ test("a socket by a socket is a Horizontal group; a switch onto a socket a Verti
   await page.keyboard.press("ControlOrMeta+z");
   p = await plan(page);
   expect(p.devices).toHaveLength(3);
-  expect(p.deviceGroups.map((g) => g.arrangement)).toEqual(["horizontal"]);
+  expect(p.deviceGroups.map((g) => g.alignment)).toEqual(["horizontal"]);
 
   // Any wall device but the board groups: a wall light onto a switch is Vertical, at its own 2000 mm.
   await page.keyboard.press("e");
@@ -177,7 +177,7 @@ test("a socket by a socket is a Horizontal group; a switch onto a socket a Verti
   await clickAt(page, at(0.5 + nudge));
   p = await plan(page);
   const lit = p.deviceGroups[1]!;
-  expect(lit.arrangement).toBe("vertical");
+  expect(lit.alignment).toBe("vertical");
   expect(
     lit.deviceIds
       .map((id) => p.devices.find((d) => d.id === id)!)
@@ -188,7 +188,7 @@ test("a socket by a socket is a Horizontal group; a switch onto a socket a Verti
   ]);
 });
 
-test("the Inspector arranges a group: Alignment, a member's height, Ungroup", async ({ page }) => {
+test("the Inspector sets a group's Alignment, a member's height, Ungroup", async ({ page }) => {
   const { at, lengthPx, scale } = await bedroomFace(page);
   const nudge = (40 * scale) / lengthPx;
   await page.getByRole("button", { name: /^Socket/ }).click();
@@ -204,7 +204,7 @@ test("the Inspector arranges a group: Alignment, a member's height, Ungroup", as
   // Alignment: Vertical stacks the members one box (71 mm) apart on one line, in one undo step.
   await section.getByRole("button", { name: "Vertical" }).click();
   let p = await plan(page);
-  expect(p.deviceGroups[0]!.arrangement).toBe("vertical");
+  expect(p.deviceGroups[0]!.alignment).toBe("vertical");
   let heights = p.devices.map((d) => (d.mount === "ceiling" ? 0 : d.heightMm)).sort((a, b) => a - b);
   expect(heights).toEqual([300, 371]);
   expect(new Set(p.devices.map((d) => (d.mount === "ceiling" ? 0 : d.offsetMm))).size).toBe(1);
@@ -312,7 +312,7 @@ test("dragging moves a whole group; Alt pulls one member out; a plain device dro
     const d = (await plan(page)).devices.find((x) => x.id === id)!;
     return d.mount === "ceiling" ? null : { face: d.wallFaceId, offset: d.offsetMm, height: d.heightMm };
   };
-  const groups = async () => (await plan(page)).deviceGroups.map((g) => [g.arrangement, g.deviceIds]);
+  const groups = async () => (await plan(page)).deviceGroups.map((g) => [g.alignment, g.deviceIds]);
 
   // A switch onto a socket (a Vertical group), and a second switch on its own further along.
   await page.getByRole("button", { name: /^Socket/ }).click();

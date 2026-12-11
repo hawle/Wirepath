@@ -213,7 +213,7 @@ function memberUnder(plan: Plan, id: string, pointer: ToolPointer): string {
   const group = deviceGroupOf(plan, id);
   if (group === undefined) return id;
   const members = groupMembers(plan, group);
-  const drawing = groupDrawing(plan, members, group.arrangement);
+  const drawing = groupDrawing(plan, members, group.alignment);
   return drawing === null ? id : memberAt(plan, drawing, members, pointer.point, pointer.scale).id;
 }
 

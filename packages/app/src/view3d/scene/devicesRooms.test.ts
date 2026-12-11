@@ -179,7 +179,7 @@ describe("devices", () => {
       at("light-wall", 1000, "device-1"),
       at("light-wall", 3300, "device-8"),
     ].reduce(applyEdit, plan);
-    expect(grouped.deviceGroups.map((g) => [g.arrangement, g.deviceIds.length])).toEqual([
+    expect(grouped.deviceGroups.map((g) => [g.alignment, g.deviceIds.length])).toEqual([
       ["vertical", 4],
       ["horizontal", 4],
     ]);

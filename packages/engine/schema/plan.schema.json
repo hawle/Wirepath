@@ -1206,7 +1206,7 @@
             "type": "string",
             "pattern": "^device-group-[1-9]\\d*$"
           },
-          "arrangement": {
+          "alignment": {
             "type": "string",
             "enum": [
               "horizontal",
@@ -1223,7 +1223,7 @@
         },
         "required": [
           "id",
-          "arrangement",
+          "alignment",
           "deviceIds"
         ],
         "additionalProperties": false

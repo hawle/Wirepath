@@ -46,7 +46,7 @@ export function DeviceGroupSection() {
   const unit = plan.preferences.lengthUnit;
   const members = groupMembers(plan, group);
   if (members.length === 0) return null;
-  const horizontal = group.arrangement === "horizontal";
+  const horizontal = group.alignment === "horizontal";
 
   const run = (edit: Edit) => setError(applyEdit(edit));
   const change = (deviceId: string, changes: Extract<Edit, { type: "updateDevice" }>["changes"]) =>
@@ -60,12 +60,12 @@ export function DeviceGroupSection() {
     >
       <InspectorChoice
         label={t("deviceGroup.alignment")}
-        value={group.arrangement}
+        value={group.alignment}
         options={(["horizontal", "vertical"] as const).map((a) => ({
           value: a,
           label: t(`deviceGroup.alignment.${a}`),
         }))}
-        onChange={(arrangement) => run({ type: "setDeviceGroupArrangement", groupId: group.id, arrangement })}
+        onChange={(alignment) => run({ type: "setDeviceGroupAlignment", groupId: group.id, alignment })}
       />
       {horizontal && (
         <InspectorRow label={t("deviceGroup.height")} htmlFor="device-group-height">

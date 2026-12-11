@@ -7,7 +7,7 @@ import {
   openingAt,
   outerWallFaceIds,
   roomAt,
-  type DeviceGroupArrangement,
+  type DeviceGroupAlignment,
   type Edit,
   type GroupSlotRefusal,
   type Plan,
@@ -60,7 +60,7 @@ export interface Ghost {
 
 /** The Device group a ghost would join: its members now, and the ghost's slot among them. */
 export interface GhostGroup {
-  readonly arrangement: DeviceGroupArrangement;
+  readonly alignment: DeviceGroupAlignment;
   /** The members it joins, in slot order (one device when it starts a group). */
   readonly deviceIds: readonly string[];
   /** The ghost's place in that order. */
@@ -208,7 +208,7 @@ function groupPlacement(
     },
     ghost: {
       ...wallGhost(plan, type, mount, slot.spot, null),
-      group: { arrangement: slot.arrangement, deviceIds: group?.deviceIds ?? [withId], index: slot.index },
+      group: { alignment: slot.alignment, deviceIds: group?.deviceIds ?? [withId], index: slot.index },
     },
     refusal: null,
   };

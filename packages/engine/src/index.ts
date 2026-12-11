@@ -36,7 +36,7 @@ export {
   type WallDevice,
   type WallSpot,
 } from "./device-groups.ts";
-export type { DeviceGroup, DeviceGroupArrangement } from "./schema.ts";
+export type { DeviceGroup, DeviceGroupAlignment } from "./schema.ts";
 export { clampedOnFaces, type PointMove } from "./edits/points.ts";
 export { alignUnderlayBlocker, mmPerPixel, originOffset, type AlignBlocker } from "./edits/underlays.ts";
 export { checkMeasurementOffPercent } from "./rules/check-measurement.ts";
@@ -172,7 +172,6 @@ export { BOX_KIND_ORDER } from "./bom/devices.ts";
 export type {
   BoxRow,
   DeviceRow,
-  FrameOrientation,
   FrameRow,
   DeviceRowKind,
   DeviceRowVariant,

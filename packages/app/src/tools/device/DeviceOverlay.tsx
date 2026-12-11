@@ -81,7 +81,7 @@ function joinedDrawing(plan: Plan, ghost: Ghost, device: WallDevice) {
   if (ghost.group === undefined) return null;
   const members = groupMembers(plan, ghost.group);
   members.splice(ghost.group.index, 0, device);
-  return groupDrawing(plan, members, ghost.group.arrangement);
+  return groupDrawing(plan, members, ghost.group.alignment);
 }
 
 /** The middle of a stretch of a face, a little out from it on the side the device faces. */

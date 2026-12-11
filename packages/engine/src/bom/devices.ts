@@ -1,7 +1,7 @@
 import { DEVICE_BOX_PITCH_MM, framePositions, groupMembers } from "../device-groups.ts";
 import { compareIds } from "../ids.ts";
 import type { BoxesAndJoints, BoxKind } from "../joints.ts";
-import type { Plan } from "../schema.ts";
+import type { DeviceGroupAlignment, Plan } from "../schema.ts";
 
 /*
  * The BOM's Boxes and devices section (PRD #256 story 19, spec "Bill of materials"): every box and
@@ -48,14 +48,14 @@ export interface DeviceRow {
   readonly deviceIds: readonly string[];
 }
 
-/** `horizontal` = positions side by side (or one position); `vertical` = positions one above the other. */
-export type FrameOrientation = "horizontal" | "vertical";
-
 export interface FrameRow {
   /** Positions of each frame in the row (one per gang). */
   readonly positions: number;
-  /** A one-position frame is always `horizontal`. */
-  readonly orientation: FrameOrientation;
+  /**
+   * `horizontal` = positions side by side (or one position), `vertical` = one above the other,
+   * like a Device group's Alignment. A one-position frame is always `horizontal`.
+   */
+  readonly orientation: DeviceGroupAlignment;
   /** A frame with an IP44 (or better) device in it. */
   readonly ip44: boolean;
   /** Frames to buy. */
@@ -88,7 +88,7 @@ const VARIANT_RANK: Record<DeviceRowVariant, number> = {
 
 interface Frame {
   readonly positions: number;
-  readonly orientation: FrameOrientation;
+  readonly orientation: DeviceGroupAlignment;
   readonly ip44: boolean;
   readonly ids: readonly string[];
 }
@@ -98,7 +98,7 @@ function framesOf(plan: Plan): Frame[] {
   const types = new Map(plan.catalog.deviceTypes.map((t) => [t.id, t]));
   type Device = Plan["devices"][number];
   const frames: Frame[] = [];
-  const make = (members: readonly Device[], orientation: FrameOrientation) => {
+  const make = (members: readonly Device[], orientation: DeviceGroupAlignment) => {
     const parts = members.filter((d) => framePositions(plan, d) > 0);
     if (parts.length === 0) return;
     frames.push({
@@ -112,7 +112,7 @@ function framesOf(plan: Plan): Frame[] {
   for (const group of plan.deviceGroups) {
     const members = groupMembers(plan, group);
     for (const m of members) grouped.add(m.id);
-    if (group.arrangement === "horizontal") {
+    if (group.alignment === "horizontal") {
       make(members, "horizontal");
       continue;
     }

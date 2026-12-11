@@ -1,13 +1,13 @@
 import { compareIds, nextId } from "./ids.ts";
 import { faceLength, openingAt } from "./openings.ts";
-import type { DeviceGroup, DeviceGroupArrangement, Plan } from "./schema.ts";
+import type { DeviceGroup, DeviceGroupAlignment, Plan } from "./schema.ts";
 
 /*
  * Device groups: two or more wall devices (any kind but the main board) on one spot, so a switch
  * can sit above a socket, a wall light above a switch, or sockets side by side in one frame,
  * without their symbols lying on top of each other.
  *
- * A group stores only its arrangement and its members in slot order (`Plan.deviceGroups`). Each
+ * A group stores only its alignment and its members in slot order (`Plan.deviceGroups`). Each
  * member is an ordinary device that keeps its own stored face, offset and height, so the router,
  * the Device boxes, the BOM and the 3D view read members like any other device. The group edits
  * lay members out:
@@ -172,7 +172,7 @@ export type GroupSlotRefusal = "frame-full" | "no-room" | "not-groupable";
 export type GroupSlot =
   | {
       readonly ok: true;
-      readonly arrangement: DeviceGroupArrangement;
+      readonly alignment: DeviceGroupAlignment;
       /** The group it joins; null when it starts a new group with the device it was placed by. */
       readonly groupId: string | null;
       readonly spot: WallSpot;
@@ -185,7 +185,7 @@ export type GroupSlot =
  * Where a device of `placed.deviceType` (with `placed.gangs`, else its type's) goes when it joins
  * the Device group of `withDeviceId`, or starts one with that device:
  *
- * - Joining a group follows the group's arrangement. Starting one: the same kind (a socket by a
+ * - Joining a group follows the group's alignment. Starting one: the same kind (a socket by a
  *   socket, a switch by a switch) is Horizontal, a different kind (a switch onto a socket) Vertical.
  * - Horizontal: at the group's height, one box apart, at the end of the group nearer `offsetMm`
  *   (before the first member when `offsetMm` is below the group's middle, else after the last), or
@@ -212,8 +212,8 @@ export function deviceGroupSlot(
   if (!isGroupableType(type) || !isGroupableType(targetType)) return { ok: false, reason: "not-groupable" };
   const group = deviceGroupOf(plan, target.id);
   const members = group === undefined ? [target] : groupMembers(plan, group);
-  const arrangement: DeviceGroupArrangement =
-    group?.arrangement ?? (targetType.kind === type.kind ? "horizontal" : "vertical");
+  const alignment: DeviceGroupAlignment =
+    group?.alignment ?? (targetType.kind === type.kind ? "horizontal" : "vertical");
   const groupId = group?.id ?? null;
   const wallFaceId = target.wallFaceId;
   const sized = { type: placed.deviceType, ...(placed.gangs === undefined ? {} : { gangs: placed.gangs }) };
@@ -223,7 +223,7 @@ export function deviceGroupSlot(
   );
   const free = (spot: WallSpot) => fits(plan, spot) && !onFace.some((d) => overlaps(plan, spot, own, d));
 
-  if (arrangement === "horizontal") {
+  if (alignment === "horizontal") {
     if (pastFullFrame(plan, [...members, sized])) return { ok: false, reason: "frame-full" };
     const first = members[0]!;
     const last = members[members.length - 1]!;
@@ -248,7 +248,7 @@ export function deviceGroupSlot(
     const side = sides.find((s) => free(s.spot));
     return side === undefined
       ? { ok: false, reason: "no-room" }
-      : { ok: true, arrangement, groupId, ...side };
+      : { ok: true, alignment, groupId, ...side };
   }
 
   const line = target.offsetMm;
@@ -264,7 +264,7 @@ export function deviceGroupSlot(
   const heightMm = candidates[0];
   if (heightMm === undefined) return { ok: false, reason: "no-room" };
   const index = members.filter((m) => m.heightMm < heightMm).length;
-  return { ok: true, arrangement, groupId, spot: { wallFaceId, offsetMm: line, heightMm }, index };
+  return { ok: true, alignment, groupId, spot: { wallFaceId, offsetMm: line, heightMm }, index };
 }
 
 /** The Plan's groups with a device put into the slot `deviceGroupSlot` found for it (a new group gets the next ID). */
@@ -277,7 +277,7 @@ export function joinedGroups(
 ): DeviceGroup[] {
   if (slot.groupId === null) {
     const deviceIds = slot.index === 0 ? [deviceId, withDeviceId] : [withDeviceId, deviceId];
-    const group = { id: nextId(counters, "device-group"), arrangement: slot.arrangement, deviceIds };
+    const group = { id: nextId(counters, "device-group"), alignment: slot.alignment, deviceIds };
     return [...plan.deviceGroups, group];
   }
   return plan.deviceGroups.map((g) => {
@@ -318,10 +318,10 @@ export function groupPlacements(
   const shift = spot.offsetMm - moved.offsetMm;
   const spots = new Map<string, WallSpot>();
   for (const m of members) {
-    const heightMm = m.id === deviceId || group.arrangement === "horizontal" ? spot.heightMm : m.heightMm;
+    const heightMm = m.id === deviceId || group.alignment === "horizontal" ? spot.heightMm : m.heightMm;
     spots.set(m.id, { wallFaceId: spot.wallFaceId, offsetMm: m.offsetMm + shift, heightMm });
   }
-  if (group.arrangement === "vertical") {
+  if (group.alignment === "vertical") {
     const heights = members.map((m) => spots.get(m.id)!.heightMm);
     const overlap = heights.some((h, i) =>
       heights.some((k, j) => j !== i && Math.abs(h - k) < DEVICE_BOX_PITCH_MM),

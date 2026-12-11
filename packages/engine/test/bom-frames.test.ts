@@ -82,7 +82,7 @@ describe("BOM: frames", () => {
     const plan: Plan = {
       ...apart,
       deviceGroups: [
-        { id: "device-group-1", arrangement: "horizontal", deviceIds: ["device-1", "device-2"] },
+        { id: "device-group-1", alignment: "horizontal", deviceIds: ["device-1", "device-2"] },
       ],
     };
     expect(frames(plan)).toEqual(["horizontal 2 x1"]);
@@ -105,7 +105,7 @@ describe("BOM: frames", () => {
       groupWith: "device-1",
     });
     const apart = setHeight(plan, "device-2", 1400);
-    expect(apart.deviceGroups[0]?.arrangement).toBe("vertical");
+    expect(apart.deviceGroups[0]?.alignment).toBe("vertical");
     expect(frames(apart)).toEqual(["horizontal 1 x2"]);
   });
 
@@ -133,7 +133,7 @@ describe("BOM: frames", () => {
     // Beside a socket (another kind: Vertical, one box apart) the two boxes touch: one vertical frame.
     let grouped = place(base, "socket", 1000, { heightMm: 300 });
     grouped = place(grouped, "dishwasher", 1000, { groupWith: "device-1" });
-    expect(grouped.deviceGroups[0]?.arrangement).toBe("vertical");
+    expect(grouped.deviceGroups[0]?.alignment).toBe("vertical");
     expect(frames(grouped)).toEqual(["vertical 2 x1"]);
     // Set hardwired, it has a Connection box and no insert, so no frame position.
     const hardwired = applyEdit(grouped, {

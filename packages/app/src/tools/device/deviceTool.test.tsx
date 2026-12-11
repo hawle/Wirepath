@@ -144,7 +144,7 @@ describe("Device tool", () => {
     up(1280, 90);
     expect(devices().map((d) => (d.mount === "ceiling" ? null : d.offsetMm))).toEqual([1250, 1321]);
     expect(state().plan!.deviceGroups).toMatchObject([
-      { arrangement: "horizontal", deviceIds: ["device-1", "device-2"] },
+      { alignment: "horizontal", deviceIds: ["device-1", "device-2"] },
     ]);
   });
 
@@ -313,7 +313,7 @@ describe("Select with devices", () => {
     up(1040, 40);
     expect(spots()[2]).toEqual(["wall-face-1", 1000, 1050]);
     expect(state().plan!.deviceGroups).toEqual([
-      { id: "device-group-1", arrangement: "vertical", deviceIds: ["device-1", "device-3"] },
+      { id: "device-group-1", alignment: "vertical", deviceIds: ["device-1", "device-3"] },
     ]);
     // The group it joined is selected whole.
     expect(
@@ -345,7 +345,7 @@ describe("Select with devices", () => {
       ["wall-face-1", 2013, 300],
     ]);
     expect(state().plan!.deviceGroups).toEqual([
-      { id: "device-group-1", arrangement: "horizontal", deviceIds: ["device-1", "device-3"] },
+      { id: "device-group-1", alignment: "horizontal", deviceIds: ["device-1", "device-3"] },
     ]);
     expect(state().selection).toEqual([{ kind: "device", id: "device-4" }]);
     // Out of a group of two: both are plain devices.
@@ -360,7 +360,7 @@ describe("Select with devices", () => {
     expect(state().plan!.deviceGroups).toHaveLength(1);
   });
 
-  it("moves a whole group onto another face, keeping its arrangement and heights, as one undo step", () => {
+  it("moves a whole group onto another face, keeping its alignment and heights, as one undo step", () => {
     withSocketAndLight();
     addWall(["switch", "wall-face-1", 1000, "device-1"]);
     render(<Editor />);
@@ -370,7 +370,7 @@ describe("Select with devices", () => {
     up(3960, 1500);
     expect(spots()).toEqual([["wall-face-2", 1500, 300], null, ["wall-face-2", 1500, 1050]]);
     expect(state().plan!.deviceGroups).toEqual([
-      { id: "device-group-1", arrangement: "vertical", deviceIds: ["device-1", "device-3"] },
+      { id: "device-group-1", alignment: "vertical", deviceIds: ["device-1", "device-3"] },
     ]);
     act(() => state().undo());
     expect(spots()).toEqual([["wall-face-1", 1000, 300], null, ["wall-face-1", 1000, 1050]]);

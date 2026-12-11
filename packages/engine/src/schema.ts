@@ -355,10 +355,11 @@ export const Device = z.discriminatedUnion("mount", [
 ]);
 
 /**
- * Where the members of a **Device group** sit: `horizontal` side by side along the face at one
- * height, one box apart, in one frame; `vertical` on one line (one offset), each at its own height.
+ * A **Device group**'s **Alignment**, where its members sit: `horizontal` side by side along the
+ * face at one height, one box apart, in one frame; `vertical` on one line (one offset), each at
+ * its own height. A BOM frame's orientation takes the same values.
  */
-export const DeviceGroupArrangement = z.enum(["horizontal", "vertical"]);
+export const DeviceGroupAlignment = z.enum(["horizontal", "vertical"]);
 
 /**
  * Two or more wall devices on one spot (a switch above a socket, sockets side by side in one
@@ -370,7 +371,7 @@ export const DeviceGroupArrangement = z.enum(["horizontal", "vertical"]);
  */
 export const DeviceGroup = z.object({
   id: idOf("device-group"),
-  arrangement: DeviceGroupArrangement,
+  alignment: DeviceGroupAlignment,
   deviceIds: z.array(z.string()).min(2),
 });
 
@@ -725,7 +726,7 @@ export type OpeningType = z.infer<typeof OpeningType>;
 export type RuleSet = z.infer<typeof RuleSet>;
 export type Plan = z.infer<typeof Plan>;
 export type DeviceGroup = z.infer<typeof DeviceGroup>;
-export type DeviceGroupArrangement = z.infer<typeof DeviceGroupArrangement>;
+export type DeviceGroupAlignment = z.infer<typeof DeviceGroupAlignment>;
 export type CableKind = z.infer<typeof CableKind>;
 export type Preferences = z.infer<typeof Preferences>;
 export type BomSettings = z.infer<typeof BomSettings>;

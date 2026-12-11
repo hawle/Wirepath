@@ -14,8 +14,11 @@ import { createStore, useStore } from "zustand";
 import type { MessageKey } from "../messages/t.ts";
 import { DiskChangedError } from "../storage/folderStorage.ts";
 import type { StorageMode } from "../storage/mode.ts";
+import { FolderNotEmptyError, moveZipProjectToFolder, pickDirectory } from "../storage/openFolder.ts";
+import { indexedDbRecent } from "../storage/recentProject.ts";
 import { describeSaveError as reasonOf } from "../storage/saveError.ts";
 import { railGroups, type Mode, type ToolId } from "../keymap/registry.ts";
+import { view3dStore } from "../view3d/view3dStore.ts";
 import { levelBounds } from "../canvas/geometry.ts";
 import {
   INITIAL_VIEW,
@@ -49,6 +52,13 @@ const FIT_PADDING = 48;
 
 /** A point nearer than this many pixels to the canvas edge counts as off screen when revealing it. */
 const REVEAL_MARGIN = 48;
+
+/** How `saveToFolder` ended. */
+export type SaveToFolderResult =
+  | { readonly kind: "saved" }
+  | { readonly kind: "cancelled" }
+  | { readonly kind: "notEmpty" }
+  | { readonly kind: "error"; readonly reason: string };
 
 export interface OpenOptions {
   readonly storage?: StorageMode;
@@ -151,6 +161,12 @@ export interface Session {
   keepMine(): Promise<void>;
   /** Download the project as a .zip: zip mode saves it, folder mode zips the folder with the current Plan. */
   downloadZip(): Promise<void>;
+  /**
+   * Zip project only: let the user pick an empty folder (call from a click), write the whole
+   * project into it, and carry on as a folder project (autosave, recent project). The result says
+   * what happened; a cancelled pick or a refused folder leaves the zip project as it was.
+   */
+  saveToFolder(): Promise<SaveToFolderResult>;
   /**
    * What a download or a Snapshot waits for first: the routing run under way (`connectRouting`
    * sets it), so it holds the last edit's Routes, and the result is not lost when a Snapshot
@@ -447,6 +463,28 @@ export function createSessionStore() {
           if (get().project === project) set({ saveError: reasonOf(e) });
         }
       },
+      async saveToFolder() {
+        await untilRouted();
+        const { project, history, storage } = get();
+        if (project === null || history === null || storage?.kind !== "zip" || storage.folder === undefined) {
+          return { kind: "error", reason: "Not a zip project" };
+        }
+        try {
+          const handle = await pickDirectory();
+          if (handle === undefined) return { kind: "cancelled" };
+          const plan = history.gestureBase ?? history.present;
+          const moved = await moveZipProjectToFolder(handle, storage.folder, project, plan);
+          // The project may have been closed while the folder was written.
+          if (get().project !== project) return { kind: "cancelled" };
+          set({ project: moved.project, storage: moved.storage, savedPlan: plan, saveError: null });
+          void indexedDbRecent.save({ handle, projectName: plan.name });
+          return { kind: "saved" };
+        } catch (e) {
+          return e instanceof FolderNotEmptyError
+            ? { kind: "notEmpty" }
+            : { kind: "error", reason: reasonOf(e) };
+        }
+      },
       dismissNotice: () => set({ notice: null }),
       async refreshSnapshots() {
         const { project, plan } = get();
@@ -591,6 +629,9 @@ export function createSessionStore() {
       },
       setTool(tool) {
         if (!toolsOf(get().mode).includes(tool)) return;
+        // Drawing an Attic area needs the areas in view: arming a drawing tool turns the switch on.
+        if (tool === "trunk" || tool === "avoid" || tool === "keepOut")
+          view3dStore.getState().setAtticAreas(true);
         set({ tool, selection: tool === get().tool ? get().selection : [] });
       },
       setSpaceHeld: (spaceHeld) => set({ spaceHeld }),

@@ -1,7 +1,8 @@
-import { SCHEMA_VERSION, openProject, type Folder, type Project } from "@wirepath/engine";
+import { SCHEMA_VERSION, openProject, type Folder, type Plan, type Project } from "@wirepath/engine";
 import { createDirectoryFolder, ensureReadWrite, type FsDirectoryHandle } from "./directoryFolder.ts";
 import { folderStorage } from "./folderStorage.ts";
 import type { FolderStorage } from "./mode.ts";
+import type { ZipFolder } from "./zipFolder.ts";
 import { schemaVersionOf, type OpenedProject } from "./openZip.ts";
 
 type DirectoryPicker = (options: { mode: "readwrite" }) => Promise<FsDirectoryHandle>;
@@ -62,4 +63,32 @@ export async function createFolderProject(
   }
   const project = await create(folder);
   return { project, storage: await folderStorage(handle, folder) };
+}
+
+/**
+ * Move a zip project into a picked, empty folder: the Plan on screen is saved into the project's
+ * zip Folder, every file (Underlay images, Snapshots) is copied into the folder, and the project
+ * is opened from there. Throws FolderNotEmptyError (nothing is written) when the folder holds
+ * files. The caller swaps the returned Project and storage into the session.
+ */
+export async function moveZipProjectToFolder(
+  handle: FsDirectoryHandle,
+  zip: ZipFolder,
+  project: Project,
+  plan: Plan,
+): Promise<{ project: Project; storage: FolderStorage }> {
+  await ensureReadWrite(handle);
+  const target = createDirectoryFolder(handle);
+  if ((await target.list("")).some((path) => !path.split("/").some((part) => part.startsWith(".")))) {
+    throw new FolderNotEmptyError();
+  }
+  project.setPlan(plan);
+  await project.save();
+  for (const path of await zip.list("")) {
+    const bytes = await zip.read(path);
+    if (bytes !== undefined) await target.write(path, bytes);
+  }
+  const moved = await openProject(target);
+  moved.setPlan(plan);
+  return { project: moved, storage: await folderStorage(handle, target) };
 }

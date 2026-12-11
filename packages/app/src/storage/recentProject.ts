@@ -1,4 +1,5 @@
 import type { FsDirectoryHandle } from "./directoryFolder.ts";
+import { request } from "./indexedDb.ts";
 
 /** The one project the start screen offers to reopen. */
 export interface RecentProject {
@@ -14,31 +15,7 @@ export interface RecentStore {
   clear(): Promise<void>;
 }
 
-const DB_NAME = "wirepath";
-const STORE = "recent";
 const KEY = "project";
-
-/** One request on the database, as a promise. */
-function request<T>(open: (store: IDBObjectStore) => IDBRequest<T>, mode: IDBTransactionMode): Promise<T> {
-  return new Promise((resolve, reject) => {
-    const opening = indexedDB.open(DB_NAME, 1);
-    opening.onupgradeneeded = () => opening.result.createObjectStore(STORE);
-    opening.onerror = () => reject(opening.error);
-    opening.onsuccess = () => {
-      const db = opening.result;
-      const tx = db.transaction(STORE, mode);
-      const req = open(tx.objectStore(STORE));
-      tx.oncomplete = () => {
-        db.close();
-        resolve(req.result);
-      };
-      tx.onerror = tx.onabort = () => {
-        db.close();
-        reject(tx.error);
-      };
-    };
-  });
-}
 
 /**
  * The recent project in IndexedDB: a directory handle can be stored there, and keeps working after
@@ -48,7 +25,7 @@ function request<T>(open: (store: IDBObjectStore) => IDBRequest<T>, mode: IDBTra
 export const indexedDbRecent: RecentStore = {
   async load() {
     try {
-      return await request<RecentProject | undefined>((s) => s.get(KEY), "readonly");
+      return await request<RecentProject | undefined>("recent", (s) => s.get(KEY), "readonly");
     } catch {
       return undefined;
     }
@@ -56,6 +33,7 @@ export const indexedDbRecent: RecentStore = {
   async save(recent) {
     try {
       await request(
+        "recent",
         (s) => s.put({ handle: recent.handle, projectName: recent.projectName }, KEY),
         "readwrite",
       );
@@ -65,7 +43,7 @@ export const indexedDbRecent: RecentStore = {
   },
   async clear() {
     try {
-      await request((s) => s.delete(KEY), "readwrite");
+      await request("recent", (s) => s.delete(KEY), "readwrite");
     } catch {
       // As above.
     }

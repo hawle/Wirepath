@@ -6,7 +6,7 @@ import {
   overlaps,
   pastFullFrame,
   sideBySideMm,
-  type LaidOut,
+  type GroupLayoutResult,
   type WallDevice,
   type WallSpot,
 } from "./device-groups.ts";
@@ -31,7 +31,7 @@ export function alignedGroup(
   plan: Plan,
   group: DeviceGroup,
   alignment: DeviceGroupAlignment,
-): LaidOut<AlignRefusal> {
+): GroupLayoutResult<AlignRefusal> {
   const members = groupMembers(plan, group);
   const first = members[0]!;
   const spots = new Map<string, WallSpot>();

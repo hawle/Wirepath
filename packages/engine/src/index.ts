@@ -33,10 +33,10 @@ export {
   isGroupableType,
   neighbourSpacingMm,
   type GroupLayout,
+  type GroupLayoutResult,
   type GroupMoveRefusal,
   type GroupSlot,
   type GroupSlotRefusal,
-  type LaidOut,
   type WallDevice,
   type WallSpot,
 } from "./device-groups.ts";

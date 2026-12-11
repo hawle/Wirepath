@@ -124,7 +124,8 @@ export interface GroupLayout {
 }
 
 /** A group laid out again, or why it cannot be. */
-export type LaidOut<Refusal extends string> = GroupLayout | { readonly ok: false; readonly reason: Refusal };
+export type GroupLayoutResult<Refusal extends string> =
+  GroupLayout | { readonly ok: false; readonly reason: Refusal };
 
 /** The Device group a device is in, if any. */
 export function deviceGroupOf(plan: Plan, deviceId: string): DeviceGroup | undefined {
@@ -328,7 +329,7 @@ export function groupPlacements(
   plan: Plan,
   group: DeviceGroup,
   updated: WallDevice,
-): LaidOut<GroupMoveRefusal> {
+): GroupLayoutResult<GroupMoveRefusal> {
   const members = groupMembers(plan, group);
   const deviceId = updated.id;
   const moved = members.find((m) => m.id === deviceId)!;

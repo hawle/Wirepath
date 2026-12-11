@@ -264,6 +264,27 @@ describe("Select with devices", () => {
     ]);
   });
 
+  it("slides a Horizontal group by as far as the pointer went, wherever it was pressed", () => {
+    withSocketAndLight();
+    act(() => {
+      state().applyEdit({
+        type: "addDevice",
+        deviceType: "socket",
+        mount: "wall",
+        wallFaceId: "wall-face-1",
+        offsetMm: 1100,
+        groupWith: "device-1",
+      });
+    });
+    render(<Editor />);
+    // Pressed at the group's middle (between 1000 and 1071), moved 500 mm along the face.
+    down(1035, 60);
+    move(1335, 60);
+    move(1535, 60);
+    up(1535, 60);
+    expect(devices().map((d) => (d.mount === "ceiling" ? null : d.offsetMm))).toEqual([1500, null, 1571]);
+  });
+
   it("slides a wall device along its face, as one undo step", () => {
     withSocketAndLight();
     render(<Editor />);

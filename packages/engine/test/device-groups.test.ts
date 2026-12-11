@@ -167,6 +167,20 @@ describe("the slot a placed device takes", () => {
     expect(spots(plan)[4]).toEqual(["device-5", "switch", 1213, 300]);
   });
 
+  it("takes a free position: never on top of a device placed apart beside the group", () => {
+    // A socket placed apart (Alt) one box after device-1: the after end is taken, so before.
+    const besides = place(place(base, "socket", 1000), "socket", 1071);
+    const plan = place(besides, "socket", 1050, { groupWith: "device-1" });
+    expect(spots(plan)[2]).toEqual(["device-3", "socket", 929, 300]);
+    // A switch placed apart at 1050 mm on the socket's line: the next switch goes one box above it.
+    const switchApart = place(place(base, "socket", 1000), "switch", 1000);
+    const stacked = place(switchApart, "switch", 1000, { groupWith: "device-1" });
+    expect(spots(stacked)[2]).toEqual(["device-3", "switch", 1000, 1121]);
+    // Both ends taken: refused.
+    const boxedIn = place(besides, "socket", 929);
+    expect(() => place(boxedIn, "socket", 1050, { groupWith: "device-1" })).toThrow(/no free spot/);
+  });
+
   it("goes to the other end when its end is off the face", () => {
     const plan = place(place(base, "socket", 30), "socket", 0, { groupWith: "device-1" });
     expect(spots(plan)[1]).toEqual(["device-2", "socket", 101, 300]);

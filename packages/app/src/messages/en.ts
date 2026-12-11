@@ -319,7 +319,7 @@ export const en = {
   "device.refuse.noHeight": "{type} has no height for a wall mount.",
   "device.refuse.opening": "Not here: that spot is inside an Opening.",
   "device.refuse.frameFull":
-    "A frame holds 5 positions at most: this Device group is full. Hold Alt to place it apart.",
+    "A frame holds {count} positions at most: this Device group is full. Hold Alt to place it apart.",
   "device.refuse.noRoom": "No free spot beside that device in its Device group. Hold Alt to place it apart.",
   "device.refuse.outside":
     "Click inside a room, or on a Wall face. Outside the building only an outer face takes a device.",

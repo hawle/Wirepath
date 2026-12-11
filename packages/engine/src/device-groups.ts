@@ -25,8 +25,9 @@ import type { DeviceGroup, DeviceGroupArrangement, Plan } from "./schema.ts";
  */
 
 type Device = Plan["devices"][number];
-type WallDevice = Extract<Device, { mount: "wall" | "exterior-wall" }>;
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
+/** A wall or exterior-wall device: one that sits on a Wall face. */
+export type WallDevice = Extract<Device, { mount: "wall" | "exterior-wall" }>;
 
 /** Where a wall device sits: its face, the offset along it, the height above the floor. */
 export interface WallSpot {
@@ -49,7 +50,7 @@ export const GROUP_SNAP_MM = 100;
  * Whether devices of this type go into Device groups: sockets and switches, the devices that sit
  * in a flush box behind a frame. "Same kind" compares this `kind`, whatever the gangs or type.
  */
-export const isGroupableType = (type: DeviceType | undefined): boolean =>
+export const isGroupableType = (type: DeviceType | undefined): type is DeviceType =>
   type?.kind === "socket" || type?.kind === "switch";
 
 const typeOf = (plan: Plan, typeId: string) => plan.catalog.deviceTypes.find((t) => t.id === typeId);
@@ -68,8 +69,11 @@ export function deviceGroupOf(plan: Plan, deviceId: string): DeviceGroup | undef
   return plan.deviceGroups.find((g) => g.deviceIds.includes(deviceId));
 }
 
-/** A group's members in slot order (IDs that name no wall device are skipped). */
-export function groupMembers(plan: Plan, group: DeviceGroup): WallDevice[] {
+/**
+ * The members of a group (or of the members a group would have, as a ghost shows them) in slot
+ * order; IDs that name no wall device are skipped.
+ */
+export function groupMembers(plan: Plan, group: { readonly deviceIds: readonly string[] }): WallDevice[] {
   return group.deviceIds.flatMap((id) => {
     const device = plan.devices.find((d) => d.id === id);
     return device === undefined || device.mount === "ceiling" ? [] : [device];
@@ -87,25 +91,30 @@ function fits(plan: Plan, spot: WallSpot): boolean {
 }
 
 /**
+ * Whether a device taking `positions` at `spot` would overlap the box of `other`: closer along the
+ * face than one box apart (`neighbourSpacingMm`) and closer in height than one box.
+ */
+function overlaps(plan: Plan, spot: WallSpot, positions: number, other: WallDevice): boolean {
+  if (other.wallFaceId !== spot.wallFaceId) return false;
+  const along =
+    Math.abs(other.offsetMm - spot.offsetMm) < neighbourSpacingMm(positions, framePositions(plan, other));
+  return along && Math.abs(other.heightMm - spot.heightMm) < DEVICE_BOX_PITCH_MM;
+}
+
+/**
  * The wall device that a device of `deviceType` placed `offsetMm` along a face would join: the
  * groupable wall device on that face whose centre is nearest, within GROUP_SNAP_MM (the lower ID
  * on a tie). Null when there is none, or when the placed type does not go into groups.
- * `ignoreIds` are left out (a device being moved, for one).
  */
 export function deviceGroupTarget(
   plan: Plan,
-  placed: {
-    deviceType: string;
-    wallFaceId: string;
-    offsetMm: number;
-    ignoreIds?: readonly string[];
-  },
+  placed: { deviceType: string; wallFaceId: string; offsetMm: number },
 ): string | null {
   if (!isGroupableType(typeOf(plan, placed.deviceType))) return null;
   let best: { id: string; d: number } | null = null;
   for (const device of plan.devices) {
     if (device.mount === "ceiling" || device.wallFaceId !== placed.wallFaceId) continue;
-    if (placed.ignoreIds?.includes(device.id) || !isGroupableType(typeOf(plan, device.type))) continue;
+    if (!isGroupableType(typeOf(plan, device.type))) continue;
     const d = Math.abs(device.offsetMm - placed.offsetMm);
     if (d > GROUP_SNAP_MM) continue;
     if (best === null || d < best.d || (d === best.d && compareIds(device.id, best.id) < 0))
@@ -138,12 +147,13 @@ export type GroupSlot =
  *   socket, a switch by a switch) is Horizontal, a different kind (a switch onto a socket) Vertical.
  * - Horizontal: at the group's height, one box apart, at the end of the group nearer `offsetMm`
  *   (before the first member when `offsetMm` is below the group's middle, else after the last), or
- *   at the other end when that spot is off the face or in an Opening. Refused when the frame would
- *   hold more than FRAME_POSITIONS positions.
- * - Vertical: on the group's line (its offset) at the type's default height; when that height hits
- *   a member's box (closer than one box), at the nearest free spot one box above or below a
- *   member (above on a tie).
+ *   at the other end when that spot is not free. Refused when the frame would hold more than
+ *   FRAME_POSITIONS positions.
+ * - Vertical: on the group's line (its offset) at the type's default height; when that height is
+ *   not free, at the nearest free spot one box above or below a box there (above on a tie).
  *
+ * A free spot lies on the face, between floor and ceiling, outside every Opening, and overlaps no
+ * device's box on the face, member or not (a device placed apart beside the group counts too).
  * Members already in the group never move. Pure; `offsetMm` only says which side.
  */
 export function deviceGroupSlot(
@@ -154,16 +164,20 @@ export function deviceGroupSlot(
 ): GroupSlot {
   const type = typeOf(plan, placed.deviceType);
   const target = plan.devices.find((d) => d.id === withDeviceId);
-  if (!isGroupableType(type) || target === undefined || target.mount === "ceiling")
-    return { ok: false, reason: "not-groupable" };
-  if (!isGroupableType(typeOf(plan, target.type))) return { ok: false, reason: "not-groupable" };
+  if (target === undefined || target.mount === "ceiling") return { ok: false, reason: "not-groupable" };
+  const targetType = typeOf(plan, target.type);
+  if (!isGroupableType(type) || !isGroupableType(targetType)) return { ok: false, reason: "not-groupable" };
   const group = deviceGroupOf(plan, target.id);
   const members = group === undefined ? [target] : groupMembers(plan, group);
   const arrangement: DeviceGroupArrangement =
-    group?.arrangement ?? (typeOf(plan, target.type)!.kind === type!.kind ? "horizontal" : "vertical");
+    group?.arrangement ?? (targetType.kind === type.kind ? "horizontal" : "vertical");
   const groupId = group?.id ?? null;
   const wallFaceId = target.wallFaceId;
   const own = framePositions(plan, { type: placed.deviceType, gangs: placed.gangs });
+  const onFace = plan.devices.filter(
+    (d): d is WallDevice => d.mount !== "ceiling" && d.wallFaceId === wallFaceId,
+  );
+  const free = (spot: WallSpot) => fits(plan, spot) && !onFace.some((d) => overlaps(plan, spot, own, d));
 
   if (arrangement === "horizontal") {
     const taken = members.reduce((n, m) => n + framePositions(plan, m), 0);
@@ -188,20 +202,21 @@ export function deviceGroupSlot(
       index: members.length,
     };
     const sides = offsetMm < (first.offsetMm + last.offsetMm) / 2 ? [before, after] : [after, before];
-    const side = sides.find((s) => fits(plan, s.spot));
+    const side = sides.find((s) => free(s.spot));
     return side === undefined
       ? { ok: false, reason: "no-room" }
       : { ok: true, arrangement, groupId, ...side };
   }
 
   const line = target.offsetMm;
-  const wanted = type!.wallHeightMm ?? target.heightMm;
-  const free = (h: number) => members.every((m) => Math.abs(m.heightMm - h) >= DEVICE_BOX_PITCH_MM);
-  const candidates = [
-    wanted,
-    ...members.flatMap((m) => [m.heightMm + DEVICE_BOX_PITCH_MM, m.heightMm - DEVICE_BOX_PITCH_MM]),
-  ]
-    .filter((h) => free(h) && fits(plan, { wallFaceId, offsetMm: line, heightMm: h }))
+  const wanted = type.wallHeightMm ?? target.heightMm;
+  const at = (heightMm: number) => ({ wallFaceId, offsetMm: line, heightMm });
+  // Next to a box on the line: one box above or below each device whose box the line crosses.
+  const besides = onFace
+    .filter((d) => overlaps(plan, at(d.heightMm), own, d))
+    .flatMap((d) => [d.heightMm + DEVICE_BOX_PITCH_MM, d.heightMm - DEVICE_BOX_PITCH_MM]);
+  const candidates = [wanted, ...besides]
+    .filter((h) => free(at(h)))
     .sort((a, b) => Math.abs(a - wanted) - Math.abs(b - wanted) || b - a);
   const heightMm = candidates[0];
   if (heightMm === undefined) return { ok: false, reason: "no-room" };

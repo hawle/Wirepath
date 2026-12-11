@@ -3,11 +3,13 @@ import {
   deviceGroupSlot,
   deviceGroupTarget,
   distanceAlongFace,
+  FRAME_POSITIONS,
   openingAt,
   outerWallFaceIds,
   roomAt,
   type DeviceGroupArrangement,
   type Edit,
+  type GroupSlotRefusal,
   type Plan,
   type WallSpot,
 } from "@wirepath/engine";
@@ -73,10 +75,13 @@ export interface Placement {
   readonly refusal: string | null;
 }
 
-/** The offset along `face` of the pointer, in 5 cm steps unless Alt is held, kept on the face. */
-export function offsetOn(face: Face, point: Point, alt: boolean): number {
+/**
+ * The offset along `face` of the pointer (less `behindMm`: a dragged group's grab), in 5 cm steps
+ * unless Alt is held, kept on the face.
+ */
+export function offsetOn(face: Face, point: Point, alt: boolean, behindMm = 0): number {
   const length = Math.floor(Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y));
-  const along = distanceAlongFace(face, point);
+  const along = distanceAlongFace(face, point) - behindMm;
   const stepped = alt ? Math.round(along) : Math.round(along / OFFSET_STEP_MM) * OFFSET_STEP_MM;
   return Math.max(0, Math.min(length, stepped));
 }
@@ -150,6 +155,12 @@ function wallGhost(
   };
 }
 
+/** The status-bar hint for a slot the engine refuses (a type that never groups just places apart). */
+const SLOT_REFUSALS: Record<Exclude<GroupSlotRefusal, "not-groupable">, () => string> = {
+  "frame-full": () => t("device.refuse.frameFull", { count: FRAME_POSITIONS }),
+  "no-room": () => t("device.refuse.noRoom"),
+};
+
 /**
  * Placing a socket or switch within about 10 cm of one on the same face (`deviceGroupTarget`): it
  * joins that device's Device group, or starts one with it, in the slot the engine would give it
@@ -168,7 +179,7 @@ function groupPlacement(
   const slot = deviceGroupSlot(plan, { deviceType: type.id }, withId, offsetMm);
   if (!slot.ok) {
     if (slot.reason === "not-groupable") return null;
-    const refusal = t(slot.reason === "frame-full" ? "device.refuse.frameFull" : "device.refuse.noRoom");
+    const refusal = SLOT_REFUSALS[slot.reason]();
     const heightMm = type.wallHeightMm ?? 0;
     return {
       edit: null,

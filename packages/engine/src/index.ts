@@ -32,6 +32,7 @@ export {
   type GroupMoveRefusal,
   type GroupSlot,
   type GroupSlotRefusal,
+  type WallDevice,
   type WallSpot,
 } from "./device-groups.ts";
 export type { DeviceGroup, DeviceGroupArrangement } from "./schema.ts";

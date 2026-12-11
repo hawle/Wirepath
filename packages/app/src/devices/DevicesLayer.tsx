@@ -1,11 +1,9 @@
 import type { Plan } from "@wirepath/engine";
 import { useMemo } from "react";
-import { useStore } from "zustand";
 import { Label, LABEL_HEIGHT_PX, labelWidthPx } from "../canvas/marks.tsx";
 import { PICK_FADE } from "../routing/routePick.ts";
 import { useSupplyPath } from "../routing/useSupplyPath.ts";
 import { useSession } from "../session/store.ts";
-import { deviceDraft } from "../tools/device/state.ts";
 import { formatLength } from "../units/length.ts";
 import styles from "./devices.module.css";
 import { devicePose, devicesOnLevel } from "./geometry.ts";
@@ -13,6 +11,8 @@ import { drawingPoint, groupDrawing, groupsOnLevel, labelBeyond, type GroupDrawi
 import { DeviceSymbol } from "./symbols.tsx";
 
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
+
+const NONE: readonly string[] = [];
 
 export type DeviceTone = "normal" | "selected" | "draft" | "refused";
 
@@ -122,14 +122,24 @@ function HeightsLabel({
  * The devices of a Level, from the Plan; the selected ones in the accent colour, and a lone selected
  * wall device with its height above the floor (with several selected, the inspector shows the
  * height: labels of devices side by side would run together). A Device group is drawn as one
- * (`GroupGlyph`), with its heights when it is selected; while the Device tool's ghost would join a
- * group, the tool overlay draws that group instead. Floor mode only (attic devices are not placed yet).
+ * (`GroupGlyph`), with its heights when it is selected. `hiddenIds` are devices another layer draws
+ * for now (the Device tool's ghost draws the group it would join), left out with their group.
+ * Floor mode only (attic devices are not placed yet).
  */
-export function DevicesLayer({ plan, levelId, scale }: { plan: Plan; levelId: string; scale: number }) {
+export function DevicesLayer({
+  plan,
+  levelId,
+  scale,
+  hiddenIds = NONE,
+}: {
+  plan: Plan;
+  levelId: string;
+  scale: number;
+  hiddenIds?: readonly string[];
+}) {
   const selection = useSession((s) => s.selection);
   const devices = useMemo(() => devicesOnLevel(plan, levelId), [plan, levelId]);
   const groups = useMemo(() => groupsOnLevel(plan, levelId), [plan, levelId]);
-  const joining = useStore(deviceDraft, (s) => s.ghost?.group?.deviceIds);
   const selected = new Set(selection.filter((i) => i.kind === "device").map((i) => i.id));
   const unit = plan.preferences.lengthUnit;
   // Isolate → Supply path (#187): the devices off the path fade; the path's ends stay clear.
@@ -142,7 +152,7 @@ export function DevicesLayer({ plan, levelId, scale }: { plan: Plan; levelId: st
     [plan, supply],
   );
   const grouped = new Set(groups.flatMap((g) => g.members.map((m) => m.id)));
-  const hidden = new Set(joining ?? []);
+  const hidden = new Set(hiddenIds);
   const faded = (ids: readonly string[]) => onPath !== null && !ids.some((id) => onPath.has(id));
   return (
     <g data-devices="">

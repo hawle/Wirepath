@@ -1,11 +1,13 @@
 import {
   deviceGroupOf,
   deviceGroupSlot,
+  FRAME_POSITIONS,
   framePositions,
   groupPlacements,
   joinedGroups,
   type GroupMoveRefusal,
   type GroupSlotRefusal,
+  type WallDevice,
 } from "../device-groups.ts";
 import { assignDeviceSpaces } from "../devices.ts";
 import { nextId } from "../ids.ts";
@@ -121,7 +123,7 @@ function checkMount(type: DeviceType, mount: Device["mount"]) {
 
 /** What a refused Device group slot says. */
 const SLOT_REFUSALS: Record<GroupSlotRefusal, string> = {
-  "frame-full": "a frame holds 5 positions at most",
+  "frame-full": `a frame holds ${FRAME_POSITIONS} positions at most`,
   "no-room": "there is no free spot beside that device",
   "not-groupable": "only sockets and switches on a wall go into a Device group",
 };
@@ -136,11 +138,7 @@ const MOVE_REFUSALS: Record<GroupMoveRefusal, string> = {
  * The Plan with a Device group member `updated` (its new spot and overrides) and the rest of its
  * group moved with it (`groupPlacements`): every member's spot is checked like a lone device's.
  */
-function withGroupMoved(
-  plan: Plan,
-  group: DeviceGroup,
-  updated: Extract<Device, { mount: "wall" | "exterior-wall" }>,
-): Plan {
+function withGroupMoved(plan: Plan, group: DeviceGroup, updated: WallDevice): Plan {
   const spot = { wallFaceId: updated.wallFaceId, offsetMm: updated.offsetMm, heightMm: updated.heightMm };
   const placed = groupPlacements(plan, group, updated.id, { spot, positions: framePositions(plan, updated) });
   if (!placed.ok) throw new EditError(MOVE_REFUSALS[placed.reason]);
@@ -153,8 +151,8 @@ function withGroupMoved(
     checkWall(plan, own.mount, at);
     return { ...own, ...at };
   });
-  const same = placed.deviceIds.every((id, i) => group.deviceIds[i] === id);
-  const deviceGroups = same
+  const orderKept = placed.deviceIds.every((id, i) => group.deviceIds[i] === id);
+  const deviceGroups = orderKept
     ? plan.deviceGroups
     : plan.deviceGroups.map((g) => (g === group ? { ...g, deviceIds: [...placed.deviceIds] } : g));
   return { ...plan, devices, deviceGroups };
@@ -199,6 +197,7 @@ export const deviceEdits = {
     const counters = { ...plan.counters };
     const id = nextId(counters, "device");
     let device: Device;
+    let deviceGroups = plan.deviceGroups;
     if (data.mount === "ceiling") {
       requireLevel(plan, data.levelId);
       checkCeiling(data.position);
@@ -223,8 +222,7 @@ export const deviceEdits = {
       if (!slot.ok) throw new EditError(SLOT_REFUSALS[slot.reason]);
       checkWall(plan, data.mount, slot.spot);
       device = { id, type: type.id, spaceId: target.spaceId, mount: data.mount, ...slot.spot };
-      const deviceGroups = joinedGroups(plan, counters, id, withId, slot);
-      return assignDeviceSpaces({ ...plan, counters, devices: [...plan.devices, device], deviceGroups });
+      deviceGroups = joinedGroups(plan, counters, id, withId, slot);
     } else {
       const heightMm = data.heightMm ?? type.wallHeightMm;
       if (heightMm === undefined) throw new EditError(`${type.name} has no default height: give one`);
@@ -234,7 +232,7 @@ export const deviceEdits = {
       const outdoor = plan.spaces.find((s) => s.kind === "outdoor" && s.levelId === face.levelId);
       device = { id, type: type.id, spaceId: outdoor?.id ?? "", mount: data.mount, ...at };
     }
-    return assignDeviceSpaces({ ...plan, counters, devices: [...plan.devices, device] });
+    return assignDeviceSpaces({ ...plan, counters, devices: [...plan.devices, device], deviceGroups });
   },
 
   /**

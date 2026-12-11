@@ -63,6 +63,8 @@ export function faceAt(
 
 /** A device symbol's reach in pixels: `deviceAt`'s radius is this many pixels at the current zoom. */
 const DEVICE_REACH_PX = 11;
+/** How far outside a Device group's outline a click still takes the group, in pixels. */
+const GROUP_SLACK_PX = 2;
 
 /**
  * The ID of the device of the Level whose symbol is under `point`: within `radiusMm` of its middle
@@ -77,7 +79,7 @@ export function deviceAt(plan: Plan, levelId: string, point: Point, radiusMm: nu
   for (const { group, members } of groupsOnLevel(plan, levelId)) {
     for (const m of members) grouped.add(m.id);
     const drawing = groupDrawing(plan, members, group.arrangement);
-    if (drawing === null || !insideDrawing(drawing, point, scale, 2)) continue;
+    if (drawing === null || !insideDrawing(drawing, point, scale, GROUP_SLACK_PX)) continue;
     const { outline } = drawing;
     const middle = drawingPoint(
       drawing,

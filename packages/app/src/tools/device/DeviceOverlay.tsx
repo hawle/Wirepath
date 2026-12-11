@@ -1,14 +1,14 @@
 import { useStore } from "zustand";
-import { pointAlongFace, type Plan } from "@wirepath/engine";
+import { groupMembers, pointAlongFace, type Plan, type WallDevice } from "@wirepath/engine";
 import { Label } from "../../canvas/marks.tsx";
 import { SnapGuides } from "../../canvas/SnapGuides.tsx";
 import { DeviceGlyph, GroupGlyph } from "../../devices/DevicesLayer.tsx";
 import { devicePose } from "../../devices/geometry.ts";
 import { groupDrawing } from "../../devices/groupDrawing.ts";
-import type { Ghost } from "./placement.ts";
 import { useSession } from "../../session/store.ts";
 import { formatLength } from "../../units/length.ts";
 import { committedPlan } from "../../warnings/useWarnings.ts";
+import type { Ghost } from "./placement.ts";
 import { deviceDraft } from "./state.ts";
 
 /**
@@ -77,16 +77,9 @@ export function DeviceOverlay({ scale }: { scale: number }) {
  * The Device group the ghost would make, drawn whole (the plan leaves those members to the
  * overlay meanwhile): its members with the ghost in its slot. Null when it joins none.
  */
-function joinedDrawing(
-  plan: Plan,
-  ghost: Ghost,
-  device: Extract<Plan["devices"][number], { mount: "wall" | "exterior-wall" }>,
-) {
+function joinedDrawing(plan: Plan, ghost: Ghost, device: WallDevice) {
   if (ghost.group === undefined) return null;
-  const members = ghost.group.deviceIds.flatMap((id) => {
-    const member = plan.devices.find((d) => d.id === id);
-    return member === undefined || member.mount === "ceiling" ? [] : [member];
-  });
+  const members = groupMembers(plan, ghost.group);
   members.splice(ghost.group.index, 0, device);
   return groupDrawing(plan, members, ghost.group.arrangement);
 }

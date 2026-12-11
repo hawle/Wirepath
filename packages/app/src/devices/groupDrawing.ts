@@ -1,9 +1,13 @@
-import { framePositions, groupMembers, type DeviceGroupArrangement, type Plan } from "@wirepath/engine";
+import {
+  framePositions,
+  groupMembers,
+  type DeviceGroupArrangement,
+  type Plan,
+  type WallDevice,
+} from "@wirepath/engine";
 import type { Point } from "../view/matrix.ts";
 import { devicePose, devicesOnLevel } from "./geometry.ts";
 
-type Device = Plan["devices"][number];
-type WallDevice = Extract<Device, { mount: "wall" | "exterior-wall" }>;
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
 
 /*
@@ -16,14 +20,20 @@ type DeviceType = Plan["catalog"]["deviceTypes"][number];
  * plan draws the group where its middle is.
  */
 
-/** From one icon to the next along the face (Horizontal), in symbol pixels. */
+/** A socket or switch symbol's width (the switch's levers are widest) and depth out from its face, in symbol pixels. */
+const SYMBOL_WIDTH_PX = 18;
+const SYMBOL_DEPTH_PX = 14;
+/** From one icon to the next along the face (Horizontal): a symbol and a small gap. */
 const ALONG_PX = 20;
-/** From one icon to the next out from the face (Vertical), in symbol pixels. */
+/** From one icon to the next out from the face (Vertical). */
 const OUT_PX = 16;
-/** A symbol's depth out from its face, in symbol pixels. */
-const SYMBOL_PX = 14;
 /** Room between the icons and the outline. */
 const PAD_PX = 3;
+/** How far the outline reaches behind the face line, so it closes onto the wall. */
+const BEHIND_PX = 1;
+
+/** A drawing's turn in radians. */
+const turnOf = (drawing: { angleDeg: number }) => (drawing.angleDeg * Math.PI) / 180;
 
 export interface GroupIcon {
   /** The members it stands for: one, or all of them under one symbol. */
@@ -75,7 +85,7 @@ export function groupDrawing(
   const n = members.length;
 
   // Which way along the face (from a to b) the symbol's x runs once turned.
-  const radians = (pose.angleDeg * Math.PI) / 180;
+  const radians = turnOf(pose);
   const along = (face.b.x - face.a.x) * Math.cos(radians) + (face.b.y - face.a.y) * Math.sin(radians);
   const sign = along < 0 ? -1 : 1;
 
@@ -91,9 +101,9 @@ export function groupDrawing(
       }));
   const across = sameKind || outward ? 1 : n;
   const deep = outward ? n : 1;
-  const width = across * ALONG_PX + 2 * PAD_PX - 4;
-  const height = SYMBOL_PX + (deep - 1) * OUT_PX + 2 * PAD_PX;
-  const outline = { x: -width / 2, y: -height + 1, width, height };
+  const width = (across - 1) * ALONG_PX + SYMBOL_WIDTH_PX + 2 * PAD_PX;
+  const reach = SYMBOL_DEPTH_PX + (deep - 1) * OUT_PX + PAD_PX;
+  const outline = { x: -width / 2, y: -reach, width, height: reach + BEHIND_PX };
 
   const heights = members.map((m) => m.heightMm);
   return {
@@ -112,7 +122,7 @@ export function groupDrawing(
  */
 export function labelBeyond(drawing: GroupDrawing, widthPx: number, heightPx: number, scale: number): Point {
   const edge = drawingPoint(drawing, 0, drawing.outline.y, scale);
-  const radians = (drawing.angleDeg * Math.PI) / 180;
+  const radians = turnOf(drawing);
   // Symbol -y (out from the face), turned.
   const out = { x: Math.sin(radians), y: -Math.cos(radians) };
   const reach = (Math.abs(out.x) * widthPx) / 2 + (Math.abs(out.y) * heightPx) / 2 + 4;
@@ -126,7 +136,7 @@ export function drawingPoint(
   y: number,
   scale: number,
 ): Point {
-  const radians = (drawing.angleDeg * Math.PI) / 180;
+  const radians = turnOf(drawing);
   const cos = Math.cos(radians);
   const sin = Math.sin(radians);
   return { x: drawing.at.x + (x * cos - y * sin) / scale, y: drawing.at.y + (x * sin + y * cos) / scale };
@@ -134,7 +144,7 @@ export function drawingPoint(
 
 /** Whether a plan point lies inside a drawing's outline (with `slackPx` around it), at `scale`. */
 export function insideDrawing(drawing: GroupDrawing, point: Point, scale: number, slackPx = 0): boolean {
-  const radians = (drawing.angleDeg * Math.PI) / 180;
+  const radians = turnOf(drawing);
   const dx = (point.x - drawing.at.x) * scale;
   const dy = (point.y - drawing.at.y) * scale;
   const x = dx * Math.cos(radians) + dy * Math.sin(radians);

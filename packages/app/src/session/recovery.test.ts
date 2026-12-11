@@ -10,14 +10,18 @@ import { startAutosave } from "./autosave.ts";
 import { RECOVERY_DELAY_MS, startRecovery } from "./recovery.ts";
 import { createSessionStore } from "./store.ts";
 
-function memory(): RecoveryStore & { copy: Recovery | undefined } {
-  const m = {
-    copy: undefined as Recovery | undefined,
-    load: async () => m.copy,
-    save: async (r: Recovery) => void (m.copy = r),
-    clear: async () => void (m.copy = undefined),
+function memory(): RecoveryStore & { copies: Map<string, Recovery>; copy: Recovery | undefined } {
+  const copies = new Map<string, Recovery>();
+  return {
+    copies,
+    /** The only copy, when there is one. */
+    get copy() {
+      return [...copies.values()][0];
+    },
+    list: async () => [...copies.values()].sort((a, b) => b.savedAt - a.savedAt),
+    save: async (r: Recovery) => void copies.set(r.id, r),
+    clear: async (id: string) => void copies.delete(id),
   };
-  return m;
 }
 
 let store: ReturnType<typeof createSessionStore>;
@@ -90,11 +94,47 @@ describe("the recovery copy of a zip project", () => {
 
   it("leaves an older copy alone when another project is opened clean", async () => {
     stop();
-    recovery.copy = { projectName: "old", savedAt: 1, source: { kind: "zip", zip: new Uint8Array() } };
+    recovery.copies.set("old", {
+      id: "old",
+      projectName: "old",
+      savedAt: 1,
+      source: { kind: "zip", zip: new Uint8Array() },
+    });
     stop = startRecovery(store, recovery);
     get().openProject(project, { storage: zipStorage(folder) });
     await wait(5 * RECOVERY_DELAY_MS);
     expect(recovery.copy?.projectName).toBe("old");
+  });
+
+  it("keeps the copy of project A when project B is opened, edited and saved", async () => {
+    edit("cm");
+    await wait(RECOVERY_DELAY_MS + 50);
+    const a = recovery.copy!;
+    expect(a.id).toBe(get().projectKey);
+    // Project B replaces A in the session without A being saved.
+    const folderB = createZipFolder();
+    get().openProject(await createProjectFromSample(folderB), { storage: zipStorage(folderB) });
+    expect(get().projectKey).not.toBe(a.id);
+    edit("m");
+    await wait(RECOVERY_DELAY_MS + 50);
+    expect(recovery.copies.size).toBe(2);
+    expect(recovery.copies.get(a.id)).toBe(a);
+    // Saving B removes B's copy only.
+    await get().saveProject();
+    await wait(10);
+    expect([...recovery.copies.keys()]).toEqual([a.id]);
+  });
+
+  it("another tab's recorder never removes this one's copy", async () => {
+    edit("cm");
+    await wait(RECOVERY_DELAY_MS + 50);
+    const other = createSessionStore();
+    const stopOther = startRecovery(other, recovery);
+    const folderB = createZipFolder();
+    other.getState().openProject(await createProjectFromSample(folderB), { storage: zipStorage(folderB) });
+    await wait(5 * RECOVERY_DELAY_MS);
+    stopOther();
+    expect(recovery.copies.size).toBe(1);
   });
 });
 

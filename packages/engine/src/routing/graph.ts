@@ -1119,7 +1119,7 @@ function openDropAccess(b: Builder, planeZ: number, avoidPercent: number) {
     b.eb,
     (e) => b.kind[e] === KIND_ATTIC && b.areaKind[e] === AREA_NONE,
   );
-  const head = (h: number) => (h & 1 ? b.ea[h >> 1]! : b.eb[h >> 1]!);
+  const head = (h: number) => headOf(b, h);
 
   const dist = new Float64Array(nodeCount).fill(Infinity);
   const heap = new Heap();
@@ -1225,7 +1225,10 @@ function finish(
 }
 
 /** The node a half-edge runs to (half-edge 2e runs a→b, 2e+1 b→a). */
-export const headOf = (graph: Graph, h: number): number => (h & 1 ? graph.ea[h >> 1]! : graph.eb[h >> 1]!);
+export const headOf = (
+  graph: { readonly ea: ArrayLike<number>; readonly eb: ArrayLike<number> },
+  h: number,
+): number => (h & 1 ? graph.ea[h >> 1]! : graph.eb[h >> 1]!);
 /** The node a half-edge runs from. */
 export const tailOf = (graph: Graph, h: number): number => (h & 1 ? graph.eb[h >> 1]! : graph.ea[h >> 1]!);
 /** A node's position in whole mm (`+ 0` turns a rounded -0 into 0). */

@@ -36,3 +36,40 @@ export function request<T>(
     };
   });
 }
+
+/**
+ * One of the object stores as a plain key-value table. Private windows and blocked or full storage
+ * have nothing: reads then come back empty and writes quietly do nothing, so using the app never breaks.
+ */
+export function quietStore<T>(storeName: StoreName) {
+  return {
+    async get(key: string): Promise<T | undefined> {
+      try {
+        return await request<T | undefined>(storeName, (s) => s.get(key), "readonly");
+      } catch {
+        return undefined;
+      }
+    },
+    async all(): Promise<T[]> {
+      try {
+        return await request<T[]>(storeName, (s) => s.getAll(), "readonly");
+      } catch {
+        return [];
+      }
+    },
+    async put(key: string, value: T): Promise<void> {
+      try {
+        await request(storeName, (s) => s.put(value, key), "readwrite");
+      } catch {
+        // Not keeping it is not a failure worth showing.
+      }
+    },
+    async delete(key: string): Promise<void> {
+      try {
+        await request(storeName, (s) => s.delete(key), "readwrite");
+      } catch {
+        // As above.
+      }
+    },
+  };
+}

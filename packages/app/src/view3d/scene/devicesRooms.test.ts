@@ -151,6 +151,9 @@ describe("devices", () => {
     expect(deviceBoxSize("light", false)).toEqual({ width: 200, height: 200, depth: 100 });
     expect(deviceBoxSize("board", false)).toEqual({ width: 600, height: 900, depth: 150 });
     expect(deviceBoxSize("appliance", false)).toEqual({ width: 600, height: 600, depth: 600 });
+    // In a Device group any other kind is drawn as its one box, so its neighbours one box away clear it.
+    expect(deviceBoxSize("light", false, 1, true)).toEqual({ width: 68, height: 68, depth: 100 });
+    expect(deviceBoxSize("appliance", false, 1, true)).toEqual({ width: 68, height: 68, depth: 100 });
   });
 
   it("draws each member of a Device group at its own spot, no two boxes overlapping", () => {
@@ -172,10 +175,13 @@ describe("devices", () => {
       at("socket", 3100, "device-6"),
       { type: "updateDevice", deviceId: "device-7", changes: { overrides: { gangs: 2 } } } as const,
       at("socket", 3200, "device-7"),
+      // A wall light onto each: above the Vertical one, beside the Horizontal one.
+      at("light-wall", 1000, "device-1"),
+      at("light-wall", 3300, "device-8"),
     ].reduce(applyEdit, plan);
     expect(grouped.deviceGroups.map((g) => [g.arrangement, g.deviceIds.length])).toEqual([
-      ["vertical", 3],
-      ["horizontal", 3],
+      ["vertical", 4],
+      ["horizontal", 4],
     ]);
     const build = buildScene(grouped, materials);
     for (const group of grouped.deviceGroups) {

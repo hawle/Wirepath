@@ -1,5 +1,5 @@
 import {
-  framePositions,
+  boxPositions,
   groupMembers,
   type DeviceGroupArrangement,
   type Plan,
@@ -20,7 +20,7 @@ type DeviceType = Plan["catalog"]["deviceTypes"][number];
  * plan draws the group where its middle is.
  */
 
-/** A socket or switch symbol's width (the switch's levers are widest) and depth out from its face, in symbol pixels. */
+/** The widest wall symbol (a switch's levers) and a wall symbol's depth out from its face, in symbol pixels. */
 const SYMBOL_WIDTH_PX = 18;
 const SYMBOL_DEPTH_PX = 14;
 /** From one icon to the next along the face (Horizontal): a symbol and a small gap. */
@@ -50,7 +50,7 @@ export interface GroupDrawing {
   readonly at: Point;
   readonly angleDeg: number;
   readonly icons: readonly GroupIcon[];
-  /** The positions it holds (one per gang), shown on a badge when one symbol stands for all; else null. */
+  /** The boxes it holds (a socket or switch one per gang, any other device one), on a badge when one symbol stands for all; else null. */
   readonly count: number | null;
   /** The outline, in symbol pixels. */
   readonly outline: {
@@ -110,7 +110,7 @@ export function groupDrawing(
     at: pose.at,
     angleDeg: pose.angleDeg,
     icons,
-    count: sameKind ? members.reduce((sum, m) => sum + framePositions(plan, m), 0) : null,
+    count: sameKind ? members.reduce((sum, m) => sum + boxPositions(plan, m), 0) : null,
     outline,
     heightsMm: arrangement === "horizontal" ? [...new Set(heights)] : [...heights].sort((a, b) => a - b),
   };

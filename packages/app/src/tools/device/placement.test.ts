@@ -177,6 +177,20 @@ describe("placing a device by a wall device: a Device group", () => {
     });
   });
 
+  it("snaps a wall light onto a switch: any wall device but the board groups", () => {
+    const withSwitch = applyEdit(plan, {
+      type: "addDevice",
+      deviceType: "switch",
+      mount: "wall",
+      wallFaceId: "wall-face-1",
+      offsetMm: 1000,
+    });
+    const { edit, ghost } = near(withSwitch, "light-wall", 1050);
+    expect(edit).toMatchObject({ offsetMm: 1000, groupWith: "device-1" });
+    expect(ghost).toMatchObject({ heightMm: 2000, group: { arrangement: "vertical", index: 1 } });
+    expect(near(withSwitch, "board", 1000).edit).not.toHaveProperty("groupWith");
+  });
+
   it("places freely with Alt held, and further than about 10 cm away", () => {
     const alt = near(withSocket(), "socket", 1040, true);
     expect(alt.edit).toMatchObject({ offsetMm: 1040, heightMm: 300 });

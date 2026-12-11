@@ -88,6 +88,17 @@ describe("a Device group on the plan", () => {
     const c = draw(build(socket, joining("switch")));
     expect(icons(c)).toEqual(["device-1", "device-2"]);
     expect(count(c)).toBeNull();
+    // A wall light onto that socket: each member draws its own symbol.
+    expect(icons(draw(build(socket, joining("switch"), joining("light-wall"))))).toEqual([
+      "device-1",
+      "device-2",
+      "device-3",
+    ]);
+  });
+
+  it("counts members of a kind with no gangs one each: two wall lights make 2", () => {
+    const light: Edit = { ...socket, deviceType: "light-wall" } as Edit;
+    expect(count(draw(build(light, joining("light-wall"))))).toBe("2");
   });
 
   it("shows the heights when selected: one for Horizontal, each member's for Vertical", () => {

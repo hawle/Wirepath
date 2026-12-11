@@ -24,6 +24,7 @@ export {
   deviceGroupOf,
   deviceGroupSlot,
   deviceGroupTarget,
+  boxPositions,
   framePositions,
   groupMembers,
   groupPlacements,

@@ -2,7 +2,6 @@ import {
   deviceGroupOf,
   deviceGroupSlot,
   FRAME_POSITIONS,
-  framePositions,
   groupPlacements,
   joinedGroups,
   type GroupMoveRefusal,
@@ -125,7 +124,7 @@ function checkMount(type: DeviceType, mount: Device["mount"]) {
 const SLOT_REFUSALS: Record<GroupSlotRefusal, string> = {
   "frame-full": `a frame holds ${FRAME_POSITIONS} positions at most`,
   "no-room": "there is no free spot beside that device",
-  "not-groupable": "only sockets and switches on a wall go into a Device group",
+  "not-groupable": "only wall devices go into a Device group, and never the main board",
 };
 
 /** What a refused move of a Device group member says. */
@@ -139,8 +138,7 @@ const MOVE_REFUSALS: Record<GroupMoveRefusal, string> = {
  * group moved with it (`groupPlacements`): every member's spot is checked like a lone device's.
  */
 function withGroupMoved(plan: Plan, group: DeviceGroup, updated: WallDevice): Plan {
-  const spot = { wallFaceId: updated.wallFaceId, offsetMm: updated.offsetMm, heightMm: updated.heightMm };
-  const placed = groupPlacements(plan, group, updated.id, { spot, positions: framePositions(plan, updated) });
+  const placed = groupPlacements(plan, group, updated);
   if (!placed.ok) throw new EditError(MOVE_REFUSALS[placed.reason]);
   const devices = plan.devices.map((d) => {
     const at = placed.spots.get(d.id);

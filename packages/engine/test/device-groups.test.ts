@@ -2,10 +2,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   applyEdit,
   boxesAndJoints,
+  boxPositions,
   buildRoutingInput,
   createMemoryFolder,
   createProject,
   deviceGroupTarget,
+  framePositions,
   PlanInvalidError,
   serializePlan,
   type Plan,
@@ -43,17 +45,25 @@ beforeAll(async () => {
   base = deepFreeze(plan);
 });
 
-/** Place a wall device on wall-face-1 (the catalog height unless given), joining `groupWith`'s group when given. */
+/**
+ * Place a wall device on wall-face-1 (the catalog height unless given), joining `groupWith`'s group
+ * when given; `mount` and `wallFaceId` place it elsewhere.
+ */
 const place = (
   plan: Plan,
   deviceType: string,
   offsetMm: number,
-  extra: { groupWith?: string; heightMm?: number; wallFaceId?: string } = {},
+  extra: {
+    groupWith?: string;
+    heightMm?: number;
+    wallFaceId?: string;
+    mount?: "wall" | "exterior-wall";
+  } = {},
 ) =>
   applyEdit(plan, {
     type: "addDevice",
     deviceType,
-    mount: "wall",
+    mount: extra.mount ?? "wall",
     wallFaceId: extra.wallFaceId ?? "wall-face-1",
     offsetMm,
     ...(extra.heightMm === undefined ? {} : { heightMm: extra.heightMm }),
@@ -94,10 +104,32 @@ describe("the device a placed device would join", () => {
     expect(at(plan, 1000, "socket", "wall-face-2")).toBeNull();
   });
 
-  it("is none for a type that never groups, or beside one", () => {
-    const plan = place(base, "light-wall", 1000);
+  it("is any wall device but the main board: a wall light, an appliance", () => {
+    const plan = place(place(base, "light-wall", 1000), "boiler", 3000);
+    expect(at(plan, 1000, "switch")).toBe("device-1");
+    expect(at(plan, 3050, "socket")).toBe("device-2");
+    expect(at(place(base, "socket", 1000), 1000, "boiler")).toBe("device-1");
+  });
+
+  it("is none for the main board, or beside it", () => {
+    const plan = place(base, "board", 1000);
     expect(at(plan, 1000)).toBeNull();
-    expect(at(place(base, "socket", 1000), 1000, "light-wall")).toBeNull();
+    expect(at(place(base, "socket", 1000), 1000, "board")).toBeNull();
+  });
+});
+
+describe("the positions a member takes", () => {
+  it("counts a socket's or switch's gangs, and one box for any other wall device", () => {
+    let plan = place(place(base, "socket", 500), "light-wall", 1000);
+    plan = applyEdit(plan, {
+      type: "updateDevice",
+      deviceId: "device-1",
+      changes: { overrides: { gangs: 2 } },
+    });
+    const [socket, light] = plan.devices;
+    expect([boxPositions(plan, socket!), boxPositions(plan, light!)]).toEqual([2, 1]);
+    // A frame holds sockets and switches only: a wall light is no frame position.
+    expect([framePositions(plan, socket!), framePositions(plan, light!)]).toEqual([2, 0]);
   });
 });
 
@@ -191,15 +223,51 @@ describe("the slot a placed device takes", () => {
     for (let n = 1; n < 5; n++) plan = place(plan, "socket", 2000, { groupWith: "device-1" });
     expect(plan.deviceGroups[0]!.deviceIds).toHaveLength(5);
     expect(() => place(plan, "socket", 2000, { groupWith: "device-1" })).toThrow(/frame holds 5 positions/);
+    // A wall light is no frame position: it still joins, one box along, at the group's height.
+    const lit = place(plan, "light-wall", 2000, { groupWith: "device-1" });
+    expect(spots(lit)[5]).toEqual(["device-6", "light-wall", 1355, 300]);
   });
 
-  it("refuses a device on another face, a height of its own, and a type that never groups", () => {
+  it("puts a wall light onto a switch: Vertical, at the light's own height", () => {
+    const plan = place(place(base, "switch", 1000), "light-wall", 1000, { groupWith: "device-1" });
+    expect(spots(plan)[1]).toEqual(["device-2", "light-wall", 1000, 2000]);
+    expect(plan.deviceGroups[0]).toMatchObject({
+      arrangement: "vertical",
+      deviceIds: ["device-1", "device-2"],
+    });
+  });
+
+  it("puts an appliance onto a socket, and two wall lights side by side", () => {
+    const boiler = place(place(base, "socket", 1000), "boiler", 1000, { groupWith: "device-1" });
+    expect(spots(boiler)[1]).toEqual(["device-2", "boiler", 1000, 1800]);
+    const lights = place(place(base, "light-wall", 1000), "light-wall", 1050, { groupWith: "device-1" });
+    expect(spots(lights)[1]).toEqual(["device-2", "light-wall", 1071, 2000]);
+    expect(lights.deviceGroups[0]!.arrangement).toBe("horizontal");
+  });
+
+  it("groups exterior-wall devices on an outer face too", () => {
+    const outer = applyEdit(base, {
+      type: "addWallFaces",
+      levelId: "level-1",
+      faces: [{ a: { x: 0, y: -2000 }, b: { x: 3000, y: -2000 } }],
+    });
+    const socket = place(outer, "socket", 1000, { wallFaceId: "wall-face-5", mount: "exterior-wall" });
+    const plan = place(socket, "light-wall", 1000, {
+      wallFaceId: "wall-face-5",
+      mount: "exterior-wall",
+      groupWith: "device-1",
+    });
+    expect(plan.devices.map((d) => d.mount)).toEqual(["exterior-wall", "exterior-wall"]);
+    expect(plan.deviceGroups[0]).toMatchObject({ arrangement: "vertical" });
+  });
+
+  it("refuses a device on another face, a height of its own, and the main board", () => {
     const plan = place(base, "socket", 1000);
     expect(() => place(plan, "socket", 1000, { groupWith: "device-1", wallFaceId: "wall-face-2" })).toThrow(
       /not on Wall face/,
     );
     expect(() => place(plan, "socket", 1000, { groupWith: "device-1", heightMm: 500 })).toThrow(/give none/);
-    expect(() => place(plan, "light-wall", 1000, { groupWith: "device-1" })).toThrow(/sockets and switches/);
+    expect(() => place(plan, "board", 1000, { groupWith: "device-1" })).toThrow(/main board/);
   });
 });
 

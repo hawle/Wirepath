@@ -34,17 +34,19 @@ async function bedroomFace(page: Page) {
   if (space.kind === "outdoor") throw new Error("not a room");
   const outline = space.polygon.outline;
   const edges = outline.map((a, i) => [a, outline[(i + 1) % outline.length]!] as const);
-  // Clear of Openings at both spots used below (30 % and 70 % along), at socket and switch height.
+  // Clear of Openings at the spots used below (30, 50 and 70 % along), at socket, switch and wall light height.
   const clearAt = (q: Pt) =>
     p.wallFaces
       .filter((f) => onSegment(q, f.a, f.b))
-      .every((f) => [300, 1050].every((h) => openingAt(p, f.id, distanceAlongFace(f, q), h) === undefined));
+      .every((f) =>
+        [300, 1050, 2000].every((h) => openingAt(p, f.id, distanceAlongFace(f, q), h) === undefined),
+      );
   const along = ([a, b]: readonly [Pt, Pt], t: number) => ({
     x: a.x + (b.x - a.x) * t,
     y: a.y + (b.y - a.y) * t,
   });
   const clear = edges.filter((edge) =>
-    [0.28, 0.3, 0.32, 0.68, 0.7, 0.72].every((t) => clearAt(along(edge, t))),
+    [0.28, 0.3, 0.32, 0.48, 0.5, 0.52, 0.68, 0.7, 0.72].every((t) => clearAt(along(edge, t))),
   );
   const [edgeA, edgeB] = clear.sort(
     ([a, b], [c, d]) => Math.hypot(d.x - c.x, d.y - c.y) - Math.hypot(b.x - a.x, b.y - a.y),
@@ -158,4 +160,22 @@ test("a socket by a socket is a Horizontal group; a switch onto a socket a Verti
   p = await plan(page);
   expect(p.devices).toHaveLength(3);
   expect(p.deviceGroups.map((g) => g.arrangement)).toEqual(["horizontal"]);
+
+  // Any wall device but the board groups: a wall light onto a switch is Vertical, at its own 2000 mm.
+  await page.keyboard.press("e");
+  await page.getByRole("button", { name: /^Switch/ }).click();
+  await clickAt(page, at(0.5));
+  await page.getByRole("button", { name: /^Wall light/ }).click();
+  await clickAt(page, at(0.5 + nudge));
+  p = await plan(page);
+  const lit = p.deviceGroups[1]!;
+  expect(lit.arrangement).toBe("vertical");
+  expect(
+    lit.deviceIds
+      .map((id) => p.devices.find((d) => d.id === id)!)
+      .map((d) => (d.mount === "ceiling" ? null : [d.type, d.heightMm])),
+  ).toEqual([
+    ["switch", 1050],
+    ["light-wall", 2000],
+  ]);
 });

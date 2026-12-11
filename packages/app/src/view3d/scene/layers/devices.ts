@@ -1,7 +1,8 @@
 import {
+  boxPositions,
   DEVICE_BOX_PITCH_MM,
   deviceFacing,
-  framePositions,
+  deviceGroupOf,
   pointAlongFace,
   type Plan,
 } from "@wirepath/engine";
@@ -27,18 +28,26 @@ interface BoxSize {
 /** The gap between two boxes one box apart (DEVICE_BOX_PITCH_MM), in mm, so that neighbours never touch. */
 const BOX_GAP_MM = 3;
 
+/** How far a Device group member of another kind (a wall light, an appliance) stands out, in mm at most. */
+const GROUPED_DEPTH_MM = 100;
+
 /**
  * The size of a device's box by kind and mount (only lights differ between ceiling and wall). A
- * socket or switch takes one box per position (`positions`: one per gang), so the members of a
- * Device group, one box apart, never overlap.
+ * socket or switch takes one box per position (`positions`: one per gang). In a Device group
+ * (`grouped`) any other kind is drawn as its one box too, no deeper than GROUPED_DEPTH_MM, so the
+ * members, one box apart, never overlap.
  */
-export function deviceBoxSize(kind: DeviceKind, ceiling: boolean, positions = 1): BoxSize {
+export function deviceBoxSize(kind: DeviceKind, ceiling: boolean, positions = 1, grouped = false): BoxSize {
+  const box = {
+    width: positions * DEVICE_BOX_PITCH_MM - BOX_GAP_MM,
+    height: DEVICE_BOX_PITCH_MM - BOX_GAP_MM,
+  };
+  if (grouped && kind !== "socket" && kind !== "switch")
+    return { ...box, depth: Math.min(deviceBoxSize(kind, ceiling).depth, GROUPED_DEPTH_MM) };
   switch (kind) {
     case "socket":
-    case "switch": {
-      const side = DEVICE_BOX_PITCH_MM - BOX_GAP_MM;
-      return { width: positions * DEVICE_BOX_PITCH_MM - BOX_GAP_MM, height: side, depth: 40 };
-    }
+    case "switch":
+      return { ...box, depth: 40 };
     case "light":
       return ceiling ? { width: 300, height: 300, depth: 100 } : { width: 200, height: 200, depth: 100 };
     case "board":
@@ -71,14 +80,15 @@ export function deviceLayer({ plan, materials, level, part }: LayerContext): voi
     const lvl = levelId === undefined ? undefined : levels.get(levelId);
     if (levelId === undefined || lvl === undefined) continue;
     const gangs = device.gangs ?? type.gangs;
-    const size = deviceBoxSize(type.kind, device.mount === "ceiling", framePositions(plan, device));
+    const grouped = deviceGroupOf(plan, device.id) !== undefined;
+    const size = deviceBoxSize(type.kind, device.mount === "ceiling", boxPositions(plan, device), grouped);
     const placed = place(plan, device, size, lvl);
     if (placed === null) continue;
     part(
       level(levelId),
       `part-device:${device.id}`,
-      // The box is all the part draws: where it is, which way it faces and what is printed on it.
-      [type, gangs, device.mount, levelId, placed.x, placed.y, placed.heightMm, placed.turn],
+      // The box is all the part draws: where it is, how big, which way it faces and what is printed on it.
+      [type, gangs, grouped, device.mount, levelId, placed.x, placed.y, placed.heightMm, placed.turn],
       (p) => {
         const front = symbolMaterial(materials, type, gangs, size.width / size.height);
         const ceiling = device.mount === "ceiling";

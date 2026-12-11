@@ -162,7 +162,8 @@ const SLOT_REFUSALS: Record<Exclude<GroupSlotRefusal, "not-groupable">, () => st
 };
 
 /**
- * Placing a socket or switch within about 10 cm of one on the same face (`deviceGroupTarget`): it
+ * Placing a wall device (any but the main board) within about 10 cm of another on the same face
+ * (`deviceGroupTarget`): it
  * joins that device's Device group, or starts one with it, in the slot the engine would give it
  * (`deviceGroupSlot`), which the ghost shows. A full frame is refused with a hint. Null when no
  * device is near enough.

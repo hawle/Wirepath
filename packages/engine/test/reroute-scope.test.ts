@@ -14,6 +14,7 @@ import {
   type RoutingResult,
 } from "../src/index.ts";
 import { parseAnyPlan } from "../src/migrate.ts";
+import { atticSettings } from "./attic-settings.ts";
 import { deepFreeze } from "./helpers.ts";
 
 /*
@@ -165,12 +166,8 @@ describe("rerouteScope: a full route instead", () => {
   });
 
   it("when an attic area setting changes (#314)", () => {
-    const weights = hall.preferences.routingWeights;
     for (const change of [{ outsideAreas: "keep-out" as const }, { allowCrossings: false }]) {
-      const plan = after(hall, {
-        type: "setPreferences",
-        preferences: { routingWeights: { ...weights, attic: { ...weights.attic, ...change } } },
-      });
+      const plan = after(hall, atticSettings(hall, change));
       expect(scopeOf(hall, plan)).toEqual({ kind: "full", reason: "weights" });
     }
   });

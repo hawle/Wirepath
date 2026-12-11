@@ -1062,7 +1062,7 @@ export const en = {
   // Attic area settings (#314)
   "routingSettings.outsideAreas": "Attic outside any area",
   "routingSettings.outsideAreasHint":
-    "Attic no area covers. Neutral costs plain length; Avoid costs like an Avoid area; Keep-out is never used, but for the short way from the nearest Trunk or Avoid area down to each Drop.",
+    "Attic no area covers. Neutral costs plain length; Avoid costs like an Avoid area; Keep-out is never used, but for the short way from the nearest Trunk or Avoid area down to each Drop, so draw those areas first.",
   "routingSettings.outsideAreas.neutral": "Neutral",
   "routingSettings.outsideAreas.avoid": "Avoid",
   "routingSettings.outsideAreas.keep-out": "Keep-out",

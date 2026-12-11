@@ -47,8 +47,18 @@ test("Attic outside any area set to Keep-out moves routes, and the Route summary
   await newSampleProject(page);
   await routed(page);
   const routes = () => page.evaluate(() => JSON.stringify(window.__wirepath!.plan()!.routes));
+  /** Each routed cable's path, as its Route legs' points. */
+  const paths = () =>
+    page.evaluate(() => {
+      const plan = window.__wirepath!.plan()!;
+      const legs = new Map(plan.routeLegs.map((l) => [l.id, l.path]));
+      return Object.fromEntries(
+        plan.routes.map((r) => [r.cableId, JSON.stringify(r.legIds.map((id) => legs.get(id)))]),
+      );
+    });
   const attic = () => page.evaluate(() => window.__wirepath!.plan()!.preferences.routingWeights.attic);
   const before = await routes();
+  const pathsBefore = await paths();
 
   await page.getByRole("button", { name: /Sample house/ }).click();
   await page.getByRole("menuitem", { name: "Project settings…" }).click();
@@ -60,6 +70,12 @@ test("Attic outside any area set to Keep-out moves routes, and the Route summary
   await expect.poll(routes).not.toBe(before);
   await routed(page);
   expect(await attic()).toMatchObject({ outsideAreas: "keep-out", allowCrossings: true });
+  // Cables routed both times run elsewhere: routes moved, not only went.
+  const pathsAfter = await paths();
+  const moved = Object.keys(pathsAfter).filter(
+    (id) => id in pathsBefore && pathsBefore[id] !== pathsAfter[id],
+  );
+  expect(moved.length).toBeGreaterThan(0);
   await expect(page.locator("[data-route-summary] [data-change]")).toBeVisible();
 
   // Crossings off: the Avoid cost still prices the short ways to the Drops, so it stays editable.

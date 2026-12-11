@@ -137,6 +137,7 @@ const OUTSIDE_AREAS: readonly AtticOutsideAreas[] = ["neutral", "avoid", "keep-o
  */
 function AtticAreaSettings({ weights }: { weights: RoutingWeights }) {
   const applyEdit = useSession((s) => s.applyEdit);
+  const outsideId = useId();
   const crossingsId = useId();
   const setAttic = (attic: Partial<AtticWeights>) =>
     applyEdit({
@@ -147,12 +148,12 @@ function AtticAreaSettings({ weights }: { weights: RoutingWeights }) {
     <>
       <div className="grid grid-cols-[minmax(0,1fr)_11rem] items-center gap-2">
         <Tip text={t("routingSettings.outsideAreasHint")} side="left">
-          <label htmlFor="attic-outside-areas" className="text-muted-foreground">
+          <label htmlFor={outsideId} className="text-muted-foreground">
             {t("routingSettings.outsideAreas")}
           </label>
         </Tip>
         <NativeSelect
-          id="attic-outside-areas"
+          id={outsideId}
           className="w-full"
           value={weights.attic.outsideAreas}
           onChange={(e) => setAttic({ outsideAreas: e.target.value as AtticOutsideAreas })}

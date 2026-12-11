@@ -131,7 +131,7 @@ const stageWeights = {
 /**
  * How the router uses attic that no Trunk, Avoid or Keep-out area covers: `neutral` at plain length
  * cost; `avoid` like an Avoid area, at its cost; `keep-out` never, except the short way from the
- * nearest Trunk or Avoid area to each Drop, priced like an Avoid Crossing.
+ * nearest Trunk or Avoid area to each Drop, priced like a Crossing.
  */
 export const AtticOutsideAreas = z.enum(["neutral", "avoid", "keep-out"]);
 

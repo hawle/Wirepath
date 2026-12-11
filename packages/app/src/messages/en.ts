@@ -1537,7 +1537,7 @@ export const en = {
   "bom.devices.note.socket": "insert",
   "bom.devices.note.switch": "insert",
   "bom.devices.frames": "Frames",
-  "bom.devices.frameNote": "cover plate, one position per gang",
+  "bom.devices.frameNote": "holds the inserts, one position per gang",
   "bom.devices.frame.one": "Frame, 1 position",
   "bom.devices.frame.many": "Frame, {n} positions",
   "bom.devices.frameVertical": "Vertical frame, {n} positions",

@@ -162,7 +162,7 @@ export function insideDrawing(drawing: GroupDrawing, point: Point, scale: number
 /**
  * The member of a group (`members` in slot order, drawn as `drawing`) that a press at `point` takes:
  * with an icon per member, the one whose icon is nearest; with one symbol for them all, the member
- * nearest along the face (the later in slot order on a tie: the top of a Vertical stack).
+ * nearest along the face (the later in slot order on a tie: the highest member of a Vertical group).
  */
 export function memberAt(
   plan: Plan,

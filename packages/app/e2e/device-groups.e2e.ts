@@ -201,7 +201,7 @@ test("the Inspector sets a group's Alignment, a member's height, Ungroup", async
   await expect(section).toBeVisible();
   await expect(section.getByRole("button", { name: "Horizontal" })).toHaveAttribute("aria-pressed", "true");
 
-  // Alignment: Vertical stacks the members one box (71 mm) apart on one line, in one undo step.
+  // Alignment: Vertical puts the members on one line, one box (71 mm) apart, in one undo step.
   await section.getByRole("button", { name: "Vertical" }).click();
   let p = await plan(page);
   expect(p.deviceGroups[0]!.alignment).toBe("vertical");

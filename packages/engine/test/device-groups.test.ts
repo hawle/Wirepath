@@ -576,13 +576,13 @@ describe("aligning a Device group", () => {
   const align = (plan: Plan, alignment: "horizontal" | "vertical") =>
     applyEdit(plan, { type: "setDeviceGroupAlignment", groupId: "device-group-1", alignment });
 
-  it("Vertical puts members on the first member's line, stacking those that collide one box apart", () => {
+  it("Vertical puts members on the first member's line, lifting those that collide one box apart", () => {
     const plan = align(horizontal(), "vertical");
     expect(plan.deviceGroups[0]).toMatchObject({
       alignment: "vertical",
       deviceIds: ["device-3", "device-1", "device-2"],
     });
-    // The first member in slot order (device-3, at 929) keeps its spot; the rest stack above it.
+    // The first member in slot order (device-3, at 929) keeps its spot; the rest go one box above each other.
     expect(spots(plan)).toEqual([
       ["device-1", "socket", 929, 471],
       ["device-2", "socket", 929, 542],

@@ -226,6 +226,10 @@ _Avoid_: row, side-by-side group
 A **Device group** whose members sit on one line (one offset along the face), each at its own height, no two closer than one box.
 _Avoid_: column, stack
 
+**Frame**:
+The cover plate of a socket or switch, bought on its own BOM row by its number of positions (one per **Gang**) while the inserts (socket, switch) are rows of their own. A plain device has a frame of its gangs; a **Horizontal** group has one frame for all its sockets and switches; **Vertical** members whose boxes touch (heights exactly one box, 71 mm, apart) share one vertical frame, the others get one each. A wall light or appliance has no frame.
+_Avoid_: cover plate, faceplate, surround
+
 **Same kind**:
 Two devices of the same device kind (socket, switch, light, appliance), whatever their gangs or catalog type. Placing a device by one of the same kind starts a **Horizontal** group; by one of another kind, a **Vertical** group.
 _Avoid_: same type (a type is one catalog entry)

@@ -169,7 +169,15 @@ export type {
   WallSide,
 } from "./bom/segments.ts";
 export { BOX_KIND_ORDER } from "./bom/devices.ts";
-export type { BoxRow, DeviceRow, DeviceRowKind, DeviceRowVariant, DevicesSection } from "./bom/devices.ts";
+export type {
+  BoxRow,
+  DeviceRow,
+  FrameOrientation,
+  FrameRow,
+  DeviceRowKind,
+  DeviceRowVariant,
+  DevicesSection,
+} from "./bom/devices.ts";
 export type { JointBox, JointBoxRef, JointCircuit, JointLine, JointsSection } from "./bom/joints.ts";
 export type {
   MeterProtection,

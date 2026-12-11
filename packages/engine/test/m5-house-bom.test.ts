@@ -138,6 +138,9 @@ const shuffled = (plan: Plan): Plan => ({
 /** What must match the saved BOM exactly: the things counted. */
 const partsOf = (b: Bom) => ({
   boxes: b.devices.boxes.map((r) => `${r.kind} × ${r.count}`),
+  frames: b.devices.frames.map(
+    (r) => `${r.orientation} ${r.positions}-position${r.ip44 ? " IP44" : ""} × ${r.count}`,
+  ),
   devices: b.devices.devices.map(
     (r) => `${r.kind} ${r.variant} ${r.gangs}-gang${r.ip44 ? " IP44" : ""} × ${r.count}`,
   ),

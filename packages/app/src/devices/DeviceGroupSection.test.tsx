@@ -74,7 +74,9 @@ describe("the Device group section", () => {
     ]);
     await userEvent.clear(height);
     await userEvent.type(height, "320{Enter}");
-    expect(screen.getByRole("alert")).toHaveTextContent(/hits another device/);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /^That height hits another device of this Device group\.$/,
+    );
     expect(spots()[1]).toEqual(["device-2", "switch", 1000, 900]);
   });
 
@@ -88,6 +90,24 @@ describe("the Device group section", () => {
     expect(screen.getByRole("textbox", { name: "Group height" })).toHaveValue("300 mm");
     act(() => sessionStore.getState().undo());
     expect(spots()[1]).toEqual(["device-2", "switch", 1000, 1050]);
+  });
+
+  it("a refused Alignment says why in the catalog's words, and changes nothing", async () => {
+    // A 4-gang socket and a 2-gang switch side by side would take 6 positions.
+    const wide = [
+      { deviceId: "device-1", gangs: 4 },
+      { deviceId: "device-2", gangs: 2 },
+    ].reduce(
+      (p, { deviceId, gangs }) =>
+        applyEdit(p, { type: "updateDevice", deviceId, changes: { overrides: { gangs } } }),
+      vertical(),
+    );
+    open(wide);
+    await userEvent.click(screen.getByRole("button", { name: "Horizontal" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      /^A frame holds 5 positions at most, one per box of each member\.$/,
+    );
+    expect(plan()).toBe(wide);
   });
 
   it("Horizontal: the group height moves every member", async () => {

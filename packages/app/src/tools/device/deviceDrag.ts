@@ -13,8 +13,8 @@ import {
 import { deviceAt } from "../../canvas/hitTest.ts";
 import type { SnapResult } from "../../canvas/snapping.ts";
 import { groupDrawing, memberAt } from "../../devices/groupDrawing.ts";
+import { selectsExactly } from "../../devices/groupSelection.ts";
 import { t } from "../../messages/t.ts";
-import type { SelectionItem } from "../../session/selection.ts";
 import { sessionStore } from "../../session/store.ts";
 import { cancelEdit, commitEdit, previewEdit } from "../gesture.ts";
 import { dragSnap } from "../opening/jambSnap.ts";
@@ -163,10 +163,6 @@ export function groupUnder(plan: Plan, levelId: string, pointer: ToolPointer): b
   const id = deviceAt(plan, levelId, pointer.point, DEVICE_RADIUS_PX / pointer.scale);
   return id !== null && deviceGroupOf(plan, id) !== undefined;
 }
-
-/** Whether the selection is exactly the devices `ids`, in any order. */
-const selectsExactly = (selected: readonly SelectionItem[], ids: readonly string[]): boolean =>
-  selected.length === ids.length && selected.every((i) => i.kind === "device" && ids.includes(i.id));
 
 /**
  * A press on a device's symbol (Floor mode): selects it (a Device group whole) and starts a drag

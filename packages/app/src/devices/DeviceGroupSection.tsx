@@ -1,7 +1,22 @@
 import { Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
-import { groupMembers, isGroupableType, type DeviceGroup, type Edit, type Plan } from "@wirepath/engine";
+import {
+  alignedGroup,
+  FRAME_POSITIONS,
+  groupMembers,
+  groupPlacements,
+  isGangedKind,
+  isGroupableType,
+  withDeviceType,
+  type AlignRefusal,
+  type DeviceGroup,
+  type DeviceGroupAlignment,
+  type Edit,
+  type GroupMoveRefusal,
+  type Plan,
+  type WallDevice,
+} from "@wirepath/engine";
 import { InspectorChoice, InspectorError, InspectorPanel, InspectorRow, Muted } from "@/components/inspector";
 import { Button } from "@/components/ui/button";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -12,20 +27,37 @@ import { Tip } from "../ui/Tip.tsx";
 import { LengthInput } from "../ui/LengthInput.tsx";
 import { NumberInput } from "../ui/NumberInput.tsx";
 import { DeviceGlyph } from "./DeviceGlyph.tsx";
-
-/** The Device group whose members are exactly the selected devices (a click selects a whole group). */
-export function selectedGroup(selection: readonly SelectionItem[], plan: Plan): DeviceGroup | undefined {
-  if (selection.length < 2 || !selection.every((i) => i.kind === "device")) return undefined;
-  return plan.deviceGroups.find(
-    (g) =>
-      g.deviceIds.length === selection.length &&
-      g.deviceIds.every((id) => selection.some((i) => i.id === id)),
-  );
-}
+import { selectedGroup } from "./groupSelection.ts";
 
 /** Whether the selection is one whole Device group (the Inspector then shows this section). */
 export const isGroupSelection = (selection: readonly SelectionItem[], plan: Plan): boolean =>
   selectedGroup(selection, plan) !== undefined;
+
+/** What the section says for a group edit the engine refuses, as placing does (placement.ts). */
+const ALIGN_REFUSALS: Record<AlignRefusal, () => string> = {
+  "frame-full": () => t("deviceGroup.refuse.frameFull", { count: FRAME_POSITIONS }),
+  "no-room": () => t("deviceGroup.refuse.noRoom"),
+};
+const MOVE_REFUSALS: Record<GroupMoveRefusal, () => string> = {
+  "frame-full": ALIGN_REFUSALS["frame-full"],
+  overlap: () => t("deviceGroup.refuse.overlap"),
+};
+
+/** Why the engine would refuse laying `group` out as `alignment`, in the catalog's words; null when it would not. */
+export function alignmentRefusal(plan: Plan, group: DeviceGroup, alignment: DeviceGroupAlignment): string | null {
+  if (alignment === group.alignment) return null;
+  const laid = alignedGroup(plan, group, alignment);
+  return laid.ok ? null : ALIGN_REFUSALS[laid.reason]();
+}
+
+/**
+ * Why the engine would refuse a member of `group` changed to `updated` (its height, gangs or type),
+ * as its group follows it (`groupPlacements`), in the catalog's words; null when it would not.
+ */
+export function memberRefusal(plan: Plan, group: DeviceGroup, updated: WallDevice): string | null {
+  const laid = groupPlacements(plan, group, updated);
+  return laid.ok ? null : MOVE_REFUSALS[laid.reason]();
+}
 
 /**
  * A selected Device group: its Alignment (Horizontal | Vertical; switching lays the members out
@@ -48,9 +80,13 @@ export function DeviceGroupSection() {
   if (members.length === 0) return null;
   const horizontal = group.alignment === "horizontal";
 
-  const run = (edit: Edit) => setError(applyEdit(edit));
-  const change = (deviceId: string, changes: Extract<Edit, { type: "updateDevice" }>["changes"]) =>
-    run({ type: "updateDevice", deviceId, changes });
+  /** Apply `edit`, unless `refusal` (the group's own refusal, in the catalog's words) says why not. */
+  const run = (edit: Edit, refusal: string | null = null) => setError(refusal ?? applyEdit(edit));
+  const change = (
+    member: WallDevice,
+    changes: Extract<Edit, { type: "updateDevice" }>["changes"],
+    updated: WallDevice,
+  ) => run({ type: "updateDevice", deviceId: member.id, changes }, memberRefusal(plan, group, updated));
 
   return (
     <InspectorPanel
@@ -65,7 +101,12 @@ export function DeviceGroupSection() {
           value: a,
           label: t(`deviceGroup.alignment.${a}`),
         }))}
-        onChange={(alignment) => run({ type: "setDeviceGroupAlignment", groupId: group.id, alignment })}
+        onChange={(alignment) =>
+          run(
+            { type: "setDeviceGroupAlignment", groupId: group.id, alignment },
+            alignmentRefusal(plan, group, alignment),
+          )
+        }
       />
       {horizontal && (
         <InspectorRow label={t("deviceGroup.height")} htmlFor="device-group-height">
@@ -75,7 +116,7 @@ export function DeviceGroupSection() {
             valueMm={members[0]!.heightMm}
             unit={unit}
             validate={(mm) => mm >= 0}
-            onCommit={(heightMm) => change(members[0]!.id, { heightMm })}
+            onCommit={(heightMm) => change(members[0]!, { heightMm }, { ...members[0]!, heightMm })}
           />
         </InspectorRow>
       )}
@@ -96,7 +137,12 @@ export function DeviceGroupSection() {
                   className="min-w-0 flex-1"
                   aria-label={t("deviceGroup.type", { name })}
                   value={m.type}
-                  onChange={(e) => run({ type: "setDeviceType", deviceId: m.id, deviceType: e.target.value })}
+                  onChange={(e) =>
+                    run(
+                      { type: "setDeviceType", deviceId: m.id, deviceType: e.target.value },
+                      memberRefusal(plan, group, withDeviceType(m, e.target.value)),
+                    )
+                  }
                 >
                   {options.map((o) => (
                     <NativeSelectOption key={o.id} value={o.id}>
@@ -115,7 +161,7 @@ export function DeviceGroupSection() {
                   </Button>
                 </Tip>
               </div>
-              {(type?.kind === "socket" || type?.kind === "switch") && (
+              {isGangedKind(type?.kind) && (
                 <InspectorRow label={t("device.gangs")} htmlFor={`group-gangs-${m.id}`}>
                   <NumberInput
                     id={`group-gangs-${m.id}`}
@@ -123,7 +169,7 @@ export function DeviceGroupSection() {
                     value={gangs}
                     inherited={m.gangs === undefined}
                     validate={(n) => n >= 1 && n <= 4}
-                    onCommit={(n) => change(m.id, { overrides: { gangs: n } })}
+                    onCommit={(n) => change(m, { overrides: { gangs: n } }, { ...m, gangs: n })}
                   />
                 </InspectorRow>
               )}
@@ -135,7 +181,7 @@ export function DeviceGroupSection() {
                     valueMm={m.heightMm}
                     unit={unit}
                     validate={(mm) => mm >= 0}
-                    onCommit={(heightMm) => change(m.id, { heightMm })}
+                    onCommit={(heightMm) => change(m, { heightMm }, { ...m, heightMm })}
                   />
                 </InspectorRow>
               )}

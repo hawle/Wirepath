@@ -374,6 +374,10 @@ export const en = {
   "deviceGroup.deleteHint": "Delete this device. A group left with one device is a plain device again.",
   "deviceGroup.ungroup": "Ungroup",
   "deviceGroup.ungroupHint": "Every device stays where it is, as a plain device.",
+  "deviceGroup.refuse.frameFull": "A frame holds {count} positions at most, one per box of each member.",
+  "deviceGroup.refuse.noRoom":
+    "The members do not fit that way: one would leave the Wall face, stand in an Opening or on another device.",
+  "deviceGroup.refuse.overlap": "That height hits another device of this Device group.",
   "device.mixedTypes": "These devices are of different types, so only one can be edited at a time.",
   "device.gangs": "Gangs",
   "device.designLoad": "Design load (W)",

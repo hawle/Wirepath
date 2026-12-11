@@ -8,6 +8,7 @@ import { toolStatus } from "../tools/status.ts";
 import { CatalogNote } from "../ui/CatalogNote.tsx";
 import { LengthInput } from "../ui/LengthInput.tsx";
 import { NumberInput } from "../ui/NumberInput.tsx";
+import { IpRatingField } from "./IpRatingField.tsx";
 
 type Device = Plan["devices"][number];
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
@@ -63,11 +64,7 @@ export function DeviceSection() {
     );
   const yesNo = (value: boolean) => t(value ? "device.yes" : "device.no");
 
-  const numberField = (
-    key: "gangs" | "designLoadW" | "ipRating",
-    label: string,
-    validate: (n: number) => boolean,
-  ) => (
+  const numberField = (key: "gangs" | "designLoadW", label: string, validate: (n: number) => boolean) => (
     <>
       <InspectorRow label={label} htmlFor={`device-${key}`}>
         <NumberInput
@@ -175,7 +172,12 @@ export function DeviceSection() {
           {isGangedKind(type?.kind) && numberField("gangs", t("device.gangs"), (n) => n >= 1 && n <= 4)}
           {numberField("designLoadW", t("device.designLoad"), () => true)}
           {flagField("continuous", t("device.continuous"))}
-          {numberField("ipRating", t("device.ipRating"), () => true)}
+          <IpRatingField
+            overrides={selected.map((d) => d.ipRating)}
+            typeRating={type?.ipRating}
+            onPick={(rating) => override({ ipRating: rating })}
+          />
+          {type !== undefined && note("ipRating", `IP${type.ipRating}`)}
           {flagField("dedicated", t("device.dedicated"))}
           {flagField("direct", t("device.direct"))}
           <InspectorChoice

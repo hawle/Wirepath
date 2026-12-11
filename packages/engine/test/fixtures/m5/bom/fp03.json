@@ -6,6 +6,9 @@
       "deep × 8",
       "connection × 2"
     ],
+    "frames": [
+      "horizontal 1-position × 39"
+    ],
     "devices": [
       "socket gang 1-gang × 18",
       "switch gang 1-gang × 14",

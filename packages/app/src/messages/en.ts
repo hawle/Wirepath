@@ -66,6 +66,7 @@ export const en = {
     "The project needs an empty folder, so that nothing in it is overwritten. Pick another folder, or cancel and the project stays a zip project.",
   "saveToFolder.errorTitle": "Could not save to the folder",
   "saveToFolder.errorBody": "Not saved: {reason}. The project stays a zip project.",
+  "saveToFolder.notZip": "This project is not a zip project",
   "saveToFolder.pickAnother": "Pick another folder",
   "saveToFolder.cancel": "Cancel",
   "bar.zipMode": "Zip project, kept in this tab",

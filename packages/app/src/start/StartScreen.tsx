@@ -31,10 +31,12 @@ import {
   FolderNotEmptyError,
   createFolderProject,
   folderPickerSupported,
-  moveZipProjectToFolder,
+  moveToFolder,
   openFolderProject,
   pickDirectory,
 } from "../storage/openFolder.ts";
+import { createDirectoryFolder, ensureReadWrite } from "../storage/directoryFolder.ts";
+import { folderZip } from "../storage/folderStorage.ts";
 import { describeOpenFailure, openZipProject, type OpenFailure } from "../storage/openZip.ts";
 import { indexedDbRecent, type RecentProject, type RecentStore } from "../storage/recentProject.ts";
 import { describeSaveError } from "../storage/saveError.ts";
@@ -80,11 +82,11 @@ export function StartScreen({ recent = indexedDbRecent, recovery = indexedDbReco
   const [recentProject, setRecentProject] = useState<RecentProject | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState<{ failure: OpenFailure; fileName: string } | null>(null);
-  const [copy, setCopy] = useState<Recovery | undefined>();
+  const [copies, setCopies] = useState<Recovery[]>([]);
   const picker = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    void recovery.load().then(setCopy);
+    void recovery.list().then(setCopies);
   }, [recovery]);
 
   useEffect(() => {
@@ -154,10 +156,10 @@ export function StartScreen({ recent = indexedDbRecent, recovery = indexedDbReco
     }
   };
 
-  /** Done with the copy of unsaved work: it is restored, saved, downloaded or discarded. */
-  const dropCopy = async () => {
-    await recovery.clear();
-    setCopy(undefined);
+  /** Done with one copy of unsaved work: it is restored, saved, downloaded or discarded. Others stay. */
+  const dropCopy = async (id: string) => {
+    await recovery.clear(id);
+    setCopies((all) => all.filter((c) => c.id !== id));
   };
 
   /** Reopen the project with its unsaved changes, still unsaved (a folder project saves into its folder). */
@@ -166,13 +168,13 @@ export function StartScreen({ recent = indexedDbRecent, recovery = indexedDbReco
     try {
       if (c.source.kind === "zip") {
         const { project, storage } = await openZipProject(c.source.zip);
-        await dropCopy();
-        openProject(project, { storage, unsaved: true });
+        await dropCopy(c.id);
+        openProject(project, { storage, unsaved: true, recoveryId: c.id });
       } else {
         const { project, storage } = await openFolderProject(c.source.handle);
         project.setPlan(parsePlan(c.source.plan));
-        await dropCopy();
-        openProject(project, { storage, unsaved: true });
+        await dropCopy(c.id);
+        openProject(project, { storage, unsaved: true, recoveryId: c.id });
       }
     } catch (e) {
       setError(t("start.recoveryError", { reason: describeSaveError(e) }));
@@ -180,31 +182,45 @@ export function StartScreen({ recent = indexedDbRecent, recovery = indexedDbReco
   };
 
   /** Move the unsaved zip project into a folder the user picks, without opening it first. */
-  const saveCopyToFolder = async (zip: Uint8Array) => {
+  const saveCopyToFolder = async (c: Recovery) => {
+    if (c.source.kind !== "zip") return;
+    const zip = c.source.zip;
     setError(null);
     try {
       const handle = await pickDirectory();
       if (handle === undefined) return;
       const { project, storage } = await openZipProject(zip);
       if (storage.kind !== "zip" || storage.folder === undefined) return;
-      const moved = await moveZipProjectToFolder(handle, storage.folder, project, project.plan);
-      await dropCopy();
-      openProject(moved.project, { storage: moved.storage });
-      void recent.save({ handle, projectName: moved.project.plan.name });
+      const moved = await moveToFolder(handle, storage.folder, project, project.plan, recent);
+      if (moved.kind === "notEmpty") return setError(t("start.folderNotEmpty"));
+      if (moved.kind === "error") throw moved.error;
+      await dropCopy(c.id);
+      openProject(moved.project, { storage: moved.storage, recoveryId: c.id });
     } catch (e) {
-      setError(
-        e instanceof FolderNotEmptyError
-          ? t("start.folderNotEmpty")
-          : t("start.recoveryError", { reason: describeSaveError(e) }),
-      );
+      setError(t("start.recoveryError", { reason: describeSaveError(e) }));
     }
   };
 
-  const downloadCopy = async (name: string, zip: Uint8Array) => {
-    downloadFile(zip, zipFileName(name));
-    await dropCopy();
+  /**
+   * Hand over the copy as a .zip. A folder copy holds the Plan only: the zip is that Plan plus the
+   * files the folder still grants (images, Snapshots); when access is lost it holds the Plan alone.
+   */
+  const downloadCopy = async (c: Recovery) => {
+    let zip: Uint8Array;
+    if (c.source.kind === "zip") {
+      zip = c.source.zip;
+    } else {
+      const handle = c.source.handle;
+      try {
+        await ensureReadWrite(handle);
+      } catch {
+        // No access: the zip then holds the Plan alone.
+      }
+      zip = await folderZip(createDirectoryFolder(handle), c.source.plan);
+    }
+    downloadFile(zip, zipFileName(c.projectName));
+    await dropCopy(c.id);
   };
-  const copyZip = copy?.source.kind === "zip" ? copy.source.zip : undefined;
 
   if (failed !== null) {
     return <OpenErrorPage {...failed} onBack={() => setFailed(null)} />;
@@ -225,45 +241,42 @@ export function StartScreen({ recent = indexedDbRecent, recovery = indexedDbReco
             <h1 className="font-display text-4xl leading-tight font-medium tracking-tight text-balance break-words sm:text-5xl">
               {t("app.tagline")}
             </h1>
-            {copy !== undefined && (
+            {copies.length > 0 && (
               <Card size="sm">
                 <CardHeader>
                   <CardTitle id="unsaved-copy" role="heading" aria-level={2}>
                     {t("start.recovery")}
                   </CardTitle>
                 </CardHeader>
-                <CardContent>
-                  <Item variant="muted" size="sm">
-                    <ItemContent>
-                      <ItemTitle>
-                        {t("start.recoveryBody", { name: copy.projectName, time: whenText(copy.savedAt) })}
-                      </ItemTitle>
-                      {copy.source.kind === "folder" && (
-                        <ItemDescription>
-                          {t("start.recoveryFolder", { folder: copy.source.handle.name })}
-                        </ItemDescription>
-                      )}
-                    </ItemContent>
-                    <ItemActions className="flex-wrap">
-                      <Button onClick={() => void restore(copy)}>{t("start.recoveryRestore")}</Button>
-                      {copyZip !== undefined && folderMode && (
-                        <Button variant="outline" onClick={() => void saveCopyToFolder(copyZip)}>
-                          {t("start.recoverySaveToFolder")}
-                        </Button>
-                      )}
-                      {copyZip !== undefined && (
-                        <Button
-                          variant="outline"
-                          onClick={() => void downloadCopy(copy.projectName, copyZip)}
-                        >
+                <CardContent className="flex flex-col gap-2">
+                  {copies.map((copy) => (
+                    <Item key={copy.id} variant="muted" size="sm">
+                      <ItemContent>
+                        <ItemTitle>
+                          {t("start.recoveryBody", { name: copy.projectName, time: whenText(copy.savedAt) })}
+                        </ItemTitle>
+                        {copy.source.kind === "folder" && (
+                          <ItemDescription>
+                            {t("start.recoveryFolder", { folder: copy.source.handle.name })}
+                          </ItemDescription>
+                        )}
+                      </ItemContent>
+                      <ItemActions className="flex-wrap">
+                        <Button onClick={() => void restore(copy)}>{t("start.recoveryRestore")}</Button>
+                        {copy.source.kind === "zip" && folderMode && (
+                          <Button variant="outline" onClick={() => void saveCopyToFolder(copy)}>
+                            {t("start.recoverySaveToFolder")}
+                          </Button>
+                        )}
+                        <Button variant="outline" onClick={() => void downloadCopy(copy)}>
                           {t("start.recoveryDownload")}
                         </Button>
-                      )}
-                      <Button variant="ghost" onClick={() => void dropCopy()}>
-                        {t("start.recoveryDiscard")}
-                      </Button>
-                    </ItemActions>
-                  </Item>
+                        <Button variant="ghost" onClick={() => void dropCopy(copy.id)}>
+                          {t("start.recoveryDiscard")}
+                        </Button>
+                      </ItemActions>
+                    </Item>
+                  ))}
                 </CardContent>
               </Card>
             )}

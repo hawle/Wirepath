@@ -14,8 +14,7 @@ import { createStore, useStore } from "zustand";
 import type { MessageKey } from "../messages/t.ts";
 import { DiskChangedError } from "../storage/folderStorage.ts";
 import type { StorageMode } from "../storage/mode.ts";
-import { FolderNotEmptyError, moveZipProjectToFolder, pickDirectory } from "../storage/openFolder.ts";
-import { indexedDbRecent } from "../storage/recentProject.ts";
+import { moveToFolder, pickDirectory } from "../storage/openFolder.ts";
 import { describeSaveError as reasonOf } from "../storage/saveError.ts";
 import { railGroups, type Mode, type ToolId } from "../keymap/registry.ts";
 import { view3dStore } from "../view3d/view3dStore.ts";
@@ -64,6 +63,8 @@ export interface OpenOptions {
   readonly storage?: StorageMode;
   readonly notice?: MessageKey;
   readonly unsaved?: boolean;
+  /** The identity of a project being restored from its recovery copy; a new one is made otherwise. */
+  readonly recoveryId?: string;
 }
 
 /**
@@ -138,6 +139,8 @@ export interface Session {
 
   // Saving: where the project is kept, and whether the Plan on screen has been saved
   readonly storage: StorageMode | null;
+  /** The open project's identity, which names its recovery copy; null on the start screen. */
+  readonly projectKey: string | null;
   /** The Plan as last saved; null when the project was opened with unsaved work. */
   readonly savedPlan: Plan | null;
   /** Why the last save failed, shown as "Not saved: <reason>"; null when it worked. */
@@ -243,6 +246,7 @@ const emptySession = {
   canRedo: false,
   editCount: 0,
   storage: null,
+  projectKey: null,
   savedPlan: null,
   saveError: null,
   saving: false,
@@ -393,6 +397,7 @@ export function createSessionStore() {
           ...emptySession,
           project,
           storage: options.storage ?? null,
+          projectKey: options.recoveryId ?? crypto.randomUUID(),
           savedPlan: options.unsaved === true ? null : project.plan,
           notice: options.notice ?? null,
           ...fromHistory(createHistory(project.plan)),
@@ -465,26 +470,37 @@ export function createSessionStore() {
         }
       },
       async saveToFolder() {
-        await untilRouted();
-        const { project, history, storage } = get();
-        if (project === null || history === null || storage?.kind !== "zip" || storage.folder === undefined) {
-          return { kind: "error", reason: "Not a zip project" };
-        }
+        const zipProject = () => {
+          const { project, history, storage } = get();
+          return project === null ||
+            history === null ||
+            storage?.kind !== "zip" ||
+            storage.folder === undefined
+            ? null
+            : { project, history, folder: storage.folder };
+        };
+        if (zipProject() === null) return { kind: "error", reason: t("saveToFolder.notZip") };
+        // The picker opens first, straight from the click: after a wait for the Routes the click's
+        // user activation could have lapsed and the browser would refuse the picker.
+        let handle;
         try {
-          const handle = await pickDirectory();
-          if (handle === undefined) return { kind: "cancelled" };
-          const plan = history.gestureBase ?? history.present;
-          const moved = await moveZipProjectToFolder(handle, storage.folder, project, plan);
-          // The project may have been closed while the folder was written.
-          if (get().project !== project) return { kind: "cancelled" };
-          set({ project: moved.project, storage: moved.storage, savedPlan: plan, saveError: null });
-          void indexedDbRecent.save({ handle, projectName: plan.name });
-          return { kind: "saved" };
+          handle = await pickDirectory();
         } catch (e) {
-          return e instanceof FolderNotEmptyError
-            ? { kind: "notEmpty" }
-            : { kind: "error", reason: reasonOf(e) };
+          return { kind: "error", reason: reasonOf(e) };
         }
+        if (handle === undefined) return { kind: "cancelled" };
+        await untilRouted();
+        const open = zipProject();
+        if (open === null) return { kind: "cancelled" };
+        const { project, history, folder } = open;
+        const plan = history.gestureBase ?? history.present;
+        const moved = await moveToFolder(handle, folder, project, plan);
+        if (moved.kind === "notEmpty") return moved;
+        if (moved.kind === "error") return { kind: "error", reason: reasonOf(moved.error) };
+        // The project may have been closed while the folder was written.
+        if (get().project !== project) return { kind: "cancelled" };
+        set({ project: moved.project, storage: moved.storage, savedPlan: plan, saveError: null });
+        return { kind: "saved" };
       },
       dismissNotice: () => set({ notice: null }),
       async refreshSnapshots() {

@@ -12,6 +12,25 @@ import { zipFiles } from "./zipFolder.ts";
 
 const PLAN_PATH = "plan.json";
 
+/**
+ * A .zip of a folder's files with `planText` as its plan.json. The disk may be what failed: the
+ * .zip then holds the Plan alone, which is the point of it.
+ */
+export async function folderZip(folder: DirectoryFolder, planText: string): Promise<Uint8Array> {
+  const files = new Map<string, Uint8Array>();
+  try {
+    for (const path of await folder.list("")) {
+      if (path.endsWith(".DS_Store")) continue;
+      const bytes = await folder.read(path);
+      if (bytes !== undefined) files.set(path, bytes);
+    }
+  } catch {
+    // Keep what was read; the Plan is added below.
+  }
+  files.set(PLAN_PATH, new TextEncoder().encode(planText));
+  return zipFiles(files);
+}
+
 /** plan.json is not what the app last wrote: another program changed it. */
 export class DiskChangedError extends Error {
   constructor() {
@@ -61,18 +80,8 @@ export async function folderStorage(
       return project;
     },
     async downloadZip(project) {
-      const files = new Map<string, Uint8Array>();
-      try {
-        for (const path of await folder.list("")) {
-          if (path.endsWith(".DS_Store")) continue;
-          const bytes = await folder.read(path);
-          if (bytes !== undefined) files.set(path, bytes);
-        }
-      } catch {
-        // The disk may be what failed: the .zip then holds the Plan alone, which is the point of it.
-      }
-      files.set(PLAN_PATH, new TextEncoder().encode(serializePlan(project.plan)));
-      download(zipFiles(files), zipFileName(project.plan.name));
+      const zip = await folderZip(folder, serializePlan(project.plan));
+      download(zip, zipFileName(project.plan.name));
     },
   };
 }

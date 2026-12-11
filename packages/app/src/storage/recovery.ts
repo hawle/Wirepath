@@ -1,11 +1,13 @@
 import type { FsDirectoryHandle } from "./directoryFolder.ts";
-import { request } from "./indexedDb.ts";
+import { quietStore } from "./indexedDb.ts";
 
 /**
  * The background copy of a project with unsaved changes, kept in the browser's storage so that a
- * reload, a crash or a closed tab doesn't lose them. One slot: the project edited last.
+ * reload, a crash or a closed tab doesn't lose them. One copy per project.
  */
 export interface Recovery {
+  /** The identity of the project, stable while it is open (and kept when it moves to a folder). */
+  readonly id: string;
   readonly projectName: string;
   /** When the last change was copied (ms since the epoch). */
   readonly savedAt: number;
@@ -18,39 +20,22 @@ export type RecoverySource =
   /** A folder project: its Plan as plan.json text. The images and Snapshots are in the folder itself. */
   | { readonly kind: "folder"; readonly handle: FsDirectoryHandle; readonly plan: string };
 
-/** Where the recovery copy is kept. */
+/** Where the recovery copies are kept: one per project, keyed by the project's identity. */
 export interface RecoveryStore {
-  load(): Promise<Recovery | undefined>;
+  /** Every waiting copy, newest first. */
+  list(): Promise<Recovery[]>;
   save(recovery: Recovery): Promise<void>;
-  clear(): Promise<void>;
+  /** Removes the copy of this one project only. */
+  clear(id: string): Promise<void>;
 }
 
-const KEY = "copy";
+const table = quietStore<Recovery>("recovery");
 
-/**
- * The recovery copy in IndexedDB. Private windows and blocked or full storage have no copy: every
- * method then quietly does nothing, so editing never breaks.
- */
+/** The recovery copies in IndexedDB. Private windows and blocked or full storage have none. */
 export const indexedDbRecovery: RecoveryStore = {
-  async load() {
-    try {
-      return await request<Recovery | undefined>("recovery", (s) => s.get(KEY), "readonly");
-    } catch {
-      return undefined;
-    }
+  async list() {
+    return (await table.all()).sort((a, b) => b.savedAt - a.savedAt);
   },
-  async save(recovery) {
-    try {
-      await request("recovery", (s) => s.put(recovery, KEY), "readwrite");
-    } catch {
-      // Not keeping a copy is not a failure worth showing.
-    }
-  },
-  async clear() {
-    try {
-      await request("recovery", (s) => s.delete(KEY), "readwrite");
-    } catch {
-      // As above.
-    }
-  },
+  save: (recovery) => table.put(recovery.id, recovery),
+  clear: (id) => table.delete(id),
 };

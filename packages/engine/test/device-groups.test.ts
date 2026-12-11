@@ -34,7 +34,12 @@ beforeAll(async () => {
       { a: { x: 0, y: 3000 }, b: { x: 0, y: 0 } },
     ],
   });
-  plan = applyEdit(plan, { type: "addRoom", levelId: "level-1", point: { x: 2000, y: 1500 }, name: "Kitchen" });
+  plan = applyEdit(plan, {
+    type: "addRoom",
+    levelId: "level-1",
+    point: { x: 2000, y: 1500 },
+    name: "Kitchen",
+  });
   base = deepFreeze(plan);
 });
 
@@ -61,7 +66,9 @@ const spots = (plan: Plan) =>
 
 describe("placing a device into a Device group", () => {
   it("puts a socket beside a socket: Horizontal, at its height, one box (71 mm) along the face", () => {
-    const plan = place(place(base, "socket", 1000, { heightMm: 400 }), "socket", 1050, { groupWith: "device-1" });
+    const plan = place(place(base, "socket", 1000, { heightMm: 400 }), "socket", 1050, {
+      groupWith: "device-1",
+    });
     expect(spots(plan)).toEqual([
       ["device-1", "socket", 1000, 400],
       ["device-2", "socket", 1071, 400],
@@ -133,7 +140,11 @@ describe("the slot a placed device takes", () => {
 
   it("counts a member's gangs as positions: one box apart is half of each neighbour", () => {
     let plan = place(base, "socket", 1000);
-    plan = applyEdit(plan, { type: "updateDevice", deviceId: "device-1", changes: { overrides: { gangs: 2 } } });
+    plan = applyEdit(plan, {
+      type: "updateDevice",
+      deviceId: "device-1",
+      changes: { overrides: { gangs: 2 } },
+    });
     plan = place(plan, "socket", 1100, { groupWith: "device-1" });
     // (2 + 1) / 2 × 71 = 106.5, rounded to 107.
     expect(spots(plan)[1]).toEqual(["device-2", "socket", 1107, 300]);
@@ -207,7 +218,11 @@ describe("a Device group's members", () => {
   });
 
   it("move as one: sliding a member along its face slides the whole group", () => {
-    const plan = applyEdit(pair(), { type: "updateDevice", deviceId: "device-2", changes: { offsetMm: 1500 } });
+    const plan = applyEdit(pair(), {
+      type: "updateDevice",
+      deviceId: "device-2",
+      changes: { offsetMm: 1500 },
+    });
     expect(spots(plan)).toEqual([
       ["device-1", "socket", 1500, 300],
       ["device-2", "switch", 1500, 1050],
@@ -236,7 +251,11 @@ describe("a Device group's members", () => {
 
   it("share one height when Horizontal: a new height of one is the height of all", () => {
     const plan = place(place(base, "socket", 1000), "socket", 1100, { groupWith: "device-1" });
-    const raised = applyEdit(plan, { type: "updateDevice", deviceId: "device-1", changes: { heightMm: 1100 } });
+    const raised = applyEdit(plan, {
+      type: "updateDevice",
+      deviceId: "device-1",
+      changes: { heightMm: 1100 },
+    });
     expect(spots(raised).map((s) => s[3])).toEqual([1100, 1100]);
   });
 
@@ -297,7 +316,11 @@ describe("a saved Device group is checked on load", () => {
     }
   };
   const onWall = { mount: "wall", wallFaceId: "wall-face-1", offsetMm: 1071, heightMm: 300 };
-  const group = (deviceIds: string[], id = "device-group-1") => ({ id, arrangement: "horizontal", deviceIds });
+  const group = (deviceIds: string[], id = "device-group-1") => ({
+    id,
+    arrangement: "horizontal",
+    deviceIds,
+  });
 
   it("accepts wall devices on one face, each in one group", () => {
     expect(errorsOf(onWall, [group(["device-1", "device-2"])])).toEqual([]);

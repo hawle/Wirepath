@@ -1,4 +1,10 @@
-import { deviceFacing, pointAlongFace, type Plan } from "@wirepath/engine";
+import {
+  DEVICE_BOX_PITCH_MM,
+  deviceFacing,
+  framePositions,
+  pointAlongFace,
+  type Plan,
+} from "@wirepath/engine";
 import * as THREE from "three";
 import type { LayerContext } from "../buildScene.ts";
 import { symbolMaterial } from "../deviceSymbols.ts";
@@ -18,12 +24,21 @@ interface BoxSize {
   readonly depth: number;
 }
 
-/** The size of a device's box by kind and mount (only lights differ between ceiling and wall). */
-export function deviceBoxSize(kind: DeviceKind, ceiling: boolean): BoxSize {
+/** The gap between two boxes one box apart (DEVICE_BOX_PITCH_MM), in mm, so that neighbours never touch. */
+const BOX_GAP_MM = 3;
+
+/**
+ * The size of a device's box by kind and mount (only lights differ between ceiling and wall). A
+ * socket or switch takes one box per position (`positions`: one per gang), so the members of a
+ * Device group, one box apart, never overlap.
+ */
+export function deviceBoxSize(kind: DeviceKind, ceiling: boolean, positions = 1): BoxSize {
   switch (kind) {
     case "socket":
-    case "switch":
-      return { width: 80, height: 80, depth: 40 };
+    case "switch": {
+      const side = DEVICE_BOX_PITCH_MM - BOX_GAP_MM;
+      return { width: positions * DEVICE_BOX_PITCH_MM - BOX_GAP_MM, height: side, depth: 40 };
+    }
     case "light":
       return ceiling ? { width: 300, height: 300, depth: 100 } : { width: 200, height: 200, depth: 100 };
     case "board":
@@ -55,8 +70,8 @@ export function deviceLayer({ plan, materials, level, part }: LayerContext): voi
       device.mount === "ceiling" ? spaceLevel.get(device.spaceId) : faces.get(device.wallFaceId)?.levelId;
     const lvl = levelId === undefined ? undefined : levels.get(levelId);
     if (levelId === undefined || lvl === undefined) continue;
-    const size = deviceBoxSize(type.kind, device.mount === "ceiling");
     const gangs = device.gangs ?? type.gangs;
+    const size = deviceBoxSize(type.kind, device.mount === "ceiling", framePositions(plan, device));
     const placed = place(plan, device, size, lvl);
     if (placed === null) continue;
     part(

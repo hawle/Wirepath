@@ -1,4 +1,4 @@
-import { outerWallFaceIds, type Edit, type Plan } from "@wirepath/engine";
+import { deviceGroupOf, outerWallFaceIds, type Edit, type Plan } from "@wirepath/engine";
 import { deviceAt } from "../../canvas/hitTest.ts";
 import type { SnapResult } from "../../canvas/snapping.ts";
 import { t } from "../../messages/t.ts";
@@ -68,8 +68,9 @@ export function deviceDragEdit(
 }
 
 /**
- * A press on a device's symbol (Floor mode): selects it and starts a drag that becomes a move
- * once the pointer has gone a few pixels. With Shift it adds a device of the same type to the
+ * A press on a device's symbol (Floor mode): selects it (a Device group whole) and starts a drag
+ * that becomes a move once the pointer has gone a few pixels; moving a group member moves the
+ * whole group (the engine's `updateDevice`). With Shift it adds a device of the same type to the
  * selection instead. Returns whether a device was under the pointer.
  */
 export function startDeviceDrag(plan: Plan, levelId: string, pointer: ToolPointer): boolean {
@@ -84,7 +85,10 @@ export function startDeviceDrag(plan: Plan, levelId: string, pointer: ToolPointe
       session().select([...selected, { kind: "device", id }]);
     return true;
   }
-  if (selected.length !== 1 || selected[0]!.id !== id) session().select([{ kind: "device", id }]);
+  // A device of a Device group selects the whole group (the session adds the other members).
+  const group = deviceGroupOf(plan, id)?.deviceIds ?? [id];
+  const same = selected.length === group.length && selected.every((i) => group.includes(i.id));
+  if (!same) session().select([{ kind: "device", id }]);
   drag = { id, origin: pointer.point, moved: false };
   return true;
 }

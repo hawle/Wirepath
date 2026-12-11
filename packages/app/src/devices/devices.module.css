@@ -27,6 +27,31 @@
   color: var(--warn);
 }
 
+/* A Device group: one outline round its symbols, and a count badge when one symbol stands for all. */
+.groupOutline {
+  fill: var(--label-bg);
+  stroke: currentColor;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.badge {
+  fill: var(--warn);
+  stroke: var(--color-paper);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.badgeText {
+  fill: var(--warn-ink);
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
 .ring {
   fill: none;
   stroke: var(--warn);

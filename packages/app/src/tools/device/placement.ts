@@ -1,10 +1,15 @@
 import {
+  deviceGroupOf,
+  deviceGroupSlot,
+  deviceGroupTarget,
   distanceAlongFace,
   openingAt,
   outerWallFaceIds,
   roomAt,
+  type DeviceGroupArrangement,
   type Edit,
   type Plan,
+  type WallSpot,
 } from "@wirepath/engine";
 import { snapCeiling } from "../../canvas/ceilingSnap.ts";
 import { labelPoint } from "../../canvas/geometry.ts";
@@ -47,6 +52,17 @@ export interface Ghost {
   readonly snap: SnapResult | null;
   /** Why the engine would refuse it, in the status bar's words; null when it is fine. */
   readonly refusal: string | null;
+  /** The Device group it would join (or start), when it snapped to a wall device. */
+  readonly group?: GhostGroup;
+}
+
+/** The Device group a ghost would join: its members now, and the ghost's slot among them. */
+export interface GhostGroup {
+  readonly arrangement: DeviceGroupArrangement;
+  /** The members it joins, in slot order (one device when it starts a group). */
+  readonly deviceIds: readonly string[];
+  /** The ghost's place in that order. */
+  readonly index: number;
 }
 
 export interface Placement {
@@ -113,6 +129,71 @@ export function hasMainBoard(plan: Plan): boolean {
 export const inOpening = (plan: Plan, faceId: string, offsetMm: number, heightMm: number): boolean =>
   openingAt(plan, faceId, offsetMm, heightMm) !== undefined;
 
+/** The ghost of a wall device of `type` at a spot on a face. */
+function wallGhost(
+  plan: Plan,
+  type: DeviceType,
+  mount: "wall" | "exterior-wall",
+  spot: WallSpot,
+  refusal: string | null,
+): Ghost {
+  const point = devicePosition(plan, { id: "", type: type.id, spaceId: "", mount, ...spot })!;
+  return {
+    mount,
+    deviceType: type.id,
+    point,
+    faceId: spot.wallFaceId,
+    offsetMm: spot.offsetMm,
+    heightMm: spot.heightMm,
+    snap: null,
+    refusal,
+  };
+}
+
+/**
+ * Placing a socket or switch within about 10 cm of one on the same face (`deviceGroupTarget`): it
+ * joins that device's Device group, or starts one with it, in the slot the engine would give it
+ * (`deviceGroupSlot`), which the ghost shows. A full frame is refused with a hint. Null when no
+ * device is near enough.
+ */
+function groupPlacement(
+  plan: Plan,
+  type: DeviceType,
+  mount: "wall" | "exterior-wall",
+  wallFaceId: string,
+  offsetMm: number,
+): Placement | null {
+  const withId = deviceGroupTarget(plan, { deviceType: type.id, wallFaceId, offsetMm });
+  if (withId === null) return null;
+  const slot = deviceGroupSlot(plan, { deviceType: type.id }, withId, offsetMm);
+  if (!slot.ok) {
+    if (slot.reason === "not-groupable") return null;
+    const refusal = t(slot.reason === "frame-full" ? "device.refuse.frameFull" : "device.refuse.noRoom");
+    const heightMm = type.wallHeightMm ?? 0;
+    return {
+      edit: null,
+      ghost: wallGhost(plan, type, mount, { wallFaceId, offsetMm, heightMm }, refusal),
+      refusal,
+    };
+  }
+  const group = deviceGroupOf(plan, withId);
+  return {
+    edit: {
+      type: "addDevice",
+      deviceType: type.id,
+      mount,
+      wallFaceId,
+      offsetMm: slot.spot.offsetMm,
+      groupWith: withId,
+    },
+    ghost: {
+      ...wallGhost(plan, type, mount, slot.spot, null),
+      group: { arrangement: slot.arrangement, deviceIds: group?.deviceIds ?? [withId], index: slot.index },
+    },
+    refusal: null,
+  };
+}
+
 /**
  * Where a click with the armed `type` would place a device, and what the engine would say to it.
  * The click decides the mount: near an inner Wall face (about 30 cm) it hangs on that face, near
@@ -143,32 +224,16 @@ export function placementAt(
     } else if (type.wallHeightMm === undefined) {
       wallRefusal = t("device.refuse.noHeight", { type: type.name });
     } else {
+      const grouped = pointer.alt ? null : groupPlacement(plan, type, mount, face.id, offsetMm);
+      if (grouped !== null) return grouped;
       const heightMm = type.wallHeightMm;
       const refusal = inOpening(plan, face.id, offsetMm, heightMm) ? t("device.refuse.opening") : null;
-      const point = devicePosition(plan, {
-        id: "",
-        type: type.id,
-        spaceId: "",
-        mount,
-        wallFaceId: face.id,
-        offsetMm,
-        heightMm,
-      })!;
       return {
         edit:
           refusal !== null
             ? null
             : { type: "addDevice", deviceType: type.id, mount, wallFaceId: face.id, offsetMm, heightMm },
-        ghost: {
-          mount,
-          deviceType: type.id,
-          point,
-          faceId: face.id,
-          offsetMm,
-          heightMm,
-          snap: null,
-          refusal,
-        },
+        ghost: wallGhost(plan, type, mount, { wallFaceId: face.id, offsetMm, heightMm }, refusal),
         refusal,
       };
     }

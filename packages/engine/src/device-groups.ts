@@ -172,16 +172,26 @@ export function deviceGroupSlot(
     const last = members[members.length - 1]!;
     const heightMm = first.heightMm;
     const before = {
-      spot: { wallFaceId, heightMm, offsetMm: first.offsetMm - neighbourSpacingMm(framePositions(plan, first), own) },
+      spot: {
+        wallFaceId,
+        heightMm,
+        offsetMm: first.offsetMm - neighbourSpacingMm(framePositions(plan, first), own),
+      },
       index: 0,
     };
     const after = {
-      spot: { wallFaceId, heightMm, offsetMm: last.offsetMm + neighbourSpacingMm(framePositions(plan, last), own) },
+      spot: {
+        wallFaceId,
+        heightMm,
+        offsetMm: last.offsetMm + neighbourSpacingMm(framePositions(plan, last), own),
+      },
       index: members.length,
     };
     const sides = offsetMm < (first.offsetMm + last.offsetMm) / 2 ? [before, after] : [after, before];
     const side = sides.find((s) => fits(plan, s.spot));
-    return side === undefined ? { ok: false, reason: "no-room" } : { ok: true, arrangement, groupId, ...side };
+    return side === undefined
+      ? { ok: false, reason: "no-room" }
+      : { ok: true, arrangement, groupId, ...side };
   }
 
   const line = target.offsetMm;

@@ -131,6 +131,34 @@ describe("Device tool", () => {
     expect(container.textContent).toContain("2750 mm");
   });
 
+  it("snaps a socket placed beside a socket into a Device group, the ghost showing the group it makes", () => {
+    const { container } = render(<Editor />);
+    click(1230, 90);
+    move(1280, 90);
+    const overlay = container.querySelector("[data-tool-overlay='device']")!;
+    expect(overlay.querySelector("[data-device-group]")).not.toBeNull();
+    expect(overlay.querySelector("[data-group-count]")?.textContent).toBe("2");
+    // The socket it joins is drawn by the ghost now, not twice.
+    expect(container.querySelector("[data-devices] [data-device='device-1']")).toBeNull();
+    down(1280, 90);
+    up(1280, 90);
+    expect(devices().map((d) => (d.mount === "ceiling" ? null : d.offsetMm))).toEqual([1250, 1321]);
+    expect(state().plan!.deviceGroups).toMatchObject([
+      { arrangement: "horizontal", deviceIds: ["device-1", "device-2"] },
+    ]);
+  });
+
+  it("places freely with Alt held, even beside a device", () => {
+    render(<Editor />);
+    click(1230, 90);
+    const alt = { ...at(1280, 90), altKey: true };
+    fireEvent.pointerMove(canvas(), alt);
+    fireEvent.pointerDown(canvas(), alt);
+    fireEvent.pointerUp(canvas(), alt);
+    expect(devices()).toHaveLength(2);
+    expect(state().plan!.deviceGroups).toEqual([]);
+  });
+
   it("refuses a mount the type does not allow, with a hint, and changes nothing", () => {
     render(<Editor />);
     click(2000, 1500);
@@ -208,6 +236,32 @@ describe("Select with devices", () => {
     expect(state().selection).toEqual([{ kind: "device", id: "device-1" }]);
     expect(screen.getByRole("textbox", { name: "Along face" })).toHaveValue("1000 mm");
     expect(screen.getByRole("textbox", { name: "Height above floor" })).toHaveValue("300 mm");
+  });
+
+  it("selects a whole Device group on a click on it, and slides it as one", () => {
+    withSocketAndLight();
+    act(() => {
+      state().applyEdit({
+        type: "addDevice",
+        deviceType: "switch",
+        mount: "wall",
+        wallFaceId: "wall-face-1",
+        offsetMm: 1000,
+        groupWith: "device-1",
+      });
+    });
+    render(<Editor />);
+    click(1000, 60);
+    expect(state().selection.map((i) => i.id)).toEqual(["device-1", "device-3"]);
+    expect(screen.getByRole("heading", { name: "2 devices" })).toBeInTheDocument();
+    down(1000, 60);
+    move(1500, 60);
+    up(1500, 60);
+    expect(devices().map((d) => (d.mount === "ceiling" ? null : [d.offsetMm, d.heightMm]))).toEqual([
+      [1500, 300],
+      null,
+      [1500, 1050],
+    ]);
   });
 
   it("slides a wall device along its face, as one undo step", () => {

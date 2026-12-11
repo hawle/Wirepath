@@ -1,0 +1,159 @@
+import { framePositions, groupMembers, type DeviceGroupArrangement, type Plan } from "@wirepath/engine";
+import type { Point } from "../view/matrix.ts";
+import { devicePose, devicesOnLevel } from "./geometry.ts";
+
+type Device = Plan["devices"][number];
+type WallDevice = Extract<Device, { mount: "wall" | "exterior-wall" }>;
+type DeviceType = Plan["catalog"]["deviceTypes"][number];
+
+/*
+ * How a Device group is drawn on the plan, in the pixels of a device symbol (drawn at a fixed size
+ * whatever the zoom): x runs along the face, y out from it (negative into the room), like a lone
+ * symbol, all turned by the group's `angleDeg`. One outline holds it; when every member is the
+ * same kind one symbol stands for all of them with a count badge, else one icon per member: side
+ * by side along the face for Horizontal, one beyond the other out from the face for Vertical (the
+ * lowest member at the wall). The plan positions of the members are kept for routes and 3D; the
+ * plan draws the group where its middle is.
+ */
+
+/** From one icon to the next along the face (Horizontal), in symbol pixels. */
+const ALONG_PX = 20;
+/** From one icon to the next out from the face (Vertical), in symbol pixels. */
+const OUT_PX = 16;
+/** A symbol's depth out from its face, in symbol pixels. */
+const SYMBOL_PX = 14;
+/** Room between the icons and the outline. */
+const PAD_PX = 3;
+
+export interface GroupIcon {
+  /** The members it stands for: one, or all of them under one symbol. */
+  readonly deviceIds: readonly string[];
+  readonly type: DeviceType;
+  readonly gangs: number;
+  /** Where its symbol's origin is, in symbol pixels. */
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface GroupDrawing {
+  /** The middle of the members on their face, in plan mm, and the turn that faces the drawing into the room. */
+  readonly at: Point;
+  readonly angleDeg: number;
+  readonly icons: readonly GroupIcon[];
+  /** The positions it holds (one per gang), shown on a badge when one symbol stands for all; else null. */
+  readonly count: number | null;
+  /** The outline, in symbol pixels. */
+  readonly outline: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
+  /** The heights its label shows when selected: Horizontal its one height, Vertical each member's from the floor up. */
+  readonly heightsMm: readonly number[];
+}
+
+/**
+ * The drawing of a group's members (in slot order, all on one face), or null when their face is
+ * gone. The ghost of a device about to join passes the members with itself among them.
+ */
+export function groupDrawing(
+  plan: Plan,
+  members: readonly WallDevice[],
+  arrangement: DeviceGroupArrangement,
+): GroupDrawing | null {
+  const first = members[0];
+  if (first === undefined) return null;
+  const offsets = members.map((m) => m.offsetMm);
+  const middle = (Math.min(...offsets) + Math.max(...offsets)) / 2;
+  const pose = devicePose(plan, { ...first, offsetMm: middle });
+  const face = plan.wallFaces.find((f) => f.id === first.wallFaceId);
+  if (pose === null || face === undefined) return null;
+  const types = members.map((m) => plan.catalog.deviceTypes.find((t) => t.id === m.type));
+  if (types.some((t) => t === undefined)) return null;
+  const sameKind = types.every((t) => t!.kind === types[0]!.kind);
+  const n = members.length;
+
+  // Which way along the face (from a to b) the symbol's x runs once turned.
+  const radians = (pose.angleDeg * Math.PI) / 180;
+  const along = (face.b.x - face.a.x) * Math.cos(radians) + (face.b.y - face.a.y) * Math.sin(radians);
+  const sign = along < 0 ? -1 : 1;
+
+  const outward = arrangement === "vertical" && !sameKind;
+  const icons: GroupIcon[] = sameKind
+    ? [{ deviceIds: members.map((m) => m.id), type: types[0]!, gangs: 1, x: 0, y: 0 }]
+    : members.map((m, i) => ({
+        deviceIds: [m.id],
+        type: types[i]!,
+        gangs: m.gangs ?? types[i]!.gangs,
+        x: outward ? 0 : sign * (i - (n - 1) / 2) * ALONG_PX,
+        y: outward ? -i * OUT_PX : 0,
+      }));
+  const across = sameKind || outward ? 1 : n;
+  const deep = outward ? n : 1;
+  const width = across * ALONG_PX + 2 * PAD_PX - 4;
+  const height = SYMBOL_PX + (deep - 1) * OUT_PX + 2 * PAD_PX;
+  const outline = { x: -width / 2, y: -height + 1, width, height };
+
+  const heights = members.map((m) => m.heightMm);
+  return {
+    at: pose.at,
+    angleDeg: pose.angleDeg,
+    icons,
+    count: sameKind ? members.reduce((sum, m) => sum + framePositions(plan, m), 0) : null,
+    outline,
+    heightsMm: arrangement === "horizontal" ? [...new Set(heights)] : [...heights].sort((a, b) => a - b),
+  };
+}
+
+/**
+ * Where a label `widthPx` x `heightPx` goes beyond a drawing's outline, out from the face: clear of
+ * the outline whichever way the face runs (a label stays upright while the drawing turns).
+ */
+export function labelBeyond(drawing: GroupDrawing, widthPx: number, heightPx: number, scale: number): Point {
+  const edge = drawingPoint(drawing, 0, drawing.outline.y, scale);
+  const radians = (drawing.angleDeg * Math.PI) / 180;
+  // Symbol -y (out from the face), turned.
+  const out = { x: Math.sin(radians), y: -Math.cos(radians) };
+  const reach = (Math.abs(out.x) * widthPx) / 2 + (Math.abs(out.y) * heightPx) / 2 + 4;
+  return { x: edge.x + (out.x * reach) / scale, y: edge.y + (out.y * reach) / scale };
+}
+
+/** A point given in a drawing's symbol pixels, in plan mm at `scale` pixels per mm. */
+export function drawingPoint(
+  drawing: Pick<GroupDrawing, "at" | "angleDeg">,
+  x: number,
+  y: number,
+  scale: number,
+): Point {
+  const radians = (drawing.angleDeg * Math.PI) / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  return { x: drawing.at.x + (x * cos - y * sin) / scale, y: drawing.at.y + (x * sin + y * cos) / scale };
+}
+
+/** Whether a plan point lies inside a drawing's outline (with `slackPx` around it), at `scale`. */
+export function insideDrawing(drawing: GroupDrawing, point: Point, scale: number, slackPx = 0): boolean {
+  const radians = (drawing.angleDeg * Math.PI) / 180;
+  const dx = (point.x - drawing.at.x) * scale;
+  const dy = (point.y - drawing.at.y) * scale;
+  const x = dx * Math.cos(radians) + dy * Math.sin(radians);
+  const y = -dx * Math.sin(radians) + dy * Math.cos(radians);
+  const { outline } = drawing;
+  return (
+    x >= outline.x - slackPx &&
+    x <= outline.x + outline.width + slackPx &&
+    y >= outline.y - slackPx &&
+    y <= outline.y + outline.height + slackPx
+  );
+}
+
+/** The Device groups with a member on a Level, each with its members in slot order. */
+export function groupsOnLevel(plan: Plan, levelId: string) {
+  if (plan.deviceGroups.length === 0) return [];
+  const here = new Set(devicesOnLevel(plan, levelId).map((d) => d.id));
+  return plan.deviceGroups.flatMap((group) => {
+    const members = groupMembers(plan, group);
+    return members.some((m) => here.has(m.id)) ? [{ group, members }] : [];
+  });
+}

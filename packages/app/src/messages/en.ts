@@ -318,6 +318,9 @@ export const en = {
   "device.refuse.noCeiling": "{type} goes on a wall: move onto a Wall face.",
   "device.refuse.noHeight": "{type} has no height for a wall mount.",
   "device.refuse.opening": "Not here: that spot is inside an Opening.",
+  "device.refuse.frameFull":
+    "A frame holds 5 positions at most: this Device group is full. Hold Alt to place it apart.",
+  "device.refuse.noRoom": "No free spot beside that device in its Device group. Hold Alt to place it apart.",
   "device.refuse.outside":
     "Click inside a room, or on a Wall face. Outside the building only an outer face takes a device.",
   "device.mount.ceiling": "Ceiling",

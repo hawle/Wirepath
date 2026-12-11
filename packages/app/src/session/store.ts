@@ -42,7 +42,7 @@ import {
 } from "./history.ts";
 import { isTopLevel, newLevelAbove, sortedLevels, stepLevel } from "./levels.ts";
 import type { RoomSplit } from "./roomSplit.ts";
-import { prune, type SelectionItem } from "./selection.ts";
+import { prune, withWholeGroups, type SelectionItem } from "./selection.ts";
 
 /** Pixels kept free around the plan when it is fitted to the canvas. */
 const FIT_PADDING = 48;
@@ -179,6 +179,7 @@ export interface Session {
 
   // Selection
   readonly selection: readonly SelectionItem[];
+  /** Select these; a device in a Device group brings its whole group (`withWholeGroups`). */
   select(items: readonly SelectionItem[]): void;
   clearSelection(): void;
 
@@ -568,7 +569,7 @@ export function createSessionStore() {
       undo: withHistory(undo),
       redo: withHistory(redo),
 
-      select: (selection) => set({ selection }),
+      select: (selection) => set({ selection: withWholeGroups(get().plan, selection) }),
       clearSelection: () => set({ selection: [] }),
 
       setActiveLevel(id) {

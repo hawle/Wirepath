@@ -136,7 +136,11 @@ const MOVE_REFUSALS: Record<GroupMoveRefusal, string> = {
  * The Plan with a Device group member `updated` (its new spot and overrides) and the rest of its
  * group moved with it (`groupPlacements`): every member's spot is checked like a lone device's.
  */
-function withGroupMoved(plan: Plan, group: DeviceGroup, updated: Extract<Device, { mount: "wall" | "exterior-wall" }>): Plan {
+function withGroupMoved(
+  plan: Plan,
+  group: DeviceGroup,
+  updated: Extract<Device, { mount: "wall" | "exterior-wall" }>,
+): Plan {
   const spot = { wallFaceId: updated.wallFaceId, offsetMm: updated.offsetMm, heightMm: updated.heightMm };
   const placed = groupPlacements(plan, group, updated.id, { spot, positions: framePositions(plan, updated) });
   if (!placed.ok) throw new EditError(MOVE_REFUSALS[placed.reason]);
@@ -144,7 +148,8 @@ function withGroupMoved(plan: Plan, group: DeviceGroup, updated: Extract<Device,
     const at = placed.spots.get(d.id);
     if (at === undefined || d.mount === "ceiling") return d;
     const own = d.id === updated.id ? updated : d;
-    if (own.wallFaceId === at.wallFaceId && own.offsetMm === at.offsetMm && own.heightMm === at.heightMm) return own;
+    if (own.wallFaceId === at.wallFaceId && own.offsetMm === at.offsetMm && own.heightMm === at.heightMm)
+      return own;
     checkWall(plan, own.mount, at);
     return { ...own, ...at };
   });
@@ -285,7 +290,8 @@ export const deviceEdits = {
       updated = withOverrides(updated, type, changes.overrides);
     }
     const group = deviceGroupOf(plan, current.id);
-    if (group !== undefined && updated.mount !== "ceiling") return assignDeviceSpaces(withGroupMoved(plan, group, updated));
+    if (group !== undefined && updated.mount !== "ceiling")
+      return assignDeviceSpaces(withGroupMoved(plan, group, updated));
     return assignDeviceSpaces({ ...plan, devices: plan.devices.map((d) => (d === current ? updated : d)) });
   },
 

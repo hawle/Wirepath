@@ -44,7 +44,8 @@ export function checkInvariants(plan: Plan): string[] {
       if (device === undefined) continue; // a reference error already
       if (device.mount === "ceiling") errors.push(`${at}: ${id} is not a wall device`);
       else if (face === null) face = { id: device.wallFaceId, by: id };
-      else if (device.wallFaceId !== face.id) errors.push(`${at}: ${id} is not on ${face.id} with ${face.by}`);
+      else if (device.wallFaceId !== face.id)
+        errors.push(`${at}: ${id} is not on ${face.id} with ${face.by}`);
     }
   });
   const outputOf = new Map<string, string>();

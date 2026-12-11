@@ -1,0 +1,126 @@
+import { applyEdit, createMemoryFolder, createProject, type Edit, type Plan } from "@wirepath/engine";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { sessionStore } from "../session/store.ts";
+import { Inspector } from "../workbench/Inspector.tsx";
+
+/** A 4000 x 3000 Kitchen; wall-face-1 is its top. */
+let room: Plan;
+beforeAll(async () => {
+  const empty = (await createProject(createMemoryFolder(), { name: "House" })).plan;
+  let p = applyEdit(empty, {
+    type: "addLevel",
+    level: { name: "Ground floor", elevationMm: 0, ceilingHeightMm: 2700 },
+  });
+  p = applyEdit(p, {
+    type: "addWallFaces",
+    levelId: "level-1",
+    faces: [
+      { a: { x: 0, y: 0 }, b: { x: 4000, y: 0 } },
+      { a: { x: 4000, y: 0 }, b: { x: 4000, y: 3000 } },
+      { a: { x: 4000, y: 3000 }, b: { x: 0, y: 3000 } },
+      { a: { x: 0, y: 3000 }, b: { x: 0, y: 0 } },
+    ],
+  });
+  room = applyEdit(p, { type: "addRoom", levelId: "level-1", point: { x: 2000, y: 1500 }, name: "Kitchen" });
+});
+
+const add = (deviceType: string, extra: object = {}): Edit =>
+  ({
+    type: "addDevice",
+    deviceType,
+    mount: "wall",
+    wallFaceId: "wall-face-1",
+    offsetMm: 1000,
+    ...extra,
+  }) as Edit;
+
+/** A socket (device-1, 300 mm) with a switch above it (device-2, 1050 mm): a Vertical group. */
+const vertical = () =>
+  [add("socket", { heightMm: 300 }), add("switch", { groupWith: "device-1" })].reduce(applyEdit, room);
+
+function open(plan: Plan) {
+  const state = sessionStore.getState();
+  state.closeProject();
+  state.openProject({ plan } as never);
+  act(() => sessionStore.getState().select([{ kind: "device", id: "device-1" }]));
+  return render(<Inspector />);
+}
+const plan = () => sessionStore.getState().plan!;
+const spots = () =>
+  plan().devices.map((d) => (d.mount === "ceiling" ? [] : [d.id, d.type, d.offsetMm, d.heightMm]));
+
+beforeEach(() => sessionStore.getState().closeProject());
+
+describe("the Device group section", () => {
+  it("shows when one member is clicked: the whole group, its alignment and its members", () => {
+    open(vertical());
+    const section = screen.getByRole("region", { name: "Device group" });
+    expect(within(section).getByRole("button", { name: "Vertical" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(section).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(section).getByRole("combobox", { name: "Member 1 type" })).toHaveValue("socket");
+    expect(within(section).getByRole("combobox", { name: "Member 2 type" })).toHaveValue("switch");
+  });
+
+  it("Vertical: a member's height moves only that member; an overlapping height is refused", async () => {
+    open(vertical());
+    const height = screen.getByRole("textbox", { name: "Member 2 height" });
+    await userEvent.clear(height);
+    await userEvent.type(height, "900{Enter}");
+    expect(spots()).toEqual([
+      ["device-1", "socket", 1000, 300],
+      ["device-2", "switch", 1000, 900],
+    ]);
+    await userEvent.clear(height);
+    await userEvent.type(height, "320{Enter}");
+    expect(screen.getByRole("alert")).toHaveTextContent(/hits another device/);
+    expect(spots()[1]).toEqual(["device-2", "switch", 1000, 900]);
+  });
+
+  it("the Alignment switch lays the members side by side, in one undo step", async () => {
+    open(vertical());
+    await userEvent.click(screen.getByRole("button", { name: "Horizontal" }));
+    expect(spots()).toEqual([
+      ["device-1", "socket", 1000, 300],
+      ["device-2", "switch", 1071, 300],
+    ]);
+    expect(screen.getByRole("textbox", { name: "Group height" })).toHaveValue("300 mm");
+    act(() => sessionStore.getState().undo());
+    expect(spots()[1]).toEqual(["device-2", "switch", 1000, 1050]);
+  });
+
+  it("Horizontal: the group height moves every member", async () => {
+    open(vertical());
+    await userEvent.click(screen.getByRole("button", { name: "Horizontal" }));
+    const height = screen.getByRole("textbox", { name: "Group height" });
+    await userEvent.clear(height);
+    await userEvent.type(height, "1200{Enter}");
+    expect(plan().devices.map((d) => d.mount !== "ceiling" && d.heightMm)).toEqual([1200, 1200]);
+  });
+
+  it("editing one member's gangs changes only that device", async () => {
+    open(vertical());
+    const gangs = screen.getByRole("textbox", { name: "Member 2 gangs" });
+    await userEvent.clear(gangs);
+    await userEvent.type(gangs, "2{Enter}");
+    expect(plan().devices[1]).toMatchObject({ gangs: 2 });
+    expect(plan().devices[0]).not.toHaveProperty("gangs");
+  });
+
+  it("changing a member's type changes only that device", async () => {
+    open(vertical());
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Member 2 type" }), "socket");
+    expect(plan().devices.map((d) => d.type)).toEqual(["socket", "socket"]);
+  });
+
+  it("Ungroup leaves every device in place, in one undo step", async () => {
+    open(vertical());
+    const before = spots();
+    await userEvent.click(screen.getByRole("button", { name: "Ungroup" }));
+    expect(plan().deviceGroups).toEqual([]);
+    expect(spots()).toEqual(before);
+    act(() => sessionStore.getState().undo());
+    expect(plan().deviceGroups).toHaveLength(1);
+  });
+});

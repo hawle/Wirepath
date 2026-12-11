@@ -253,7 +253,7 @@ describe("Select with devices", () => {
     render(<Editor />);
     click(1000, 60);
     expect(state().selection.map((i) => i.id)).toEqual(["device-1", "device-3"]);
-    expect(screen.getByRole("heading", { name: "2 devices" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Device group" })).toBeInTheDocument();
     down(1000, 60);
     move(1500, 60);
     up(1500, 60);

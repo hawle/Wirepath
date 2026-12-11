@@ -111,6 +111,15 @@ describe("the device a placed device would join", () => {
     expect(at(place(base, "socket", 1000), 1000, "boiler")).toBe("device-1");
   });
 
+  it("skips the devices it is told to: a dragged device never joins itself", () => {
+    const plan = place(place(base, "socket", 1000), "socket", 1060);
+    expect(at(plan, 1050)).toBe("device-2");
+    expect(deviceGroupTarget(plan, { deviceType: "socket", wallFaceId: "wall-face-1", offsetMm: 1050 }, ["device-2"])).toBe(
+      "device-1",
+    );
+    expect(deviceGroupTarget(plan, { deviceType: "socket", wallFaceId: "wall-face-1", offsetMm: 1170 }, ["device-2"])).toBeNull();
+  });
+
   it("is none for the main board, or beside it", () => {
     const plan = place(base, "board", 1000);
     expect(at(plan, 1000)).toBeNull();
@@ -380,6 +389,98 @@ describe("a Device group's members", () => {
     const plan = applyEdit(pair(), { type: "deleteWallFaces", faceIds: ["wall-face-1"] });
     expect(plan.devices).toEqual([]);
     expect(plan.deviceGroups).toEqual([]);
+  });
+});
+
+describe("a member leaving its Device group", () => {
+  const three = () => {
+    const plan = place(place(base, "socket", 1000), "socket", 1100, { groupWith: "device-1" });
+    return place(plan, "socket", 1200, { groupWith: "device-2" });
+  };
+
+  it("is a plain device again where it stands; the others keep their group and their spots", () => {
+    const plan = applyEdit(three(), { type: "leaveDeviceGroup", deviceId: "device-2" });
+    expect(plan.deviceGroups).toEqual([
+      { id: "device-group-1", arrangement: "horizontal", deviceIds: ["device-1", "device-3"] },
+    ]);
+    expect(spots(plan)).toEqual(spots(three()));
+  });
+
+  it("dissolves a group of two: both are plain devices, where they stand", () => {
+    const pair = place(place(base, "socket", 1000), "switch", 1000, { groupWith: "device-1" });
+    const plan = applyEdit(pair, { type: "leaveDeviceGroup", deviceId: "device-1" });
+    expect(plan.deviceGroups).toEqual([]);
+    expect(spots(plan)).toEqual(spots(pair));
+  });
+
+  it("then moving it moves it alone, in the same undo step when batched", () => {
+    const plan = applyEdit(three(), {
+      type: "batch",
+      edits: [
+        { type: "leaveDeviceGroup", deviceId: "device-3" },
+        { type: "updateDevice", deviceId: "device-3", changes: { offsetMm: 2000 } },
+      ],
+    });
+    expect(spots(plan).map((s) => s[2])).toEqual([1000, 1071, 2000]);
+  });
+
+  it("is refused for a device in no group", () => {
+    expect(() => applyEdit(place(base, "socket", 1000), { type: "leaveDeviceGroup", deviceId: "device-1" })).toThrow(
+      /in no Device group/,
+    );
+  });
+});
+
+describe("a plain device joining a Device group", () => {
+  const join = (plan: Plan, deviceId: string, withDeviceId: string, offsetMm: number) =>
+    applyEdit(plan, { type: "joinDeviceGroup", deviceId, withDeviceId, offsetMm });
+
+  it("goes onto a device of another kind: a Vertical group, on its line at its own default height", () => {
+    const apart = place(place(base, "socket", 1000), "switch", 2000, { heightMm: 1200 });
+    const plan = join(apart, "device-2", "device-1", 1050);
+    expect(spots(plan)).toEqual([
+      ["device-1", "socket", 1000, 300],
+      ["device-2", "switch", 1000, 1050],
+    ]);
+    expect(plan.deviceGroups).toEqual([
+      { id: "device-group-1", arrangement: "vertical", deviceIds: ["device-1", "device-2"] },
+    ]);
+  });
+
+  it("never counts its own box as taken: a socket apart one box along joins where it stands", () => {
+    const besides = place(place(base, "socket", 1000), "socket", 1071);
+    const plan = join(besides, "device-2", "device-1", 1050);
+    expect(spots(plan)).toEqual(spots(besides));
+    expect(plan.deviceGroups).toEqual([
+      { id: "device-group-1", arrangement: "horizontal", deviceIds: ["device-1", "device-2"] },
+    ]);
+  });
+
+  it("joins a group from another face, at the end nearer the drop, counting its own gangs", () => {
+    let plan = place(place(base, "socket", 1000), "socket", 1100, { groupWith: "device-1" });
+    plan = place(plan, "socket", 500, { wallFaceId: "wall-face-2" });
+    plan = applyEdit(plan, { type: "updateDevice", deviceId: "device-3", changes: { overrides: { gangs: 2 } } });
+    const joined = join(plan, "device-3", "device-1", 900);
+    // (2 + 1) / 2 × 71 = 106.5, rounded to 107 before device-1.
+    expect(joined.devices[2]).toMatchObject({ wallFaceId: "wall-face-1", offsetMm: 893, heightMm: 300, gangs: 2 });
+    expect(joined.deviceGroups[0]!.deviceIds).toEqual(["device-3", "device-1", "device-2"]);
+  });
+
+  it("is refused for a full frame, a member of a group, itself, and a ceiling device", () => {
+    let full = place(base, "socket", 1000);
+    for (let n = 1; n < 5; n++) full = place(full, "socket", 2000, { groupWith: "device-1" });
+    const plan = place(full, "socket", 3000);
+    expect(() => join(plan, "device-6", "device-1", 1300)).toThrow(/frame holds 5 positions/);
+    expect(() => join(plan, "device-2", "device-6", 2950)).toThrow(/already in a Device group/);
+    expect(() => join(plan, "device-6", "device-6", 3000)).toThrow(/with itself/);
+    const lit = applyEdit(plan, {
+      type: "addDevice",
+      deviceType: "light-ceiling",
+      mount: "ceiling",
+      levelId: "level-1",
+      position: { x: 1000, y: 1000 },
+    });
+    expect(() => join(lit, "device-7", "device-6", 3000)).toThrow(/only wall devices/);
   });
 });
 

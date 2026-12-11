@@ -19,16 +19,19 @@ const onSegment = (p: Pt, a: Pt, b: Pt) => {
 };
 
 /**
- * The sample house without its devices, the Device tool armed, and a way to point at the longest
- * outline edge of Bedroom 1 with no Opening on it (inner Wall faces): `at(t, px)` is the screen
- * point `t` of the way along it, `px` pixels from it into the room.
+ * The sample house without its devices (but its main board with `keepBoard`, so new devices are
+ * wired and routed), the Device tool armed, and a way to point at the longest outline edge of
+ * Bedroom 1 with no Opening on it (inner Wall faces): `at(t, px)` is the screen point `t` of the
+ * way along it, `px` pixels from it into the room; `other(t, px)` the same on the next longest.
  */
-async function bedroomFace(page: Page) {
+async function bedroomFace(page: Page, { keepBoard = false } = {}) {
   await newSampleProject(page);
-  await page.evaluate(() => {
+  await page.evaluate((keepBoard) => {
     const p = window.__wirepath!.plan()!;
-    window.__wirepath!.edit({ type: "deleteDevices", deviceIds: p.devices.map((d) => d.id) });
-  });
+    const boards = new Set(p.catalog.deviceTypes.filter((t) => t.kind === "board").map((t) => t.id));
+    const deviceIds = p.devices.filter((d) => !(keepBoard && boards.has(d.type))).map((d) => d.id);
+    window.__wirepath!.edit({ type: "deleteDevices", deviceIds });
+  }, keepBoard);
   const p = await plan(page);
   const space = p.spaces.find((s) => s.kind === "room" && s.name === "Bedroom 1")!;
   if (space.kind === "outdoor") throw new Error("not a room");
@@ -48,9 +51,9 @@ async function bedroomFace(page: Page) {
   const clear = edges.filter((edge) =>
     [0.28, 0.3, 0.32, 0.48, 0.5, 0.52, 0.68, 0.7, 0.72].every((t) => clearAt(along(edge, t))),
   );
-  const [edgeA, edgeB] = clear.sort(
+  const [longest, next] = clear.sort(
     ([a, b], [c, d]) => Math.hypot(d.x - c.x, d.y - c.y) - Math.hypot(b.x - a.x, b.y - a.y),
-  )[0]!;
+  );
   const box = (await page.locator(`[data-room="${space.id}"]`).boundingBox())!;
   const xs = outline.map((q) => q.x);
   const ys = outline.map((q) => q.y);
@@ -59,19 +62,24 @@ async function bedroomFace(page: Page) {
     x: box.x + (q.x - Math.min(...xs)) * scale,
     y: box.y + (q.y - Math.min(...ys)) * scale,
   });
-  const a = screen(edgeA);
-  const b = screen(edgeB);
   const inside = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-  const inward = { x: inside.x - mid.x, y: inside.y - mid.y };
-  const norm = Math.hypot(inward.x, inward.y) || 1;
-  const at = (t: number, px = 3): Pt => ({
-    x: a.x + (b.x - a.x) * t + (inward.x / norm) * px,
-    y: a.y + (b.y - a.y) * t + (inward.y / norm) * px,
-  });
-  const lengthPx = Math.hypot(b.x - a.x, b.y - a.y);
+  /** Points along an outline edge, `px` pixels from it into the room. */
+  const pointer = ([edgeA, edgeB]: readonly [Pt, Pt]) => {
+    const a = screen(edgeA);
+    const b = screen(edgeB);
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const inward = { x: inside.x - mid.x, y: inside.y - mid.y };
+    const norm = Math.hypot(inward.x, inward.y) || 1;
+    const at = (t: number, px = 3): Pt => ({
+      x: a.x + (b.x - a.x) * t + (inward.x / norm) * px,
+      y: a.y + (b.y - a.y) * t + (inward.y / norm) * px,
+    });
+    return { at, lengthPx: Math.hypot(b.x - a.x, b.y - a.y) };
+  };
+  const { at, lengthPx } = pointer(longest!);
+  const other = next === undefined ? null : pointer(next).at;
   await page.keyboard.press("e");
-  return { at, lengthPx, scale };
+  return { at, other, lengthPx, scale };
 }
 
 async function clickAt(page: Page, p: Pt) {

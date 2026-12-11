@@ -1,5 +1,6 @@
 import {
   boxPositions,
+  distanceAlongFace,
   groupMembers,
   type DeviceGroupArrangement,
   type Plan,
@@ -156,6 +157,30 @@ export function insideDrawing(drawing: GroupDrawing, point: Point, scale: number
     y >= outline.y - slackPx &&
     y <= outline.y + outline.height + slackPx
   );
+}
+
+/**
+ * The member of a group (`members` in slot order, drawn as `drawing`) that a press at `point` takes:
+ * with an icon per member, the one whose icon is nearest; with one symbol for them all, the member
+ * nearest along the face (the later in slot order on a tie: the top of a Vertical stack).
+ */
+export function memberAt(
+  plan: Plan,
+  drawing: GroupDrawing,
+  members: readonly WallDevice[],
+  point: Point,
+  scale: number,
+): WallDevice {
+  const distance = (m: WallDevice): number => {
+    const icon = drawing.icons.find((i) => i.deviceIds.length === 1 && i.deviceIds[0] === m.id);
+    if (icon !== undefined) {
+      const middle = drawingPoint(drawing, icon.x, icon.y - SYMBOL_DEPTH_PX / 2, scale);
+      return Math.hypot(point.x - middle.x, point.y - middle.y);
+    }
+    const face = plan.wallFaces.find((f) => f.id === m.wallFaceId);
+    return face === undefined ? Infinity : Math.abs(distanceAlongFace(face, point) - m.offsetMm);
+  };
+  return members.reduce((best, m) => (distance(m) <= distance(best) ? m : best));
 }
 
 /** The Device groups with a member on a Level, each with its members in slot order. */

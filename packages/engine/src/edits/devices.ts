@@ -47,7 +47,7 @@ function checkCeiling(position: Pt) {
  * an inner face (wall) or an outer one (exterior wall), the offset must lie on the face, the
  * height between the floor and the ceiling, and it must not stand inside an Opening.
  */
-function checkWall(plan: Plan, mount: "wall" | "exterior-wall", at: WallPlacement) {
+export function checkWall(plan: Plan, mount: "wall" | "exterior-wall", at: WallPlacement) {
   const face = plan.wallFaces.find((f) => f.id === at.wallFaceId);
   if (face === undefined) throw new EditError(`Wall face ${at.wallFaceId} does not exist`);
   requireWholeMm("offset and height", at.offsetMm, at.heightMm);
@@ -121,7 +121,7 @@ function checkMount(type: DeviceType, mount: Device["mount"]) {
 }
 
 /** What a refused Device group slot says. */
-const SLOT_REFUSALS: Record<GroupSlotRefusal, string> = {
+export const SLOT_REFUSALS: Record<GroupSlotRefusal, string> = {
   "frame-full": `a frame holds ${FRAME_POSITIONS} positions at most`,
   "no-room": "there is no free spot beside that device",
   "not-groupable": "only wall devices go into a Device group, and never the main board",

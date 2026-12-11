@@ -5,6 +5,7 @@ import { circuitEdits } from "./edits/circuits.ts";
 import { cableEdits } from "./edits/cables.ts";
 import { catalogEdits } from "./edits/catalog.ts";
 import { deviceEdits } from "./edits/devices.ts";
+import { deviceGroupMembershipEdits } from "./edits/device-group-membership.ts";
 import { faceSizeEdits } from "./edits/face-sizes.ts";
 import { floorThicknessEdits } from "./edits/floor-thickness.ts";
 import { levelEdits } from "./edits/levels.ts";
@@ -56,6 +57,7 @@ const EDITS = {
   ...atticAreaEdits,
   ...pointEdits,
   ...deviceEdits,
+  ...deviceGroupMembershipEdits,
   ...roomDividerEdits,
   ...faceSizeEdits,
   ...routeEdits,

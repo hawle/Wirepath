@@ -80,11 +80,15 @@ export interface Placement {
  * unless Alt is held, kept on the face.
  */
 export function offsetOn(face: Face, point: Point, alt: boolean, behindMm = 0): number {
-  const length = Math.floor(Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y));
+  const length = faceSpanMm(face);
   const along = distanceAlongFace(face, point) - behindMm;
   const stepped = alt ? Math.round(along) : Math.round(along / OFFSET_STEP_MM) * OFFSET_STEP_MM;
   return Math.max(0, Math.min(length, stepped));
 }
+
+/** The furthest offset along a face a device may take, in whole mm. */
+export const faceSpanMm = (face: Face): number =>
+  Math.floor(Math.hypot(face.b.x - face.a.x, face.b.y - face.a.y));
 
 /** The nearest Wall face within reach and the offset along it. */
 export function faceTarget(
@@ -156,10 +160,8 @@ function wallGhost(
 }
 
 /** The status-bar hint for a slot the engine refuses (a type that never groups just places apart). */
-const SLOT_REFUSALS: Record<Exclude<GroupSlotRefusal, "not-groupable">, () => string> = {
-  "frame-full": () => t("device.refuse.frameFull", { count: FRAME_POSITIONS }),
-  "no-room": () => t("device.refuse.noRoom"),
-};
+export const slotRefusal = (reason: Exclude<GroupSlotRefusal, "not-groupable">): string =>
+  reason === "frame-full" ? t("device.refuse.frameFull", { count: FRAME_POSITIONS }) : t("device.refuse.noRoom");
 
 /**
  * Placing a wall device (any but the main board) within about 10 cm of another on the same face
@@ -180,7 +182,7 @@ function groupPlacement(
   const slot = deviceGroupSlot(plan, { deviceType: type.id }, withId, offsetMm);
   if (!slot.ok) {
     if (slot.reason === "not-groupable") return null;
-    const refusal = SLOT_REFUSALS[slot.reason]();
+    const refusal = slotRefusal(slot.reason);
     const heightMm = type.wallHeightMm ?? 0;
     return {
       edit: null,

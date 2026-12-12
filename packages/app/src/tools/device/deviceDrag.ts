@@ -5,6 +5,7 @@ import {
   deviceGroupTarget,
   distanceAlongFace,
   groupMembers,
+  heightClearOfOpenings,
   outerWallFaceIds,
   type Edit,
   type Plan,
@@ -12,9 +13,11 @@ import {
 } from "@wirepath/engine";
 import { deviceAt } from "../../canvas/hitTest.ts";
 import type { SnapResult } from "../../canvas/snapping.ts";
-import { groupDrawing, memberAt } from "../../devices/groupDrawing.ts";
+import { memberAt, shownGroupDrawing } from "../../devices/groupDrawing.ts";
 import { selectsExactly } from "../../devices/groupSelection.ts";
+import { memberEditor } from "../../devices/memberEditor.ts";
 import { t } from "../../messages/t.ts";
+import type { SelectionItem } from "../../session/selection.ts";
 import { sessionStore } from "../../session/store.ts";
 import { cancelEdit, commitEdit, previewEdit } from "../gesture.ts";
 import { dragSnap } from "../opening/jambSnap.ts";
@@ -107,10 +110,19 @@ export function deviceDragEdit(
     const joined = joinEdit(plan, device, face.id, offsetMm);
     if (joined !== null) return joined;
   }
-  if (members.some((m, i) => inOpening(plan, face.id, offsetMm + along[i]!, m.heightMm))) {
+  // A plain device dragged over a door or window rises above its head (or drops below a window's
+  // sill) while it is there; the drag starts from the device's own height, so it comes back down off it.
+  const heightMm =
+    group === undefined ? heightClearOfOpenings(plan, face.id, offsetMm, device.heightMm) : device.heightMm;
+  if (
+    heightMm === null ||
+    (group !== undefined &&
+      members.some((m, i) => inOpening(plan, face.id, offsetMm + along[i]!, m.heightMm)))
+  ) {
     return { edit: null, refusal: t("device.refuse.opening"), snap: null };
   }
-  const changes = face.id === current.id ? { offsetMm } : { wallFaceId: face.id, offsetMm };
+  const lift = heightMm === device.heightMm ? {} : { heightMm };
+  const changes = face.id === current.id ? { offsetMm, ...lift } : { wallFaceId: face.id, offsetMm, ...lift };
   return { edit: { type: "updateDevice", deviceId: device.id, changes }, refusal: null, snap: null };
 }
 
@@ -158,23 +170,29 @@ function gestureEdit(
   return { ...deviceDragEdit(plan, levelId, device, pointer, d.grabMm), deviceId: d.id };
 }
 
+/** The device whose symbol is under the pointer, Device groups drawn as the selection shows them (`deviceAt`). */
+const pressed = (plan: Plan, levelId: string, pointer: ToolPointer, selection: readonly SelectionItem[]) =>
+  deviceAt(plan, levelId, pointer.point, DEVICE_RADIUS_PX / pointer.scale, selection);
+
 /** Whether a Device group's drawing is under the pointer: a press there takes a member (with Alt, out of it). */
 export function groupUnder(plan: Plan, levelId: string, pointer: ToolPointer): boolean {
-  const id = deviceAt(plan, levelId, pointer.point, DEVICE_RADIUS_PX / pointer.scale);
+  const id = pressed(plan, levelId, pointer, session().selection);
   return id !== null && deviceGroupOf(plan, id) !== undefined;
 }
 
 /**
  * A press on a device's symbol (Floor mode): selects it (a Device group whole) and starts a drag
  * that becomes a move once the pointer has gone a few pixels; moving a group member moves the
- * whole group (the engine's `updateDevice`), and with Alt only the member pressed. With Shift it
+ * whole group (the engine's `updateDevice`), and with Alt only the member pressed. A press on a
+ * member's icon of the selected group (drawn expanded) also opens that member's own editor in the
+ * Inspector (`memberEditor`), as its Edit button does; the group stays selected. With Shift it
  * adds a device of the same type to the selection instead. Returns whether a device was under the
  * pointer.
  */
 export function startDeviceDrag(plan: Plan, levelId: string, pointer: ToolPointer): boolean {
-  const id = deviceAt(plan, levelId, pointer.point, DEVICE_RADIUS_PX / pointer.scale);
-  if (id === null) return false;
   const selected = session().selection;
+  const id = pressed(plan, levelId, pointer, selected);
+  if (id === null) return false;
   if (pointer.shift === true && selected.length > 0 && selected.every((i) => i.kind === "device")) {
     // Shift adds a device of the same catalog type only (the inspector edits them together).
     const type = plan.devices.find((d) => d.id === id)?.type;
@@ -183,17 +201,28 @@ export function startDeviceDrag(plan: Plan, levelId: string, pointer: ToolPointe
       session().select([...selected, { kind: "device", id }]);
     return true;
   }
-  // A device of a Device group selects the whole group (the session adds the other members).
-  if (!selectsExactly(selected, deviceGroupOf(plan, id)?.deviceIds ?? [id]))
-    session().select([{ kind: "device", id }]);
+  // The member under the press, in the group's drawing as it was when pressed.
+  const memberId = memberUnder(plan, id, pointer, selected);
+  const group = deviceGroupOf(plan, id);
+  // A device of a Device group selects the whole group (the session adds the other members); a
+  // member of the group already selected opens its own editor.
+  if (!selectsExactly(selected, group?.deviceIds ?? [id])) session().select([{ kind: "device", id }]);
+  else if (group !== undefined) memberEditor.getState().open({ groupId: group.id, deviceId: memberId });
   drag = {
     id,
-    memberId: memberUnder(plan, id, pointer),
+    memberId,
     origin: pointer.point,
     moved: false,
     grabMm: grabOf(plan, id, pointer.point),
   };
   return true;
+}
+
+/** The device under the pointer: a Device group's member under it (`memberAt`); null for none. */
+export function deviceUnder(plan: Plan, levelId: string, pointer: ToolPointer): string | null {
+  const selection = session().selection;
+  const id = pressed(plan, levelId, pointer, selection);
+  return id === null ? null : memberUnder(plan, id, pointer, selection);
 }
 
 /** How far along its face from a grouped wall device a press at `point` was; 0 for a lone device. */
@@ -204,12 +233,20 @@ function grabOf(plan: Plan, id: string, point: ToolPointer["point"]): number {
   return face === undefined ? 0 : distanceAlongFace(face, point) - device.offsetMm;
 }
 
-/** The member of `id`'s Device group under the press (`memberAt`); `id` itself for a lone device. */
-function memberUnder(plan: Plan, id: string, pointer: ToolPointer): string {
+/**
+ * The member of `id`'s Device group under the press (`memberAt`), in its drawing as `selection`
+ * shows it; `id` itself for a lone device.
+ */
+function memberUnder(
+  plan: Plan,
+  id: string,
+  pointer: ToolPointer,
+  selection: readonly SelectionItem[],
+): string {
   const group = deviceGroupOf(plan, id);
   if (group === undefined) return id;
   const members = groupMembers(plan, group);
-  const drawing = groupDrawing(plan, members, group.alignment);
+  const drawing = shownGroupDrawing(plan, group, members, selection);
   return drawing === null ? id : memberAt(plan, drawing, members, pointer.point, pointer.scale).id;
 }
 

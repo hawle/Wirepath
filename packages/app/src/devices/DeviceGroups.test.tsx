@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { deviceAt } from "../canvas/hitTest.ts";
 import { sessionStore } from "../session/store.ts";
 import { DevicesLayer } from "./DevicesLayer.tsx";
+import { memberEditor } from "./memberEditor.ts";
 
 /**
  * One Level with a 4000 x 3000 Kitchen of single faces; wall-face-1 is its top (y = 0, x 0 to
@@ -110,6 +111,54 @@ describe("a Device group on the plan", () => {
   });
 });
 
+/** Where each icon of the drawing stands, in symbol pixels: [x, y] (x along the face, y out from it). */
+const iconSpots = (c: HTMLElement) =>
+  [...c.querySelectorAll("[data-group-icon]")].map((g) =>
+    /translate\(([-\d.e]+) ([-\d.e]+)\)/
+      .exec(g.getAttribute("transform") ?? "")!
+      .slice(1)
+      .map(Number),
+  );
+
+describe("a selected Device group on the plan", () => {
+  it("draws one icon per member, even when every member is the same kind", () => {
+    const c = draw(build(socket, joining("socket")), ["device-1"]);
+    expect(icons(c)).toEqual(["device-1", "device-2"]);
+    expect(count(c)).toBeNull();
+    // Not selected, it is one symbol with a count again.
+    expect(icons(draw(build(socket, joining("socket"))))).toEqual(["device-1 device-2"]);
+  });
+
+  it("lays the icons along the wall for Horizontal, out from it for Vertical", () => {
+    const pair = build(socket, joining("socket"));
+    const along = iconSpots(draw(pair, ["device-1"]));
+    expect(along[0]![1]).toBe(along[1]![1]);
+    expect(Math.abs(along[0]![0]! - along[1]![0]!)).toBeGreaterThan(0);
+    const upright = applyEdit(pair, {
+      type: "setDeviceGroupAlignment",
+      groupId: "device-group-1",
+      alignment: "vertical",
+    });
+    const out = iconSpots(draw(upright, ["device-1"]));
+    expect(out[0]![0]).toBe(out[1]![0]);
+    // The lowest member at the wall, the next one beyond it (out from the face is -y).
+    expect(out[1]![1]).toBeLessThan(out[0]![1]!);
+  });
+
+  it("marks the member whose own editor is open in the selected tone", () => {
+    const marked = (c: HTMLElement) =>
+      [...c.querySelectorAll('[data-group-icon][data-tone="selected"]')].map((g) =>
+        g.getAttribute("data-group-icon"),
+      );
+    const c = draw(build(socket, joining("socket"), joining("switch")), ["device-1"]);
+    expect(marked(c)).toEqual([]);
+    act(() => memberEditor.getState().open({ groupId: "device-group-1", deviceId: "device-2" }));
+    expect(marked(c)).toEqual(["device-2"]);
+    // The group itself stays drawn selected.
+    expect(c.querySelector("[data-device-group]")).toHaveAttribute("data-tone", "selected");
+  });
+});
+
 describe("a click on a Device group", () => {
   it("hits the group anywhere in its outline", () => {
     const plan = build(socket, joining("switch"));
@@ -118,5 +167,15 @@ describe("a click on a Device group", () => {
     expect(deviceAt(plan, "level-1", { x: 1000, y: 70 }, radius)).toBe("device-1");
     expect(deviceAt(plan, "level-1", { x: 1000, y: 230 }, radius)).toBe("device-1");
     expect(deviceAt(plan, "level-1", { x: 1000, y: 400 }, radius)).toBeNull();
+  });
+
+  it("hits a selected group anywhere in its expanded drawing", () => {
+    // Three sockets side by side (929, 1000, 1071 mm): one symbol 24 px wide, expanded 64 px.
+    const plan = build(socket, joining("socket"), joining("socket"));
+    const radius = 11 / 0.1;
+    const byTheLast = { x: 1250, y: 70 };
+    expect(deviceAt(plan, "level-1", byTheLast, radius)).toBeNull();
+    const selected = ["device-1", "device-2", "device-3"].map((id) => ({ kind: "device" as const, id }));
+    expect(selected.map((i) => i.id)).toContain(deviceAt(plan, "level-1", byTheLast, radius, selected));
   });
 });

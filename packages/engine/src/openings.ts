@@ -183,3 +183,34 @@ export function clampOpenings(plan: Plan, faceIds: readonly string[]): Plan {
   });
   return changed ? { ...plan, openings } : plan;
 }
+
+/** A wall device placed over an Opening sits this far above its head (or below its sill), centre to edge. */
+export const OPENING_CLEARANCE_MM = 200;
+/** …and at least this far below the ceiling and above the floor. */
+const OPENING_MARGIN_MM = 100;
+
+/**
+ * The height a wall device at `offsetMm` along a face takes so that it stands clear of any
+ * Opening: `heightMm` itself where no Opening is; over a door or window, above its head (a light
+ * over a door), or below a window's sill when the head is too close to the ceiling. Null when
+ * neither fits between the floor and the ceiling.
+ */
+export function heightClearOfOpenings(
+  plan: Plan,
+  faceId: string,
+  offsetMm: number,
+  heightMm: number,
+): number | null {
+  const opening = openingAt(plan, faceId, offsetMm, heightMm);
+  if (opening === undefined) return heightMm;
+  const face = plan.wallFaces.find((f) => f.id === faceId);
+  const ceilingMm = plan.levels.find((l) => l.id === face?.levelId)?.ceilingHeightMm ?? 0;
+  const clear = (h: number) =>
+    h >= OPENING_MARGIN_MM &&
+    h <= ceilingMm - OPENING_MARGIN_MM &&
+    openingAt(plan, faceId, offsetMm, h) === undefined;
+  const above = opening.sillMm + opening.heightMm + OPENING_CLEARANCE_MM;
+  if (clear(above)) return above;
+  const below = opening.sillMm - OPENING_CLEARANCE_MM;
+  return clear(below) ? below : null;
+}

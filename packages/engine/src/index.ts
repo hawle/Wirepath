@@ -10,6 +10,8 @@ export {
 export { applyEdit, EditError, restorePlan, type BatchEdit, type Edit } from "./edit.ts";
 export {
   clampOpenings,
+  heightClearOfOpenings,
+  OPENING_CLEARANCE_MM,
   openingAt,
   distanceAlongFace,
   faceLength,
@@ -128,6 +130,7 @@ export {
   addSwitchSpot,
   switchGangs,
   switchLinks,
+  toggleSwitchLink,
   type AddSwitchSpot,
 } from "./switch-links.ts";
 export { supplyPath } from "./supply-path.ts";

@@ -13,6 +13,7 @@ import { LengthInput } from "../ui/LengthInput.tsx";
 import { NumberInput } from "../ui/NumberInput.tsx";
 import { Tip } from "../ui/Tip.tsx";
 import { IpRatingField } from "./IpRatingField.tsx";
+import { SwitchLinksSection } from "./SwitchLinksSection.tsx";
 
 type Device = Plan["devices"][number];
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
@@ -36,7 +37,8 @@ const spaceName = (plan: Plan, spaceId: string) => plan.spaces.find((s) => s.id 
  * ending. A catalog value shows in grey; an override shows in ink with a dot, the catalog value
  * and a Reset. A refused value (past the end of the face, inside an Opening) shows in the status
  * bar and changes nothing. With several devices of one type selected, a change applies to all of
- * them as one undo step; their position fields give way to a shared height.
+ * them as one undo step; their position fields give way to a shared height. One switch shows its
+ * Switch links under its room (`SwitchLinksSection`).
  *
  * `deviceIds` edits those devices instead of the selection (one member of a selected Device
  * group, opened from the group's section); `onBack` then shows a back button in the heading.
@@ -137,6 +139,7 @@ export function DeviceSection({
               <span>{spaceName(plan, first.spaceId)}</span>
             </InspectorRow>
           )}
+          {!several && type?.kind === "switch" && <SwitchLinksSection key={first.id} deviceId={first.id} />}
           {first.mount === "ceiling" && !several && (
             <>
               <InspectorRow label={t("device.x")} htmlFor="device-x">

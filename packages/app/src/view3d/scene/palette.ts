@@ -14,6 +14,8 @@ export interface Palette {
   readonly trunk: THREE.Color;
   readonly avoid: THREE.Color;
   readonly keepout: THREE.Color;
+  /** A light a selected switch turns on. */
+  readonly linked: THREE.Color;
 }
 
 /** Each palette entry as a CSS colour expression over the tokens. */
@@ -30,6 +32,7 @@ const TOKENS: Record<keyof Palette, string> = {
   trunk: "var(--color-success)",
   avoid: "var(--warn)",
   keepout: "var(--keepout)",
+  linked: "var(--linked)",
 };
 
 /**

@@ -23,6 +23,7 @@ import { ToolOverlay } from "../tools/ToolOverlay.tsx";
 import type { ToolPointer } from "../tools/types.ts";
 import { screenToPlan } from "../view/matrix.ts";
 import { DevicesLayer } from "../devices/DevicesLayer.tsx";
+import { useLinkPick } from "../devices/linkPick.ts";
 import { OpeningsLayer } from "./OpeningsLayer.tsx";
 import { SelectionLayer } from "./SelectionLayer.tsx";
 import { IsolateVeil, SupplyPathVeil } from "./IsolateVeil.tsx";
@@ -61,6 +62,8 @@ export function PlanCanvas() {
   const view = useSession((s) => s.view);
   const panning = useSession((s) => s.tool === "pan" || s.spaceHeld);
   const tool = useSession((s) => s.tool);
+  // Pick on plan (Switch links): a click picks a light.
+  const linkPicking = useLinkPick((s) => s.picking !== null);
   const headroomShown = useAtticView((s) => s.headroomShown);
   const setViewport = useSession((s) => s.setViewport);
   const panBy = useSession((s) => s.panBy);
@@ -157,7 +160,13 @@ export function PlanCanvas() {
       <svg
         ref={svg}
         className={[styles.plan, panning ? styles.panning : "", dragging ? styles.dragging : ""].join(" ")}
-        style={canvasTool?.cursor === undefined ? undefined : { cursor: canvasTool.cursor }}
+        style={
+          linkPicking
+            ? { cursor: "crosshair" }
+            : canvasTool?.cursor === undefined
+              ? undefined
+              : { cursor: canvasTool.cursor }
+        }
         role="img"
         aria-label={t("canvas.label", { level: level.name })}
         onPointerDown={onPointerDown}

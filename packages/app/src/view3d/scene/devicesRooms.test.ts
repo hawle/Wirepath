@@ -24,6 +24,7 @@ const palette: Palette = {
   trunk: grey,
   avoid: grey,
   keepout: grey,
+  linked: grey,
 };
 const materials = materialsFor(palette);
 
@@ -115,9 +116,9 @@ describe("devices", () => {
     const build = buildScene(plan, materials);
     const mesh = build.root.getObjectByName(`device:${plan.devices[0]!.id}`) as THREE.Mesh;
     const b = box(mesh);
-    // 80 x 80 x 40 at x 1200, height 300, from the face (y 200) 40 into the room.
-    expect([b.min.x, b.max.x].map(round)).toEqual([1.16, 1.24]);
-    expect([b.min.y, b.max.y].map(round)).toEqual([0.26, 0.34]);
+    // 68 x 68 x 40 at x 1200, height 300, from the face (y 200) 40 into the room.
+    expect([b.min.x, b.max.x].map(round)).toEqual([1.166, 1.234]);
+    expect([b.min.y, b.max.y].map(round)).toEqual([0.266, 0.334]);
     expect([b.min.z, b.max.z].map(round)).toEqual([0.2, 0.24]);
     const front = new THREE.Vector3(0, 0, 1).applyQuaternion(mesh.quaternion);
     expect([front.x, front.z].map(round)).toEqual([0, 1]);
@@ -144,13 +145,55 @@ describe("devices", () => {
     expect((mesh.material as THREE.Material[])[3]).not.toBe(materials.deviceBody);
   });
 
-  it("sizes boxes per kind in code", () => {
-    expect(deviceBoxSize("socket", false)).toEqual({ width: 80, height: 80, depth: 40 });
-    expect(deviceBoxSize("switch", false)).toEqual({ width: 80, height: 80, depth: 40 });
+  it("sizes boxes per kind in code; a socket or switch one box (71 mm) per gang, less a gap", () => {
+    expect(deviceBoxSize("socket", false)).toEqual({ width: 68, height: 68, depth: 40 });
+    expect(deviceBoxSize("switch", false, 2)).toEqual({ width: 139, height: 68, depth: 40 });
     expect(deviceBoxSize("light", true)).toEqual({ width: 300, height: 300, depth: 100 });
     expect(deviceBoxSize("light", false)).toEqual({ width: 200, height: 200, depth: 100 });
     expect(deviceBoxSize("board", false)).toEqual({ width: 600, height: 900, depth: 150 });
     expect(deviceBoxSize("appliance", false)).toEqual({ width: 600, height: 600, depth: 600 });
+    // In a Device group any other kind is drawn as its one box, so its neighbours one box away clear it.
+    expect(deviceBoxSize("light", false, 1, true)).toEqual({ width: 68, height: 68, depth: 100 });
+    expect(deviceBoxSize("appliance", false, 1, true)).toEqual({ width: 68, height: 68, depth: 100 });
+  });
+
+  it("draws each member of a Device group at its own spot, no two boxes overlapping", () => {
+    const at = (deviceType: string, offsetMm: number, groupWith?: string) =>
+      ({
+        type: "addDevice",
+        deviceType,
+        mount: "wall",
+        wallFaceId: "wall-face-5",
+        offsetMm,
+        ...(groupWith === undefined ? {} : { groupWith }),
+      }) as const;
+    const grouped = [
+      // Vertical: a switch onto the socket (device-1), then another socket just above it.
+      at("switch", 1000, "device-1"),
+      at("socket", 1000, "device-1"),
+      // Horizontal: three sockets side by side, the middle one a 2-gang.
+      at("socket", 3000),
+      at("socket", 3100, "device-6"),
+      { type: "updateDevice", deviceId: "device-7", changes: { overrides: { gangs: 2 } } } as const,
+      at("socket", 3200, "device-7"),
+      // A wall light onto each: above the Vertical one, beside the Horizontal one.
+      at("light-wall", 1000, "device-1"),
+      at("light-wall", 3300, "device-8"),
+    ].reduce(applyEdit, plan);
+    expect(grouped.deviceGroups.map((g) => [g.alignment, g.deviceIds.length])).toEqual([
+      ["vertical", 4],
+      ["horizontal", 4],
+    ]);
+    const build = buildScene(grouped, materials);
+    for (const group of grouped.deviceGroups) {
+      const members = group.deviceIds.map((id) => build.boxes.get(id)!);
+      members.forEach((a, i) =>
+        members.forEach((b, j) => {
+          if (i < j)
+            expect(a.intersectsBox(b), `${group.deviceIds[i]} and ${group.deviceIds[j]}`).toBe(false);
+        }),
+      );
+    }
   });
 
   it("reuses nothing it should not: the same Plan builds the same boxes", () => {

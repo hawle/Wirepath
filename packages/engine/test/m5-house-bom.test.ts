@@ -138,6 +138,9 @@ const shuffled = (plan: Plan): Plan => ({
 /** What must match the saved BOM exactly: the things counted. */
 const partsOf = (b: Bom) => ({
   boxes: b.devices.boxes.map((r) => `${r.kind} × ${r.count}`),
+  frames: b.devices.frames.map(
+    (r) => `${r.orientation} ${r.positions}-position${r.ip44 ? " IP44" : ""} × ${r.count}`,
+  ),
   devices: b.devices.devices.map(
     (r) => `${r.kind} ${r.variant} ${r.gangs}-gang${r.ip44 ? " IP44" : ""} × ${r.count}`,
   ),
@@ -197,6 +200,15 @@ describe("the Milestone 5 acceptance houses: BOM and Warnings", () => {
       }
 
       expect(warningsOf(plan)).toEqual([...WARNINGS[house]].sort());
+    });
+
+    it(`${house}: every socket and switch insert has its position in a frame`, () => {
+      const { frames, devices } = bom(load(house)).devices;
+      const inFrames = frames.reduce((n, f) => n + f.positions * f.count, 0);
+      const inserts = devices
+        .filter((d) => d.kind === "socket" || d.kind === "switch")
+        .reduce((n, d) => n + d.gangs * d.count, 0);
+      expect(inFrames).toBe(inserts);
     });
   }
 });

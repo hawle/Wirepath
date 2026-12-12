@@ -13,14 +13,21 @@ export const Point3 = z.object({ x: mm, y: mm, z: mm });
 const Polygon = z.array(Point).min(3);
 const Polyline = z.array(Point).min(2);
 
-/** One pitch and one Knee wall height for the whole roof; a flat roof uses neither pitch nor Eave faces. */
+/**
+ * One pitch and one Knee wall height for the whole roof; a flat roof uses neither pitch nor Eave
+ * faces. What the tool reads is `levelRoof` (roof.ts): this is only what the user set.
+ */
 export const Roof = z.object({
   kind: z.enum(["gable", "flat"]),
   pitchDegrees: z.number().min(0).max(90),
   /** Clear height at the Eave faces, measured from the attic cable plane. */
   kneeWallMm: mm,
-  /** The outer Wall faces of this Level that carry a roof eave; the other outer faces are gable ends. */
-  eaveWallFaceIds: z.array(z.string()),
+  /**
+   * The outer Wall faces of this Level that carry a roof eave, as the user picked them: Locked, so
+   * wall edits keep them. Absent while the tool proposes them (`proposedEaveFaces`). The other
+   * outer faces are gable ends.
+   */
+  eaveWallFaceIds: z.array(z.string()).optional(),
 });
 
 /** The attic cable plane's default height above the ceiling. */
@@ -31,6 +38,10 @@ export const Level = z.object({
   name: z.string(),
   elevationMm: mm,
   ceilingHeightMm: mm.positive(),
+  /**
+   * The roof's values the user set; only the top Level has a roof. Absent there until the user
+   * changes one: the tool then proposes `DEFAULT_ROOF` (see `levelRoof`).
+   */
   roof: Roof.optional(),
   /**
    * Height of the attic cable plane above this Level's floor, in mm (the routers' trunk level);
@@ -128,7 +139,17 @@ const stageWeights = {
   bend90: z.int().nonnegative(),
 };
 
-/** The router's cost table (PRD #172 "Cost model"); length itself always costs 1 per mm. */
+/**
+ * How the router uses attic that no Trunk, Avoid or Keep-out area covers: `neutral` at plain length
+ * cost; `avoid` like an Avoid area, at its cost; `keep-out` never, except the short way from the
+ * nearest Trunk or Avoid area to each Drop, priced like a Crossing.
+ */
+export const AtticOutsideAreas = z.enum(["neutral", "avoid", "keep-out"]);
+
+/**
+ * The router's cost table (PRD #172 "Cost model"); length itself always costs 1 per mm. The attic
+ * stage also holds its two area settings (#314), so changing them re-routes everything too.
+ */
 export const RoutingWeights = z.object({
   attic: z.object({
     ...stageWeights,
@@ -138,6 +159,10 @@ export const RoutingWeights = z.object({
     headroomBelow500Percent: z.int().positive(),
     /** Headroom from 0.5 m to under 1.2 m. */
     headroomBelow1200Percent: z.int().positive(),
+    /** Attic outside any area. */
+    outsideAreas: AtticOutsideAreas.default("neutral"),
+    /** Crossings of Avoid areas allowed; off, the router uses every drawn Avoid area like a Keep-out area. */
+    allowCrossings: z.boolean().default(true),
   }),
   room: z.object(stageWeights),
 });
@@ -152,6 +177,8 @@ export const DEFAULT_ROUTING_WEIGHTS: z.infer<typeof RoutingWeights> = {
     avoidAreaPercent: 1000,
     headroomBelow500Percent: 150,
     headroomBelow1200Percent: 120,
+    outsideAreas: "neutral",
+    allowCrossings: true,
   },
   room: { sharedEdgePercent: 90, drillPoint: 1500, bend45: 150, bend90: 300 },
 };
@@ -326,6 +353,27 @@ export const Device = z.discriminatedUnion("mount", [
     ...deviceOverrides,
   }),
 ]);
+
+/**
+ * A **Device group**'s **Alignment**, where its members sit: `horizontal` side by side along the
+ * face at one height, one box apart, in one frame; `vertical` on one line (one offset), each at
+ * its own height. A BOM frame's orientation takes the same values.
+ */
+export const DeviceGroupAlignment = z.enum(["horizontal", "vertical"]);
+
+/**
+ * Two or more wall devices on one spot (a switch above a socket, sockets side by side in one
+ * frame). Members stay ordinary devices with their own type, gangs, Circuit, Device box and stored
+ * position; the group only says how they sit, and its edits keep them there (device-groups.ts).
+ * `deviceIds` is in slot order: along the face from its `a` (Horizontal), from the floor up
+ * (Vertical). All members are wall or exterior-wall devices on one Wall face, each device is in
+ * one group at most, and a group left with one member is gone (the device stays where it is).
+ */
+export const DeviceGroup = z.object({
+  id: idOf("device-group"),
+  alignment: DeviceGroupAlignment,
+  deviceIds: z.array(z.string()).min(2),
+});
 
 export const Breaker = z.object({
   curve: z.enum(["B", "C"]),
@@ -649,6 +697,7 @@ export const Plan = z.object({
   openings: z.array(Opening),
   atticAreas: z.array(AtticArea),
   devices: z.array(Device),
+  deviceGroups: z.array(DeviceGroup).default(() => []),
   circuitGroups: z.array(CircuitGroup),
   waypoints: z.array(Waypoint),
   catalog: Catalog,
@@ -676,11 +725,14 @@ export type ConduitDuty = z.infer<typeof ConduitDuty>;
 export type OpeningType = z.infer<typeof OpeningType>;
 export type RuleSet = z.infer<typeof RuleSet>;
 export type Plan = z.infer<typeof Plan>;
+export type DeviceGroup = z.infer<typeof DeviceGroup>;
+export type DeviceGroupAlignment = z.infer<typeof DeviceGroupAlignment>;
 export type CableKind = z.infer<typeof CableKind>;
 export type Preferences = z.infer<typeof Preferences>;
 export type BomSettings = z.infer<typeof BomSettings>;
 export type RoutingWeights = z.infer<typeof RoutingWeights>;
 export type WallZoneMode = z.infer<typeof WallZoneMode>;
+export type AtticOutsideAreas = z.infer<typeof AtticOutsideAreas>;
 export type RoomType = z.infer<typeof RoomType>;
 export type CircuitGroup = z.infer<typeof CircuitGroup>;
 export type Circuit = z.infer<typeof Circuit>;

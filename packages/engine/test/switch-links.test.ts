@@ -2,9 +2,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   addSwitchSpot,
   applyEdit,
+  cableCores,
   createMemoryFolder,
   createProject,
   derive,
+  switchLinks,
+  toggleSwitchLink,
   type Plan,
   type RoomType,
 } from "../src/index.ts";
@@ -236,6 +239,59 @@ describe("Editing switch links", () => {
     expect(() =>
       applyEdit(plan, { type: "setSwitchLink", deviceId: "device-2", gang: 1, lightIds: ["device-2"] }),
     ).toThrow();
+  });
+});
+
+describe("Toggling one light of a gang's link (picking on the plan)", () => {
+  const box = (space: string) => `box:${space}:room-junction:1.5`;
+  /** The cables that carry the switched line of a switch gang's output, as `kind from → to`. */
+  const switchedLineOf = (plan: Plan, deviceId: string, gang: number) => {
+    const output = plan.switchedOutputs.find((o) =>
+      o.switches.some((s) => s.deviceId === deviceId && s.gang === gang),
+    )!;
+    const cores = cableCores(plan);
+    return plan.cables
+      .filter((c) => cores.get(c.id)!.cores.some((x) => x.role === "Ls" && x.outputId === output.id))
+      .map((c) => `${c.kind} ${c.from} → ${c.to}`)
+      .sort();
+  };
+
+  it("links another room's light, locked, with the switched line run to it from the switch's side; a second toggle unlinks it", () => {
+    let plan = door(base, "wall-face-2", 1500); // between A and B: both boxes above it
+    plan = applyEdit(plan, {
+      type: "addDevice",
+      deviceType: "board",
+      mount: "wall",
+      wallFaceId: "wall-face-4",
+      offsetMm: 1500,
+    }); // device-1, A
+    plan = ceiling(plan, { x: 1500, y: 1500 }); // device-2, A
+    plan = ceiling(plan, { x: 5200, y: 1500 }); // device-3, B: no switch there
+    plan = switchOn(plan, "wall-face-3", 500); // device-4, A
+    expect(switchLinks(plan).get("device-4:1")).toEqual({ lightIds: ["device-2"], locked: false });
+    expect(switchedLineOf(plan, "device-4", 1)).toEqual([
+      `chain-hop ${box(A)} → device-2`,
+      `switch-cable ${box(A)} → device-4`,
+    ]);
+
+    plan = applyEdit(plan, toggleSwitchLink(plan, "device-4", 1, "device-3"));
+    expect(switchLinks(plan).get("device-4:1")).toEqual({ lightIds: ["device-2", "device-3"], locked: true });
+    expect(warningsOf(plan, "light-not-switched")).toEqual([]);
+    // From the switch's box, over the Hub link into B's box and down B's chain to the light.
+    expect(switchedLineOf(plan, "device-4", 1)).toEqual([
+      `chain-hop ${box(A)} → device-2`,
+      `chain-hop ${box(B)} → device-3`,
+      `hub-link ${box(A)} → ${box(B)}`,
+      `switch-cable ${box(A)} → device-4`,
+    ]);
+
+    plan = applyEdit(plan, toggleSwitchLink(plan, "device-4", 1, "device-3"));
+    expect(switchLinks(plan).get("device-4:1")).toEqual({ lightIds: ["device-2"], locked: true });
+    expect(switchedLineOf(plan, "device-4", 1)).toEqual([
+      `chain-hop ${box(A)} → device-2`,
+      `switch-cable ${box(A)} → device-4`,
+    ]);
+    expect(warningsOf(plan, "light-not-switched")).toEqual(["device-3"]);
   });
 });
 

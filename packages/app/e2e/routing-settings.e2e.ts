@@ -39,3 +39,50 @@ test("a weight change re-routes everything and Undo brings the routes back", asy
   expect(undone.preferences.routingWeights).toEqual(before!.preferences.routingWeights);
   expect(undone.routes).toEqual(before!.routes);
 });
+
+/* The attic area settings (#314): Keep-out for attic outside any area moves routes into the drawn areas. */
+test("Attic outside any area set to Keep-out moves routes, and the Route summary shows it", async ({
+  page,
+}) => {
+  await newSampleProject(page);
+  await routed(page);
+  const routes = () => page.evaluate(() => JSON.stringify(window.__wirepath!.plan()!.routes));
+  /** Each routed cable's path, as its Route legs' points. */
+  const paths = () =>
+    page.evaluate(() => {
+      const plan = window.__wirepath!.plan()!;
+      const legs = new Map(plan.routeLegs.map((l) => [l.id, l.path]));
+      return Object.fromEntries(
+        plan.routes.map((r) => [r.cableId, JSON.stringify(r.legIds.map((id) => legs.get(id)))]),
+      );
+    });
+  const attic = () => page.evaluate(() => window.__wirepath!.plan()!.preferences.routingWeights.attic);
+  const before = await routes();
+  const pathsBefore = await paths();
+
+  await page.getByRole("button", { name: /Sample house/ }).click();
+  await page.getByRole("menuitem", { name: "Project settings…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Project settings" });
+  await dialog.getByRole("tab", { name: "Routing" }).click();
+  const outside = dialog.getByRole("combobox", { name: "Attic outside any area" });
+  await expect(outside).toHaveValue("neutral");
+  await outside.selectOption("keep-out");
+  await expect.poll(routes).not.toBe(before);
+  await routed(page);
+  expect(await attic()).toMatchObject({ outsideAreas: "keep-out", allowCrossings: true });
+  // Cables routed both times run elsewhere: routes moved, not only went.
+  const pathsAfter = await paths();
+  const moved = Object.keys(pathsAfter).filter(
+    (id) => id in pathsBefore && pathsBefore[id] !== pathsAfter[id],
+  );
+  expect(moved.length).toBeGreaterThan(0);
+  await expect(page.locator("[data-route-summary] [data-change]")).toBeVisible();
+
+  // Crossings off: the Avoid cost still prices the short ways to the Drops, so it stays editable.
+  const keepOut = await routes();
+  await dialog.getByRole("switch", { name: "Allow Crossings of Avoid areas" }).click();
+  await expect.poll(routes).not.toBe(keepOut);
+  expect(await attic()).toMatchObject({ outsideAreas: "keep-out", allowCrossings: false });
+  await expect(dialog.getByRole("textbox", { name: "Attic, Avoid area" })).toBeEnabled();
+  await page.screenshot({ path: "test-results/routing-settings-attic.png" });
+});

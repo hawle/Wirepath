@@ -107,7 +107,7 @@ A second known edge measured after **Calibration** to verify the scale; more tha
 _Avoid_: verification line, second calibration
 
 **Eave face**:
-An outer **Wall face** of the top Level that the user marks as carrying a roof eave; the other outer faces are gable ends.
+An outer **Wall face** of the top Level that carries a roof eave; the other outer faces are gable ends. The tool proposes them, the outer faces along the building's long sides, and the user may change them: picking or unpicking one makes them **Locked**.
 _Avoid_: eave line, gutter edge
 
 **Knee wall height**:
@@ -213,6 +213,28 @@ _Avoid_: splice, connection, termination
 **Device box**:
 The box behind a wall device (socket, switch, wall light), derived from the device and never placed by the user. A **Deep box** when it holds Wagos (mid-chain); a **Connection box** for a hardwired appliance.
 _Avoid_: back box, flush box, pattress
+
+**Device group**:
+Two or more wall or exterior-wall devices of any kind but the main board (sockets, switches, wall lights, appliances) on one spot of one **Wall face**, such as a switch above a socket, a wall light above a switch, or sockets side by side in one frame. Its members stay ordinary devices, each with its own type, **Gangs**, **Circuit** and **Device box**; the group says where they sit (**Horizontal** or **Vertical**).
+_Avoid_: cluster, combo, gang (a **Gang** is one switch of a switch device), multi-socket
+
+The Inspector's **Device group** section sets its **Alignment** (Horizontal or Vertical: switching lays the members out again from the first member, which stays put; Vertical lifts a member whose box would hit the one below it to one box above that one), edits each member's catalog type and height (one shared height when Horizontal, one per member when Vertical), deletes one member (the others stay where they are; a group left with one is a plain device again), and **Ungroup**s it: every member stays where it is as a plain device. A member's Edit opens that device's own editor (its **Gangs**, design load, IP rating…) with a back button to the group, the whole group still selected. On the plan the selected group is drawn expanded, one icon per member even when they are all the same kind; a click on a member's icon there opens its own editor the same way, and marks it.
+
+**Horizontal**:
+A **Device group** whose members sit side by side along the face at one height, one box (71 mm) apart, and take up to 5 positions, one per box: a socket or switch one per **Gang**, any other member (a wall light, an appliance) its one box. Its inserts share one **Frame**, which counts only their positions.
+_Avoid_: row, side-by-side group
+
+**Vertical**:
+A **Device group** whose members sit on one line (one offset along the face), each at its own height, no two closer than one box.
+_Avoid_: column, stack
+
+**Frame**:
+What holds the inserts (socket, switch) on the wall, bought on its own BOM row by its number of positions (one per **Gang**) while the inserts are rows of their own. Every insert sits in a frame: a plain socket or switch has a frame of its gangs, a socket-ending appliance (a dishwasher) one for its socket; a **Horizontal** group has one frame for all its inserts; **Vertical** members whose boxes touch (heights exactly one box, 71 mm, apart) share one vertical frame, the others get one each. A wall light or hardwired appliance has no frame.
+_Avoid_: cover plate, faceplate, surround
+
+**Same kind**:
+Two devices of the same device kind (socket, switch, light, appliance), whatever their gangs or catalog type. Placing a device by one of the same kind starts a **Horizontal** group; by one of another kind, a **Vertical** group.
+_Avoid_: same type (a type is one catalog entry)
 
 **Deep box**:
 A **Device box** deep enough to hold Wago **Joints**, used for a device in the middle of a chain.
@@ -347,8 +369,11 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A device on an exterior wall face belongs to its Level's **Outdoor area**, fed through the wall from an indoor box
 - Each Level has exactly one **Outdoor area**; it is never drawn, split or deleted
 - A device's mount follows from where it is placed: on an inner **Wall face** it is a wall device, on an outer face an exterior-wall device, elsewhere in a room a ceiling device; each catalog type lists the mounts it allows
-- A wall device is attached to one **Wall face** at an offset and a height above the floor, and moves with that face; placing it inside an **Opening** is refused, and ending up inside one after a later edit raises a **Warning**
+- A wall device is attached to one **Wall face** at an offset and a height above the floor, and moves with that face; placed or dragged over an **Opening** it goes 20 cm above the Opening's head (a light over a door), or below a window's sill when the head is too close to the ceiling, and is refused when neither fits; ending up inside one after a later edit raises a **Warning**
 - A device belongs to the room it is in (a wall device: the room on its face's side); this is never picked by the user
+- A wall device (any but the main board) placed within about 10 cm of another on the same **Wall face** joins its **Device group** (or starts one with it): a group it joins keeps its **Alignment** (**Horizontal** or **Vertical**); a new one is **Horizontal** for the **Same kind**, else **Vertical**; holding Alt places it apart
+- A **Device group** has 2 or more members: a device left on its own is a plain device again, where it stands; clicking a member selects the whole group, and moving a member moves the whole group
+- Dragging with Alt held pulls only the member pressed out of its **Device group**, as a plain device where it is dropped (Alt on a group's drawing takes the member, not a run beneath it); a plain wall device dragged within about 10 cm of another on a face joins it as placing does (refused when the frame is full or there is no free spot), and with Alt it is dropped apart
 - A project has exactly one main board
 - Every **Meter** feeds a part of the one main board; a **Circuit** belongs to exactly one **Meter** (the main Meter unless the user moves it), and phase balance and the main fuse check run per **Meter**
 - Every **Circuit** sits in an **RCD group** or has its own RCBO; an **RCD group** holds **Circuits** of one **Meter** only
@@ -360,6 +385,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - Aligning an **Underlay** by its **Alignment point** is a button the user presses; it moves only the image, never the traced Wall faces, and an **Underlay** without a point is simply not aligned
 - Recalibrating an **Underlay** after tracing either scales the traced plan with the image or keeps the plan and moves the image; replacing the image never scales the plan
 - The attic belongs to the top Level; its roof is gable or flat, with one pitch and one **Knee wall height** for the whole house
+- A top Level with outer **Wall faces** always has a roof, a 35° gable with a 300 mm **Knee wall height** until the user changes it; its **Eave faces** are a **Proposal** that follows wall edits until the user locks them
 - **Headroom** rises from the **Knee wall height** at the nearest **Eave face** at the roof pitch; a flat roof has the **Knee wall height** everywhere
 
 - A **Circuit** has one **Feeder** (more when the cores overflow; none for a **Direct connection**) and zero or more **Hub links**
@@ -392,11 +418,11 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A wall device is reached either by a **Drop** straight above it continuing as its **Device stub**, or along a horizontal **Wall zone** and then its **Device stub**; **Drill point** cost decides
 - Restoring a **Snapshot** replaces the **Working state**; saving creates a new **Snapshot** whose parent is the one restored, so **Snapshots** form a tree and none is ever lost
 - Cables are the only routed things; **Trunk areas**, **Avoid areas** and **Keep-out areas** only steer them and keep no tie to any cable
-- Cables may run anywhere in the attic except **Keep-out areas**; inside a **Trunk area** they cost less
-- To stop cables crossing an **Avoid area**, the user makes it a **Keep-out area**; the router then goes around, or warns when no route exists
+- Cables may run anywhere in the attic except **Keep-out areas**; inside a **Trunk area** they cost less. The project setting "Attic outside any area" decides the attic no area covers: Neutral (plain length cost, the default), Avoid (priced like an **Avoid area**), or Keep-out (never used, except the short way from the nearest **Trunk area** or **Avoid area** to each **Drop**, priced like a **Crossing**)
+- To stop cables crossing an **Avoid area**, the user makes it a **Keep-out area**, or turns off the project setting "Allow Crossings of Avoid areas" to treat every **Avoid area** so; the router then goes around, or warns when no route exists
 - **Waypoints** and **Room junction boxes** are the only routing locks; a **Waypoint** whose cable no longer exists is kept and raises a **Warning**
 - Attic areas may overlap; where they do, the strongest kind applies: **Keep-out area** over **Avoid area** over **Trunk area**
-- Attic areas belong to the top Level; adding a Level above moves them, with the roof, to the new top Level, and its **Eave faces** must be clicked again
+- Attic areas belong to the top Level; adding a Level above moves them, with the roof, to the new top Level, where its **Eave faces** are proposed afresh
 - A **Room junction box** position is proposed once, when the room first needs that box, and is **Locked** from then on; the user may drag it, or unlock it so the tool proposes again
 - A **Wall** is **Locked** by default: editing **Wall faces** re-pairs only the **Walls** whose faces changed, and the user's thickness and material stay on every **Wall** whose faces remain
 - A cable run is a **Proposal** until the user locks it; unlocked runs are kept as last routed, but any re-route may change them

@@ -7,6 +7,10 @@ import styles from "./marks.module.css";
 
 type WallFace = Plan["wallFaces"][number];
 
+/** A `Label`'s pill on screen: its width for a text, and its height, in pixels. */
+export const labelWidthPx = (text: string) => text.length * 6.2 + 8;
+export const LABEL_HEIGHT_PX = 16;
+
 /** A text label on a pill that keeps its size on screen. */
 export function Label({
   at,
@@ -20,8 +24,8 @@ export function Label({
   scale: number;
   tone?: "plain" | "draft" | "warn";
 }) {
-  const width = (text.length * 6.2 + 8) / scale;
-  const height = 16 / scale;
+  const width = labelWidthPx(text) / scale;
+  const height = LABEL_HEIGHT_PX / scale;
   return (
     <g className={styles.label}>
       <rect

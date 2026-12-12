@@ -11,6 +11,7 @@ import {
 import { clearCorner, selectCorner } from "../../attic/cornerSelection.ts";
 import { snapForArea } from "../../attic/snapForArea.ts";
 import { describeSnap } from "../../canvas/snapLabel.ts";
+import { view3dStore } from "../../view3d/view3dStore.ts";
 import { sessionStore } from "../../session/store.ts";
 import type { Point } from "../../view/matrix.ts";
 import { cancelEdit, commitEdit, previewEdit } from "../gesture.ts";
@@ -37,7 +38,7 @@ const session = () => sessionStore.getState();
 /** What is under the pointer: a part of an Attic area of the active Level, or null. */
 export function atticAreaHit({ point, scale }: ToolPointer): AreaHit | null {
   const { plan, activeLevelId } = session();
-  if (plan === null) return null;
+  if (plan === null || !view3dStore.getState().atticAreas) return null;
   return hitArea(
     plan.atticAreas.filter((a) => a.levelId === activeLevelId),
     point,

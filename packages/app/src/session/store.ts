@@ -14,8 +14,10 @@ import { createStore, useStore } from "zustand";
 import type { MessageKey } from "../messages/t.ts";
 import { DiskChangedError } from "../storage/folderStorage.ts";
 import type { StorageMode } from "../storage/mode.ts";
+import { moveToFolder, pickDirectory } from "../storage/openFolder.ts";
 import { describeSaveError as reasonOf } from "../storage/saveError.ts";
 import { railGroups, type Mode, type ToolId } from "../keymap/registry.ts";
+import { view3dStore } from "../view3d/view3dStore.ts";
 import { levelBounds } from "../canvas/geometry.ts";
 import {
   INITIAL_VIEW,
@@ -42,7 +44,7 @@ import {
 } from "./history.ts";
 import { isTopLevel, newLevelAbove, sortedLevels, stepLevel } from "./levels.ts";
 import type { RoomSplit } from "./roomSplit.ts";
-import { prune, type SelectionItem } from "./selection.ts";
+import { prune, withWholeGroups, type SelectionItem } from "./selection.ts";
 
 /** Pixels kept free around the plan when it is fitted to the canvas. */
 const FIT_PADDING = 48;
@@ -50,10 +52,19 @@ const FIT_PADDING = 48;
 /** A point nearer than this many pixels to the canvas edge counts as off screen when revealing it. */
 const REVEAL_MARGIN = 48;
 
+/** How `saveToFolder` ended. */
+export type SaveToFolderResult =
+  | { readonly kind: "saved" }
+  | { readonly kind: "cancelled" }
+  | { readonly kind: "notEmpty" }
+  | { readonly kind: "error"; readonly reason: string };
+
 export interface OpenOptions {
   readonly storage?: StorageMode;
   readonly notice?: MessageKey;
   readonly unsaved?: boolean;
+  /** The identity of a project being restored from its recovery copy; a new one is made otherwise. */
+  readonly recoveryId?: string;
 }
 
 /**
@@ -128,6 +139,8 @@ export interface Session {
 
   // Saving: where the project is kept, and whether the Plan on screen has been saved
   readonly storage: StorageMode | null;
+  /** The open project's identity, which names its recovery copy; null on the start screen. */
+  readonly projectKey: string | null;
   /** The Plan as last saved; null when the project was opened with unsaved work. */
   readonly savedPlan: Plan | null;
   /** Why the last save failed, shown as "Not saved: <reason>"; null when it worked. */
@@ -151,6 +164,12 @@ export interface Session {
   keepMine(): Promise<void>;
   /** Download the project as a .zip: zip mode saves it, folder mode zips the folder with the current Plan. */
   downloadZip(): Promise<void>;
+  /**
+   * Zip project only: let the user pick an empty folder (call from a click), write the whole
+   * project into it, and carry on as a folder project (autosave, recent project). The result says
+   * what happened; a cancelled pick or a refused folder leaves the zip project as it was.
+   */
+  saveToFolder(): Promise<SaveToFolderResult>;
   /**
    * What a download or a Snapshot waits for first: the routing run under way (`connectRouting`
    * sets it), so it holds the last edit's Routes, and the result is not lost when a Snapshot
@@ -179,6 +198,7 @@ export interface Session {
 
   // Selection
   readonly selection: readonly SelectionItem[];
+  /** Select these; a device in a Device group brings its whole group (`withWholeGroups`). */
   select(items: readonly SelectionItem[]): void;
   clearSelection(): void;
 
@@ -226,6 +246,7 @@ const emptySession = {
   canRedo: false,
   editCount: 0,
   storage: null,
+  projectKey: null,
   savedPlan: null,
   saveError: null,
   saving: false,
@@ -376,6 +397,7 @@ export function createSessionStore() {
           ...emptySession,
           project,
           storage: options.storage ?? null,
+          projectKey: options.recoveryId ?? crypto.randomUUID(),
           savedPlan: options.unsaved === true ? null : project.plan,
           notice: options.notice ?? null,
           ...fromHistory(createHistory(project.plan)),
@@ -446,6 +468,39 @@ export function createSessionStore() {
         } catch (e) {
           if (get().project === project) set({ saveError: reasonOf(e) });
         }
+      },
+      async saveToFolder() {
+        const zipProject = () => {
+          const { project, history, storage } = get();
+          return project === null ||
+            history === null ||
+            storage?.kind !== "zip" ||
+            storage.folder === undefined
+            ? null
+            : { project, history, folder: storage.folder };
+        };
+        if (zipProject() === null) return { kind: "error", reason: t("saveToFolder.notZip") };
+        // The picker opens first, straight from the click: after a wait for the Routes the click's
+        // user activation could have lapsed and the browser would refuse the picker.
+        let handle;
+        try {
+          handle = await pickDirectory();
+        } catch (e) {
+          return { kind: "error", reason: reasonOf(e) };
+        }
+        if (handle === undefined) return { kind: "cancelled" };
+        await untilRouted();
+        const open = zipProject();
+        if (open === null) return { kind: "cancelled" };
+        const { project, history, folder } = open;
+        const plan = history.gestureBase ?? history.present;
+        const moved = await moveToFolder(handle, folder, project, plan);
+        if (moved.kind === "notEmpty") return moved;
+        if (moved.kind === "error") return { kind: "error", reason: reasonOf(moved.error) };
+        // The project may have been closed while the folder was written.
+        if (get().project !== project) return { kind: "cancelled" };
+        set({ project: moved.project, storage: moved.storage, savedPlan: plan, saveError: null });
+        return { kind: "saved" };
       },
       dismissNotice: () => set({ notice: null }),
       async refreshSnapshots() {
@@ -568,7 +623,7 @@ export function createSessionStore() {
       undo: withHistory(undo),
       redo: withHistory(redo),
 
-      select: (selection) => set({ selection }),
+      select: (selection) => set({ selection: withWholeGroups(get().plan, selection) }),
       clearSelection: () => set({ selection: [] }),
 
       setActiveLevel(id) {
@@ -591,6 +646,9 @@ export function createSessionStore() {
       },
       setTool(tool) {
         if (!toolsOf(get().mode).includes(tool)) return;
+        // Drawing an Attic area needs the areas in view: arming a drawing tool turns the switch on.
+        if (tool === "trunk" || tool === "avoid" || tool === "keepOut")
+          view3dStore.getState().setAtticAreas(true);
         set({ tool, selection: tool === get().tool ? get().selection : [] });
       },
       setSpaceHeld: (spaceHeld) => set({ spaceHeld }),

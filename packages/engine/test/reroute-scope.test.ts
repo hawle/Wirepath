@@ -267,7 +267,7 @@ function everydayEdits(routed: Plan): { name: string; plan: Plan }[] {
       plan: moveAlong(routed, socket, 300),
     },
     {
-      // No edit moves a box yet (drag and pin, #190): the moved box as plain Plan data.
+      // The moved box as plain Plan data, so that only its position changes.
       name: "move a box",
       plan: {
         ...routed,

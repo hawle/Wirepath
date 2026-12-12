@@ -32,9 +32,9 @@ import {
 /*
  * Each acceptance house's building traced through the UI from its image, as its measurements
  * table has it (exampleHouse.ts, fp01House.ts, fp02House.ts, fp03House.ts): the Calibration, the
- * Walls, rooms and Openings. The Milestone 4 and Milestone 5 house specs (`*-m4.e2e.ts`,
- * `*-m5.e2e.ts`) start from an empty project, trace the house with these, then place their own
- * devices and attic areas. Each returns the driver of the Level the trace ends on.
+ * Walls, rooms and Openings. The Milestone 5 house specs (`*-m5.e2e.ts`) start from an empty
+ * project, trace the house with these, then place their own devices and attic areas. Each returns
+ * the driver of the Level the trace ends on.
  */
 
 const imageUrl = (file: string) => new URL(`../../../${file}`, import.meta.url).href;

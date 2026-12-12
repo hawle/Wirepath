@@ -7,16 +7,17 @@ import { deepFreeze } from "./helpers.ts";
 
 /*
  * The router on the four houses (PRD #172 "Testing Decisions" → Router, the four houses; #193):
- * the plans the Milestone 4 trace specs save (packages/app/e2e/*-m4.e2e.ts: devices, areas and the
- * proposed topology, no routes). Each routes every cable, the same for shuffled input, its total
- * cable length within ±5 % of the saved total, and the cable the routes share along the Trunk area
- * within ±5 % of the saved Trunk length. A full route takes under 3 s (fp-03 is the largest).
+ * the plans the Milestone 4 trace specs saved (fixtures/m4: devices, areas and the proposed
+ * topology, no routes; frozen since those specs gave way to the Milestone 5 ones). Each routes every
+ * cable, the same for shuffled input, its total cable length within ±5 % of the saved total, and the
+ * cable the routes share along the Trunk area within ±5 % of the saved Trunk length. A full route
+ * takes under 3 s (fp-03 is the largest).
  */
 
 /**
  * The saved totals: what the router gave when the fixtures were made (mm). When a router change
- * moves a house past ±5 % on purpose, or the e2e specs save new fixtures, set them to the new
- * `result.summary.totalLengthMm` / `trunkLengthMm`.
+ * moves a house past ±5 % on purpose, set them to the new `result.summary.totalLengthMm` /
+ * `trunkLengthMm`.
  */
 const HOUSES = {
   sample: { totalMm: 302_522, trunkMm: 40_806 },

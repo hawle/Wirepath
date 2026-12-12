@@ -19,8 +19,7 @@ import type { CableKind } from "../../../src/index.ts";
  * - Roles per cable (story 2): Feeder / Hub link L, N, PE + riding cores; Socket chain hop L, N, PE;
  *   Light chain hop Ls, N, PE; one-way switch cable L, PE, Ls, N; two-way switch cable common,
  *   Traveler 1, Traveler 2, PE, N; 3-phase device L1, L2, L3, N, PE. Fewest-core type, no 4-core
- *   (story 3), so 4 roles → 5×1.5. The saved plan's catalog still lists `nym-j-4x1.5` until #260
- *   re-saves the fixtures with the Milestone 5 catalog; this count assumes that catalog.
+ *   (story 3), so 4 roles → 5×1.5.
  * - Riding cores (story 4): the two-way pair's Travelers ride the L1 Hub link Laundry → Kitchen (+2),
  *   and so does its Switched line (+1), because the lights hang off both boxes. That Hub link carries
  *   6 roles → 7×1.5.

@@ -44,7 +44,7 @@ import {
  * Milestone 5 (#258, PRD #256 "Testing Decisions" → End to end): docs/fp-01.png traced again
  * through the UI (houseTraces.ts), with the devices, attic areas and hand edits of fp01M5House.ts,
  * then Milestone 4's acceptance run (m4Acceptance.ts). The finished plan, routes included, is the
- * engine fixture fixtures/m5/fp01-plan.json. The Milestone 4 spec (fp01-m4.e2e.ts) stays as it is.
+ * engine fixture fixtures/m5/fp01-plan.json.
  * Since #286 an ordinary run opens the saved trace (fixtures/traces/fp01-m5.plan.json) and runs the
  * acceptance checks on it; the `@trace` test below is the mouse trace that rewrites it, run on demand
  * (`pnpm e2e:trace`). It carries the routes the trace had, so the acceptance run starts where the trace did.
@@ -68,7 +68,7 @@ test(
   async ({ page }, testInfo) => {
     test.setTimeout(180_000);
     await watchLongTasks(page);
-    checks(await openTrace(page, "fp01", "m5"));
+    checks(await openTrace(page, "fp01"));
 
     // The proposed topology, the four hand edits, every cable routed, the exact Warnings.
     await acceptance(page, testInfo, HAND_EDITS, WARNINGS);
@@ -127,10 +127,10 @@ test(
     testInfo.annotations.push({ type: "counts", description: JSON.stringify(summary(plan)) });
     checks(plan);
     await routed(page); // the routes are part of the saved trace
-    saveTrace("fp01", "m5", await planOf(page));
+    saveTrace("fp01", await planOf(page));
 
     // The proposed topology, the four hand edits, every cable routed, the exact Warnings.
     const finished = await acceptance(page, testInfo, HAND_EDITS, WARNINGS);
-    saveFixture("fp01", finished, "m5");
+    saveFixture("fp01", finished);
   },
 );

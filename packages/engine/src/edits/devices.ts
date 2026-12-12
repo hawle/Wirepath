@@ -62,7 +62,7 @@ export function checkWall(plan: Plan, mount: "wall" | "exterior-wall", at: WallS
 }
 
 /** The catalog values a device may override, with what each may hold. */
-interface DeviceOverrides {
+export interface DeviceOverrides {
   gangs?: number | null;
   designLoadW?: number | null;
   continuous?: boolean | null;

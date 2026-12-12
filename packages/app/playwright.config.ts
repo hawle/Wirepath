@@ -28,8 +28,8 @@ export default defineConfig({
       : { grepInvert: /@trace|@timing/ }),
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  // On CI every spec gets one retry, the timing budgets too: the shared self-hosted runner has
-  // noisy moments, and a real overrun fails both tries.
+  // On CI every spec gets one retry, the timing budgets too: the GitHub-hosted runners have noisy
+  // moments, and a real overrun fails both tries.
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
   use: {

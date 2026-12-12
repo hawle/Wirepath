@@ -22,7 +22,6 @@ test("the Route summary shows, and Re-optimize proposes or finds nothing better"
 
   if (await accept.isVisible()) {
     await expect(page.locator('[data-routes-layer="preview"]')).toBeVisible();
-    await page.screenshot({ path: "/tmp/m4-189-proposal.png" });
     // The proposal changes the routes, or the Circuits' split and phases (#270), or both.
     const proposed = () =>
       page.evaluate(() => {

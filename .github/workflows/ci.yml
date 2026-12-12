@@ -24,6 +24,7 @@ jobs:
       - run: pnpm format:check
       - run: pnpm typecheck
       - run: pnpm test
+      - run: pnpm build
       - name: Generated files are up to date
         run: |
           pnpm generate:schema
@@ -57,10 +58,10 @@ jobs:
         run: pnpm --filter @wirepath/app exec playwright install --with-deps chromium
       # Playwright cuts the spec list into 4 consecutive slices of equal test count, but the slow
       # specs sit side by side, so equal counts leave one shard twice as long as another.
-      # PWTEST_SHARD_WEIGHTS sets the slices' sizes (tests per shard: 20:8:25:25 of today's 78,
-      # the 5 slow M3 trace specs sit in shard 2). Retune it when the spec list changes a lot (`playwright test --list
-      # --shard=n/4` counts a shard); a stale or ignored weight only unbalances the shards, it never
-      # drops or doubles a spec.
+      # PWTEST_SHARD_WEIGHTS sets the slices' relative sizes (20:8:25:25: of today's 99 listed tests
+      # 26, 10, 31 and 32; the 5 slow M3 trace specs sit in shard 2). Retune it when the spec list
+      # changes a lot (`playwright test --list --shard=n/4` counts a shard); a stale or ignored weight
+      # only unbalances the shards, it never drops or doubles a spec.
       - run: pnpm e2e --shard=${{ matrix.shard }}/4
         env:
           PWTEST_SHARD_WEIGHTS: "20:8:25:25"

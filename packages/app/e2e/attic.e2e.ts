@@ -14,7 +14,6 @@ test("Attic mode shades the headroom, and the Eave face tool marks and clears ea
   }
   await expect(page.locator('[data-band="none"]')).toHaveCount(0);
   await expect(page.getByRole("group", { name: "Roof and attic" })).toHaveAttribute("open", "");
-  await page.screenshot({ path: "/tmp/m2-tickets/attic-69.png" });
 
   // A floor-only key does nothing here.
   await page.keyboard.press("w");

@@ -1,4 +1,4 @@
-import { Delete02Icon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, PencilEdit01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 import {
@@ -27,6 +27,7 @@ import { Tip } from "../ui/Tip.tsx";
 import { LengthInput } from "../ui/LengthInput.tsx";
 import { NumberInput } from "../ui/NumberInput.tsx";
 import { DeviceGlyph } from "./DeviceGlyph.tsx";
+import { DeviceSection } from "./DeviceSection.tsx";
 import { selectedGroup } from "./groupSelection.ts";
 
 /** Whether the selection is one whole Device group (the Inspector then shows this section). */
@@ -69,16 +70,23 @@ export function memberRefusal(plan: Plan, group: DeviceGroup, updated: WallDevic
  * height: one shared height for Horizontal, one per member for Vertical, and Delete) and Ungroup.
  * Editing a member changes only that device; deleting one leaves the others where they are (a
  * group left with one is a plain device again). A refusal (a height that overlaps another member,
- * a frame past its positions) shows under the controls and changes nothing.
+ * a frame past its positions) shows under the controls and changes nothing. A member's Edit
+ * opens the full device editor for that member alone (design load, IP rating, ending…), with a
+ * back button to the group; the selection stays the whole group.
  */
 export function DeviceGroupSection() {
   const plan = useSession((s) => s.plan);
   const selection = useSession((s) => s.selection);
   const applyEdit = useSession((s) => s.applyEdit);
   const [error, setError] = useState<string | null>(null);
+  /** The member whose own editor is open, and its group (a newly selected group starts closed). */
+  const [editing, setEditing] = useState<{ groupId: string; deviceId: string } | null>(null);
   if (plan === null) return null;
   const group = selectedGroup(selection, plan);
   if (group === undefined) return null;
+  if (editing !== null && editing.groupId === group.id && group.deviceIds.includes(editing.deviceId)) {
+    return <DeviceSection deviceIds={[editing.deviceId]} onBack={() => setEditing(null)} />;
+  }
   const unit = plan.preferences.lengthUnit;
   const members = groupMembers(plan, group);
   if (members.length === 0) return null;
@@ -154,6 +162,19 @@ export function DeviceGroupSection() {
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
+                <Tip text={t("deviceGroup.editHint")}>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("deviceGroup.edit", { name })}
+                    onClick={() => {
+                      setError(null);
+                      setEditing({ groupId: group.id, deviceId: m.id });
+                    }}
+                  >
+                    <HugeiconsIcon icon={PencilEdit01Icon} strokeWidth={2} />
+                  </Button>
+                </Tip>
                 <Tip text={t("deviceGroup.deleteHint")}>
                   <Button
                     variant="ghost"

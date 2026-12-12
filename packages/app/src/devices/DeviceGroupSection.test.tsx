@@ -158,6 +158,19 @@ describe("the Device group section", () => {
     expect(screen.queryByRole("region", { name: "Device group" })).toBeNull();
   });
 
+  it("a member's Edit opens that device's own editor; Back returns to the group", async () => {
+    open(vertical());
+    await userEvent.click(screen.getByRole("button", { name: "Edit Member 2" }));
+    const editor = screen.getByRole("region", { name: "Device" });
+    expect(screen.queryByRole("region", { name: "Device group" })).toBeNull();
+    await userEvent.click(within(editor).getByRole("checkbox", { name: "Continuous load" }));
+    expect(plan().devices.find((d) => d.id === "device-2")).toMatchObject({ continuous: true });
+    expect(plan().devices.find((d) => d.id === "device-1")).not.toHaveProperty("continuous");
+    expect(sessionStore.getState().selection).toHaveLength(2);
+    await userEvent.click(within(editor).getByRole("button", { name: "Back to the group" }));
+    expect(screen.getByRole("region", { name: "Device group" })).toBeInTheDocument();
+  });
+
   it("Ungroup leaves every device in place, in one undo step", async () => {
     open(vertical());
     const before = spots();

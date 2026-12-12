@@ -369,7 +369,6 @@ export const en = {
   "deviceGroup.members": "Members",
   "deviceGroup.member": "Member {n}",
   "deviceGroup.type": "{name} type",
-  "deviceGroup.gangs": "{name} gangs",
   "deviceGroup.memberHeight": "{name} height",
   "deviceGroup.edit": "Edit {name}",
   "deviceGroup.editHint": "Edit this device on its own: design load, IP rating, ending and more.",

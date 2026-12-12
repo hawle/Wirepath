@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { sessionStore } from "../session/store.ts";
 import { Inspector } from "../workbench/Inspector.tsx";
+import { memberEditor } from "./memberEditor.ts";
 
 /** A 4000 x 3000 Kitchen; wall-face-1 is its top. */
 let room: Plan;
@@ -119,9 +120,13 @@ describe("the Device group section", () => {
     expect(plan().devices.map((d) => d.mount !== "ceiling" && d.heightMm)).toEqual([1200, 1200]);
   });
 
-  it("editing one member's gangs changes only that device", async () => {
+  it("has no gangs field: a member's gangs change in its own editor, only on that device", async () => {
     open(vertical());
-    const gangs = screen.getByRole("textbox", { name: "Member 2 gangs" });
+    const section = screen.getByRole("region", { name: "Device group" });
+    expect(within(section).queryAllByRole("textbox", { name: /gangs/i })).toEqual([]);
+    await userEvent.click(screen.getByRole("button", { name: "Edit Member 2" }));
+    const editor = screen.getByRole("region", { name: "Device" });
+    const gangs = within(editor).getByRole("textbox", { name: "Gangs" });
     await userEvent.clear(gangs);
     await userEvent.type(gangs, "2{Enter}");
     expect(plan().devices[1]).toMatchObject({ gangs: 2 });
@@ -169,6 +174,35 @@ describe("the Device group section", () => {
     expect(sessionStore.getState().selection).toHaveLength(2);
     await userEvent.click(within(editor).getByRole("button", { name: "Back to the group" }));
     expect(screen.getByRole("region", { name: "Device group" })).toBeInTheDocument();
+  });
+
+  it("shows the member's editor the plan opens (a click on its icon), and Back returns to the group", async () => {
+    open(vertical());
+    act(() => memberEditor.getState().open({ groupId: "device-group-1", deviceId: "device-1" }));
+    const editor = screen.getByRole("region", { name: "Device" });
+    expect(within(editor).getByRole("heading", { level: 2 })).toHaveTextContent("Socket");
+    act(() => memberEditor.getState().open({ groupId: "device-group-1", deviceId: "device-2" }));
+    expect(
+      within(screen.getByRole("region", { name: "Device" })).getByRole("heading", { level: 2 }),
+    ).toHaveTextContent("Switch");
+    await userEvent.click(screen.getByRole("button", { name: "Back to the group" }));
+    expect(screen.getByRole("region", { name: "Device group" })).toBeInTheDocument();
+    expect(memberEditor.getState().editing).toBeNull();
+  });
+
+  it("a member's editor closes when another group is selected: back on the first, its group shows", async () => {
+    const two = [
+      add("socket", { offsetMm: 3000 }),
+      add("socket", { offsetMm: 3000, groupWith: "device-3" }),
+    ].reduce(applyEdit, vertical());
+    open(two);
+    await userEvent.click(screen.getByRole("button", { name: "Edit Member 2" }));
+    expect(screen.getByRole("region", { name: "Device" })).toBeInTheDocument();
+    act(() => sessionStore.getState().select([{ kind: "device", id: "device-3" }]));
+    expect(screen.getByRole("region", { name: "Device group" })).toBeInTheDocument();
+    act(() => sessionStore.getState().select([{ kind: "device", id: "device-1" }]));
+    expect(screen.getByRole("region", { name: "Device group" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Device" })).toBeNull();
   });
 
   it("Ungroup leaves every device in place, in one undo step", async () => {

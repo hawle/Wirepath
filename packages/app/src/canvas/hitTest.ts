@@ -1,6 +1,6 @@
 import { outdoorAt, roomAt, type Plan } from "@wirepath/engine";
 import { devicePose, devicesOnLevel } from "../devices/geometry.ts";
-import { drawingPoint, groupDrawing, groupsOnLevel, insideDrawing } from "../devices/groupDrawing.ts";
+import { drawingPoint, groupsOnLevel, insideDrawing, shownGroupDrawing } from "../devices/groupDrawing.ts";
 import type { SelectionItem } from "../session/selection.ts";
 import type { Point } from "../view/matrix.ts";
 import { insideRegion, wallBandPolygon } from "./geometry.ts";
@@ -70,15 +70,22 @@ const GROUP_SLACK_PX = 2;
  * The ID of the device of the Level whose symbol is under `point`: within `radiusMm` of its middle
  * (a wall symbol stands out from its face, so its middle is a little way along its facing). A
  * Device group is hit anywhere in its outline (`radiusMm` is an 11 px reach, which gives the zoom
- * its drawing is at) and gives its first member. The nearest wins. Null when none.
+ * its drawing is at), as drawn with `selection` selected (the selected group expanded), and gives
+ * its first member. The nearest wins. Null when none.
  */
-export function deviceAt(plan: Plan, levelId: string, point: Point, radiusMm: number): string | null {
+export function deviceAt(
+  plan: Plan,
+  levelId: string,
+  point: Point,
+  radiusMm: number,
+  selection: readonly SelectionItem[] = [],
+): string | null {
   let best: { id: string; d: number } | null = null;
   const scale = DEVICE_REACH_PX / radiusMm;
   const grouped = new Set<string>();
   for (const { group, members } of groupsOnLevel(plan, levelId)) {
     for (const m of members) grouped.add(m.id);
-    const drawing = groupDrawing(plan, members, group.alignment);
+    const drawing = shownGroupDrawing(plan, group, members, selection);
     if (drawing === null || !insideDrawing(drawing, point, scale, GROUP_SLACK_PX)) continue;
     const { outline } = drawing;
     const middle = drawingPoint(

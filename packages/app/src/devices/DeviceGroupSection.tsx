@@ -6,7 +6,6 @@ import {
   FRAME_POSITIONS,
   groupMembers,
   groupPlacements,
-  isGangedKind,
   isGroupableType,
   withDeviceType,
   type AlignRefusal,
@@ -25,10 +24,10 @@ import type { SelectionItem } from "../session/selection.ts";
 import { useSession } from "../session/store.ts";
 import { Tip } from "../ui/Tip.tsx";
 import { LengthInput } from "../ui/LengthInput.tsx";
-import { NumberInput } from "../ui/NumberInput.tsx";
 import { DeviceGlyph } from "./DeviceGlyph.tsx";
 import { DeviceSection } from "./DeviceSection.tsx";
 import { selectedGroup } from "./groupSelection.ts";
+import { editedMember, memberEditor, useMemberEditor } from "./memberEditor.ts";
 
 /** Whether the selection is one whole Device group (the Inspector then shows this section). */
 export const isGroupSelection = (selection: readonly SelectionItem[], plan: Plan): boolean =>
@@ -56,7 +55,7 @@ export function alignmentRefusal(
 }
 
 /**
- * Why the engine would refuse a member of `group` changed to `updated` (its height, gangs or type),
+ * Why the engine would refuse a member of `group` changed to `updated` (its height or type),
  * as its group follows it (`groupPlacements`), in the catalog's words; null when it would not.
  */
 export function memberRefusal(plan: Plan, group: DeviceGroup, updated: WallDevice): string | null {
@@ -66,26 +65,27 @@ export function memberRefusal(plan: Plan, group: DeviceGroup, updated: WallDevic
 
 /**
  * A selected Device group: its Alignment (Horizontal | Vertical; switching lays the members out
- * again), its members in slot order (symbol, catalog type, gangs for a socket or switch, the
- * height: one shared height for Horizontal, one per member for Vertical, and Delete) and Ungroup.
- * Editing a member changes only that device; deleting one leaves the others where they are (a
- * group left with one is a plain device again). A refusal (a height that overlaps another member,
- * a frame past its positions) shows under the controls and changes nothing. A member's Edit
- * opens the full device editor for that member alone (design load, IP rating, ending…), with a
- * back button to the group; the selection stays the whole group.
+ * again), its members in slot order (symbol, catalog type, the height: one shared height for
+ * Horizontal, one per member for Vertical, and Delete) and Ungroup. Editing a member changes only
+ * that device; deleting one leaves the others where they are (a group left with one is a plain
+ * device again). A refusal (a height that overlaps another member, a frame past its positions)
+ * shows under the controls and changes nothing. A member's Edit, or a click on its icon in the
+ * group's expanded drawing on the plan (`memberEditor`), opens the full device editor for that
+ * member alone (gangs, design load, IP rating, ending…), with a back button to the group; the
+ * selection stays the whole group.
  */
 export function DeviceGroupSection() {
   const plan = useSession((s) => s.plan);
   const selection = useSession((s) => s.selection);
   const applyEdit = useSession((s) => s.applyEdit);
   const [error, setError] = useState<string | null>(null);
-  /** The member whose own editor is open, and its group (a newly selected group starts closed). */
-  const [editing, setEditing] = useState<{ groupId: string; deviceId: string } | null>(null);
+  const editing = useMemberEditor((s) => s.editing);
   if (plan === null) return null;
   const group = selectedGroup(selection, plan);
   if (group === undefined) return null;
-  if (editing !== null && editing.groupId === group.id && group.deviceIds.includes(editing.deviceId)) {
-    return <DeviceSection deviceIds={[editing.deviceId]} onBack={() => setEditing(null)} />;
+  const edited = editedMember(editing, group);
+  if (edited !== null) {
+    return <DeviceSection key={edited} deviceIds={[edited]} onBack={() => memberEditor.getState().close()} />;
   }
   const unit = plan.preferences.lengthUnit;
   const members = groupMembers(plan, group);
@@ -169,7 +169,7 @@ export function DeviceGroupSection() {
                     aria-label={t("deviceGroup.edit", { name })}
                     onClick={() => {
                       setError(null);
-                      setEditing({ groupId: group.id, deviceId: m.id });
+                      memberEditor.getState().open({ groupId: group.id, deviceId: m.id });
                     }}
                   >
                     <HugeiconsIcon icon={PencilEdit01Icon} strokeWidth={2} />
@@ -186,18 +186,6 @@ export function DeviceGroupSection() {
                   </Button>
                 </Tip>
               </div>
-              {isGangedKind(type?.kind) && (
-                <InspectorRow label={t("device.gangs")} htmlFor={`group-gangs-${m.id}`}>
-                  <NumberInput
-                    id={`group-gangs-${m.id}`}
-                    label={t("deviceGroup.gangs", { name })}
-                    value={gangs}
-                    inherited={m.gangs === undefined}
-                    validate={(n) => n >= 1 && n <= 4}
-                    onCommit={(n) => change(m, { overrides: { gangs: n } }, { ...m, gangs: n })}
-                  />
-                </InspectorRow>
-              )}
               {!horizontal && (
                 <InspectorRow label={t("device.height")} htmlFor={`group-height-${m.id}`}>
                   <LengthInput

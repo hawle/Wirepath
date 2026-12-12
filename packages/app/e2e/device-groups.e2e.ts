@@ -260,7 +260,9 @@ test("the Inspector deletes one member; deleting down to one dissolves the group
   expect([spotOf(p, first), spotOf(p, third)]).toEqual(before);
   await expect(section.getByRole("listitem")).toHaveCount(2);
 
-  // Down to one: the group is gone and the device left is a plain device, still selected.
+  // Down to one: the group is gone and the device left is a plain device, still selected. (The
+  // pointer rests on the next member's Delete now, whose tooltip covers the row above: off it first.)
+  await page.mouse.move(0, 0);
   await section.getByRole("button", { name: "Delete Member 1" }).click();
   p = await plan(page);
   expect(p.deviceGroups).toEqual([]);
@@ -371,4 +373,84 @@ test("dragging moves a whole group; Alt pulls one member out; a plain device dro
   expect((await spotOf(socket))!.offset).not.toBe(home.offset);
   await routesChanged(page, routes);
   await expect(page.locator("[data-devices] [data-device-group]")).toHaveCount(1);
+});
+
+test("a selected group expands on the plan; a click on a member opens its own editor; dragging still moves the group", async ({
+  page,
+}) => {
+  const { at, lengthPx, scale } = await bedroomFace(page);
+  const nudge = (40 * scale) / lengthPx;
+  // Two sockets side by side: one Horizontal group, drawn as one socket symbol with "2".
+  await page.getByRole("button", { name: /^Socket/ }).click();
+  await clickAt(page, at(0.3));
+  await clickAt(page, at(0.3 + nudge));
+  const [first, second] = (await plan(page)).deviceGroups[0]!.deviceIds;
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("v");
+  const group = page.locator("[data-devices] [data-device-group]");
+  const icon = (id: string) => group.locator(`[data-group-icon="${id}"]`);
+  await expect(group.locator("[data-group-icon]")).toHaveCount(1);
+  await expect(group.locator("[data-group-count]")).toHaveText("2");
+  /** Click the middle of a member's icon on the plan. */
+  const clickIcon = async (id: string) => {
+    const box = (await icon(id).boundingBox())!;
+    await clickAt(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  };
+
+  // A click selects the group: the Inspector shows the group, the plan an icon per member.
+  await clickAt(page, at(0.3, 8));
+  await expect(page.getByRole("region", { name: "Device group" })).toBeVisible();
+  await expect(group.locator("[data-group-icon]")).toHaveCount(2);
+  await expect(group.locator("[data-group-count]")).toHaveCount(0);
+
+  // A click on a member's icon opens that device's own editor, the group still selected; the
+  // member is marked on the plan.
+  await clickIcon(second!);
+  const editor = page.getByRole("region", { name: "Device" });
+  await expect(editor.getByRole("button", { name: "Back to the group" })).toBeVisible();
+  await expect(icon(second!)).toHaveAttribute("data-tone", "selected");
+  await expect(icon(first!)).not.toHaveAttribute("data-tone", "selected");
+  const selected = async () =>
+    (await page.evaluate(() => window.__wirepath!.selection().map((i) => i.id))).sort();
+  expect(await selected()).toEqual([first, second].sort());
+  // Its gangs are edited there, on that device only.
+  const gangs = editor.getByRole("textbox", { name: "Gangs" });
+  await gangs.fill("2");
+  await gangs.press("Enter");
+  const gangsOf = async (id: string) => (await plan(page)).devices.find((d) => d.id === id)?.gangs;
+  expect(await gangsOf(second!)).toBe(2);
+  expect(await gangsOf(first!)).toBeUndefined();
+
+  // A click on the other member switches the editor to it.
+  await clickIcon(first!);
+  await expect(icon(first!)).toHaveAttribute("data-tone", "selected");
+  await expect(icon(second!)).not.toHaveAttribute("data-tone", "selected");
+  await gangs.fill("3");
+  await gangs.press("Enter");
+  expect(await gangsOf(first!)).toBe(3);
+  expect(await gangsOf(second!)).toBe(2);
+
+  // Pressing a member and dragging moves the whole group, which stays selected.
+  const offsets = async () => (await plan(page)).devices.map((d) => (d.mount === "ceiling" ? 0 : d.offsetMm));
+  const before = await offsets();
+  const from = (await icon(second!).boundingBox())!;
+  const start = { x: from.x + from.width / 2, y: from.y + from.height / 2 };
+  const shift = { x: at(0.5).x - at(0.3).x, y: at(0.5).y - at(0.3).y };
+  await page.mouse.move(start.x, start.y);
+  await page.mouse.down();
+  await page.mouse.move(start.x + shift.x / 2, start.y + shift.y / 2, { steps: 5 });
+  await page.mouse.move(start.x + shift.x, start.y + shift.y, { steps: 5 });
+  await page.mouse.up();
+  const after = await offsets();
+  expect(after[0]).not.toBe(before[0]);
+  expect(after[1]! - after[0]!).toBe(before[1]! - before[0]!);
+  expect(await selected()).toEqual([first, second].sort());
+  await expect(icon(second!)).toHaveAttribute("data-tone", "selected");
+
+  // Back returns to the group; a click on the room clears the selection and the group closes up.
+  await editor.getByRole("button", { name: "Back to the group" }).click();
+  await expect(page.getByRole("region", { name: "Device group" })).toBeVisible();
+  await expect(group.locator('[data-group-icon][data-tone="selected"]')).toHaveCount(0);
+  await clickAt(page, at(0.5, 60));
+  await expect(group.locator("[data-group-icon]")).toHaveCount(1);
 });

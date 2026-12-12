@@ -7,8 +7,16 @@ import { useSession } from "../session/store.ts";
 import { formatLength } from "../units/length.ts";
 import styles from "./devices.module.css";
 import { devicePose, devicesOnLevel } from "./geometry.ts";
-import { drawingPoint, groupDrawing, groupsOnLevel, labelBeyond, type GroupDrawing } from "./groupDrawing.ts";
+import {
+  drawingPoint,
+  groupsOnLevel,
+  labelBeyond,
+  shownGroupDrawing,
+  type GroupDrawing,
+} from "./groupDrawing.ts";
+import { selectsExactly } from "./groupSelection.ts";
 import { linkedLights } from "./linkedLights.ts";
+import { editedMember, useMemberEditor } from "./memberEditor.ts";
 import { DeviceSymbol } from "./symbols.tsx";
 
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
@@ -53,7 +61,9 @@ export function DeviceGlyph({
 
 /**
  * A Device group as the plan draws it (`groupDrawing`): one outline, one symbol with the count of
- * positions or one icon per member, and with `showHeights` the members' heights.
+ * positions or one icon per member, and with `showHeights` the members' heights. `editedId` is the
+ * member whose own editor the Inspector shows: its icon in the selected tone, the others in ink
+ * inside the group's outline.
  */
 export function GroupGlyph({
   drawing,
@@ -62,6 +72,7 @@ export function GroupGlyph({
   unit,
   showHeights,
   id,
+  editedId = null,
 }: {
   drawing: GroupDrawing;
   scale: number;
@@ -69,6 +80,7 @@ export function GroupGlyph({
   unit: Plan["preferences"]["lengthUnit"];
   showHeights: boolean;
   id?: string;
+  editedId?: string | null;
 }) {
   const { outline, count } = drawing;
   const badge = count === null ? null : drawingPoint(drawing, outline.x + outline.width, outline.y, scale);
@@ -82,15 +94,23 @@ export function GroupGlyph({
         transform={`translate(${drawing.at.x} ${drawing.at.y}) rotate(${drawing.angleDeg}) scale(${1 / scale})`}
       >
         <rect className={styles.groupOutline} {...outline} rx={3} />
-        {drawing.icons.map((icon) => (
-          <g
-            key={icon.deviceIds.join(" ")}
-            data-group-icon={icon.deviceIds.join(" ")}
-            transform={`translate(${icon.x} ${icon.y})`}
-          >
-            <DeviceSymbol type={icon.type} gangs={icon.gangs} />
-          </g>
-        ))}
+        {drawing.icons.map((icon) => {
+          const iconTone =
+            editedId === null ? undefined : icon.deviceIds.includes(editedId) ? "selected" : "normal";
+          return (
+            <g
+              key={icon.deviceIds.join(" ")}
+              data-group-icon={icon.deviceIds.join(" ")}
+              data-tone={iconTone}
+              className={
+                iconTone === undefined ? undefined : styles[iconTone === "normal" ? "device" : iconTone]
+              }
+              transform={`translate(${icon.x} ${icon.y})`}
+            >
+              <DeviceSymbol type={icon.type} gangs={icon.gangs} />
+            </g>
+          );
+        })}
       </g>
       {badge !== null && (
         <g transform={`translate(${badge.x} ${badge.y}) scale(${1 / scale})`}>
@@ -151,7 +171,8 @@ function GangBadge({
  * height: labels of devices side by side would run together). The lights a selected switch turns
  * on are drawn "linked", with the gang numbers of a switch of two or more gangs (`linkedLights`).
  * A Device group is drawn as one (`GroupGlyph`), with its heights when it is selected, "linked"
- * when it holds a linked light. `hiddenIds` are devices another layer draws for now (the Device
+ * when it holds a linked light; the selected group expanded, an icon per member, the member whose
+ * own editor is open (`memberEditor`) marked. `hiddenIds` are devices another layer draws for now (the Device
  * tool's ghost draws the group it would join), left out with their group. Floor mode only (attic
  * devices are not placed yet).
  */
@@ -167,6 +188,7 @@ export function DevicesLayer({
   hiddenIds?: readonly string[];
 }) {
   const selection = useSession((s) => s.selection);
+  const editing = useMemberEditor((s) => s.editing);
   const devices = useMemo(() => devicesOnLevel(plan, levelId), [plan, levelId]);
   const groups = useMemo(() => groupsOnLevel(plan, levelId), [plan, levelId]);
   const selected = new Set(selection.filter((i) => i.kind === "device").map((i) => i.id));
@@ -219,8 +241,9 @@ export function DevicesLayer({
       })}
       {groups.map(({ group, members }) => {
         if (members.some((m) => hidden.has(m.id))) return null;
-        const drawing = groupDrawing(plan, members, group.alignment);
+        const drawing = shownGroupDrawing(plan, group, members, selection);
         if (drawing === null) return null;
+        const edited = editedMember(editing, selectsExactly(selection, group.deviceIds) ? group : undefined);
         const ids = members.map((m) => m.id);
         const isSelected = ids.some((id) => selected.has(id));
         const isLinked = !isSelected && ids.some((id) => linked.has(id));
@@ -237,6 +260,7 @@ export function DevicesLayer({
               tone={isSelected ? "selected" : isLinked ? "linked" : "normal"}
               unit={unit}
               showHeights={isSelected}
+              editedId={edited}
             />
           </g>
         );

@@ -6,8 +6,10 @@ import {
   type Plan,
   type WallDevice,
 } from "@wirepath/engine";
+import type { SelectionItem } from "../session/selection.ts";
 import type { Point } from "../view/matrix.ts";
 import { devicePose, devicesOnLevel } from "./geometry.ts";
+import { selectsExactly } from "./groupSelection.ts";
 
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
 
@@ -17,8 +19,9 @@ type DeviceType = Plan["catalog"]["deviceTypes"][number];
  * symbol, all turned by the group's `angleDeg`. One outline holds it; when every member is the
  * same kind one symbol stands for all of them with a count badge, else one icon per member: side
  * by side along the face for Horizontal, one beyond the other out from the face for Vertical (the
- * lowest member at the wall). The plan positions of the members are kept for routes and 3D; the
- * plan draws the group where its middle is.
+ * lowest member at the wall). The selected group is drawn expanded: one icon per member whatever
+ * their kinds, so each member can be clicked. The plan positions of the members are kept for
+ * routes and 3D; the plan draws the group where its middle is.
  */
 
 /** The widest wall symbol (a switch's levers) and a wall symbol's depth out from its face, in symbol pixels. */
@@ -66,12 +69,14 @@ export interface GroupDrawing {
 
 /**
  * The drawing of a group's members (in slot order, all on one face), or null when their face is
- * gone. The ghost of a device about to join passes the members with itself among them.
+ * gone; `expanded` draws an icon per member even when they are all the same kind. The ghost of a
+ * device about to join passes the members with itself among them.
  */
 export function groupDrawing(
   plan: Plan,
   members: readonly WallDevice[],
   alignment: DeviceGroupAlignment,
+  expanded = false,
 ): GroupDrawing | null {
   const first = members[0];
   if (first === undefined) return null;
@@ -82,7 +87,7 @@ export function groupDrawing(
   if (pose === null || face === undefined) return null;
   const types = members.map((m) => plan.catalog.deviceTypes.find((t) => t.id === m.type));
   if (types.some((t) => t === undefined)) return null;
-  const sameKind = types.every((t) => t!.kind === types[0]!.kind);
+  const oneSymbol = !expanded && types.every((t) => t!.kind === types[0]!.kind);
   const n = members.length;
 
   // Which way along the face (from a to b) the symbol's x runs once turned.
@@ -90,8 +95,8 @@ export function groupDrawing(
   const along = (face.b.x - face.a.x) * Math.cos(radians) + (face.b.y - face.a.y) * Math.sin(radians);
   const sign = along < 0 ? -1 : 1;
 
-  const outward = alignment === "vertical" && !sameKind;
-  const icons: GroupIcon[] = sameKind
+  const outward = alignment === "vertical" && !oneSymbol;
+  const icons: GroupIcon[] = oneSymbol
     ? [{ deviceIds: members.map((m) => m.id), type: types[0]!, gangs: 1, x: 0, y: 0 }]
     : members.map((m, i) => ({
         deviceIds: [m.id],
@@ -100,7 +105,7 @@ export function groupDrawing(
         x: outward ? 0 : sign * (i - (n - 1) / 2) * ALONG_PX,
         y: outward ? -i * OUT_PX : 0,
       }));
-  const across = sameKind || outward ? 1 : n;
+  const across = oneSymbol || outward ? 1 : n;
   const deep = outward ? n : 1;
   const width = (across - 1) * ALONG_PX + SYMBOL_WIDTH_PX + 2 * PAD_PX;
   const reach = SYMBOL_DEPTH_PX + (deep - 1) * OUT_PX + PAD_PX;
@@ -111,11 +116,23 @@ export function groupDrawing(
     at: pose.at,
     angleDeg: pose.angleDeg,
     icons,
-    count: sameKind ? members.reduce((sum, m) => sum + boxPositions(plan, m), 0) : null,
+    count: oneSymbol ? members.reduce((sum, m) => sum + boxPositions(plan, m), 0) : null,
     outline,
     heightsMm: alignment === "horizontal" ? [...new Set(heights)] : [...heights].sort((a, b) => a - b),
   };
 }
+
+/**
+ * A group's drawing as the plan shows it while `selection` is selected: expanded when the
+ * selection is exactly the group (the Inspector then shows its Device group section).
+ */
+export const shownGroupDrawing = (
+  plan: Plan,
+  group: { readonly alignment: DeviceGroupAlignment; readonly deviceIds: readonly string[] },
+  members: readonly WallDevice[],
+  selection: readonly SelectionItem[],
+): GroupDrawing | null =>
+  groupDrawing(plan, members, group.alignment, selectsExactly(selection, group.deviceIds));
 
 /**
  * Where a label `widthPx` x `heightPx` goes beyond a drawing's outline, out from the face: clear of

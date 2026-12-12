@@ -4,6 +4,7 @@ import {
   NO_ACCESS_BELOW_MM,
   eaveSegments,
   headroomBand,
+  levelRoof,
   type HeadroomBand,
   type Plan,
 } from "@wirepath/engine";
@@ -54,8 +55,8 @@ function distanceFor(heightMm: number, kneeWallMm: number, pitchDegrees: number)
  * without Eave faces (its Warning says so), or no building yet.
  */
 export function headroomShading(plan: Plan, levelId: string): HeadroomShading | null {
-  const roof = plan.levels.find((l) => l.id === levelId)?.roof;
-  if (roof === undefined) return null;
+  const roof = levelRoof(plan, levelId);
+  if (roof === null) return null;
   // The building: the engine owns it (rooms and paired Wall bands), as the Attic area Warning needs it too.
   const footprint = buildingFootprint(plan, levelId);
   if (footprint.length === 0) return null;

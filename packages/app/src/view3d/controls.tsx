@@ -1,4 +1,4 @@
-import { ArrowDown01Icon, Home01Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, Home01Icon, Layers01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { levelsByElevation } from "@wirepath/engine";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,7 @@ import {
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Toggle } from "@/components/ui/toggle";
 import { t } from "../messages/t.ts";
-import { useSession } from "../session/store.ts";
+import { sessionStore, useSession } from "../session/store.ts";
 import { Tip } from "../ui/Tip.tsx";
 import { ISO_CORNERS, useView3d, view3dStore, type IsoCorner } from "./view3dStore.ts";
 
@@ -96,6 +96,31 @@ export function LevelsUpTo() {
         ))}
       </NativeSelect>
     </label>
+  );
+}
+
+/**
+ * Attic areas (2D and 3D): hides or shows the Trunk, Avoid and Keep-out areas; routing is
+ * unchanged. Hiding also ends the selection of an area, which can no longer be seen.
+ */
+export function AtticAreasToggle() {
+  const on = useView3d((s) => s.atticAreas);
+  return (
+    <Tip text={t("view3d.atticAreasTitle")}>
+      <Toggle
+        variant="outline"
+        pressed={on}
+        onPressedChange={(pressed) => {
+          view3dStore.getState().setAtticAreas(pressed);
+          const { selection, select } = sessionStore.getState();
+          if (!pressed && selection.some((i) => i.kind === "attic-area"))
+            select(selection.filter((i) => i.kind !== "attic-area"));
+        }}
+      >
+        <HugeiconsIcon icon={Layers01Icon} strokeWidth={2} />
+        {t("view3d.atticAreas")}
+      </Toggle>
+    </Tip>
   );
 }
 

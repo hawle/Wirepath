@@ -30,6 +30,7 @@ import {
   statusBar,
   openInspector,
   routed,
+  unpickEaves,
 } from "./helpers.ts";
 
 /*
@@ -252,7 +253,6 @@ async function attic(page: Page) {
   await tool(page, "Select");
   await page.keyboard.press("PageUp");
   await expect(page.getByRole("button", { name: "Trunk area", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Add roof" }).click();
   await page.getByRole("combobox", { name: "Roof" }).selectOption(ROOF.kind);
   await page.getByRole("textbox", { name: "Pitch" }).fill(String(ROOF.pitchDegrees));
   await page.getByRole("textbox", { name: "Pitch" }).press("Enter");
@@ -260,6 +260,7 @@ async function attic(page: Page) {
   await page.getByRole("textbox", { name: "Knee wall height" }).press("Enter");
   // Pick arms the Eave face tool.
   await page.getByRole("button", { name: "Pick" }).click();
+  await unpickEaves(page);
   for (const eave of EAVES) await click(page, onFace(eave.face, eave.along));
   await expect(page.getByText(`${EAVES.length} marked`)).toBeVisible();
 

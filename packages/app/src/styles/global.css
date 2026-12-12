@@ -17,6 +17,8 @@
   --warn: oklch(80% 0.12 75);
   --warn-ink: oklch(22% 0.04 75);
   --keepout: oklch(70% 0.17 25);
+  /* A light a selected switch turns on (2D and 3D): apart from the accent, the warnings and walls. */
+  --linked: oklch(76% 0.15 285);
   --hd-lo: color-mix(in oklab, var(--keepout) 30%, transparent);
   --hd-mid: color-mix(in oklab, var(--warn) 24%, transparent);
   --hd-hi: color-mix(in oklab, var(--color-success) 20%, transparent);

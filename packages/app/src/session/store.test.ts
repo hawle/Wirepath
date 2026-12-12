@@ -198,6 +198,44 @@ describe("applying an edit", () => {
   });
 });
 
+describe("a Device group", () => {
+  beforeEach(() => get().openProject(sample));
+
+  /** Put a socket beside the sample's first wall socket: the two form a Device group. */
+  const groupPair = () => {
+    const socket = get().plan!.devices.find((d) => d.type === "socket" && d.mount === "wall")!;
+    if (socket.mount === "ceiling") throw new Error("unreachable");
+    const refusal = get().applyEdit({
+      type: "addDevice",
+      deviceType: "socket",
+      mount: "wall",
+      wallFaceId: socket.wallFaceId,
+      offsetMm: socket.offsetMm,
+      groupWith: socket.id,
+    });
+    expect(refusal).toBeNull();
+    return get().plan!.deviceGroups[0]!;
+  };
+
+  it("is selected whole when one member is", () => {
+    const group = groupPair();
+    get().select([{ kind: "device", id: group.deviceIds[1]! }]);
+    expect(
+      get()
+        .selection.map((i) => i.id)
+        .sort(),
+    ).toEqual([...group.deviceIds].sort());
+  });
+
+  it("goes with undo and comes back with redo", () => {
+    const group = groupPair();
+    get().undo();
+    expect(get().plan!.deviceGroups).toEqual([]);
+    get().redo();
+    expect(get().plan!.deviceGroups).toEqual([group]);
+  });
+});
+
 describe("adding a Level above", () => {
   beforeEach(() => get().openProject(sample));
 

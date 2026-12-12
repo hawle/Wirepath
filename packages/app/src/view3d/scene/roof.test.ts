@@ -24,6 +24,7 @@ const palette: Palette = {
   trunk: grey,
   avoid: grey,
   keepout: grey,
+  linked: grey,
 };
 const materials = materialsFor(palette);
 
@@ -94,6 +95,16 @@ describe("roof layer", () => {
     const build = buildScene(plan, materials);
     applyVisibility(build, { upTo: "level-9", roof: true });
     expect(shown(named(build, "slab:level-2"))).toBe(true);
+  });
+
+  it("the Attic areas switch hides the area plates and nothing else, and they cannot be picked", () => {
+    const build = buildScene(plan, materials);
+    applyVisibility(build, { upTo: null, roof: true, atticAreas: false });
+    expect(shown(named(build, "attic-area:attic-area-1"))).toBe(false);
+    expect(shown(named(build, "roof:level-2"))).toBe(true);
+    expect(shown(named(build, "attic-floor:level-2"))).toBe(true);
+    applyVisibility(build, { upTo: null, roof: true, atticAreas: true });
+    expect(shown(named(build, "attic-area:attic-area-1"))).toBe(true);
   });
 
   it("the Roof switch hides only the roof", () => {

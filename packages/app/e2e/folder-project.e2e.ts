@@ -7,6 +7,8 @@ import {
   installFolderStub,
   lapseFolderPermission,
   newFolderProject,
+  pickFolder,
+  projectMenu,
   openStartScreen,
   statusBar,
   unsavedDot,
@@ -27,8 +29,8 @@ const setUnit = (page: Page, unit: "mm" | "cm" | "m") =>
     unit,
   );
 const unitInMemory = (page: Page) => page.evaluate(() => window.__wirepath!.plan()?.preferences.lengthUnit);
-const unitOnDisk = async (page: Page) =>
-  (JSON.parse((await folderFile(page, FOLDER, "plan.json"))!) as { preferences: { lengthUnit: string } })
+const unitOnDisk = async (page: Page, folder = FOLDER) =>
+  (JSON.parse((await folderFile(page, folder, "plan.json"))!) as { preferences: { lengthUnit: string } })
     .preferences.lengthUnit;
 
 test("a new folder project is written at once, and an edit about a second later", async ({ page }) => {
@@ -143,4 +145,56 @@ test("closing a folder project with a change still waiting saves it first, witho
   await page.getByRole("menuitem", { name: "Close project" }).click();
   await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
   expect(await unitOnDisk(page)).toBe("cm");
+});
+
+test("a zip project is saved to an empty folder, then autosaves and reopens as the recent project", async ({
+  page,
+}) => {
+  await page.getByRole("button", { name: "New project", exact: true }).click();
+  await page.getByRole("menuitem", { name: "From the sample house" }).click();
+  await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await openInspector(page);
+  await hide3d(page);
+
+  // A folder with files is refused, with a way to pick another.
+  await writeFolderFile(page, "taken", "notes.txt", "x");
+  await pickFolder(page, "taken");
+  await projectMenu(page, "Sample house").click();
+  await page.getByRole("menuitem", { name: "Save to folder…" }).click();
+  const refused = page.getByRole("alertdialog", { name: "That folder is not empty" });
+  await expect(refused).toBeVisible();
+  await pickFolder(page, "moved");
+  await refused.getByRole("button", { name: "Pick another folder" }).click();
+  await expect(statusBar(page)).toContainText("Saved");
+  expect(await folderFile(page, "moved", "plan.json")).not.toBeNull();
+  expect(await folderFile(page, "taken", "plan.json")).toBeNull();
+
+  // Now a folder project: autosave, and Download .zip stays.
+  await projectMenu(page, "Sample house").click();
+  await expect(page.getByRole("menuitem", { name: "Save to folder…" })).toBeHidden();
+  await expect(page.getByRole("menuitem", { name: "Download .zip" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await setUnit(page, "cm");
+  await expect.poll(() => unitOnDisk(page, "moved"), { timeout: 5000 }).toBe("cm");
+
+  await page.reload();
+  await page.getByRole("button", { name: "Reopen Sample house" }).click();
+  await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await openInspector(page);
+  await hide3d(page);
+  expect(await unitInMemory(page)).toBe("cm");
+});
+
+test("cancelling the folder picker leaves a zip project unchanged", async ({ page }) => {
+  await page.getByRole("button", { name: "New project", exact: true }).click();
+  await page.getByRole("menuitem", { name: "From the sample house" }).click();
+  await expect(page.getByRole("navigation", { name: "Tools" })).toBeVisible();
+  await page.evaluate(() => {
+    (window as unknown as { showDirectoryPicker: () => Promise<never> }).showDirectoryPicker = () =>
+      Promise.reject(new DOMException("cancelled", "AbortError"));
+  });
+  await projectMenu(page, "Sample house").click();
+  await page.getByRole("menuitem", { name: "Save to folder…" }).click();
+  await projectMenu(page, "Sample house").click();
+  await expect(page.getByRole("menuitem", { name: "Save to folder…" })).toBeVisible();
 });

@@ -32,10 +32,13 @@ export interface View3dState {
   readonly upTo: string | null;
   /** The Roof switch: off hides the roof and leaves the Attic areas. Off when the app opens. */
   readonly roof: boolean;
+  /** The Attic areas switch: off hides the Trunk, Avoid and Keep-out areas in 2D and 3D (routing is unchanged). On when the app opens. */
+  readonly atticAreas: boolean;
   /** The isometric view ISO ▾ repeats: the last one chosen. */
   readonly iso: IsoCorner;
   setUpTo(levelId: string | null): void;
   setRoof(on: boolean): void;
+  setAtticAreas(on: boolean): void;
   setLayout(layout: Layout): void;
   show(panel: Panel): void;
   /** Turn this panel on and the other off. */
@@ -60,6 +63,7 @@ const INITIAL = {
   upTo: null,
   // The plan opens with the roof off, so the attic (and, later, its cables) shows.
   roof: false,
+  atticAreas: true,
   iso: "se",
 } as const;
 
@@ -76,6 +80,7 @@ export const view3dStore = createStore<View3dState>()((set, get) => ({
   },
   setUpTo: (upTo) => set({ upTo }),
   setRoof: (roof) => set({ roof }),
+  setAtticAreas: (atticAreas) => set({ atticAreas }),
   frame: (roofOfLevelId) => set({ frameRequest: get().frameRequest + 1, frameRoof: roofOfLevelId ?? null }),
   revealRoof(levelId) {
     if (!get().show3d) return;

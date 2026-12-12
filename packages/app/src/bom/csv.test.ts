@@ -41,6 +41,27 @@ describe("csvFiles", () => {
     expect(parts).toBe(b.protection.totalParts);
   });
 
+  it("bom.csv lists frames by positions before the inserts, a group as one frame", () => {
+    const [first, second] = plan.devices.filter((d) => d.type === "socket");
+    const grouped: Plan = {
+      ...plan,
+      deviceGroups: [{ id: "device-group-1", alignment: "horizontal", deviceIds: [first!.id, second!.id] }],
+    };
+    const frames = (p: Plan) =>
+      csvFiles(bom(p), p, "one")[0]!
+        .rows.filter((r) => r[0] === "Boxes and devices" && String(r[1]).startsWith("Frame"))
+        .map((r) => [r[1], r[3]]);
+    const before = Object.fromEntries(frames(plan));
+    const after = Object.fromEntries(frames(grouped));
+    expect(after["Frame, 2 positions"]).toBe(1);
+    expect(after["Frame, 1 position"]).toBe(before["Frame, 1 position"]! - 2);
+    const inserts = (p: Plan) =>
+      csvFiles(bom(p), p, "one")[0]!
+        .rows.filter((r) => String(r[1]).startsWith("Socket"))
+        .map((r) => r[3]);
+    expect(inserts(grouped)).toEqual(inserts(plan));
+  });
+
   it("the zip shape adds pieces.csv, segments.csv and joints.csv", () => {
     const files = csvFiles(b, plan, "zip");
     expect(files.map((f) => f.name)).toEqual(["bom.csv", "pieces.csv", "segments.csv", "joints.csv"]);

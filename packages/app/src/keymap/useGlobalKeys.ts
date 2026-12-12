@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { clearCorner } from "../attic/cornerSelection.ts";
+import { stopLinkPick } from "../devices/linkPick.ts";
 import { removeWaypoints } from "../routing/pinDrag.ts";
 import { routingStore } from "../routing/routingStore.ts";
 import { deleteEditFor } from "../session/deleteSelection.ts";
@@ -83,6 +84,11 @@ export function useGlobalKeys() {
       if (e.key === " ") {
         e.preventDefault();
         session.setSpaceHeld(true);
+        return;
+      }
+      // Pick on plan (Switch links): Esc stops picking, and keeps the switch selected.
+      if (e.key === "Escape" && stopLinkPick()) {
+        e.preventDefault();
         return;
       }
       const binding = matchBinding(e, session.mode);

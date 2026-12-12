@@ -5,6 +5,8 @@ import { circuitEdits } from "./edits/circuits.ts";
 import { cableEdits } from "./edits/cables.ts";
 import { catalogEdits } from "./edits/catalog.ts";
 import { deviceEdits } from "./edits/devices.ts";
+import { deviceGroupAlignmentEdits } from "./edits/device-group-alignment.ts";
+import { deviceGroupMembershipEdits } from "./edits/device-group-membership.ts";
 import { faceSizeEdits } from "./edits/face-sizes.ts";
 import { floorThicknessEdits } from "./edits/floor-thickness.ts";
 import { levelEdits } from "./edits/levels.ts";
@@ -22,6 +24,7 @@ import { underlayEdits } from "./edits/underlays.ts";
 import { wallFaceEdits } from "./edits/wall-faces.ts";
 import { wallJoinEdits } from "./edits/wall-joins.ts";
 import { waypointEdits } from "./edits/waypoints.ts";
+import { withoutLoneGroups } from "./device-groups.ts";
 import { mergeCounters } from "./snapshot.ts";
 import { withTopology } from "./topology.ts";
 
@@ -55,6 +58,8 @@ const EDITS = {
   ...atticAreaEdits,
   ...pointEdits,
   ...deviceEdits,
+  ...deviceGroupAlignmentEdits,
+  ...deviceGroupMembershipEdits,
   ...roomDividerEdits,
   ...faceSizeEdits,
   ...routeEdits,
@@ -85,7 +90,9 @@ export function applyEdit(plan: Plan, edit: Edit): Plan {
   if (edit.type === "batch") return edit.edits.reduce(applyEdit, plan);
   const handler = (EDITS as EditHandlers)[edit.type];
   if (handler === undefined) throw new EditError(`unknown edit type: ${edit.type}`);
-  const next = handler(plan, edit);
+  const handled = handler(plan, edit);
+  // A Device group left with one member (the others deleted) is gone; the device stays put.
+  const next = handled.deviceGroups === plan.deviceGroups ? handled : withoutLoneGroups(handled);
   return topologyInputChanged(plan, next) ? withTopology(next) : next;
 }
 

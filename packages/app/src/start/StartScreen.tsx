@@ -1,4 +1,10 @@
-import { createProject, createProjectFromSample, type Folder, type Project } from "@wirepath/engine";
+import {
+  createProject,
+  createProjectFromSample,
+  parsePlan,
+  type Folder,
+  type Project,
+} from "@wirepath/engine";
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useRef, useState } from "react";
@@ -17,15 +23,20 @@ import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/co
 import { ThemeToggle } from "../theme/ThemeToggle.tsx";
 import { t } from "../messages/t.ts";
 import { useSession } from "../session/store.ts";
-import { zipStorage } from "../storage/mode.ts";
+import { zipFileName, zipStorage } from "../storage/mode.ts";
+import { downloadFile } from "../storage/download.ts";
+import { indexedDbRecovery, type Recovery, type RecoveryStore } from "../storage/recovery.ts";
 import type { FsDirectoryHandle } from "../storage/directoryFolder.ts";
 import {
   FolderNotEmptyError,
   createFolderProject,
   folderPickerSupported,
+  moveToFolder,
   openFolderProject,
   pickDirectory,
 } from "../storage/openFolder.ts";
+import { createDirectoryFolder, ensureReadWrite } from "../storage/directoryFolder.ts";
+import { folderZip } from "../storage/folderStorage.ts";
 import { describeOpenFailure, openZipProject, type OpenFailure } from "../storage/openZip.ts";
 import { indexedDbRecent, type RecentProject, type RecentStore } from "../storage/recentProject.ts";
 import { describeSaveError } from "../storage/saveError.ts";
@@ -52,15 +63,31 @@ const opensIn2dOnly = (create: (folder: Folder) => Promise<Project>) => create =
 interface Props {
   /** Where the recent project is kept; a test hands in its own. */
   recent?: RecentStore;
+  /** Where the copy of unsaved work is kept; a test hands in its own. */
+  recovery?: RecoveryStore;
 }
 
-export function StartScreen({ recent = indexedDbRecent }: Props) {
+/** When the last change was copied: the time of day for today, else with the date. */
+function whenText(at: number): string {
+  const date = new Date(at);
+  const sameDay = date.toDateString() === new Date().toDateString();
+  return sameDay
+    ? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+}
+
+export function StartScreen({ recent = indexedDbRecent, recovery = indexedDbRecovery }: Props) {
   const openProject = useSession((s) => s.openProject);
   const folderMode = folderPickerSupported();
   const [recentProject, setRecentProject] = useState<RecentProject | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState<{ failure: OpenFailure; fileName: string } | null>(null);
+  const [copies, setCopies] = useState<Recovery[]>([]);
   const picker = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void recovery.list().then(setCopies);
+  }, [recovery]);
 
   useEffect(() => {
     if (folderMode) void recent.load().then(setRecentProject);
@@ -129,6 +156,72 @@ export function StartScreen({ recent = indexedDbRecent }: Props) {
     }
   };
 
+  /** Done with one copy of unsaved work: it is restored, saved, downloaded or discarded. Others stay. */
+  const dropCopy = async (id: string) => {
+    await recovery.clear(id);
+    setCopies((all) => all.filter((c) => c.id !== id));
+  };
+
+  /** Reopen the project with its unsaved changes, still unsaved (a folder project saves into its folder). */
+  const restore = async (c: Recovery) => {
+    setError(null);
+    try {
+      if (c.source.kind === "zip") {
+        const { project, storage } = await openZipProject(c.source.zip);
+        await dropCopy(c.id);
+        openProject(project, { storage, unsaved: true, recoveryId: c.id });
+      } else {
+        const { project, storage } = await openFolderProject(c.source.handle);
+        project.setPlan(parsePlan(c.source.plan));
+        await dropCopy(c.id);
+        openProject(project, { storage, unsaved: true, recoveryId: c.id });
+      }
+    } catch (e) {
+      setError(t("start.recoveryError", { reason: describeSaveError(e) }));
+    }
+  };
+
+  /** Move the unsaved zip project into a folder the user picks, without opening it first. */
+  const saveCopyToFolder = async (c: Recovery) => {
+    if (c.source.kind !== "zip") return;
+    const zip = c.source.zip;
+    setError(null);
+    try {
+      const handle = await pickDirectory();
+      if (handle === undefined) return;
+      const { project, storage } = await openZipProject(zip);
+      if (storage.kind !== "zip" || storage.folder === undefined) return;
+      const moved = await moveToFolder(handle, storage.folder, project, project.plan, recent);
+      if (moved.kind === "notEmpty") return setError(t("start.folderNotEmpty"));
+      if (moved.kind === "error") throw moved.error;
+      await dropCopy(c.id);
+      openProject(moved.project, { storage: moved.storage, recoveryId: c.id });
+    } catch (e) {
+      setError(t("start.recoveryError", { reason: describeSaveError(e) }));
+    }
+  };
+
+  /**
+   * Hand over the copy as a .zip. A folder copy holds the Plan only: the zip is that Plan plus the
+   * files the folder still grants (images, Snapshots); when access is lost it holds the Plan alone.
+   */
+  const downloadCopy = async (c: Recovery) => {
+    let zip: Uint8Array;
+    if (c.source.kind === "zip") {
+      zip = c.source.zip;
+    } else {
+      const handle = c.source.handle;
+      try {
+        await ensureReadWrite(handle);
+      } catch {
+        // No access: the zip then holds the Plan alone.
+      }
+      zip = await folderZip(createDirectoryFolder(handle), c.source.plan);
+    }
+    downloadFile(zip, zipFileName(c.projectName));
+    await dropCopy(c.id);
+  };
+
   if (failed !== null) {
     return <OpenErrorPage {...failed} onBack={() => setFailed(null)} />;
   }
@@ -148,6 +241,45 @@ export function StartScreen({ recent = indexedDbRecent }: Props) {
             <h1 className="font-display text-4xl leading-tight font-medium tracking-tight text-balance break-words sm:text-5xl">
               {t("app.tagline")}
             </h1>
+            {copies.length > 0 && (
+              <Card size="sm">
+                <CardHeader>
+                  <CardTitle id="unsaved-copy" role="heading" aria-level={2}>
+                    {t("start.recovery")}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-2">
+                  {copies.map((copy) => (
+                    <Item key={copy.id} variant="muted" size="sm">
+                      <ItemContent>
+                        <ItemTitle>
+                          {t("start.recoveryBody", { name: copy.projectName, time: whenText(copy.savedAt) })}
+                        </ItemTitle>
+                        {copy.source.kind === "folder" && (
+                          <ItemDescription>
+                            {t("start.recoveryFolder", { folder: copy.source.handle.name })}
+                          </ItemDescription>
+                        )}
+                      </ItemContent>
+                      <ItemActions className="flex-wrap">
+                        <Button onClick={() => void restore(copy)}>{t("start.recoveryRestore")}</Button>
+                        {copy.source.kind === "zip" && folderMode && (
+                          <Button variant="outline" onClick={() => void saveCopyToFolder(copy)}>
+                            {t("start.recoverySaveToFolder")}
+                          </Button>
+                        )}
+                        <Button variant="outline" onClick={() => void downloadCopy(copy)}>
+                          {t("start.recoveryDownload")}
+                        </Button>
+                        <Button variant="ghost" onClick={() => void dropCopy(copy.id)}>
+                          {t("start.recoveryDiscard")}
+                        </Button>
+                      </ItemActions>
+                    </Item>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
             {recentProject !== undefined && (
               <Card size="sm">
                 <CardHeader>

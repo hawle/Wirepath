@@ -11,10 +11,12 @@ interface Props {
   id?: string;
   /** The value is a default, not the user's own: it shows in grey. */
   inherited?: boolean;
+  /** Shown but not editable (the setting has no effect now). */
+  disabled?: boolean;
 }
 
 /** A text field that commits on Enter or blur, restores on Esc, and keeps the old value if emptied. */
-export function TextInput({ label, value, onCommit, id, inherited = false }: Props) {
+export function TextInput({ label, value, onCommit, id, inherited = false, disabled = false }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
 
   const finish = () => {
@@ -28,6 +30,7 @@ export function TextInput({ label, value, onCommit, id, inherited = false }: Pro
       id={id}
       type="text"
       autoComplete="off"
+      disabled={disabled}
       data-inherited={inherited || undefined}
       className={cn("tabular-nums", inherited && "text-muted-foreground")}
       aria-label={label}

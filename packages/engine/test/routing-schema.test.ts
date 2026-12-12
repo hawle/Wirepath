@@ -359,6 +359,8 @@ describe("routing schema: Preferences", () => {
       avoidAreaPercent: 1000,
       headroomBelow500Percent: 150,
       headroomBelow1200Percent: 120,
+      outsideAreas: "neutral",
+      allowCrossings: true,
     },
     room: { sharedEdgePercent: 90, drillPoint: 1500, bend45: 150, bend90: 300 },
   };
@@ -376,6 +378,28 @@ describe("routing schema: Preferences", () => {
     });
     expect(plan.preferences.routingWeights).toEqual(defaults);
     expect(plan.preferences.wallZoneDefault).toBe("vertical+upper");
+  });
+
+  it("fills in the attic settings (outside any area: neutral, Crossings allowed) when a plan has none", async () => {
+    const plan = await opened((p) => {
+      delete p.preferences.routingWeights.attic.outsideAreas;
+      delete p.preferences.routingWeights.attic.allowCrossings;
+    });
+    expect(plan.preferences.routingWeights).toEqual(defaults);
+  });
+
+  it("keeps the attic settings and refuses an unknown one", async () => {
+    const plan = await opened((p) => {
+      p.preferences.routingWeights.attic.outsideAreas = "keep-out";
+      p.preferences.routingWeights.attic.allowCrossings = false;
+    });
+    expect(plan.preferences.routingWeights.attic).toMatchObject({
+      outsideAreas: "keep-out",
+      allowCrossings: false,
+    });
+    expect(await refusal((p) => (p.preferences.routingWeights.attic.outsideAreas = "forbidden"))).toEqual([
+      expect.stringMatching(/^preferences\.routingWeights\.attic\.outsideAreas: /),
+    ]);
   });
 
   it("keeps edited weights and refuses fractional ones", async () => {

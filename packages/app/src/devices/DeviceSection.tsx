@@ -1,5 +1,8 @@
-import type { Edit, Plan } from "@wirepath/engine";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { isGangedKind, type Edit, type Plan } from "@wirepath/engine";
 import { InspectorChoice, InspectorPanel, InspectorRow, Muted } from "@/components/inspector";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { t, type MessageKey } from "../messages/t.ts";
 import type { SelectionItem } from "../session/selection.ts";
@@ -8,6 +11,9 @@ import { toolStatus } from "../tools/status.ts";
 import { CatalogNote } from "../ui/CatalogNote.tsx";
 import { LengthInput } from "../ui/LengthInput.tsx";
 import { NumberInput } from "../ui/NumberInput.tsx";
+import { Tip } from "../ui/Tip.tsx";
+import { IpRatingField } from "./IpRatingField.tsx";
+import { SwitchLinksSection } from "./SwitchLinksSection.tsx";
 
 type Device = Plan["devices"][number];
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
@@ -31,15 +37,23 @@ const spaceName = (plan: Plan, spaceId: string) => plan.spaces.find((s) => s.id 
  * ending. A catalog value shows in grey; an override shows in ink with a dot, the catalog value
  * and a Reset. A refused value (past the end of the face, inside an Opening) shows in the status
  * bar and changes nothing. With several devices of one type selected, a change applies to all of
- * them as one undo step; their position fields give way to a shared height.
+ * them as one undo step; their position fields give way to a shared height. One switch shows its
+ * Switch links under its room (`SwitchLinksSection`).
+ *
+ * `deviceIds` edits those devices instead of the selection (one member of a selected Device
+ * group, opened from the group's section); `onBack` then shows a back button in the heading.
  */
-export function DeviceSection() {
+export function DeviceSection({
+  deviceIds,
+  onBack,
+}: { deviceIds?: readonly string[]; onBack?: () => void } = {}) {
   const plan = useSession((s) => s.plan);
   const selection = useSession((s) => s.selection);
   const applyEdit = useSession((s) => s.applyEdit);
   if (plan === null) return null;
 
-  const selected = selection.flatMap((item) => plan.devices.filter((d) => d.id === item.id));
+  const ids = deviceIds ?? selection.map((item) => item.id);
+  const selected = ids.flatMap((id) => plan.devices.filter((d) => d.id === id));
   const first = selected[0];
   if (first === undefined) return null;
   const type = plan.catalog.deviceTypes.find((d) => d.id === first.type);
@@ -63,11 +77,7 @@ export function DeviceSection() {
     );
   const yesNo = (value: boolean) => t(value ? "device.yes" : "device.no");
 
-  const numberField = (
-    key: "gangs" | "designLoadW" | "ipRating",
-    label: string,
-    validate: (n: number) => boolean,
-  ) => (
+  const numberField = (key: "gangs" | "designLoadW", label: string, validate: (n: number) => boolean) => (
     <>
       <InspectorRow label={label} htmlFor={`device-${key}`}>
         <NumberInput
@@ -106,7 +116,18 @@ export function DeviceSection() {
   return (
     <InspectorPanel
       aria-label={t("device.section")}
-      title={several ? t("device.count", { count: selected.length }) : (type?.name ?? first.type)}
+      title={
+        <span className="flex items-center gap-1">
+          {onBack !== undefined && (
+            <Tip text={t("device.backToGroupHint")}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("device.backToGroup")} onClick={onBack}>
+                <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2} />
+              </Button>
+            </Tip>
+          )}
+          {several ? t("device.count", { count: selected.length }) : (type?.name ?? first.type)}
+        </span>
+      }
       action={mounts.size === 1 ? <Muted>{t(`device.mount.${first.mount}` as MessageKey)}</Muted> : undefined}
     >
       {!sameType ? (
@@ -118,6 +139,7 @@ export function DeviceSection() {
               <span>{spaceName(plan, first.spaceId)}</span>
             </InspectorRow>
           )}
+          {!several && type?.kind === "switch" && <SwitchLinksSection key={first.id} deviceId={first.id} />}
           {first.mount === "ceiling" && !several && (
             <>
               <InspectorRow label={t("device.x")} htmlFor="device-x">
@@ -172,11 +194,15 @@ export function DeviceSection() {
               )}
             </>
           )}
-          {(type?.kind === "socket" || type?.kind === "switch") &&
-            numberField("gangs", t("device.gangs"), (n) => n >= 1 && n <= 4)}
+          {isGangedKind(type?.kind) && numberField("gangs", t("device.gangs"), (n) => n >= 1 && n <= 4)}
           {numberField("designLoadW", t("device.designLoad"), () => true)}
           {flagField("continuous", t("device.continuous"))}
-          {numberField("ipRating", t("device.ipRating"), () => true)}
+          <IpRatingField
+            overrides={selected.map((d) => d.ipRating)}
+            typeRating={type?.ipRating}
+            onPick={(rating) => override({ ipRating: rating })}
+          />
+          {type !== undefined && note("ipRating", `IP${type.ipRating}`)}
           {flagField("dedicated", t("device.dedicated"))}
           {flagField("direct", t("device.direct"))}
           <InspectorChoice

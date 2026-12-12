@@ -8,6 +8,8 @@ import type { Palette } from "./palette.ts";
 import { PICK_RANK, pickKindOfItem, pickList, rayAt, selectionItemOf, type Pick } from "./picking.ts";
 import { selectionMaterialsFor } from "./selectionMaterials.ts";
 import { applyVisibility } from "../scene/visibility.ts";
+import { linkedLights } from "../../devices/linkedLights.ts";
+import { tagOf } from "./tags.ts";
 
 type Pt = { x: number; y: number };
 const P = (x: number, y: number): Pt => ({ x, y });
@@ -26,6 +28,7 @@ const palette: Palette = {
   trunk: grey,
   avoid: grey,
   keepout: grey,
+  linked: grey,
 };
 const materials = materialsFor(palette);
 vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
@@ -168,6 +171,41 @@ describe("selection highlight", () => {
     expect(group.children.filter((c) => c instanceof THREE.LineSegments)).toHaveLength(2);
     // A highlight never takes a click itself.
     expect(pickList(group.children, ray([1.5, 50, 1.5], [0, -1, 0]))).toEqual([]);
+    disposeHighlight(group);
+  });
+
+  it("gives the lights a selected switch turns on the linked look, over each of them", () => {
+    let p = applyEdit(plan, {
+      type: "addDevice",
+      deviceType: "light-ceiling",
+      mount: "ceiling",
+      levelId: "level-1",
+      position: P(1500, 2000),
+    });
+    const lightId = p.devices.at(-1)!.id;
+    p = applyEdit(p, {
+      type: "addDevice",
+      deviceType: "switch",
+      mount: "wall",
+      wallFaceId: "wall-face-5",
+      offsetMm: 2500,
+    });
+    const switchId = p.devices.at(-1)!.id;
+    const build = buildScene(p, materials);
+    const look = selectionMaterialsFor(materials);
+    const items = [...linkedLights(p, [{ kind: "device", id: switchId }]).keys()].map((id) => ({
+      kind: "device" as const,
+      id,
+    }));
+    const group = buildHighlight(build, items, look, "linked");
+    expect(group.name).toBe("linked-highlight");
+    const light = build.pickables.filter((o) => tagOf(o)?.id === lightId && o instanceof THREE.Mesh);
+    expect(light.length).toBeGreaterThan(0);
+    const fills = group.children.filter((c) => !(c instanceof THREE.LineSegments)) as THREE.Mesh[];
+    const outlines = group.children.filter((c) => c instanceof THREE.LineSegments);
+    expect(fills.map((f) => f.material)).toEqual(light.map(() => look.linkedTint));
+    expect(outlines.map((o) => o.material)).toEqual(light.map(() => look.linkedOutline));
+    light.forEach((mesh, i) => expect(fills[i]!.matrix.equals(mesh.matrixWorld)).toBe(true));
     disposeHighlight(group);
   });
 });

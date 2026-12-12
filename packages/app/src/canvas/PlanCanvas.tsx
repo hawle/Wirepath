@@ -1,5 +1,7 @@
-import { memo, useEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useStore } from "zustand";
 import { useAtticView } from "../attic/atticStore.ts";
+import { useView3d } from "../view3d/view3dStore.ts";
 import { AtticAreaLayer } from "../attic/AtticAreaLayer.tsx";
 import { HeadroomLayer } from "../attic/HeadroomLayer.tsx";
 import { t } from "../messages/t.ts";
@@ -14,12 +16,14 @@ import { ModeToggle } from "./ModeToggle.tsx";
 import styles from "./PlanCanvas.module.css";
 import { PlanDrawing } from "./PlanDrawing.tsx";
 import { ZoomControl } from "./ZoomControl.tsx";
+import { deviceDraft } from "../tools/device/state.ts";
 import { CANVAS_TOOLS, resetToolsOnChange } from "../tools/registry.ts";
 import { ToolOptions } from "../tools/ToolOptions.tsx";
 import { ToolOverlay } from "../tools/ToolOverlay.tsx";
 import type { ToolPointer } from "../tools/types.ts";
 import { screenToPlan } from "../view/matrix.ts";
 import { DevicesLayer } from "../devices/DevicesLayer.tsx";
+import { useLinkPick } from "../devices/linkPick.ts";
 import { OpeningsLayer } from "./OpeningsLayer.tsx";
 import { SelectionLayer } from "./SelectionLayer.tsx";
 import { IsolateVeil, SupplyPathVeil } from "./IsolateVeil.tsx";
@@ -53,10 +57,13 @@ export function PlanCanvas() {
   const plan = useSession((s) => s.plan);
   const levelId = useSession((s) => s.activeLevelId);
   const mode = useSession((s) => s.mode);
+  const atticAreasOn = useView3d((s) => s.atticAreas);
   const calibrating = useSession((s) => s.tool === "calibrate" && s.mode === "floor");
   const view = useSession((s) => s.view);
   const panning = useSession((s) => s.tool === "pan" || s.spaceHeld);
   const tool = useSession((s) => s.tool);
+  // Pick on plan (Switch links): a click picks a light.
+  const linkPicking = useLinkPick((s) => s.picking !== null);
   const headroomShown = useAtticView((s) => s.headroomShown);
   const setViewport = useSession((s) => s.setViewport);
   const panBy = useSession((s) => s.panBy);
@@ -67,6 +74,9 @@ export function PlanCanvas() {
   // The Plan for the layers that never draw Routes: kept while only the Routes change.
   const drawn = useSameUnlessRoutes(plan);
   const forRoutes = useSameForRoutes(plan);
+  // The devices the Device tool's ghost draws as the group it would join: the plan leaves them out.
+  const joiningKey = useStore(deviceDraft, (s) => s.ghost?.group?.deviceIds.join(" ") ?? "");
+  const joining = useMemo(() => (joiningKey === "" ? [] : joiningKey.split(" ")), [joiningKey]);
 
   const stage = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
@@ -150,7 +160,13 @@ export function PlanCanvas() {
       <svg
         ref={svg}
         className={[styles.plan, panning ? styles.panning : "", dragging ? styles.dragging : ""].join(" ")}
-        style={canvasTool?.cursor === undefined ? undefined : { cursor: canvasTool.cursor }}
+        style={
+          linkPicking
+            ? { cursor: "crosshair" }
+            : canvasTool?.cursor === undefined
+              ? undefined
+              : { cursor: canvasTool.cursor }
+        }
         role="img"
         aria-label={t("canvas.label", { level: level.name })}
         onPointerDown={onPointerDown}
@@ -166,11 +182,15 @@ export function PlanCanvas() {
           {mode === "attic" && headroomShown && <MemoHeadroomLayer plan={drawn} levelId={levelId} />}
           <MemoPlanDrawing plan={drawn} levelId={levelId} mode={mode} scale={view.scale} />
           {mode === "floor" && <MemoOpeningsLayer plan={drawn} levelId={levelId} scale={view.scale} />}
-          {mode === "attic" && <MemoAtticAreaLayer plan={drawn} levelId={levelId} scale={view.scale} />}
+          {mode === "attic" && atticAreasOn && (
+            <MemoAtticAreaLayer plan={drawn} levelId={levelId} scale={view.scale} />
+          )}
           <SupplyPathVeil />
           <MemoRoutesLayer plan={forRoutes!} levelId={levelId} mode={mode} scale={view.scale} />
           {mode === "floor" && <PlanCircuitLines plan={plan} levelId={levelId} scale={view.scale} />}
-          {mode === "floor" && <MemoDevicesLayer plan={drawn} levelId={levelId} scale={view.scale} />}
+          {mode === "floor" && (
+            <MemoDevicesLayer plan={drawn} levelId={levelId} scale={view.scale} hiddenIds={joining} />
+          )}
           {warningPlan !== null && (
             <WarningMarkers
               plan={warningPlan}

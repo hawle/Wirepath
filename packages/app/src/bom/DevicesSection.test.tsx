@@ -40,6 +40,15 @@ describe("the Boxes and devices section", () => {
     expect(screen.getAllByText(String(bom(routed).devices.totalBoxes)).length).toBeGreaterThan(0);
   });
 
+  it("lists the frames by positions, apart from the inserts", () => {
+    render(<BomPage />);
+    const frames = screen.getByRole("table", { name: "Frames" });
+    const one = bom(routed).devices.frames.find((f) => f.positions === 1 && !f.ip44)!;
+    expect(within(frames).getByRole("row", { name: "Frame, 1 position" })).toHaveTextContent(
+      `× ${one.count}`,
+    );
+  });
+
   it("names sockets by gangs, switches by kind, light outlets and IP44 rows", () => {
     render(<BomPage />);
     const devices = screen.getByRole("table", { name: "Devices" });

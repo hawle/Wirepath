@@ -7,6 +7,8 @@ export interface Visibility {
   readonly roof: boolean;
   /** The Routes toggle: cables and Drill points (boxes stay). Absent is on. */
   readonly routes?: boolean;
+  /** The Attic areas switch: the area plates. Absent is on. */
+  readonly atticAreas?: boolean;
 }
 
 /**
@@ -15,7 +17,7 @@ export interface Visibility {
  */
 export function applyVisibility(
   build: Pick<SceneBuild, "levels" | "parts">,
-  { upTo, roof, routes = true }: Visibility,
+  { upTo, roof, routes = true, atticAreas = true }: Visibility,
 ): void {
   const ids = [...build.levels.keys()]; // lowest first
   const limit = upTo === null ? -1 : ids.indexOf(upTo);
@@ -24,5 +26,7 @@ export function applyVisibility(
   });
   const roofPart = build.parts.get("roof");
   if (roofPart !== undefined) roofPart.group.visible = roof;
+  const areaPart = build.parts.get("attic-areas");
+  if (areaPart !== undefined) areaPart.group.visible = atticAreas;
   for (const part of build.parts.values()) if (isRoutePart(part.id)) part.group.visible = routes;
 }

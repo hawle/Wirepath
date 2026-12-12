@@ -5,6 +5,7 @@ import { CRAWL_BELOW_MM, NO_ACCESS_BELOW_MM } from "../headroom.ts";
 import { compareIds } from "../ids.ts";
 import { levelsByElevation } from "../levels.ts";
 import { distanceAlongFace, faceLength, openingPlacement, pointAlongFace } from "../openings.ts";
+import { levelRoof } from "../roof.ts";
 import type { CableKind, Plan, RoutingWeights, WallZoneMode } from "../schema.ts";
 
 /*
@@ -287,8 +288,8 @@ function nearestStretch(stretches: RoutingStretch[], p: P2, tolerance: number) {
 }
 
 function headroomOf(plan: Plan, level: Plan["levels"][number]): RoutingHeadroom | null {
-  const roof = level.roof;
-  if (roof === undefined) return null;
+  const roof = levelRoof(plan, level.id);
+  if (roof === null) return null;
   const bandOf = (h: number) => (h < NO_ACCESS_BELOW_MM ? "none" : h < CRAWL_BELOW_MM ? "crawl" : "walk");
   const tan = roof.kind === "gable" ? Math.tan((roof.pitchDegrees * Math.PI) / 180) : 0;
   if (roof.kind === "flat" || tan <= 0) return { kind: "flat", band: bandOf(roof.kneeWallMm) };

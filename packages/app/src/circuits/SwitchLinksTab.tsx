@@ -8,22 +8,11 @@ import { cn } from "@/lib/utils";
 import { DeviceGlyph } from "../devices/DeviceGlyph.tsx";
 import { t } from "../messages/t.ts";
 import { AddSwitchButton } from "./AddSwitch.tsx";
+import { deviceNames } from "./deviceNames.ts";
 import { addedSentence, showOnPlan, type Placed } from "./addSwitch.ts";
 
 type Device = Plan["devices"][number];
 type Links = Readonly<Record<string, readonly string[]>>;
-
-/** What the grid calls a device: its type name, numbered within its room when there are several. */
-function names(plan: Plan): Map<string, string> {
-  const out = new Map<string, string>();
-  const typeName = (d: Device) => plan.catalog.deviceTypes.find((x) => x.id === d.type)?.name ?? "";
-  const kinds = new Map<string, Device[]>();
-  for (const d of plan.devices)
-    kinds.set(`${d.spaceId}|${d.type}`, [...(kinds.get(`${d.spaceId}|${d.type}`) ?? []), d]);
-  for (const same of kinds.values())
-    same.forEach((d, i) => out.set(d.id, same.length === 1 ? typeName(d) : `${typeName(d)} ${i + 1}`));
-  return out;
-}
 
 /**
  * The Circuit edit dialog's Switch links tab (PRD #172 story 16): switches down, the picked lights
@@ -46,7 +35,7 @@ export function SwitchLinksTab({
   const [added, setAdded] = useState<Placed[]>([]);
   const now = switchLinks(plan);
   const linkOf = (key: string) => links[key] ?? now.get(key)?.lightIds ?? [];
-  const named = names(plan);
+  const named = deviceNames(plan);
   const device = (id: string) => plan.devices.find((d) => d.id === id);
   const typeOf = (d: Device) => plan.catalog.deviceTypes.find((x) => x.id === d.type)!;
   const roomName = (d: Device) => plan.spaces.find((s) => s.id === d.spaceId)?.name ?? "";

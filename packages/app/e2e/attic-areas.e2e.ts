@@ -47,3 +47,36 @@ test("Attic areas: draw a Keep-out rectangle, edit it with Select, undo each ste
   await page.keyboard.press("ControlOrMeta+z");
   expect(await count()).toBe(before + 1);
 });
+
+test("Attic areas switch: off hides the areas in 2D and 3D; arming an area tool turns it back on", async ({
+  page,
+}) => {
+  await newSampleProject(page, { with3d: true });
+  await page.waitForFunction(() => window.__wirepath?.view3d() != null);
+  await page.keyboard.press("PageUp");
+  const areas3d = () =>
+    page.evaluate(() =>
+      window
+        .__wirepath!.view3d()!
+        .objects()
+        .filter((o) => o.kind === "attic-area")
+        .map((o) => o.visible),
+    );
+  const toggle = page.getByRole("button", { name: "Attic areas" });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-attic-area]").first()).toBeVisible();
+  const on = await areas3d();
+  expect(on.length).toBeGreaterThan(0);
+  expect(on.every(Boolean)).toBe(true);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("[data-attic-area]")).toHaveCount(0);
+  expect((await areas3d()).some(Boolean)).toBe(false);
+
+  // Arming a drawing tool turns the switch back on: the areas come back in 2D and 3D.
+  await page.keyboard.press("t");
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-attic-area]").first()).toBeVisible();
+  expect((await areas3d()).every(Boolean)).toBe(true);
+});

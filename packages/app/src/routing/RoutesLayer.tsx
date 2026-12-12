@@ -7,7 +7,8 @@ import { t } from "../messages/t.ts";
 import { LANE_PX, levelMarks } from "./routeHit.ts";
 import { routeLines, type RouteLine } from "./routeLines.ts";
 import { useSupplyPath } from "./useSupplyPath.ts";
-import { cablesAtBox, litCables, PICK_FADE, type RoutePick } from "./routePick.ts";
+import { useSession } from "../session/store.ts";
+import { cablesAtBox, cablesOfDevices, fadeOf, litCables, type RoutePick } from "./routePick.ts";
 import { useRouting } from "./routingStore.ts";
 import { SegmentMark } from "../bom/SegmentMark.tsx";
 
@@ -161,10 +162,18 @@ function Routes({
   const hoverCable = useRouting((s) => s.hoverCable);
   // The Supply path Isolate shows (#187) lights its cables the same way, when nothing is picked.
   const supply = useSupplyPath();
-  const lit = useMemo(
-    () => litCables(plan, result, { picked, isolatedCable, hoverCable, supply: supply?.cableIds ?? null }),
-    [plan, result, picked, isolatedCable, hoverCable, supply],
+  // A selected device (or Device group) lights its own cables; the others fade softly.
+  const selection = useSession((s) => s.selection);
+  const selected = useMemo(
+    () => cablesOfDevices(plan, new Set(selection.filter((i) => i.kind === "device").map((i) => i.id))),
+    [plan, selection],
   );
+  const light = useMemo(
+    () => ({ picked, isolatedCable, hoverCable, supply: supply?.cableIds ?? null, selected }),
+    [picked, isolatedCable, hoverCable, supply, selected],
+  );
+  const lit = useMemo(() => litCables(plan, result, light), [plan, result, light]);
+  const fade = fadeOf(light);
   const faded = (cableIds: readonly string[]) => lit !== null && !cableIds.some((id) => lit.has(id));
   const isPicked = (kind: RoutePick["kind"], id: string) =>
     picked !== null && picked.kind === kind && picked.kind !== "run" && picked.id === id;
@@ -200,7 +209,7 @@ function Routes({
             y2={b.y}
             data-picked={isPicked("crossing", c.id) ? "" : undefined}
             className={isPicked("crossing", c.id) ? "stroke-amber-400/80" : "stroke-amber-400/45"}
-            opacity={faded(c.cableIds) ? PICK_FADE : undefined}
+            opacity={faded(c.cableIds) ? fade : undefined}
             strokeWidth={px(CROSSING_WIDTH_PX)}
           />
         )),
@@ -233,7 +242,7 @@ function Routes({
             strokeDasharray={c.kind === "wall" ? `${px(DASH_PX[0])} ${px(DASH_PX[1])}` : undefined}
             strokeLinecap={c.kind === "attic" ? "round" : "butt"}
             data-lit={litOf(c, lit, hover)}
-            opacity={opacityOf(litOf(c, lit, hover), lit !== null, rerouting.has(c.cableId))}
+            opacity={opacityOf(litOf(c, lit, hover), lit !== null ? fade : null, rerouting.has(c.cableId))}
           />
         ))}
       {(preview ? [] : boxes).map((b) => (
@@ -246,7 +255,7 @@ function Routes({
           height={px(BOX_PX)}
           rx={px(1.5)}
           data-picked={isPicked("box", b.id) ? "" : undefined}
-          opacity={faded(cablesAtBox(plan, b.id)) ? PICK_FADE : undefined}
+          opacity={faded(cablesAtBox(plan, b.id)) ? fade : undefined}
           className={cn(
             "fill-amber-400 stroke-amber-700 [stroke-width:1] [vector-effect:non-scaling-stroke]",
             isPicked("box", b.id) && "fill-yellow-300 stroke-yellow-700",
@@ -261,7 +270,7 @@ function Routes({
           cy={d.position.y}
           r={px(DRILL_RADIUS_PX)}
           data-picked={isPicked("drill", d.id) ? "" : undefined}
-          opacity={faded(d.cableIds) ? PICK_FADE : undefined}
+          opacity={faded(d.cableIds) ? fade : undefined}
           className={cn(
             "fill-background stroke-foreground/70 [stroke-width:1.2] [vector-effect:non-scaling-stroke]",
             isPicked("drill", d.id) && "fill-yellow-300",
@@ -290,13 +299,13 @@ function litOf(
   return undefined;
 }
 
-/** A pick's fade or a legend hover's dim, times the re-routing dim; undefined at full strength. */
+/** A pick's (or a selection's) fade or a legend hover's dim, times the re-routing dim; undefined at full strength. */
 function opacityOf(
   state: "on" | "off" | undefined,
-  picking: boolean,
+  pickFade: number | null,
   rerouting: boolean,
 ): number | undefined {
-  const dim = state === "off" ? (picking ? PICK_FADE : LEGEND_DIM) : 1;
+  const dim = state === "off" ? (pickFade ?? LEGEND_DIM) : 1;
   const opacity = dim * (rerouting ? REROUTING_OPACITY : 1);
   return opacity === 1 ? undefined : opacity;
 }

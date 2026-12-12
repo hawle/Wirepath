@@ -20,7 +20,18 @@ import { Separator } from "@/components/ui/separator";
 import { BINDINGS, currentPlatform, displayKeys } from "../keymap/registry.ts";
 import { t } from "../messages/t.ts";
 import { sortedLevels, isTopLevel } from "../session/levels.ts";
-import { isDirty, sessionStore, useSession } from "../session/store.ts";
+import { isDirty, sessionStore, useSession, type SaveToFolderResult } from "../session/store.ts";
+import { folderPickerSupported } from "../storage/openFolder.ts";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { usePlanApartFromRoutes } from "../routing/sameUnlessRoutes.ts";
 import { whenRouted } from "../routing/routingStore.ts";
 import { formatLength, LENGTH_UNITS, type LengthUnit } from "../units/length.ts";
@@ -57,6 +68,13 @@ export function TopBar() {
   const setMode = useSession((s) => s.setMode);
   const setShortcutsOpen = useSession((s) => s.setShortcutsOpen);
 
+  const saveToFolder = useSession((s) => s.saveToFolder);
+  const [folderIssue, setFolderIssue] = useState<SaveToFolderResult | null>(null);
+  /** Pick a folder and move the zip project there; a refused folder opens the dialog. */
+  const runSaveToFolder = async () => {
+    const result = await saveToFolder();
+    setFolderIssue(result.kind === "notEmpty" || result.kind === "error" ? result : null);
+  };
   const [projectOpen, setProjectOpen] = useState(false);
   const [levelOpen, setLevelOpen] = useState(false);
   useEscapeShield(projectOpen, () => setProjectOpen(false));
@@ -131,6 +149,16 @@ export function TopBar() {
                 <Kbd className="ml-auto">{displayKeys(DOWNLOAD_BINDING, currentPlatform())}</Kbd>
               )}
             </DropdownMenuItem>
+            {storageKind === "zip" && folderPickerSupported() && (
+              <DropdownMenuItem
+                onClick={() => {
+                  setProjectOpen(false);
+                  void runSaveToFolder();
+                }}
+              >
+                {t("bar.saveToFolder")}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem
               onClick={() => {
                 setProjectOpen(false);
@@ -170,6 +198,28 @@ export function TopBar() {
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+      <AlertDialog open={folderIssue !== null} onOpenChange={(open) => open || setFolderIssue(null)}>
+        <AlertDialogContent className="data-[size=default]:sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {folderIssue?.kind === "notEmpty"
+                ? t("saveToFolder.notEmptyTitle")
+                : t("saveToFolder.errorTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {folderIssue?.kind === "error"
+                ? t("saveToFolder.errorBody", { reason: folderIssue.reason })
+                : t("saveToFolder.notEmptyBody")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("saveToFolder.cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void runSaveToFolder()}>
+              {t("saveToFolder.pickAnother")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <DropdownMenu open={levelOpen} onOpenChange={setLevelOpen}>
         <Tip text={t("bar.levelMenu")}>
           <DropdownMenuTrigger render={<Button variant="ghost" />}>

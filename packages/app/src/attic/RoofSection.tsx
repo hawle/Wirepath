@@ -1,6 +1,6 @@
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { floorThicknesses, type Edit, type Level } from "@wirepath/engine";
+import { floorThicknesses, levelRoof, type Edit, type Level } from "@wirepath/engine";
 import { InspectorError, InspectorRow } from "@/components/inspector";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -11,6 +11,7 @@ import { isTopLevel } from "../session/levels.ts";
 import { useSession } from "../session/store.ts";
 import { usePlanApartFromRoutes } from "../routing/sameUnlessRoutes.ts";
 import { LengthInput } from "../ui/LengthInput.tsx";
+import { LockToggle } from "../ui/LockToggle.tsx";
 import { TextInput } from "../ui/TextInput.tsx";
 import { useAtticView, atticView } from "./atticStore.ts";
 
@@ -22,11 +23,16 @@ export function parseDegrees(text: string): number | null {
 
 /**
  * The "Roof and attic" group of the top Level: gable or flat, pitch, Knee wall height, the attic
- * cable plane, the Eave faces (Pick arms the Eave face tool) and the Headroom shading with its
- * legend. Open in Attic mode, collapsed on the floor. Other Levels have no roof, so no group.
+ * cable plane, the Eave faces (Pick arms the Eave face tool; the padlock locks the proposed ones as
+ * they are, or hands Locked ones back to the Proposal) and the Headroom shading with its legend.
+ * Open in Attic mode, collapsed on the floor. Other Levels have no roof, so no group. A top Level
+ * whose walls propose no roof yet (no outer Wall faces) offers Add roof.
  */
 export function RoofSection() {
   const plan = usePlanApartFromRoutes();
+  // During a drag the roof is read from the Plan the drag began on: proposing the Eave faces
+  // traces the Level's outer faces, which a Wall face drag would redo on every frame.
+  const roofPlan = useSession((s) => s.history?.gestureBase ?? s.plan);
   const levelId = useSession((s) => s.activeLevelId);
   const mode = useSession((s) => s.mode);
   const applyEdit = useSession((s) => s.applyEdit);
@@ -38,7 +44,7 @@ export function RoofSection() {
   const level = plan?.levels.find((l) => l.id === levelId);
   if (plan === null || level === undefined || !isTopLevel(plan, level.id)) return null;
   const unit = plan.preferences.lengthUnit;
-  const roof = level.roof;
+  const roof = roofPlan === null ? null : levelRoof(roofPlan, level.id);
   const { atticFloorMm } = floorThicknesses(plan, level.id);
 
   /** Run an edit; show the engine's reason when it refuses. */
@@ -70,7 +76,7 @@ export function RoofSection() {
         />
       </summary>
       <div className="mt-3 flex flex-col gap-3">
-        {roof === undefined ? (
+        {roof === null ? (
           <>
             <p className="m-0 text-muted-foreground">{t("roof.none")}</p>
             <div className="flex items-center gap-2">
@@ -144,10 +150,21 @@ export function RoofSection() {
         {roof?.kind === "gable" && (
           <InspectorRow label={t("roof.eaves")}>
             <span className="flex items-center gap-2 tabular-nums">
-              {t("roof.eavesCount", { count: roof.eaveWallFaceIds.length })}
+              {t(roof.eavesLocked ? "roof.eavesCount" : "roof.eavesProposed", {
+                count: roof.eaveWallFaceIds.length,
+              })}
               <Button variant="link" size="sm" className="px-0" onClick={pick}>
                 {t("roof.pick")}
               </Button>
+              <LockToggle
+                locked={roof.eavesLocked}
+                onLock={() => run({ type: "setEaveFaces", levelId: level.id, faceIds: roof.eaveWallFaceIds })}
+                onUnlock={() => run({ type: "setEaveFaces", levelId: level.id, faceIds: null })}
+                lockLabel={t("roof.eavesLock")}
+                unlockLabel={t("roof.eavesUnlock")}
+                lockedTip={t("roof.eavesLockedTip")}
+                unlockedTip={t("roof.eavesUnlockedTip")}
+              />
             </span>
           </InspectorRow>
         )}

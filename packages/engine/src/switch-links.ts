@@ -1,4 +1,5 @@
 import type { Warning } from "./derived.ts";
+import type { Edit } from "./edit.ts";
 import { compareIds, nextId } from "./ids.ts";
 import { distanceAlongFace, faceLength, openingAt, openingPlacement, pointAlongFace } from "./openings.ts";
 import { outerWallFaceIds, roomAt } from "./rooms.ts";
@@ -174,6 +175,22 @@ export function switchLinks(plan: Plan): Map<string, { lightIds: readonly string
     }
   }
   return links;
+}
+
+/**
+ * The edit that turns one light on or off for a switch gang (picking lights on the plan): the
+ * `setSwitchLink` of the lights the gang turns on now, plus the light, or less it when it is one
+ * of them. Like every link the user sets, it is locked.
+ */
+export function toggleSwitchLink(
+  plan: Plan,
+  deviceId: string,
+  gang: number,
+  lightId: string,
+): Extract<Edit, { type: "setSwitchLink" }> {
+  const now = switchLinks(plan).get(gangKey(deviceId, gang))?.lightIds ?? [];
+  const lightIds = now.includes(lightId) ? now.filter((id) => id !== lightId) : [...now, lightId];
+  return { type: "setSwitchLink", deviceId, gang, lightIds };
 }
 
 /* ---------- Add switch: where a switch for a light goes ---------- */

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { zipSync } from "fflate";
 import { derive, serializePlan, type Plan } from "@wirepath/engine";
-import { openInspector, openStartScreen, only2d, openZip } from "./helpers.ts";
+import { openInspector, openStartScreen, only2d, openZip, unpickEaves } from "./helpers.ts";
 
 /*
  * The steps the Milestone 4 house traces share (PRD #172 "Testing Decisions" → End to end, #193).
@@ -304,13 +304,13 @@ export async function attic(
   await tool(page, "Select");
   await page.keyboard.press("PageUp");
   await expect(page.getByRole("button", { name: "Trunk area", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Add roof" }).click();
   await page.getByRole("combobox", { name: "Roof" }).selectOption(roof.kind);
   await page.getByRole("textbox", { name: "Pitch" }).fill(String(roof.pitchDegrees));
   await page.getByRole("textbox", { name: "Pitch" }).press("Enter");
   await page.getByRole("textbox", { name: "Knee wall height" }).fill(`${roof.kneeWallMm}mm`);
   await page.getByRole("textbox", { name: "Knee wall height" }).press("Enter");
   await page.getByRole("button", { name: "Pick" }).click();
+  await unpickEaves(page);
   for (const eave of eaves) await d.click(onFace(eave.face, eave.along));
   await expect(page.getByText(`${eaves.length} marked`)).toBeVisible();
   for (const [i, area] of areas.entries()) {

@@ -6,6 +6,10 @@
       "deep × 17",
       "connection × 7"
     ],
+    "frames": [
+      "horizontal 1-position × 37",
+      "horizontal 1-position IP44 × 4"
+    ],
     "devices": [
       "socket gang 1-gang × 23",
       "socket gang 1-gang IP44 × 4",
@@ -53,14 +57,14 @@
       }
     ],
     "drillPoints": [
-      "ceiling Ø26: 19 points, 19 holes",
-      "ceiling Ø35: 11 points, 11 holes",
-      "ceiling Ø42: 1 points, 1 holes",
-      "ceiling Ø50: 5 points, 6 holes",
-      "ceiling Ø60: 1 points, 1 holes",
-      "partition-wall Ø42: 2 points, 2 holes",
+      "ceiling Ø26: 21 points, 21 holes",
+      "ceiling Ø35: 9 points, 9 holes",
+      "ceiling Ø42: 2 points, 2 holes",
+      "ceiling Ø50: 2 points, 2 holes",
+      "ceiling Ø60: 2 points, 2 holes",
+      "partition-wall Ø42: 1 points, 1 holes",
       "partition-wall Ø50: 1 points, 1 holes",
-      "partition-wall Ø60: 1 points, 1 holes",
+      "partition-wall Ø60: 2 points, 2 holes",
       "exterior-wall Ø26: 4 points, 4 holes",
       "exterior-wall Ø35: 2 points, 2 holes"
     ],
@@ -75,25 +79,25 @@
   },
   "metres": {
     "cable": {
-      "nym-j-3x1.5": 166,
+      "nym-j-3x1.5": 171,
       "nym-j-5x1.5": 61,
       "nym-j-7x1.5": 4,
-      "nym-j-3x2.5": 331,
+      "nym-j-3x2.5": 342,
       "nym-j-5x2.5": 14,
       "nym-j-3x4": 12
     },
     "conduit": {
-      "mu1-16": 37,
-      "mu2-16": 105,
+      "mu1-16": 36,
+      "mu2-16": 107,
       "mu1-20": 6,
       "mu2-20": 8,
-      "mu2-25": 6,
-      "mu1-32": 15,
-      "mu2-32": 64,
-      "mu1-40": 3,
+      "mu2-25": 5,
+      "mu1-32": 10,
+      "mu2-32": 57,
+      "mu1-40": 9,
       "mu2-40": 11,
-      "mu1-50": 13,
-      "mu2-50": 10
+      "mu1-50": 8,
+      "mu2-50": 17
     }
   }
 }

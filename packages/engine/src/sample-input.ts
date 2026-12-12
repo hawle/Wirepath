@@ -43,7 +43,9 @@ export const SAMPLE_INPUT: SampleInput = {
         "trunkAreaPercent": 50,
         "avoidAreaPercent": 1000,
         "headroomBelow500Percent": 150,
-        "headroomBelow1200Percent": 120
+        "headroomBelow1200Percent": 120,
+        "outsideAreas": "neutral",
+        "allowCrossings": true
       },
       "room": {
         "sharedEdgePercent": 90,
@@ -1305,6 +1307,7 @@ export const SAMPLE_INPUT: SampleInput = {
       "heightMm": 2000
     }
   ],
+  "deviceGroups": [],
   "circuitGroups": [
     {
       "id": "circuit-group-1",

@@ -245,9 +245,11 @@ export function buildSampleHouse(): Plan {
     levelId: LEVEL,
     changes: { kind: ROOF.kind, pitchDegrees: ROOF.pitchDegrees, kneeWallMm: ROOF.kneeWallMm },
   });
-  for (const e of EAVES) {
-    plan = apply(plan, { type: "setEaveFace", faceId: faceAt(plan, e.face, e.along).id, eave: true });
-  }
+  plan = apply(plan, {
+    type: "setEaveFaces",
+    levelId: LEVEL,
+    faceIds: EAVES.map((e) => faceAt(plan, e.face, e.along).id),
+  });
   for (const area of ATTIC_AREAS) {
     plan = apply(plan, {
       type: "addAtticArea",

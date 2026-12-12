@@ -16,17 +16,20 @@ export const PICKED_COLOR = "#facc15";
 /** The sleeve around a picked run (mm). */
 const SLEEVE_RADIUS_MM = 50;
 
-const fadedCopies = new WeakMap<THREE.Material, THREE.Material>();
+/** Faded copies of each material, per fade amount (a pick's, or a device selection's softer one). */
+const fadedCopies = new Map<number, WeakMap<THREE.Material, THREE.Material>>();
 
-function fadedOf(material: THREE.Material): THREE.Material {
-  let copy = fadedCopies.get(material);
+function fadedOf(material: THREE.Material, fade: number): THREE.Material {
+  let copies = fadedCopies.get(fade);
+  if (copies === undefined) fadedCopies.set(fade, (copies = new WeakMap()));
+  let copy = copies.get(material);
   if (copy === undefined) {
     copy = material.clone();
     copy.transparent = true;
     copy.depthWrite = false;
-    copy.opacity = PICK_FADE * (material.transparent ? material.opacity : 1);
+    copy.opacity = fade * (material.transparent ? material.opacity : 1);
     copy.userData = { ...material.userData, pickFaded: true };
-    fadedCopies.set(material, copy);
+    copies.set(material, copy);
   }
   return copy;
 }
@@ -46,6 +49,8 @@ export interface RoutePickLook {
   readonly lit: ReadonlySet<string> | null;
   /** The cables at each box (a box fades when none of them is lit). */
   readonly boxCables: (boxId: string) => readonly string[];
+  /** How far the unlit ones fade (`fadeOf`); a pick's PICK_FADE when left out. */
+  readonly fade?: number;
 }
 
 export interface RoutePickView {
@@ -72,7 +77,8 @@ export function createRoutePickView(): RoutePickView {
   };
   return {
     clear,
-    apply(build, { picked, lit, boxCables }) {
+    apply(build, { picked, lit, boxCables, fade = PICK_FADE }) {
+      const faded = (m: THREE.Material) => fadedOf(m, fade);
       clear();
       // With no pick, `lit` is the Supply path Isolate shows (#187).
       if (lit === null) return;
@@ -86,14 +92,14 @@ export function createRoutePickView(): RoutePickView {
         if (isPicked) return swap(object, () => pickedMaterial);
         switch (tag.kind) {
           case "cable":
-            if (!lit.has(tag.id)) swap(object, fadedOf);
+            if (!lit.has(tag.id)) swap(object, faded);
             return;
           case "drill":
           case "crossing":
-            if (!anyLit(tag.cableIds ?? [])) swap(object, fadedOf);
+            if (!anyLit(tag.cableIds ?? [])) swap(object, faded);
             return;
           case "box":
-            if (!anyLit(boxCables(tag.id))) swap(object, fadedOf);
+            if (!anyLit(boxCables(tag.id))) swap(object, faded);
             return;
         }
       });

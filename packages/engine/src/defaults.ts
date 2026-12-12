@@ -500,6 +500,7 @@ export const newPlan = (name: string): Plan => ({
   openings: [],
   atticAreas: [],
   devices: [],
+  deviceGroups: [],
   circuitGroups: defaultCircuitGroups(),
   waypoints: [],
   catalog: defaultCatalog(),

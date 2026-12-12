@@ -29,7 +29,7 @@ test("Attic mode shades the headroom, and the Eave face tool marks and clears ea
   await page.keyboard.press("e");
   await expect(page.getByRole("heading", { name: "Eave face" })).toBeVisible();
   const eaveIds = await page.evaluate(() =>
-    window.__wirepath!.plan()!.levels[0]!.roof!.eaveWallFaceIds.slice(),
+    window.__wirepath!.plan()!.levels[0]!.roof!.eaveWallFaceIds!.slice(),
   );
   for (const id of eaveIds) {
     const box = await page.locator(`[data-face="${id}"]`).boundingBox();

@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { LevelsUpTo, RoofToggle } from "../../view3d/controls.tsx";
+import { LevelsUpTo, RoofToggle, AtticAreasToggle } from "../../view3d/controls.tsx";
 import { RoutesToggle } from "../../routing/RoutesToggle.tsx";
 import { CircuitLegend, CircuitsPeekLine, useLegendCanOpen } from "../../circuits/CircuitLegend.tsx";
 import { IsolateToggle } from "./IsolateToggle.tsx";
@@ -27,6 +27,7 @@ export interface DrawerBody extends DrawerItem {
 export const PEEK_ITEMS: readonly DrawerItem[] = [
   { id: "routes", Component: RoutesToggle },
   { id: "roof", Component: RoofToggle },
+  { id: "attic-areas", Component: AtticAreasToggle },
   { id: "isolate", Component: IsolateToggle },
   { id: "levels", Component: LevelsUpTo },
 ];

@@ -5,27 +5,34 @@ import { pickKindOfItem } from "./picking.ts";
 import { SELECTION_ORDER, type SelectionMaterials } from "./selectionMaterials.ts";
 import { tagOf } from "./tags.ts";
 
+/** The selection, the object under a hover, or the lights a selected switch turns on. */
+export type HighlightLook = "selection" | "hover" | "linked";
+
 /**
  * Highlights for some selection items: over each of their objects, a tint and an outline in the
- * accent. They sit in a group of their own, outside the building's parts, so a rebuild of a part
- * never has to know about them. Call `disposeHighlight` when the group is replaced.
+ * accent (the linked look: in the linked colour). They sit in a group of their own, outside the
+ * building's parts, so a rebuild of a part never has to know about them. Call `disposeHighlight`
+ * when the group is replaced.
  */
 export function buildHighlight(
   build: Pick<SceneBuild, "pickables">,
   items: readonly SelectionItem[],
   materials: SelectionMaterials,
-  look: "selection" | "hover" = "selection",
+  look: HighlightLook = "selection",
 ): THREE.Group {
   const group = new THREE.Group();
-  group.name = look === "selection" ? "selection-highlight" : "hover-highlight";
+  group.name = `${look}-highlight`;
   const wanted = new Set<string>();
   for (const item of items) {
     const kind = pickKindOfItem(item);
     if (kind !== null) wanted.add(`${kind}:${item.id}`);
   }
   if (wanted.size === 0) return group;
-  const tint = look === "selection" ? materials.tint : materials.hoverTint;
-  const outline = look === "selection" ? materials.outline : materials.hoverOutline;
+  const { tint, outline } = {
+    selection: { tint: materials.tint, outline: materials.outline },
+    hover: { tint: materials.hoverTint, outline: materials.hoverOutline },
+    linked: { tint: materials.linkedTint, outline: materials.linkedOutline },
+  }[look];
   for (const object of build.pickables) {
     const t = tagOf(object);
     if (t === undefined || !wanted.has(`${t.kind}:${t.id}`) || !(object instanceof THREE.Mesh)) continue;

@@ -187,6 +187,20 @@ export async function openHouse(page: Page, house: House) {
   await page.waitForFunction(() => window.__wirepath?.view3d() != null);
 }
 
+/**
+ * With the Eave face tool armed in Attic mode: unpick every Eave face the plan shows (the tool's
+ * proposed ones), one click at the middle of each, so that the faces picked next are the only
+ * Eave faces, Locked in the order picked (as the traced houses saved them).
+ */
+export async function unpickEaves(page: Page) {
+  const shown = page.locator('line[data-face][data-eave="true"]');
+  for (let left = await shown.count(); left > 0; left--) {
+    const box = (await shown.first().boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(shown).toHaveCount(left - 1);
+  }
+}
+
 /** Open a .zip from the start screen. */
 export async function openZip(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }) {
   await page.getByLabel("Choose a .zip file").setInputFiles(file);

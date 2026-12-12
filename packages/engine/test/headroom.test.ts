@@ -108,15 +108,10 @@ describe("setRoof", () => {
     expect(plan.levels[0]!.roof!.kind).toBe("gable");
   });
 
-  it("adds a default gable roof to a top Level without one", async () => {
+  it("saves the default roof for a top Level with none saved, its Eave faces still proposed", async () => {
     const plan = withoutRoof(await sample());
     const next = applyEdit(plan, { type: "setRoof", levelId: plan.levels[0]!.id, changes: {} });
-    expect(next.levels[0]!.roof).toEqual({
-      kind: "gable",
-      pitchDegrees: 35,
-      kneeWallMm: 300,
-      eaveWallFaceIds: [],
-    });
+    expect(next.levels[0]!.roof).toEqual({ kind: "gable", pitchDegrees: 35, kneeWallMm: 300 });
   });
 
   it("refuses a pitch outside 0 to 90 degrees", async () => {
@@ -161,11 +156,16 @@ describe("setEaveFace", () => {
     );
   });
 
-  it("starts a default gable roof when the top Level has none", async () => {
-    const plan = withoutRoof(await sample());
-    const faceId = plan.wallFaces[0]!.id;
-    const next = applyEdit(plan, { type: "setEaveFace", faceId, eave: true });
-    expect(next.levels[0]!.roof).toMatchObject({ kind: "gable", eaveWallFaceIds: [faceId] });
+  it("starts a default gable roof, Locked with that face, where the walls propose none", async () => {
+    // A single loop of faces has no outer Wall faces, so no roof is proposed for it.
+    const { plan } = await house({ kind: "gable", pitchDegrees: 35, kneeWallMm: 300 });
+    const next = applyEdit(withoutRoof(plan), { type: "setEaveFace", faceId: "wall-face-2", eave: true });
+    expect(next.levels[0]!.roof).toEqual({
+      kind: "gable",
+      pitchDegrees: 35,
+      kneeWallMm: 300,
+      eaveWallFaceIds: ["wall-face-2"],
+    });
   });
 
   it("is dropped with the face when the face is deleted", async () => {

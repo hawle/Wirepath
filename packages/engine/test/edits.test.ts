@@ -162,7 +162,7 @@ describe("Level edits", () => {
       });
     };
 
-    it("moves the roof and the attic areas up to the new top Level and clears its Eave faces", async () => {
+    it("moves the roof and the attic areas up to the new top Level, its Eave faces proposed again", async () => {
       const plan = await house();
       const next = applyEdit(plan, {
         type: "addLevel",
@@ -171,7 +171,7 @@ describe("Level edits", () => {
 
       const [ground, upper] = next.levels;
       expect(ground!.roof).toBeUndefined();
-      expect(upper!.roof).toEqual({ ...roof, eaveWallFaceIds: [] });
+      expect(upper!.roof).toEqual({ kind: "gable", pitchDegrees: 35, kneeWallMm: 600 });
       expect(next.atticAreas.map((a) => [a.id, a.levelId])).toEqual([
         ["attic-area-1", "level-2"],
         ["attic-area-2", "level-2"],
@@ -255,7 +255,7 @@ describe("Level edits", () => {
       });
 
       expect(next.levels[1]!.roof).toBeUndefined();
-      expect(next.levels[0]!.roof).toEqual({ ...roof, eaveWallFaceIds: [] });
+      expect(next.levels[0]!.roof).toEqual({ kind: "flat", pitchDegrees: 0, kneeWallMm: 900 });
       expect(next.atticAreas[0]!.levelId).toBe("level-1");
     });
   });

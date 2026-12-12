@@ -10,23 +10,52 @@ export {
 export { applyEdit, EditError, restorePlan, type BatchEdit, type Edit } from "./edit.ts";
 export {
   clampOpenings,
+  heightClearOfOpenings,
+  OPENING_CLEARANCE_MM,
   openingAt,
   distanceAlongFace,
+  faceLength,
   openingEnds,
   openingPlacement,
   pointAlongFace,
 } from "./openings.ts";
 export { assignDeviceSpaces, clampDevices, deviceFacing, deviceSpaceId } from "./devices.ts";
+export {
+  DEVICE_BOX_PITCH_MM,
+  FRAME_POSITIONS,
+  GROUP_SNAP_MM,
+  deviceGroupOf,
+  deviceGroupSlot,
+  deviceGroupTarget,
+  boxPositions,
+  framePositions,
+  groupMembers,
+  groupPlacements,
+  isGangedKind,
+  isGroupableType,
+  neighbourSpacingMm,
+  type GroupLayout,
+  type GroupLayoutResult,
+  type GroupMoveRefusal,
+  type GroupSlot,
+  type GroupSlotRefusal,
+  type WallDevice,
+  type WallSpot,
+} from "./device-groups.ts";
+export { alignedGroup, type AlignRefusal } from "./device-group-layout.ts";
+export { withDeviceType } from "./edits/devices.ts";
+export type { DeviceGroup, DeviceGroupAlignment } from "./schema.ts";
 export { clampedOnFaces, type PointMove } from "./edits/points.ts";
 export { alignUnderlayBlocker, mmPerPixel, originOffset, type AlignBlocker } from "./edits/underlays.ts";
 export { checkMeasurementOffPercent } from "./rules/check-measurement.ts";
 export { PlanVersionError } from "./migrate.ts";
-export { PlanInvalidError, serializePlan } from "./serialize.ts";
+export { PlanInvalidError, parsePlan, serializePlan } from "./serialize.ts";
 export { Plan, Level, Roof, Underlay, Catalog, CableType, RuleSet, SCHEMA_VERSION } from "./schema.ts";
 export type { AtticArea, ConduitDuty, ConduitType } from "./schema.ts";
 export {
   BomSettings,
   DEFAULT_BOM_SETTINGS,
+  AtticOutsideAreas,
   DEFAULT_ROUTING_WEIGHTS,
   Preferences,
   RoutingWeights,
@@ -101,6 +130,7 @@ export {
   addSwitchSpot,
   switchGangs,
   switchLinks,
+  toggleSwitchLink,
   type AddSwitchSpot,
 } from "./switch-links.ts";
 export { supplyPath } from "./supply-path.ts";
@@ -148,7 +178,14 @@ export type {
   WallSide,
 } from "./bom/segments.ts";
 export { BOX_KIND_ORDER } from "./bom/devices.ts";
-export type { BoxRow, DeviceRow, DeviceRowKind, DeviceRowVariant, DevicesSection } from "./bom/devices.ts";
+export type {
+  BoxRow,
+  DeviceRow,
+  FrameRow,
+  DeviceRowKind,
+  DeviceRowVariant,
+  DevicesSection,
+} from "./bom/devices.ts";
 export type { JointBox, JointBoxRef, JointCircuit, JointLine, JointsSection } from "./bom/joints.ts";
 export type {
   MeterProtection,
@@ -211,7 +248,7 @@ export {
 export { groundLevel, levelsByElevation } from "./levels.ts";
 export { floorThicknesses, type FloorThicknesses } from "./edits/floor-thickness.ts";
 export { MIN_ATTIC_AREA_MM2 } from "./edits/attic-areas.ts";
-export { DEFAULT_ROOF } from "./edits/roof.ts";
+export { DEFAULT_ROOF, levelRoof, type LevelRoof } from "./roof.ts";
 export {
   cableId,
   conductorId,

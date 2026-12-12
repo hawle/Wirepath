@@ -36,7 +36,9 @@
         "trunkAreaPercent": 50,
         "avoidAreaPercent": 1000,
         "headroomBelow500Percent": 150,
-        "headroomBelow1200Percent": 120
+        "headroomBelow1200Percent": 120,
+        "outsideAreas": "neutral",
+        "allowCrossings": true
       },
       "room": {
         "sharedEdgePercent": 90,
@@ -1371,6 +1373,7 @@
       "heightMm": 1050
     }
   ],
+  "deviceGroups": [],
   "circuitGroups": [
     {
       "id": "circuit-group-1",

@@ -1,4 +1,4 @@
-import type { DeviceRow } from "@wirepath/engine";
+import type { DeviceRow, FrameRow } from "@wirepath/engine";
 import { cn } from "@/lib/utils";
 import { t, type MessageKey } from "../messages/t.ts";
 import type { BomSectionProps } from "./sections.tsx";
@@ -10,7 +10,7 @@ import { num, td, th } from "./table.ts";
  * IP44 items as rows of their own, each with what it is (frame + inserts, no fittings).
  */
 export function DevicesSection({ bom }: BomSectionProps) {
-  const { boxes, devices } = bom.devices;
+  const { boxes, frames, devices } = bom.devices;
   if (boxes.length === 0 && devices.length === 0)
     return <p className="text-muted-foreground">{t("bom.devices.none")}</p>;
   return (
@@ -25,6 +25,15 @@ export function DevicesSection({ bom }: BomSectionProps) {
         }))}
       />
       <ItemTable
+        label={t("bom.devices.frames")}
+        rows={frames.map((f) => ({
+          key: frameKey(f),
+          name: frameName(f),
+          note: t("bom.devices.frameNote"),
+          count: f.count,
+        }))}
+      />
+      <ItemTable
         label={t("bom.devices.devices")}
         rows={devices.map((d) => ({
           key: `${d.kind}|${d.variant}|${d.gangs}|${d.ip44}`,
@@ -36,6 +45,19 @@ export function DevicesSection({ bom }: BomSectionProps) {
     </div>
   );
 }
+
+/** "Frame, 1 position", "Frame, 2 positions", "Vertical frame, 2 positions, IP44". */
+export function frameName(row: FrameRow): string {
+  const base =
+    row.orientation === "vertical"
+      ? t("bom.devices.frameVertical", { n: row.positions })
+      : row.positions === 1
+        ? t("bom.devices.frame.one")
+        : t("bom.devices.frame.many", { n: row.positions });
+  return row.ip44 ? [base, t("bom.devices.ip44")].join(t("bom.devices.separator")) : base;
+}
+
+export const frameKey = (row: FrameRow) => `${row.positions}|${row.orientation}|${row.ip44}`;
 
 const NOTE: Record<DeviceRow["kind"], MessageKey> = {
   socket: "bom.devices.note.socket",

@@ -152,7 +152,7 @@ describe("PlanDrawing", () => {
       const eaves = [...container.querySelectorAll('[data-eave="true"]')].map((el) =>
         el.getAttribute("data-face"),
       );
-      expect(eaves.sort()).toEqual([...sample.levels[0]!.roof!.eaveWallFaceIds].sort());
+      expect(eaves.sort()).toEqual([...sample.levels[0]!.roof!.eaveWallFaceIds!].sort());
     });
   });
 

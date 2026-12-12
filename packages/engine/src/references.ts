@@ -45,6 +45,8 @@ const REFERENCE_RULES: readonly ReferenceRule[] = [
   { from: "devices", field: "spaceId", to: "spaces" },
   { from: "devices", field: "type", to: "catalog.deviceTypes" },
   { from: "devices", field: "wallFaceId", to: "wallFaces" },
+  // A deleted member leaves its Device group; `applyEdit` then dissolves a group left with one.
+  { from: "deviceGroups", field: "deviceIds", to: "devices" },
   // Accepted-result tier. A field may hold one ID or an array of IDs.
   { from: "walls", field: "faceIds", to: "wallFaces", onRemove: "cascade" },
   { from: "boxes", field: "spaceId", to: "spaces" },

@@ -22,6 +22,7 @@ const palette: Palette = {
   trunk: grey,
   avoid: grey,
   keepout: grey,
+  linked: grey,
 };
 const materials = materialsFor(palette);
 

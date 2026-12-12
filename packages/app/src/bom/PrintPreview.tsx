@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { meterName } from "../circuits/protection.ts";
 import { t } from "../messages/t.ts";
 import { endName } from "../routing/routePick.ts";
-import { deviceName } from "./DevicesSection.tsx";
+import { deviceName, frameKey, frameName } from "./DevicesSection.tsx";
 import { boxName, jointsText, WAGO_SIZES, wagoName } from "./JointsSection.tsx";
 import { inLayer, PrintPlan, type PlanLayer } from "./PrintPlan.tsx";
 import { partName } from "./ProtectionSection.tsx";
@@ -172,6 +172,14 @@ function parts(bom: Bom): ReactNode {
           key: b.kind,
           name: t(`bom.box.${b.kind}`),
           qty: t("bom.devices.count", { count: b.count }),
+        })),
+      )}
+      {group(
+        t("bom.devices.frames"),
+        bom.devices.frames.map((f) => ({
+          key: frameKey(f),
+          name: frameName(f),
+          qty: t("bom.devices.count", { count: f.count }),
         })),
       )}
       {group(

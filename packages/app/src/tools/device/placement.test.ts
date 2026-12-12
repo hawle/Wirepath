@@ -120,7 +120,7 @@ describe("where a device goes", () => {
     expect(second.refusal).toMatch(/main board/);
   });
 
-  it("refuses a spot inside an Opening, counting the sill", () => {
+  it("puts a device over an Opening 200 mm above its head; one below the sill keeps its height", () => {
     const withWindow = applyEdit(plan, {
       type: "addOpening",
       wallFaceId: "wall-face-1",
@@ -129,9 +129,10 @@ describe("where a device goes", () => {
     });
     const at = (id: string) =>
       placementAt(withWindow, "level-1", type(id), { point: { x: 1600, y: 90 }, scale: 0.1, alt: false });
-    // A socket at 300 mm is below the 900 mm sill; a switch at 1050 mm is inside the window.
-    expect(at("socket").edit).not.toBeNull();
-    expect(at("switch")).toMatchObject({ edit: null, refusal: expect.stringMatching(/Opening/) });
+    // A socket at 300 mm is below the 900 mm sill; a switch at 1050 mm would be inside the window
+    // (sill 900, 1200 high), so it goes above its 2100 mm head: 2300 mm.
+    expect(at("socket")).toMatchObject({ edit: { heightMm: 300 }, refusal: null });
+    expect(at("switch")).toMatchObject({ edit: { heightMm: 2300 }, refusal: null });
   });
 });
 

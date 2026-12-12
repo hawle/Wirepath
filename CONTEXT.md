@@ -369,7 +369,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A device on an exterior wall face belongs to its Level's **Outdoor area**, fed through the wall from an indoor box
 - Each Level has exactly one **Outdoor area**; it is never drawn, split or deleted
 - A device's mount follows from where it is placed: on an inner **Wall face** it is a wall device, on an outer face an exterior-wall device, elsewhere in a room a ceiling device; each catalog type lists the mounts it allows
-- A wall device is attached to one **Wall face** at an offset and a height above the floor, and moves with that face; placing it inside an **Opening** is refused, and ending up inside one after a later edit raises a **Warning**
+- A wall device is attached to one **Wall face** at an offset and a height above the floor, and moves with that face; placed or dragged over an **Opening** it goes 20 cm above the Opening's head (a light over a door), or below a window's sill when the head is too close to the ceiling, and is refused when neither fits; ending up inside one after a later edit raises a **Warning**
 - A device belongs to the room it is in (a wall device: the room on its face's side); this is never picked by the user
 - A wall device (any but the main board) placed within about 10 cm of another on the same **Wall face** joins its **Device group** (or starts one with it): a group it joins keeps its **Alignment** (**Horizontal** or **Vertical**); a new one is **Horizontal** for the **Same kind**, else **Vertical**; holding Alt places it apart
 - A **Device group** has 2 or more members: a device left on its own is a plain device again, where it stands; clicking a member selects the whole group, and moving a member moves the whole group

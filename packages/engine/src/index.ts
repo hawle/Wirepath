@@ -10,6 +10,8 @@ export {
 export { applyEdit, EditError, restorePlan, type BatchEdit, type Edit } from "./edit.ts";
 export {
   clampOpenings,
+  heightClearOfOpenings,
+  OPENING_CLEARANCE_MM,
   openingAt,
   distanceAlongFace,
   faceLength,

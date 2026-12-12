@@ -5,6 +5,7 @@ import {
   createMemoryFolder,
   createProject,
   EditError,
+  heightClearOfOpenings,
   openingPlacement,
   type Plan,
 } from "../src/index.ts";
@@ -251,5 +252,20 @@ describe("clamping Openings when their face shortens", () => {
     const fine = shortened(4950);
     expect(clampOpenings(fine, ["wall-face-1"])).toBe(fine);
     expect(clampOpenings(shortened(600), ["wall-face-3"]).openings[0]!.offsetMm).toBe(4000);
+  });
+});
+
+describe("a wall device over an Opening", () => {
+  it("goes 200 mm above the head, below a window's sill when the head is near the ceiling, else nowhere", () => {
+    // A 900 mm door 2100 mm high from 1000 mm along wall-face-1 (ceiling 2700 mm).
+    const door = add(base, "wall-face-1", "door-90", 1000);
+    expect(heightClearOfOpenings(door, "wall-face-1", 1450, 2000)).toBe(2300);
+    expect(heightClearOfOpenings(door, "wall-face-1", 3000, 2000)).toBe(2000);
+    // A window from 900 mm, 1700 mm high: its 2600 mm head leaves no room above, so below the sill.
+    const tall = add(base, "wall-face-1", "window-120", 1000, { heightMm: 1700 });
+    expect(heightClearOfOpenings(tall, "wall-face-1", 1600, 1050)).toBe(700);
+    // A full-height glazing from 50 mm to 2650 mm: neither fits.
+    const full = add(base, "wall-face-1", "window-120", 1000, { sillMm: 50, heightMm: 2600 });
+    expect(heightClearOfOpenings(full, "wall-face-1", 1600, 1050)).toBeNull();
   });
 });

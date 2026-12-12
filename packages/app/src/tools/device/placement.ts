@@ -5,6 +5,7 @@ import {
   distanceAlongFace,
   faceLength,
   FRAME_POSITIONS,
+  heightClearOfOpenings,
   openingAt,
   outerWallFaceIds,
   roomAt,
@@ -246,8 +247,10 @@ export function placementAt(
     } else {
       const grouped = pointer.alt ? null : groupPlacement(plan, type, mount, face.id, offsetMm);
       if (grouped !== null) return grouped;
-      const heightMm = type.wallHeightMm;
-      const refusal = inOpening(plan, face.id, offsetMm, heightMm) ? t("device.refuse.opening") : null;
+      // Over a door or window the device goes above its head (or below a window's sill).
+      const lifted = heightClearOfOpenings(plan, face.id, offsetMm, type.wallHeightMm);
+      const heightMm = lifted ?? type.wallHeightMm;
+      const refusal = lifted === null ? t("device.refuse.opening") : null;
       return {
         edit:
           refusal !== null

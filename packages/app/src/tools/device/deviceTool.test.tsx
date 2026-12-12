@@ -166,20 +166,19 @@ describe("Device tool", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Socket goes on a wall");
   });
 
-  it("refuses a click inside an Opening and one outside everything", async () => {
+  it("puts a device clicked on an Opening above its head, and refuses a click outside everything", async () => {
     render(<Editor />);
     await arm(/^Switch/);
-    // The window spans 2500..3700 on the top face and rises from 900 mm; a switch is at 1050 mm.
+    // The window spans 2500..3700 on the top face, 900..2100 mm high; a switch (1050 mm) goes above it.
     click(3000, 90);
-    expect(devices()).toEqual([]);
-    expect(screen.getByRole("status")).toHaveTextContent("inside an Opening");
+    expect(devices()).toMatchObject([{ type: "switch", heightMm: 2300 }]);
     click(9000, 9000);
-    expect(devices()).toEqual([]);
-    expect(screen.getByRole("status")).toHaveTextContent("Click inside a room");
-    // A socket (300 mm) sits below the sill: fine.
-    await arm(/^Socket/);
-    click(3000, 90);
     expect(devices()).toHaveLength(1);
+    expect(screen.getByRole("status")).toHaveTextContent("Click inside a room");
+    // A socket (300 mm) sits below the sill: it keeps its height.
+    await arm(/^Socket/);
+    click(3400, 90);
+    expect(devices()).toMatchObject([{ heightMm: 2300 }, { type: "socket", heightMm: 300 }]);
   });
 
   it("places an exterior-wall device on an outer face, listed under the Outdoor area", async () => {

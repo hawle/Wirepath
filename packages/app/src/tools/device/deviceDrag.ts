@@ -5,6 +5,7 @@ import {
   deviceGroupTarget,
   distanceAlongFace,
   groupMembers,
+  heightClearOfOpenings,
   outerWallFaceIds,
   type Edit,
   type Plan,
@@ -109,10 +110,19 @@ export function deviceDragEdit(
     const joined = joinEdit(plan, device, face.id, offsetMm);
     if (joined !== null) return joined;
   }
-  if (members.some((m, i) => inOpening(plan, face.id, offsetMm + along[i]!, m.heightMm))) {
+  // A plain device dragged over a door or window rises above its head (or drops below a window's
+  // sill) while it is there; the drag starts from the device's own height, so it comes back down off it.
+  const heightMm =
+    group === undefined ? heightClearOfOpenings(plan, face.id, offsetMm, device.heightMm) : device.heightMm;
+  if (
+    heightMm === null ||
+    (group !== undefined &&
+      members.some((m, i) => inOpening(plan, face.id, offsetMm + along[i]!, m.heightMm)))
+  ) {
     return { edit: null, refusal: t("device.refuse.opening"), snap: null };
   }
-  const changes = face.id === current.id ? { offsetMm } : { wallFaceId: face.id, offsetMm };
+  const lift = heightMm === device.heightMm ? {} : { heightMm };
+  const changes = face.id === current.id ? { offsetMm, ...lift } : { wallFaceId: face.id, offsetMm, ...lift };
   return { edit: { type: "updateDevice", deviceId: device.id, changes }, refusal: null, snap: null };
 }
 

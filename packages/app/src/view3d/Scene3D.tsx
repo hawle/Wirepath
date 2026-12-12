@@ -20,7 +20,7 @@ import { applyVisibility } from "./scene/visibility.ts";
 import { createIsolateFade } from "./scene/isolate.ts";
 import { createRouteLegendView } from "./scene/routeLegend.ts";
 import { createRoutePickView } from "./scene/routePickView.ts";
-import { cablesAtBox, litCables } from "../routing/routePick.ts";
+import { cablesAtBox, cablesOfDevices, fadeOf, litCables } from "../routing/routePick.ts";
 import { CrossingLabels3D } from "./CrossingLabels3D.tsx";
 import { useSupplyPath } from "../routing/useSupplyPath.ts";
 import { onlyRoutesChanged } from "../routing/sameUnlessRoutes.ts";
@@ -147,6 +147,8 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
   const hoverCable = useRouting((s) => s.hoverCable);
   const result = useRouting((s) => s.result);
   const supply = useSupplyPath();
+  // A selected device (or Device group) lights its own cables; the others fade softly.
+  const selection = useSession((s) => s.selection);
   const framed = useRef<IsolateTarget | null>(null);
   useLayoutEffect(() => {
     let box: THREE.Box3 | null = null;
@@ -154,13 +156,23 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
     pickView.clear();
     legend.apply(build, { hiddenCircuits, hoverCircuit, underProposal });
     if (plan !== null) {
-      const lit = litCables(plan, result, {
+      const light = {
         picked,
         isolatedCable,
         hoverCable,
         supply: supply?.cableIds ?? null,
+        selected: cablesOfDevices(
+          plan,
+          new Set(selection.filter((i) => i.kind === "device").map((i) => i.id)),
+        ),
+      };
+      const lit = litCables(plan, result, light);
+      pickView.apply(build, {
+        picked,
+        lit,
+        boxCables: (boxId) => cablesAtBox(plan, boxId),
+        fade: fadeOf(light),
       });
-      pickView.apply(build, { picked, lit, boxCables: (boxId) => cablesAtBox(plan, boxId) });
     }
     if (plan !== null) {
       if (supply !== null) box = fade.applySupply(build, plan, supply.cableIds);
@@ -190,6 +202,7 @@ function Contents({ build, materials }: { build: SceneBuild; materials: Material
     isolatedCable,
     hoverCable,
     result,
+    selection,
     fade,
     legend,
     pickView,

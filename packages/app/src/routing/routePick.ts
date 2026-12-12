@@ -1,4 +1,4 @@
-import { isPlacedBox, type CableKind, type Plan, type RoutingResult } from "@wirepath/engine";
+import { isPlacedBox, supplyPath, type CableKind, type Plan, type RoutingResult } from "@wirepath/engine";
 import { circuitColors } from "../circuits/colors.ts";
 import { t, type MessageKey } from "../messages/t.ts";
 import { formatCableMetres } from "../units/length.ts";
@@ -35,6 +35,8 @@ type Marks = Pick<RoutingResult, "drillPoints" | "crossings">;
 
 /** What is not picked fades to this, in 2D and 3D (a legend hover dims to 0.2). */
 export const PICK_FADE = 0.15;
+/** How far the other routes fade when a device selection lights its own cables: softer than a pick. */
+export const SELECTION_FADE = 0.3;
 
 /** The cables that start or end at a box: the ones that meet there. */
 export const cablesAtBox = (plan: Plan, boxId: string): string[] =>
@@ -75,7 +77,26 @@ export interface PickLight {
   readonly hoverCable: string | null;
   /** The cables of the Supply path Isolate shows (#187): lit when nothing is picked. */
   readonly supply?: readonly string[] | null;
+  /** The cables of the selected devices (`cablesOfDevices`): lit when nothing else lights cables. */
+  readonly selected?: readonly string[] | null;
 }
+
+/**
+ * The whole route of the selected devices: each one's Supply path (from the board, through the
+ * Room junction boxes, to the device; for a light also the cables to its switches) plus every
+ * cable that ends at it. Null when there are none.
+ */
+export function cablesOfDevices(plan: Plan, deviceIds: ReadonlySet<string>): readonly string[] | null {
+  if (deviceIds.size === 0) return null;
+  const ids = new Set<string>();
+  for (const id of deviceIds) for (const cableId of supplyPath(plan, id)) ids.add(cableId);
+  for (const c of plan.cables) if (deviceIds.has(c.from) || deviceIds.has(c.to)) ids.add(c.id);
+  return ids.size === 0 ? null : [...ids];
+}
+
+/** How far an unlit cable fades: hard under a pick or the Supply path, softly under a device selection. */
+export const fadeOf = (light: PickLight): number =>
+  light.picked === null && (light.supply ?? null) === null ? SELECTION_FADE : PICK_FADE;
 
 /**
  * The cables that stay lit (the others fade), or null when nothing is picked or isolated: the
@@ -83,7 +104,10 @@ export interface PickLight {
  */
 export function litCables(plan: Plan, result: Marks | null, light: PickLight): ReadonlySet<string> | null {
   const supply = light.supply ?? null;
-  if (light.picked === null && supply === null) return null;
+  if (light.picked === null && supply === null) {
+    const selected = light.selected ?? null;
+    return selected === null ? null : new Set(selected);
+  }
   if (light.hoverCable !== null) return new Set([light.hoverCable]);
   if (light.isolatedCable !== null) return new Set([light.isolatedCable]);
   if (light.picked === null) return new Set(supply);

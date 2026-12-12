@@ -27,6 +27,28 @@
   color: var(--warn);
 }
 
+/* A light a selected switch turns on, and its gang number. */
+.linked {
+  color: var(--linked);
+}
+
+.linkBadge {
+  fill: var(--linked);
+  stroke: var(--color-paper);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.linkBadgeText {
+  fill: var(--color-paper);
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+
 /* A Device group: one outline round its symbols, and a count badge when one symbol stands for all. */
 .groupOutline {
   fill: var(--label-bg);

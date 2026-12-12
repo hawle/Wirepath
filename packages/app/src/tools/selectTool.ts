@@ -7,9 +7,11 @@ import { routePickAt, type RoutePart } from "../routing/routeHit.ts";
 import { cancelPinDrag, endPinDrag, movePinDrag, startPinDragAt } from "../routing/pinTool.ts";
 import { routingStore } from "../routing/routingStore.ts";
 import { sessionStore } from "../session/store.ts";
+import { linkPickClick } from "../devices/linkPick.ts";
 import { atticAreaSelect } from "./atticAreas/areaSelect.ts";
 import {
   cancelDeviceDrag,
+  deviceUnder,
   endDeviceDrag,
   groupUnder,
   moveDeviceDrag,
@@ -214,9 +216,12 @@ export const selectTool: CanvasTool = {
     const { plan, activeLevelId } = session();
     if (plan === null || activeLevelId === null) return;
     toolStatus.getState().clear();
+    // Pick on plan (Switch links): a click links or unlinks a light and selects nothing.
+    const floor = session().mode === "floor";
+    if (linkPickClick(() => (floor ? deviceUnder(plan, activeLevelId, pointer) : null))) return;
     // Drag and pin (#190): a run's handle, a Waypoint, or Alt on a run sit over everything; but Alt
     // on a Device group's drawing pulls a member out of it (#319), not the run under it.
-    const altOnGroup = pointer.alt && session().mode === "floor" && groupUnder(plan, activeLevelId, pointer);
+    const altOnGroup = pointer.alt && floor && groupUnder(plan, activeLevelId, pointer);
     if (startPinDragAt(plan, activeLevelId, altOnGroup ? { ...pointer, alt: false } : pointer)) return;
     // Attic mode: the Attic areas are what Select works on (Wall faces are dimmed references there).
     // Areas drag whole, by a corner or by an edge, so they keep their own handler (areaSelect.ts)

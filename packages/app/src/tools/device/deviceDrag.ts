@@ -196,6 +196,12 @@ export function startDeviceDrag(plan: Plan, levelId: string, pointer: ToolPointe
   return true;
 }
 
+/** The device under the pointer: a Device group's member under it (`memberAt`); null for none. */
+export function deviceUnder(plan: Plan, levelId: string, pointer: ToolPointer): string | null {
+  const id = deviceAt(plan, levelId, pointer.point, DEVICE_RADIUS_PX / pointer.scale);
+  return id === null ? null : memberUnder(plan, id, pointer);
+}
+
 /** How far along its face from a grouped wall device a press at `point` was; 0 for a lone device. */
 function grabOf(plan: Plan, id: string, point: ToolPointer["point"]): number {
   const device = plan.devices.find((d) => d.id === id);

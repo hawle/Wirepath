@@ -128,6 +128,7 @@ export {
   addSwitchSpot,
   switchGangs,
   switchLinks,
+  toggleSwitchLink,
   type AddSwitchSpot,
 } from "./switch-links.ts";
 export { supplyPath } from "./supply-path.ts";

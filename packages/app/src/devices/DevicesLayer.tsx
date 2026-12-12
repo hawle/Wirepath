@@ -8,13 +8,15 @@ import { formatLength } from "../units/length.ts";
 import styles from "./devices.module.css";
 import { devicePose, devicesOnLevel } from "./geometry.ts";
 import { drawingPoint, groupDrawing, groupsOnLevel, labelBeyond, type GroupDrawing } from "./groupDrawing.ts";
+import { linkedLights } from "./linkedLights.ts";
 import { DeviceSymbol } from "./symbols.tsx";
 
 type DeviceType = Plan["catalog"]["deviceTypes"][number];
 
 const NONE: readonly string[] = [];
 
-export type DeviceTone = "normal" | "selected" | "draft" | "refused";
+/** `linked`: a light a selected switch turns on. */
+export type DeviceTone = "normal" | "selected" | "draft" | "refused" | "linked";
 
 /**
  * One device symbol at a pose in the plan: at `at`, turned by `angleDeg`, and drawn in pixels
@@ -119,12 +121,39 @@ function HeightsLabel({
 }
 
 /**
+ * A linked light's gang numbers, in a small badge at the top right of its symbol: which gangs of
+ * the selected switch turn it on.
+ */
+function GangBadge({
+  id,
+  gangs,
+  at,
+  scale,
+}: {
+  id: string;
+  gangs: readonly number[];
+  at: { x: number; y: number };
+  scale: number;
+}) {
+  const text = gangs.join(",");
+  const width = Math.max(13, 7 * text.length + 6);
+  return (
+    <g data-linked-gang={id} transform={`translate(${at.x} ${at.y}) scale(${1 / scale}) translate(9 -9)`}>
+      <rect className={styles.linkBadge} x={-width / 2} y={-6.5} width={width} height={13} rx={6.5} />
+      <text className={styles.linkBadgeText}>{text}</text>
+    </g>
+  );
+}
+
+/**
  * The devices of a Level, from the Plan; the selected ones in the accent colour, and a lone selected
  * wall device with its height above the floor (with several selected, the inspector shows the
- * height: labels of devices side by side would run together). A Device group is drawn as one
- * (`GroupGlyph`), with its heights when it is selected. `hiddenIds` are devices another layer draws
- * for now (the Device tool's ghost draws the group it would join), left out with their group.
- * Floor mode only (attic devices are not placed yet).
+ * height: labels of devices side by side would run together). The lights a selected switch turns
+ * on are drawn "linked", with the gang numbers of a switch of two or more gangs (`linkedLights`).
+ * A Device group is drawn as one (`GroupGlyph`), with its heights when it is selected, "linked"
+ * when it holds a linked light. `hiddenIds` are devices another layer draws for now (the Device
+ * tool's ghost draws the group it would join), left out with their group. Floor mode only (attic
+ * devices are not placed yet).
  */
 export function DevicesLayer({
   plan,
@@ -141,6 +170,7 @@ export function DevicesLayer({
   const devices = useMemo(() => devicesOnLevel(plan, levelId), [plan, levelId]);
   const groups = useMemo(() => groupsOnLevel(plan, levelId), [plan, levelId]);
   const selected = new Set(selection.filter((i) => i.kind === "device").map((i) => i.id));
+  const linked = useMemo(() => linkedLights(plan, selection), [plan, selection]);
   const unit = plan.preferences.lengthUnit;
   // Isolate → Supply path (#187): the devices off the path fade; the path's ends stay clear.
   const supply = useSupplyPath();
@@ -162,6 +192,7 @@ export function DevicesLayer({
         const pose = devicePose(plan, device);
         if (type === undefined || pose === null) return null;
         const isSelected = selected.has(device.id);
+        const gangs = isSelected ? undefined : linked.get(device.id);
         return (
           <g
             key={device.id}
@@ -175,8 +206,11 @@ export function DevicesLayer({
               at={pose.at}
               angleDeg={pose.angleDeg}
               scale={scale}
-              tone={isSelected ? "selected" : "normal"}
+              tone={isSelected ? "selected" : gangs !== undefined ? "linked" : "normal"}
             />
+            {gangs !== undefined && gangs.length > 0 && (
+              <GangBadge id={device.id} gangs={gangs} at={pose.at} scale={scale} />
+            )}
             {isSelected && selected.size === 1 && device.mount !== "ceiling" && (
               <Label at={labelAbove(pose, scale)} text={formatLength(device.heightMm, unit)} scale={scale} />
             )}
@@ -189,6 +223,7 @@ export function DevicesLayer({
         if (drawing === null) return null;
         const ids = members.map((m) => m.id);
         const isSelected = ids.some((id) => selected.has(id));
+        const isLinked = !isSelected && ids.some((id) => linked.has(id));
         return (
           <g
             key={group.id}
@@ -199,7 +234,7 @@ export function DevicesLayer({
               id={group.id}
               drawing={drawing}
               scale={scale}
-              tone={isSelected ? "selected" : "normal"}
+              tone={isSelected ? "selected" : isLinked ? "linked" : "normal"}
               unit={unit}
               showHeights={isSelected}
             />

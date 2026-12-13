@@ -321,7 +321,7 @@ A single-click change attached to a **Warning** that resolves it; applying it ma
 _Avoid_: auto-fix, quick fix, correction
 
 **Safety Warning**:
-A **Warning** shown in red because the plan as drawn would be unsafe to build: breaker too big for the cable, missing 30 mA RCD, main fuse exceeded, IP rating too low. All other **Warnings** show in amber.
+A **Warning** shown in red because the plan as drawn would be unsafe to build: breaker too big for the cable, missing 30 mA RCD, main fuse exceeded, IP rating too low, no catalog cable for the load. All other **Warnings** show in amber.
 _Avoid_: error, critical warning
 
 **Warnings list**:
@@ -400,7 +400,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - A **Socket** has 1–4 **Outlets**; circuit limits count **Outlets**, the BOM counts **Sockets** by gang count
 - A **Socket**'s **Design load** counts once, whatever its number of **Outlets**; lights count toward a circuit by load only
 - A **Socket chain** may cross into an adjacent room without passing through that room's **Room junction box**
-- Lights on one switched output form a **Light chain** by default; star wiring (one cable per light) is a per-circuit preference
+- Lights on one switched output form a **Light chain**; star wiring (one cable per light) is not offered in v1
 - A **Switch cable** always carries L, PE, and one **Switched line** per gang; it also carries N when the project's neutral-at-switch preference is on (default: on)
 - A **Switched output** with several switch points uses **Travelers** joined in the **Room junction box** by default (every switch has its own **Switch cable** to the box); an **Impulse relay** is the per-output alternative
 - An **Impulse relay** sits on the main board's DIN rail and is counted in the BOM's protection section (there is no board layout)
@@ -425,7 +425,7 @@ _Avoid_: pin, tag, checkpoint, version (alone)
 - Attic areas belong to the top Level; adding a Level above moves them, with the roof, to the new top Level, where its **Eave faces** are proposed afresh
 - A **Room junction box** position is proposed once, when the room first needs that box, and is **Locked** from then on; the user may drag it, or unlock it so the tool proposes again
 - A **Wall** is **Locked** by default: editing **Wall faces** re-pairs only the **Walls** whose faces changed, and the user's thickness and material stay on every **Wall** whose faces remain
-- A cable run is a **Proposal** until the user locks it; unlocked runs are kept as last routed, but any re-route may change them
+- A cable's route is a **Proposal**: it is kept as last routed, and any re-route of that cable may change it; the user steers it only through **Waypoints** and **Room junction boxes**
 - Dragging a run of several cables gives each of them a **Waypoint** there
 
 ## Example dialogue

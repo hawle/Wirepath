@@ -17,3 +17,7 @@
 ## Amendment 2026-12-11: the roof's Proposal is derived, not saved (#312)
 
 The roof is the one Proposal that is not saved. Its Eave faces are derived on every read (`levelRoof`, engine `roof.ts`) from the Walls until the user locks them, because the Proposal has to follow wall edits: a saved list would go stale the moment a Wall moves, which is the contradiction this ADR avoids for derived data. Only once the user picks or unpicks an Eave face does `Roof.eaveWallFaceIds` get saved, and the roof is then Locked like any other Locked object.
+
+## Amendment 2026-12-13: Routes are never Locked (#157)
+
+A cable's Route is always a Proposal: it has no `locked` flag, and any re-route of that cable may change it. The user steers routes only through Waypoints and Room junction boxes, the two routing locks, so the Consequences line "cable runs stay Proposals until locked" no longer holds.

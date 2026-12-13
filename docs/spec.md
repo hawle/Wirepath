@@ -10,7 +10,7 @@ Terms in **bold** are defined in the glossary, [`CONTEXT.md`](../CONTEXT.md). Ar
 2. [Architecture and data](#2-architecture-and-data)
 3. [Functionality as built](#3-functionality-as-built)
 4. [Known limitations and gaps](#4-known-limitations-and-gaps)
-5. [Roadmap](#5-roadmap), with [Proposed features](#proposed-features)
+5. [Roadmap](#5-roadmap)
 6. [Release history](#6-release-history)
 
 [Sources](#sources): the research and reference notes behind the numbers.
@@ -42,18 +42,18 @@ One homeowner with strong electrical knowledge who plans a whole house installat
 - Rule checks with Warnings and **Suggested fixes**.
 - Bill of materials with CSV export and an A4 print.
 - Snapshots: save, restore and branch from any saved state.
-- Still to build for v1: a light suggestion (Milestone 6) and Wi-Fi and Ethernet planning (Milestone 7); see [Roadmap](#5-roadmap).
+- Still to build for v1: a light suggestion (Milestone 6), Wi-Fi, Ethernet and other low-voltage cables (Milestone 7), and the on-site toolkit: wall sheets, board documents and labels, an offline hosted app and the initial verification sheet (Milestone 8); see [Roadmap](#5-roadmap).
 
 ### Out of scope for v1
 
 - AI inside the tool.
 - Automatic wall detection from the image (planned for v1.1).
-- A DIN rail board layout (rows, enclosure size, module list, board drawing). The protection suggestion and its parts in the BOM are in scope; the user lays out the board in a vendor tool.
-- The **Supply cable** (meter to board) and sub-boards.
+- A drag-and-drop DIN rail layout of the board; the user lays out the rails in a vendor tool. The protection suggestion, its parts in the BOM and the board documents (Milestone 8) are in scope.
+- Sub-boards. The **Supply cable** (meter to board), outdoor trenches and underground cable come after v1 (Milestone 9).
 - Routes in floors and slabs.
 - Derating for bundled cables (decided on site).
 - Real product catalogs and article numbers.
-- Existing installations and as-built records.
+- Renovation of existing installations. A slice of as-built records (site checklist, wall photos, cable finder) comes after v1 (Milestone 9).
 - Several users, cloud hosting, accounts.
 
 ## 2. Architecture and data
@@ -681,16 +681,16 @@ Each item was checked in the code on `main`.
 
 **Settings and data with no UI**
 
-- **No catalog editor.** The catalog (device, Opening, cable and Conduit types) is fixed in the UI; the engine's `setCatalog` edit is not called by the app. A 4-core cable type, a new appliance or another Conduit size can only be added by editing `plan.json`.
+- **No catalog editor.** The catalog (device, Opening, cable and Conduit types) is fixed in the UI; the engine's `setCatalog` edit is not called by the app. A 4-core cable type, a new appliance or another Conduit size can only be added by editing `plan.json`. A catalog editor is under [Considered, not planned now](#considered-not-planned-now).
 - **No Circuit group editor.** The Circuit group table (which room types share a Circuit, each group's breaker and Cross-section) cannot be changed in the UI; the engine's `setCircuitGroupBreaker` edit is not called by the app.
 - **Neutral at switch** and **no-mixing of Cross-sections** have no UI; both stay on.
 - The project defaults (ceiling height 2700 mm, wall thickness 100 mm) have no UI. The ceiling height seeds the first Level; Levels and Walls are edited one by one.
 - **Impulse relays** are modelled in the engine (cores, Joints, BOM) but no UI sets a Switched output to impulse relay.
-- The rule set's `spareModulesPercent`, `conduitMaxFillPercent…` and `rcd-30ma.outdoorMaxMa` numbers are not read; the BOM's fill limits come from the BOM settings.
+- The rule set's `spareModulesPercent`, `conduitMaxFillPercent…` and `rcd-30ma.outdoorMaxMa` numbers are not read; the BOM's fill limits come from the BOM settings. The board documents of Milestone 8 will read `spareModulesPercent`.
 
 **Results on untouched houses**
 
-- **Main fuse exceeded on the default Meter.** A new project's main Meter is 3 × 25 A and the main fuse check adds the assessed loads of all Circuits with no diversity between them. The untouched sample house, fp-02 and fp-03 raise a red "Main fuse exceeded" (L1 25.7 A: a 7.2 kW cooktop on all phases plus a 3.5 kW oven on one); NBY raises it at 27.7 A. Open decision: keep 3 × 25 A, default to 3 × 32 A, or add a diversity factor for the main fuse check.
+- **Main fuse exceeded on the default Meter.** A new project's main Meter is 3 × 25 A and the main fuse check adds the assessed loads of all Circuits with no diversity between them. The untouched sample house, fp-02 and fp-03 raise a red "Main fuse exceeded" (L1 25.7 A: a 7.2 kW cooktop on all phases plus a 3.5 kW oven on one); NBY raises it at 27.7 A. Open decision: keep 3 × 25 A, default to 3 × 32 A, or add a diversity factor for the main fuse check ("Main fuse from demand" is under [Considered, not planned now](#considered-not-planned-now)).
 - **IP Warnings in wet rooms.** The catalog's socket, switch, ceiling light and main board are IP20, so every one placed in an IP44 room type (bathroom, laundry, garage, outdoor…) raises a red "IP rating too low" until "Set IP44" is applied.
 - The proposal itself can break a rule: untouched fp-03 raises "Cable core overflow" on a Hub link (9 cores, laid as 2 parallel cables) and a 3.08 % voltage drop on a light Circuit.
 
@@ -701,12 +701,12 @@ Each item was checked in the code on `main`.
 
 **BOM and print**
 
-- On the printed plan pages, Segment labels can overlap where Segments are short and close together; there is no collision avoidance.
+- On the printed plan pages, Segment labels can overlap where Segments are short and close together; there is no collision avoidance (the fix is under [Polish](#polish)).
 - No bends, clamps, fittings or light fixtures are counted.
 
 **Other**
 
-- The UI is English only; dates print as en-GB.
+- The UI is English only; dates print as en-GB (a Hungarian UI is under [Considered, not planned now](#considered-not-planned-now)).
 - The IP rating list in the device Inspector (IP20, 22, 23, 40, 43, 44, 54, 55, 64, 65, 66) and the IP44 room type list of the rule are fixed.
 - Snapshots cannot be renamed or deleted. The restore confirm always says the current work is kept as "Before restoring *name*", but that Snapshot is written only when the work differs from its last Snapshot.
 - With the Attic areas switch off, the Routes layer in Floor mode still tints the attic areas.
@@ -716,48 +716,84 @@ Each item was checked in the code on `main`.
 - Edits that reshape faces (rescaling a Level, a face shortened past its devices) move Device group members like any device and may leave them off their slots; the group still holds them.
 - A recovery copy is kept per opening of a project: reopening the same zip later makes a new copy, and an old one stays listed until it is discarded.
 - With "Attic outside any area" set to Keep-out and no Trunk or Avoid area drawn, every attic cable gets "No route found".
-- Bathroom zones (MSZ HD 60364-7-701) and terminal capacity are not checked.
+- Bathroom zones (MSZ HD 60364-7-701), bundle derating and terminal capacity are not checked (the first two are under [Considered, not planned now](#considered-not-planned-now)).
 
 ## 5. Roadmap
 
-Each milestone ends with something the user can use on their own house. Milestones 1–5 are built (see [Release history](#6-release-history)). Each remaining milestone starts with a fresh map of its own decisions; what is written here is its scope, not its design.
+Each milestone ends with something the user can use on their own house. Milestones 1–5 are built (see [Release history](#6-release-history)). v1 is complete after Milestone 8 and the test on the user's own house. Each remaining milestone starts with a fresh map of its own decisions; what is written here is its scope, not its design. Every new number from a standard goes into the rule set as `verify` data, as the existing rules do.
 
 ### Milestone 6: Light suggestion
 
-Where to put lights, worked out from the house's orientation (where north is), daylight through the window Openings, and typical daytime light levels per room, shown as a heatmap view. Deterministic, like the rest of the tool.
+- **Light suggestion:** where to put lights, worked out from the house's orientation (where north is), daylight through the window Openings, and typical daytime light levels per room, shown as a heatmap view. Deterministic, like the rest of the tool.
+- **Fittings per room:** the lumen method, N = E × A / (F × UF × MF), gives how many fittings a room needs, from a target illuminance (lux) per **Room type** (rule set data, `verify`).
+- **Place as grid, row or perimeter:** one action puts that many ceiling lights on the room guides, including an even N × M grid. Photometric design (DIALux, Relux) stays outside Wirepath.
 
 ### Milestone 7: Wi-Fi and Ethernet
 
-- Wi-Fi router placement from signal strength, shown as a heatmap view.
-- Ethernet cables routed alongside the electric cables, as a second cable family in the router (a data cable kind beside Sheathed cable and Single cores).
-- RJ45 sockets placed next to wall sockets.
+- **Wi-Fi:** router placement from signal strength, shown as a heatmap view.
+- **Ethernet:** data cables routed alongside the electric cables, as a second cable family in the router (a data cable kind beside **Sheathed cable** and **Single cores**), and RJ45 sockets placed next to wall sockets.
+- **Other low-voltage kinds**, as generic cable kinds: coax (SAT), bus (KNX), alarm, doorbell and speaker cables.
+- **Empty conduits** (no conductors) from a media box or the main board to each room, to the roof (PV, SAT) and to the parking spot (EV charger).
+- **Segregation:** a rule that checks power and data cables where they share **Segments** (`verify`).
 
 Milestones 1–5 decide nothing that blocks a second cable family in the router.
 
+### Milestone 8: On site
+
+The toolkit for the test on the user's own house, and part of v1: everything needed during rough-in and handover, printed or on a laptop or tablet at the site, offline.
+
+- **Wall elevations and site sheets:** each room face unfolded as an elevation: its Openings, wall devices and **Device groups** with their height and distance from the corner, the Wall-zone runs and **Device stubs** on it as chase lines with their lengths, and its **Drill points**. One A4 sheet per wall or per room in the print, and a read-only elevation view from the room's Inspector. The BOM gains chase metres per wall and in total, as a labour estimate. Derived only; nothing new is saved.
+- **Board documents and labels**, printable per **Meter**: a single-line diagram (main switch, SPD, RCDs, MCBs and RCBOs, each with its **Circuit** code, name, cable type, **Cross-section** and phase); a circuit directory for the board door; label strips at module width; a module count with the rule set's `spareModulesPercent` (20 %) as spare, and an enclosure suggestion; and label sheets for every cable piece end ("S3 · Bedroom 2 → Socket 3 · #12"). The drag-and-drop DIN rail layout stays out.
+- **Hosted app with offline install:** a static build on GitHub Pages for each release tag, with a web app manifest and a service worker, so a plan opens on site with no developer setup and no network. Still no server: the project stays in its folder or zip.
+- **Initial verification sheet** (MSZ HD 60364-6): per Circuit, the expected R1 + R2 from the routed length and Cross-section, the maximum Zs for the MCB's curve and rating, the 30 mA RCD trip-time limits and the insulation minimum (`verify`), with blank columns for the measurements. The measured values can be typed in, shown as pass or fail, and saved in the plan. The sheet does not replace the authorised inspector, and says so.
+
 ### Test of v1 on the user's own house
 
-After Milestone 7, the user plans their own house (the acceptance house NBY) end to end with v1. What that session turns up becomes a new milestone. Nothing earlier waits for it.
+After Milestone 8, the user plans and wires their own house (the acceptance house NBY) end to end with v1, with the Milestone 8 sheets on site. What that turns up becomes a new milestone. Nothing earlier waits for it.
+
+### Milestone 9: The plot and after the build
+
+After v1. Wirepath grows past the house walls and past the build.
+
+- **Outdoor trenches, outbuildings and the Supply cable:** trenches drawn as polylines in the **Outdoor area** from an exterior Wall exit, with a depth; underground cable (NYY-J) routed to outdoor devices and outbuildings; an outbuilding's board fed as a **Dedicated circuit** (sub-boards stay out); a Meter position at the plot boundary, with the **Supply cable** sized by main fuse and voltage drop in place of the fixed **Upstream drop**. The BOM gains trench metres, underground cable, protective conduit and warning tape.
+- **Site mode:** a rough-in checklist per room (boxes set, chases cut, cables pulled and labelled, **Joints** made), saved in the plan; photos of open walls stored in the project folder and pinned to a **Wall face**, shown on the plan and in 3D; and a cable finder: click a point on a wall and see the cables within 30 cm, with their distance and height. This is a slice of as-built records.
+- **DXF import and export:** ASCII DXF lines from chosen layers imported as Wall faces at true scale (no calibration, no detection); the plan exported as DXF R12 with layers for Walls, Openings, devices (as symbol blocks), routes and Segment numbers.
 
 ### v1.1: Automatic wall detection
 
 Wall faces and room suggestions detected from clean CAD or PDF plan images by deterministic image processing, so the user corrects a proposal instead of tracing every face.
 
+### Polish
+
+No milestone number; these run at any time.
+
+- **Recent projects:** the start screen offers the last 5 folder projects, not only the last one.
+- **Duplicate and copy / paste devices**, along the face and across rooms and Levels.
+- **Measure tool:** point to point with the Wall face snaps; saves nothing.
+- **Export the plan** as SVG or PNG.
+- **Print:** Segment labels on the plan pages no longer overlap where Segments are short and close together.
+
 ### Not planned for v1
 
-- A DIN rail board layout (rows, enclosure size, spare modules, module list, printable board view); the `spareModulesPercent` rule number is left from it and unused.
-- Sub-boards and the Supply cable.
-- Floor and slab routes; outdoor and underground cable (NYY-J).
+- A drag-and-drop DIN rail layout of the board (module positions on rails). Board documents come in Milestone 8.
+- Sub-boards. The Supply cable, outdoor trenches and underground cable come after v1, in Milestone 9.
+- Floor and slab routes.
 - Switch-to-switch travelers and star wiring of lights.
-- Derating for bundled cables.
 - 100 mA RCDs (the `rcd-30ma` rule's `outdoorMaxMa` number is unused).
 - Corrugated conduit; bends and clamps in the BOM.
-- Terminal capacity checks, bathroom zones (MSZ HD 60364-7-701), and a pure DIN 18015 rule set.
-- A Hungarian UI (the room type labels are designed in [`docs/reference/room-types.md`](reference/room-types.md); v1 ships English only).
-- Real product catalogs, article numbers, existing installations, several users, cloud hosting.
+- Terminal capacity checks and a pure DIN 18015 rule set.
+- Renovation of existing installations; real product catalogs and article numbers; several users, accounts and cloud hosting.
 
-## Proposed features
+### Considered, not planned now
 
-To be filled after the feature review.
+- Main fuse from demand: each Meter's main fuse sized with diversity between Circuits, with the Hungarian connection fee per extra amp.
+- Bathroom zones (MSZ HD 60364-7-701): bath, shower and basin drawn, zones 0, 1 and 2 shaded, devices in them checked.
+- Bundle derating: each Segment's bundle checked against grouping and insulation factors.
+- Catalog editor and a wider catalog: add and edit types in Project settings; EV charger, heat pump, PV inverter; an RCD type (A, F, B).
+- Equipment level check (DIN 18015-2): sockets, light points and data points per room against levels 1–3.
+- Cost estimate: user-entered unit prices on the BOM rows, with totals.
+- Snapshot compare: BOM, Route summary and Warning differences between two Snapshots.
+- Hungarian UI and printouts.
 
 ## 6. Release history
 

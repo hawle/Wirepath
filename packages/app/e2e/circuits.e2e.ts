@@ -27,8 +27,6 @@ test("Circuits page: drag a symbol to another card, edit a Circuit in the dialog
     .first()
     .click();
   await expect(dialog.getByRole("status")).toContainText(/^Save moves/);
-  await page.screenshot({ path: "/tmp/s177/dialog.png" });
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect.poll(locked).toBe(1);
-  await page.screenshot({ path: "/tmp/s177/page.png" });
 });

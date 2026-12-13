@@ -6,8 +6,7 @@
  *
  * Everything is in image pixels. The plan has no overall dimension lines, only room sizes in
  * metres, rounded to 10 cm: it is calibrated on the Garage's inner length (5.6 m) and checked on
- * Bed 1's inner width (3.4 m). `imageToPlan` turns a pixel into plan mm the way the app places the
- * calibrated image (Calibration point A on the plan origin).
+ * Bed 1's inner width (3.4 m).
  *
  * Faces lie on the edges of the image's dark bands (a band from pixel 612 to 620 has its faces at
  * 612 and 621). Each chain draws the faces on one side of its Walls and types the thickness of the
@@ -40,15 +39,6 @@ export const MM_PER_PX =
   CALIBRATION.realLengthMm /
   Math.hypot(CALIBRATION.pointB.x - CALIBRATION.pointA.x, CALIBRATION.pointB.y - CALIBRATION.pointA.y);
 const PX = (mm: number) => mm / MM_PER_PX;
-
-/** The plan point (mm) of an image pixel, with the image placed as its first Calibration places it. */
-export function imageToPlan(px: Px): Px {
-  const offset = {
-    x: Math.round(-CALIBRATION.pointA.x * MM_PER_PX) || 0,
-    y: Math.round(-CALIBRATION.pointA.y * MM_PER_PX) || 0,
-  };
-  return { x: offset.x + px.x * MM_PER_PX, y: offset.y + px.y * MM_PER_PX };
-}
 
 /**
  * The Wall thicknesses, as typed in the wall-pair tool. The outer bands are 23 px (24 cm), the

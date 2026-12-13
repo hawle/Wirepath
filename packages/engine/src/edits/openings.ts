@@ -10,7 +10,7 @@ type Swing = "face" | "partner";
 type Hinge = "left" | "right" | "none";
 
 /** What an Opening's values can be set to; every one is optional. `swing` is ignored with no hinge. */
-interface OpeningValues {
+export interface OpeningValues {
   widthMm?: number;
   heightMm?: number;
   sillMm?: number;

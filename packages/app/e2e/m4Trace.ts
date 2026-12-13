@@ -6,11 +6,11 @@ import { derive, serializePlan, type Plan } from "@wirepath/engine";
 import { openInspector, openStartScreen, only2d, openZip, unpickEaves } from "./helpers.ts";
 
 /*
- * The steps the Milestone 4 house traces share (PRD #172 "Testing Decisions" → End to end, #193).
- * Each house is traced from its image through the real UI, like the Milestone 3 specs do, with the
- * Milestone 4 device list and attic areas from its `*M4House.ts` table; the topology is the
- * tool's proposal. The finished plan is saved as an engine fixture for the router house tests.
- * Plain drivers: what goes where is in the tables.
+ * The steps the house traces share, written for Milestone 4 (PRD #172 "Testing Decisions" → End
+ * to end, #193) and used by the Milestone 5 house specs (`*-m5.e2e.ts`). Each house is traced from
+ * its image through the real UI, like the Milestone 3 specs do, with the device list and attic
+ * areas from its `*M5House.ts` table; the topology is the tool's proposal. The finished plan is
+ * saved as an engine fixture. Plain drivers: what goes where is in the tables.
  */
 
 export interface Px {
@@ -395,16 +395,12 @@ export const summary = (plan: Plan) => ({
 });
 
 /**
- * Save the finished plan as an engine fixture, `packages/engine/test/fixtures/<milestone>/<house>-plan.json`.
- * Milestone 4's are for the router house tests: devices, areas and the proposed topology, no routes.
- * Milestone 5's (#258) are the finished plan as the user would save it, routes included, for the
- * wiring, BOM and circuit tests.
+ * Save the finished plan as an engine fixture, `packages/engine/test/fixtures/m5/<house>-plan.json`
+ * (#258): the finished plan as the user would save it, routes included, for the wiring, BOM and
+ * circuit tests.
  */
-export function saveFixture(house: string, plan: Plan, milestone: "m4" | "m5" = "m4") {
-  // The Milestone 4 fixture holds devices, areas and topology only: routes the Worker may
-  // already have folded in are stripped, not asserted away.
-  if (milestone === "m4") plan = { ...plan, routes: [], routeLegs: [] };
-  const dir = new URL(`../../engine/test/fixtures/${milestone}/`, import.meta.url);
+export function saveFixture(house: string, plan: Plan) {
+  const dir = new URL("../../engine/test/fixtures/m5/", import.meta.url);
   mkdirSync(dir, { recursive: true });
   writeFileSync(new URL(`${house}-plan.json`, dir), serializePlan(plan));
 }
@@ -412,7 +408,7 @@ export function saveFixture(house: string, plan: Plan, milestone: "m4" | "m5" = 
 /* ---------- Saved traces: what the house specs open instead of tracing (#286) ---------- */
 
 /**
- * A house's trace as plain files, `e2e/fixtures/traces/<house>-<milestone>.plan.json`: the plan as
+ * A house's trace as plain files, `e2e/fixtures/traces/<house>-m5.plan.json`: the plan as
  * the trace leaves it, before the acceptance run's hand edits: devices, areas, the proposed topology
  * and the routes the app had folded in by then (the acceptance run starts from the routes the trace
  * had, as it always did; a plan opened without routes can route to a different total). The house
@@ -420,12 +416,11 @@ export function saveFixture(house: string, plan: Plan, milestone: "m4" | "m5" = 
  * plans after the hand edits.
  */
 export type TracedHouse = "sample" | "fp01" | "fp02" | "fp03";
-const traceFile = (house: TracedHouse, milestone: "m4" | "m5") =>
-  new URL(`./fixtures/traces/${house}-${milestone}.plan.json`, import.meta.url);
+const traceFile = (house: TracedHouse) => new URL(`./fixtures/traces/${house}-m5.plan.json`, import.meta.url);
 
 /** Write the trace a `@trace` run has just made, ready for `openTrace`. */
-export function saveTrace(house: TracedHouse, milestone: "m4" | "m5", plan: Plan) {
-  const file = traceFile(house, milestone);
+export function saveTrace(house: TracedHouse, plan: Plan) {
+  const file = traceFile(house);
   mkdirSync(new URL("./", file), { recursive: true });
   writeFileSync(file, serializePlan(plan));
 }
@@ -438,11 +433,10 @@ export function saveTrace(house: TracedHouse, milestone: "m4" | "m5", plan: Plan
 export async function openTrace(
   page: Page,
   house: TracedHouse,
-  milestone: "m4" | "m5",
   /** The Level the trace ended on and the acceptance run works on, for a house with several. */
   level?: string,
 ): Promise<Plan> {
-  const text = readFileSync(traceFile(house, milestone), "utf8");
+  const text = readFileSync(traceFile(house), "utf8");
   const images = [...new Set((JSON.parse(text) as Plan).underlays.map((u) => u.file))];
   const zip = zipSync({
     "plan.json": Buffer.from(text),
@@ -452,7 +446,7 @@ export async function openTrace(
   });
   await openStartScreen(page);
   await openZip(page, {
-    name: `${house}-${milestone}.zip`,
+    name: `${house}-m5.zip`,
     mimeType: "application/zip",
     buffer: Buffer.from(zip),
   });

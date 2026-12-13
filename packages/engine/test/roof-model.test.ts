@@ -306,7 +306,9 @@ describe('Warning rule "Roof too steep to draw"', () => {
 
 describe("buildingModel: roof speed", () => {
   it("builds fp-02's roof in under 20 ms", () => {
-    const json = JSON.parse(readFileSync(new URL("./fixtures/fp02-plan.json", import.meta.url), "utf8"));
+    const json = JSON.parse(
+      readFileSync(new URL("../../app/e2e/fixtures/houses/fp02.plan.json", import.meta.url), "utf8"),
+    );
     const plan = parseAnyPlan(json).plan;
     // Warm up the Walls and derived rooms, then time fresh roofs (a new roof each time).
     expect(buildingModel(plan).roof!.surface).not.toBeNull();

@@ -3,7 +3,7 @@ name: e2e trace
 # The house mouse traces (the `@trace` specs), run on demand when a house's trace must be redone:
 # from the Actions tab (Run workflow), or locally with `pnpm e2e:trace`. It re-traces every house
 # and returns the new saved traces and engine fixtures as the `traces` artifact, to copy over
-# packages/app/e2e/fixtures/traces and packages/engine/test/fixtures.
+# packages/app/e2e/fixtures/traces and packages/engine/test/fixtures/m5.
 on:
   workflow_dispatch:
 
@@ -28,6 +28,5 @@ jobs:
           name: traces
           path: |
             packages/app/e2e/fixtures/traces
-            packages/engine/test/fixtures/m4
             packages/engine/test/fixtures/m5
           retention-days: 14

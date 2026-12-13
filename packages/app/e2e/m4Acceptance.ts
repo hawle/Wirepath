@@ -6,7 +6,7 @@ import type { RoutingTestState } from "../src/testHook.ts";
 
 /*
  * The Milestone 4 acceptance test (#194, PRD #172 "Acceptance test"), run on top of each house's
- * trace (the `*-m4.e2e.ts` specs): the traced house keeps the proposed topology, then gets four
+ * trace (the `*-m5.e2e.ts` specs): the traced house keeps the proposed topology, then gets four
  * hand edits through the UI (an extra Circuit with devices dragged onto it, a changed switch link,
  * a placed box, a dragged Waypoint), and must then pass:
  * - every cable routed, with no No route found and no Route through keep-out;
@@ -27,7 +27,7 @@ declare global {
   }
 }
 
-/** What one house's acceptance run does by hand, from its `*M4House.ts` table. */
+/** What one house's acceptance run does by hand, from its `*M5House.ts` table. */
 export interface M4HandEdits {
   /** The extra Circuit: its name, and the room whose sockets are dragged onto its card. */
   readonly circuit: { readonly name: string; readonly socketsFrom: string };

@@ -22,7 +22,6 @@ test("Attic areas: draw a Keep-out rectangle, edit it with Select, undo each ste
   await page.mouse.move(cx + 90, cy + 70, { steps: 4 });
   await page.mouse.up();
   expect(await count()).toBe(before + 1);
-  await page.screenshot({ path: "/tmp/m2-tickets/attic-areas-70.png" });
 
   // Select it and drag it; one undo step puts it back. Routes pick before areas in Attic mode, so
   // wait for the re-route: until then the old runs still cross the new Keep-out area.

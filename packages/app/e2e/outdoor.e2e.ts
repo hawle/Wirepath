@@ -15,7 +15,6 @@ test("Outdoor area: hatched outside the building, a click outside selects it, re
   await newSampleProject(page);
   await page.keyboard.press("PageDown");
   await expect(page.locator("[data-outdoor]")).toHaveCount(1);
-  await page.screenshot({ path: "/tmp/outdoor.png" });
 
   await page.keyboard.press("v");
   const box = (await page.getByRole("img", { name: /floor plan/i }).boundingBox())!;

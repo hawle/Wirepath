@@ -257,7 +257,9 @@ describe("route: fp-03, two Levels", () => {
    * topology is the proposal over the default Circuit groups.
    */
   const fp03 = (): Plan => {
-    const json = JSON.parse(readFileSync(new URL("./fixtures/fp03-plan.json", import.meta.url), "utf8"));
+    const json = JSON.parse(
+      readFileSync(new URL("../../app/e2e/fixtures/houses/fp03.plan.json", import.meta.url), "utf8"),
+    );
     return deepFreeze(withTopology({ ...parseAnyPlan(json).plan, circuitGroups: defaultCircuitGroups() }));
   };
 

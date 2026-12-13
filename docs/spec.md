@@ -47,7 +47,7 @@ One homeowner with strong electrical knowledge who plans a whole house installat
 ### Out of scope for v1
 
 - AI inside the tool.
-- Automatic wall detection from the image (planned for v1.1).
+- Automatic wall detection from the image (planned after v1, as its own milestone).
 - A drag-and-drop DIN rail layout of the board; the user lays out the rails in a vendor tool. The protection suggestion, its parts in the BOM and the board documents (Milestone 8) are in scope.
 - Sub-boards. The **Supply cable** (meter to board), outdoor trenches and underground cable come after v1 (Milestone 9).
 - Routes in floors and slabs.
@@ -771,9 +771,9 @@ Later, after Milestone 9.
 - **Roof structure for any house outline:** today a top Level gets one gable along its long axis or a flat roof, which is right for simple layouts; L-, T- and U-shaped houses, wings, hip ends and different eave heights throw it off. Roof planes per wing with hips, valleys and several ridges, a roof shape per wing (gable, hip, flat, mono-pitch), with Headroom, the attic cable plane and the 3D view kept in step.
 - **Devices and routes inside the attic:** the attic as a space of its own: attic lights, sockets on the attic floor or a knee wall, and equipment placed there, with their cables routed inside the attic and Room junction boxes in the attic where needed, only where Headroom lets them be reached.
 
-### v1.1: Automatic wall detection
+### Automatic wall detection
 
-Wall faces and room suggestions detected from clean CAD or PDF plan images by deterministic image processing, so the user corrects a proposal instead of tracing every face.
+After Milestone 10. Wall faces and room suggestions detected from clean CAD or PDF plan images by deterministic image processing, so the user corrects a proposal instead of tracing every face.
 
 ### Polish
 

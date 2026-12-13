@@ -110,9 +110,11 @@ Wirepath is a pre-release. Milestones 1 to 5 are done: the engine, the 2D editor
 
 Next:
 
-- **Milestone 6:** light suggestion.
-- **Milestone 7:** Wi-Fi and Ethernet.
-- **v1:** a test on a real house, planned from start to finish with Wirepath.
+- **Milestone 6:** light suggestion: a daylight heatmap and how many lights each room needs.
+- **Milestone 7:** Wi-Fi and Ethernet, with other low-voltage cables and empty conduits.
+- **Milestone 8:** on site: wall sheets, board documents and labels, an offline hosted app, and a verification sheet.
+- **v1:** a test on a real house, planned and wired from start to finish with Wirepath.
+- **Milestone 9:** the plot and after the build: outdoor trenches and the supply cable, a site mode, and DXF import and export.
 - **v1.1:** automatic wall detection from the floor plan image.
 
 The [spec](docs/spec.md) describes everything that is built and the roadmap in detail.

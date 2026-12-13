@@ -116,7 +116,7 @@ Next:
 - **v1:** a test on a real house, planned and wired from start to finish with Wirepath.
 - **Milestone 9:** the plot and after the build: outdoor trenches and the supply cable, a site mode, and DXF import and export.
 - **Milestone 10:** roof and attic: roofs for any house outline, and devices and routes inside the attic.
-- **v1.1:** automatic wall detection from the floor plan image.
+- **Automatic wall detection:** walls and rooms proposed from the floor plan image.
 
 The [spec](docs/spec.md) describes everything that is built and the roadmap in detail.
 

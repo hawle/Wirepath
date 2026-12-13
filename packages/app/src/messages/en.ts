@@ -43,7 +43,8 @@ export const en = {
   "start.newInFolder": "New project in a folder…",
   "start.sampleInFolder": "Sample house in a folder…",
   "start.newInFolderHint": "Or keep a new project in an empty folder. Wirepath saves into it as you work.",
-  "start.shotAlt": "The sample house in Wirepath: its ground floor plan beside the 3D view.",
+  "start.shotAlt":
+    "The sample house in Wirepath: its floor plan with the cable routes, beside the same routes in 3D.",
   "start.folderNotEmpty": "That folder already has files in it. Pick an empty folder, or use Open folder.",
 
   // A project that would not open

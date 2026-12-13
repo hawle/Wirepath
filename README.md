@@ -7,9 +7,7 @@ Wirepath plans the electrical wiring of a house in your browser: it routes every
 [![License: GPL-3.0](https://img.shields.io/github/license/hawle/Wirepath)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/hawle/Wirepath?include_prereleases)](https://github.com/hawle/Wirepath/releases)
 
-<!-- screenshot: hero.png (replaces sample-house.jpg, which shows the interface from before 0.5.0) -->
-
-![The sample house in Wirepath: its ground floor plan beside the 3D view](packages/app/public/start/sample-house.jpg)
+![The sample house in Wirepath: the floor plan with the cable routes coloured by circuit, beside the same routes in 3D through the attic and down the walls](docs/screenshots/hero.png)
 
 ## Why Wirepath
 
@@ -30,7 +28,7 @@ Bold words are the names the app uses. The domain terms among them are defined i
 
 ### 1. Draw the house
 
-<!-- screenshot: trace.png -->
+![Tracing over a floor plan image: the outer and some inner walls traced, three bedrooms made, a Wall pair in progress snapped to the image edge, and the walls already standing in 3D](docs/screenshots/trace.png)
 
 - Load a floor plan image (PNG, JPEG or WebP) as the **Underlay** and calibrate it: drag along an edge you know and type its real length. A second **Check measurement** tells you how far off the scale is.
 - Trace **Wall faces**, the lines along each visible side of a wall. Wirepath pairs faces 5 to 70 cm apart into a **Wall** and measures its thickness. Snapping, typed lengths and mm, cm or m units help you trace exactly.
@@ -42,7 +40,7 @@ Bold words are the names the app uses. The domain terms among them are defined i
 - Check the building in 3D next to the plan (**Plan | Both | 3D**), with see-through walls, every storey, the roof and the attic.
 - Undo and redo, keyboard shortcuts (press `?` for the list), and light and dark themes.
 
-<!-- screenshot: two-storey-3d.png -->
+![A two-storey house in 3D: both Levels, the roof over the top one, and the cables running in the attic and down between the storeys](docs/screenshots/two-storey-3d.png)
 
 ### 2. Place devices
 
@@ -54,7 +52,7 @@ Bold words are the names the app uses. The domain terms among them are defined i
 
 ### 3. Route the cables
 
-<!-- screenshot: routes-3d.png -->
+![Cable routes in 3D: an attic run in a Trunk area picked, its five cables shown on their whole paths through the attic and the ceiling, and listed under Cables here in the Inspector](docs/screenshots/routes-3d.png)
 
 - Wiring is room-hub: each room gets a **Room junction box**, proposed above its door. A **Feeder** cable runs from the main board to the first box of a circuit, and **Hub links** run on from box to box.
 - A router, running in the background, lays each cable through the attic, the ceilings and the **Wall zones** (the bands of wall where DIN 18015-3 lets cables run), and picks the cheapest path. Each hole through a ceiling or a wall is a **Drill point**. In a house with two storeys, cables also run down walls that stand on each other and across the ceiling of the lower floor.
@@ -63,11 +61,11 @@ Bold words are the names the app uses. The domain terms among them are defined i
 - **Isolate** one room, or one device's **Supply path**: every cable it needs, from the board through its boxes to the device and its switches.
 - In the routing settings you set how cable length is traded against Drill points, bends and attic areas.
 
-<!-- screenshot: supply-path.png -->
+![The Supply path of the ceiling light in Bedroom 1: the Feeder from the main board, the room's box, the light and its switch cable, in 2D and 3D with the rest faded](docs/screenshots/supply-path.png)
 
 ### 4. Circuits and protection
 
-<!-- screenshot: circuits.png -->
+![The Circuits page: the board strip with the breakers, RCD groups and phase loads, the circuit cards, and the Inspector with the kitchen sockets' protection, load, routed length and voltage drop formula](docs/screenshots/circuits.png)
 
 - Circuits are proposed from your devices by room type (lights on B10 and 1.5 mm², sockets on B16 and 2.5 mm² by default), and split when a circuit has too many outlets or too much load.
 - Each cable gets the cable type with the fewest cores that carries its conductors, for example MBCu (NYM-J) 5×1.5. Every core has its role and its colour; unused ones are **Spare cores**. You can lay a cable as single cores in conduit instead. When a run needs more cores than the largest cable has, Wirepath lays parallel cables and warns.
@@ -78,7 +76,7 @@ Bold words are the names the app uses. The domain terms among them are defined i
 
 ### 5. Check the Warnings
 
-<!-- screenshot: warnings.png -->
+![The Warnings list with red Safety Warnings, Main fuse exceeded and IP rating too low with a Set IP44 fix each, beside the plan with the bathroom ceiling light selected](docs/screenshots/warnings.png)
 
 - The **Warnings** button in the top bar opens one list of every problem in the project. Picking a Warning selects the objects it is about.
 - The checks include: breaker too big for the cable, missing 30 mA RCD, main fuse exceeded, phase imbalance, voltage drop, load over the breaker, too many outlets on a circuit, IP rating too low for the room, cable core overflow, a switch on two circuits, no route found, and drawing problems such as a room that is not enclosed.
@@ -87,7 +85,7 @@ Bold words are the names the app uses. The domain terms among them are defined i
 
 ### 6. Bill of materials and export
 
-<!-- screenshot: bom.png -->
+![The BOM tab: the totals, one cable type opened to its pieces with route, slack and waste and their Segment numbers, and the conduit per diameter in sticks](docs/screenshots/bom.png)
 
 - The **BOM** tab lists, from the current routes:
   - each cable piece with its slack and waste, the metres per cable type, and how many rings to buy

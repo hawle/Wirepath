@@ -710,6 +710,9 @@ Each item was checked in the code on `main`.
 - The IP rating list in the device Inspector (IP20, 22, 23, 40, 43, 44, 54, 55, 64, 65, 66) and the IP44 room type list of the rule are fixed.
 - Snapshots cannot be renamed or deleted. The restore confirm always says the current work is kept as "Before restoring *name*", but that Snapshot is written only when the work differs from its last Snapshot.
 - With the Attic areas switch off, the Routes layer in Floor mode still tints the attic areas.
+- The roof is one gable along the top Level's long axis, or flat: L-, T- and U-shaped outlines, wings and hips are drawn wrong (Milestone 10).
+- Devices cannot be placed in the attic; Attic mode hides devices, and the attic only carries cables passing through (Milestone 10).
+- View switches last only for the browser session and cannot be saved as views (Milestone 6).
 - Wall joins are closed only by the Wall face tool's pair mode and by corner drags; single-face drawing and Rectangle room do not join separately drawn Walls.
 - The Eave face tool accepts any face of the top Level, inner faces included.
 - Add switch is offered only on the Circuits page, not in the Plan's device Inspector.
@@ -724,6 +727,7 @@ Each milestone ends with something the user can use on their own house. Mileston
 
 ### Milestone 6: Light suggestion
 
+- **Views** (first): one model for what the stage shows and how — every layer (Walls, rooms, devices, routes by kind, attic areas, roof, Warnings, and the heatmaps and data cables still to come) with its visibility and style in 2D and 3D. Built-in views pre-apply these settings, the user can save their own views under a name, and views are stored in the project and picked in one click. It replaces today's one-off switches (Routes, Roof, Attic areas, Show Levels up to), which last only for the browser session.
 - **Light suggestion:** where to put lights, worked out from the house's orientation (where north is), daylight through the window Openings, and typical daytime light levels per room, shown as a heatmap view. Deterministic, like the rest of the tool.
 - **Fittings per room:** the lumen method, N = E × A / (F × UF × MF), gives how many fittings a room needs, from a target illuminance (lux) per **Room type** (rule set data, `verify`).
 - **Place as grid, row or perimeter:** one action puts that many ceiling lights on the room guides, including an even N × M grid. Photometric design (DIALux, Relux) stays outside Wirepath.
@@ -744,6 +748,7 @@ The toolkit for the test on the user's own house, and part of v1: everything nee
 
 - **Wall elevations and site sheets:** each room face unfolded as an elevation: its Openings, wall devices and **Device groups** with their height and distance from the corner, the Wall-zone runs and **Device stubs** on it as chase lines with their lengths, and its **Drill points**. One A4 sheet per wall or per room in the print, and a read-only elevation view from the room's Inspector. The BOM gains chase metres per wall and in total, as a labour estimate. Derived only; nothing new is saved.
 - **Board documents and labels**, printable per **Meter**: a single-line diagram (main switch, SPD, RCDs, MCBs and RCBOs, each with its **Circuit** code, name, cable type, **Cross-section** and phase); a circuit directory for the board door; label strips at module width; a module count with the rule set's `spareModulesPercent` (20 %) as spare, and an enclosure suggestion; and label sheets for every cable piece end ("S3 · Bedroom 2 → Socket 3 · #12"). The drag-and-drop DIN rail layout stays out.
+- **Junction box cap labels:** a readable label per box, to print or copy by hand onto the inside of its cap: what comes in (the Feeder or Hub link, with its Circuit code and breaker) and what goes out (Hub links, chains to sockets and lights, switch cables with their Switched outputs), and the Joints by role with their Wago size and core colours. Device and deep boxes get a short version.
 - **Hosted app with offline install:** a static build on GitHub Pages for each release tag, with a web app manifest and a service worker, so a plan opens on site with no developer setup and no network. Still no server: the project stays in its folder or zip.
 - **Initial verification sheet** (MSZ HD 60364-6): per Circuit, the expected R1 + R2 from the routed length and Cross-section, the maximum Zs for the MCB's curve and rating, the 30 mA RCD trip-time limits and the insulation minimum (`verify`), with blank columns for the measurements. The measured values can be typed in, shown as pass or fail, and saved in the plan. The sheet does not replace the authorised inspector, and says so.
 
@@ -759,6 +764,13 @@ After v1. Wirepath grows past the house walls and past the build.
 - **Site mode:** a rough-in checklist per room (boxes set, chases cut, cables pulled and labelled, **Joints** made), saved in the plan; photos of open walls stored in the project folder and pinned to a **Wall face**, shown on the plan and in 3D; and a cable finder: click a point on a wall and see the cables within 30 cm, with their distance and height. This is a slice of as-built records.
 - **DXF import and export:** ASCII DXF lines from chosen layers imported as Wall faces at true scale (no calibration, no detection); the plan exported as DXF R12 with layers for Walls, Openings, devices (as symbol blocks), routes and Segment numbers.
 
+### Milestone 10: Roof and attic
+
+Later, after Milestone 9.
+
+- **Roof structure for any house outline:** today a top Level gets one gable along its long axis or a flat roof, which is right for simple layouts; L-, T- and U-shaped houses, wings, hip ends and different eave heights throw it off. Roof planes per wing with hips, valleys and several ridges, a roof shape per wing (gable, hip, flat, mono-pitch), with Headroom, the attic cable plane and the 3D view kept in step.
+- **Devices and routes inside the attic:** the attic as a space of its own: attic lights, sockets on the attic floor or a knee wall, and equipment placed there, with their cables routed inside the attic and Room junction boxes in the attic where needed, only where Headroom lets them be reached.
+
 ### v1.1: Automatic wall detection
 
 Wall faces and room suggestions detected from clean CAD or PDF plan images by deterministic image processing, so the user corrects a proposal instead of tracing every face.
@@ -772,6 +784,7 @@ No milestone number; these run at any time.
 - **Measure tool:** point to point with the Wall face snaps; saves nothing.
 - **Export the plan** as SVG or PNG.
 - **Print:** Segment labels on the plan pages no longer overlap where Segments are short and close together.
+- **Release workflow** (project tooling): one command (`/release`) or a release ticket runs the whole test suite, updates a CHANGELOG (Keep a Changelog, created and backfilled for v0.3.0, v0.5.0 and v0.5.1), the README, this spec, a contributing guide and a user guide (both created on the first run), then bumps the version, tags vX.Y.Z and publishes the GitHub Release from the CHANGELOG section.
 
 ### Not planned for v1
 
